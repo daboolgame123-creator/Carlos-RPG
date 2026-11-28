@@ -71,11 +71,11 @@ LOCATION_NAMES = {
     "ridge_home": "حي السنديان",
     "ridge_river": "ضفة النهر", "ridge_tools": "ورشة الأدوات",
     "ridge_field": "حقل السنابل", "ridge_bakery": "مخبز التنور", "plain_trade_square": "ساحة الميزان",
-    "rope_workshop": "ورشة الحبال", "net_workshop": "ورشة الشباك", "reed_cove": "خور الندى",
+    "rope_workshop": "ورشة الحبال", "net_workshop": "ورشة الشباك", "reed_cove": "خور الندى", "flax_farm": "مزرعة الكتان",
 }
 SETTLEMENT_LABELS = {
     **dict.fromkeys(("home", "market", "bakery", "farm", "well", "lumberyard",
-                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry", "plain_trade_square", "rope_workshop", "net_workshop"), "قرية السهل"),
+                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry", "plain_trade_square", "rope_workshop", "net_workshop", "flax_farm"), "قرية السهل"),
     **dict.fromkeys(("ridge_workshop", "ridge_market", "ridge_home", "ridge_river", "ridge_tools", "ridge_field", "ridge_bakery", "reed_cove"), "قرية التل"),
 }
 ROUTE_NAMES = {
@@ -87,7 +87,7 @@ ROUTE_NAMES = {
     "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق القوافل",
     "ridge-workshop-market": "درب الحجارة", "ridge-market-homes": "درب المساكن",
     "ridge-market-river": "درب النهر", "ridge-homes-tools": "درب الأدوات", "ridge-tools-field": "درب الصفصاف", "ridge-field-bakery": "درب الرحى",
-    "home-trade-square": "درب الحوانيت", "river-trade-square": "طريق القصب", "square-rope-workshop": "درب الكتان", "rope-net-workshop": "درب النساجين", "net-cove": "طريق السنونو",
+    "home-trade-square": "درب الحوانيت", "river-trade-square": "طريق القصب", "square-rope-workshop": "درب الكتان", "rope-net-workshop": "درب النساجين", "net-cove": "طريق السنونو", "flax-rope-workshop": "درب الربيع",
 }
 
 NPC_NAMES = {
@@ -97,7 +97,7 @@ NPC_NAMES = {
     "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
     "carpentry_keeper": "يوسف", "ridge_carpenter": "مازن",
     "ridge_merchant": "مريم", "ridge_resident": "سعيد", "river_fisher": "رامي", "tool_keeper": "نادر",
-    "ridge_farmer": "صفية", "ridge_baker": "فهد", "regional_peddler": "لؤي", "square_resident": "هالة", "square_resident_bashir": "بشير", "net_maker": "سليم", "cove_fisher": "ياسين", "cove_resident_amal": "أمل", "cove_resident_samer": "سامر",
+    "ridge_farmer": "صفية", "ridge_baker": "فهد", "regional_peddler": "لؤي", "square_resident": "هالة", "square_resident_bashir": "بشير", "net_maker": "سليم", "cove_fisher": "ياسين", "cove_resident_amal": "أمل", "cove_resident_samer": "سامر", "flax_grower": "مراد", "rope_worker": "رشا",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",
