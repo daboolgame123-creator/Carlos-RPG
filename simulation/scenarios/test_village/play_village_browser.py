@@ -312,6 +312,8 @@ def main() -> None:
                           help="Opt in to the experimental 01F village economy")
     profiles.add_argument("--career-woodcutter", action="store_true",
                           help="Opt in to the experimental finite lumberyard trial")
+    profiles.add_argument("--career-charcoal", action="store_true",
+                          help="Opt in to the experimental timber-to-charcoal economy")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -321,7 +323,8 @@ def main() -> None:
             gateway = create_session(db, clock, player_needs_enabled=True,
                                      career_demo=args.career_demo,
                                      career_economy=args.career_economy,
-                                     career_woodcutter=args.career_woodcutter)
+                                     career_woodcutter=args.career_woodcutter,
+                                     career_charcoal=args.career_charcoal)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:
@@ -333,6 +336,8 @@ def main() -> None:
                         print("Experimental career economy: finite resources and signed grain purchases; not a survival proof.", flush=True)
                     if args.career_woodcutter:
                         print("Experimental woodcutter trial: one finite funded timber job; no renewable supply claim.", flush=True)
+                    if args.career_charcoal:
+                        print("Experimental charcoal chain: nine autonomous NPCs, finite materials and wages.", flush=True)
                     print("Ctrl+C stops game and deletes its temporary SQLite world.", flush=True)
                     if not args.no_browser:
                         webbrowser.open(url)
