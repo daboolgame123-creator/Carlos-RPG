@@ -30,7 +30,7 @@ RESOURCE_LABELS = {
     "food": "طعام",
     "bread": "خبز",
     "iron_ore": "خام الحديد", "charcoal": "فحم", "wood": "خشب", "iron_fitting": "قطعة حديدية",
-    "grain": "قمح", "plank": "لوح خشبي", "seed": "بذور", "crate": "صندوق خشبي", "hoe": "معول زراعي", "hoe_kit": "مجموعة معول", "flax": "كتان", "rope": "حبل", "net_kit": "مجموعة شبكة صيد",
+    "grain": "قمح", "plank": "لوح خشبي", "seed": "بذور", "crate": "صندوق خشبي", "hoe": "معول زراعي", "hoe_kit": "مجموعة معول", "flax": "كتان", "rope": "حبل", "net_kit": "مجموعة شبكة صيد", "net": "شبكة صيد",
 }
 STYLE = r"""
 :root { color-scheme: dark; font-family: Tahoma,"Segoe UI",Arial,sans-serif; }

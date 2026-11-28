@@ -29,6 +29,7 @@ MATERIAL_PRICE = {
     # A transportable kit is material; an installed hoe is equipment.
     "hoe_kit": 2,
     "rope": 3,
+    "net_kit": 4,
 }
 # Grain is a local sale commodity; this does not opt every baker into
 # the material-road buyer policy or change the original supply circuit.
