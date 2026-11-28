@@ -28,7 +28,7 @@ ALIASES = {
     "العروض": "offers", "الطعام": "food", "المشتريات": "purchases",
     "الوجبات": "meals", "الهدايا": "gifts", "المحادثات": "conversations",
     "المهام": "quests", "تسليم": "handoff",
-    "اذهب": "move", "تحرك": "move", "انتظر": "wait",
+    "اذهب": "move", "تحرك": "move", "انتظر": "wait", "اعمل": "work",
     "تحدث": "talk", "اشتر": "buy", "كل": "eat", "كُل": "eat",
     "استرح": "rest", "راحة": "rest", "ارتاح": "rest",
     "اعط": "give", "أعط": "give", "ابحث": "forage",
@@ -43,7 +43,7 @@ RESOURCES = {"خبز": "food", "طعام": "food", "نحاس": "coin_copper"}
 ORIGINAL = {
     "scene", "look", "remember", "status", "supplies", "needs",
     "offers", "food", "purchases", "meals", "gifts", "conversations",
-    "quests", "handoff", "move", "wait", "talk", "buy", "eat",
+    "quests", "handoff", "move", "wait", "work", "talk", "buy", "eat",
     "rest", "give", "forage", "askfood", "accept", "claim", "help", "quit", "exit",
 }
 KEYS = {
@@ -77,7 +77,7 @@ STATUS = {
     "ate": "وجبة موثقة", "resting": "يستريح",
     "needs": "احتياجات كارلوس", "memory": "ذكريات كارلوس",
     "quests": "المهام", "quest_accepted": "مهمة مقبولة",
-    "quest_reward_claimed": "مكافأة مستلمة",
+    "quest_reward_claimed": "مكافأة مستلمة", "production_started": "بدأ العمل",
 }
 
 HELP_AR = """الأوامر العربية (ويمكنك استخدام الأوامر الإنجليزية القديمة):
@@ -85,6 +85,7 @@ HELP_AR = """الأوامر العربية (ويمكنك استخدام الأو
   الطعام، المشتريات، الوجبات، الهدايا، المحادثات
   اذهب home-market          بدء رحلة على طريق معروف (لا انتقال فوري)
   انتظر 90                   تمرير 90 ثانية من وقت العالم
+  اعمل <recipe-id>           بدء عمل بعقد محلي؛ الأجر عند تسجيل دفعه فعليًا
   تحدث salma تحية مرحبا      حوار مع شخصية موجودة في موقعك
   اشتر <معرف_العرض> 1 2       شراء وحدة بالسعر الفعلي المعروض
   كل                         أكل طعام يملكه كارلوس بالفعل
@@ -168,6 +169,11 @@ def lines_ar(result) -> list[str]:
             lines.append("أنشطة مرئية: " + json.dumps(
                 localize_keys(details["activities"]), ensure_ascii=False
             ))
+        if details.get("work_contracts"):
+            lines.append("عقود العمل المحلية: " + json.dumps(
+                localize_keys(details["work_contracts"]), ensure_ascii=False))
+        if details.get("activity", {}).get("kind") == "working":
+            lines.append(f'كارلوس يعمل؛ المتبقي: {details["activity"]["remaining_seconds"]} ثانية.')
     elif result.status == "traveling":
         lines.append(
             f"الطريق: {details['route_id']} | المتبقي: {details['remaining_seconds']} ثانية"

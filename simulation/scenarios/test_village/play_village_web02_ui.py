@@ -14,7 +14,7 @@ from typing import Any
 
 from play_village_ar import LOCATION_NAMES, NPC_NAMES
 from play_village_local_map import project_local_map, render_local_map
-from play_village_work_panel import render_work_contracts
+from play_village_work_panel import render_work_contracts, work_wait_notice
 
 ACTIVITY_LABELS = {
     "working": "يعمل",
@@ -331,7 +331,8 @@ def _scene_panel(scene: Any, csrf: str) -> str:
         map_view, place_names=LOCATION_NAMES, person_names=NPC_NAMES,
         route_button=None if busy else move_button,
     ))
-    pieces.append(render_work_contracts(details))
+    pieces.append(render_work_contracts(details, work_button=None if busy else
+                                       lambda command, label: _button(csrf, command, label, primary=True)))
     pieces.append('<hr class="sep"><h3>الأشخاص الموجودون هنا</h3><div class="people">')
     activities = {
         str(a.get("actor_id")): a.get("activity")
@@ -463,6 +464,15 @@ def _actions_panel(scene: Any, supplies: Any, local_food: Any, csrf: str,
 
 
 def friendly_result(result: Any, command: str, before: Any, after: Any) -> str:
+    message = _friendly_result(result, command, before, after)
+    if command.startswith("wait "):
+        extra = work_wait_notice(getattr(result, "details", {}))
+        if extra:
+            return message + " " + extra
+    return message
+
+
+def _friendly_result(result: Any, command: str, before: Any, after: Any) -> str:
     """Translate ONLY confirmed player gateway outcomes, not an invented story."""
     if isinstance(result, dict):
         return "ملخص معلومات كارلوس المسموح بعرضها متاح في الأمر «تسليم»."
@@ -492,6 +502,9 @@ def friendly_result(result: Any, command: str, before: Any, after: Any) -> str:
         if status == "foraging":
             return "مرّ الوقت وما زال كارلوس يبحث عن الطعام."
         return "مرّ من الزمن " + _time_label(elapsed) + ". تواصل القرية نشاطها وفق المحرك."
+    if status == "production_started":
+        return ("بدأ كارلوس العمل. أكمل المدة المقررة؛ "
+                "لن يُضاف الأجر إلا بعد تسجيل دفعه فعليًا.")
     if status == "purchased":
         return (
             "تم شراء " + str(details.get("quantity", "?")) + " "

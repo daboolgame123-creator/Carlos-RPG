@@ -1,15 +1,17 @@
-"""Read-only Arabic presentation of the player's own local contract terms."""
+"""Arabic local work terms and explicit player-controlled work actions."""
 from __future__ import annotations
 
 from html import escape
-from typing import Any
+from shlex import quote
+from typing import Any, Callable
 
 
 ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب"}
 
 
-def render_work_contracts(details: dict[str, Any]) -> str:
-    """No new offers, availability guarantees, actions or world-state reads."""
+def render_work_contracts(details: dict[str, Any], *,
+                          work_button: Callable[[str, str], str] | None = None) -> str:
+    """Use the caller's trusted POST builder only while the player is idle."""
     contracts = details.get("work_contracts", ())
     if not contracts:
         return ""
@@ -20,12 +22,32 @@ def render_work_contracts(details: dict[str, Any]) -> str:
         'ولا يُحتسب الأجر قبل دفعه فعليًا.</p>',
         '<ul>',
     ]
+    busy = details.get("activity") is not None
     for contract in contracts:
         role = escape(ROLE_NAMES.get(contract["role"], contract["role"]), quote=True)
         recipe_id = escape(contract["recipe_id"], quote=True)
         duration = contract["duration_seconds"]
         wage = contract["wage_coin"]
         pieces.append(f'<li><strong>{role}</strong> · {duration} ثانية · '
-                      f'الأجر المتفق عليه: {wage} نحاس · <bdi>{recipe_id}</bdi></li>')
+                      f'الأجر المتفق عليه: {wage} نحاس · <bdi>{recipe_id}</bdi>')
+        if work_button is not None and not busy:
+            pieces.append(work_button("اعمل " + quote(contract["recipe_id"]),
+                                      "ابدأ العمل: " + ROLE_NAMES.get(contract["role"], contract["role"])))
+        pieces.append('</li>')
     pieces.append('</ul></section>')
     return ''.join(pieces)
+
+
+def work_wait_notice(details: dict[str, Any]) -> str:
+    """Report only actual receipt transitions, even when pay arrives later."""
+    messages = []
+    for update in details.get("work_updates", ()):
+        if update["kind"] == "completed":
+            messages.append("اكتمل عمل كارلوس.")
+            if not update["wage_recorded"]:
+                messages.append("لم يُسجّل دفع أجر هذا العمل حتى الآن.")
+        elif update["kind"] == "paid":
+            messages.append(f'استلم كارلوس أجرًا فعليًا: {update["amount"]} نحاس.')
+    if "work_remaining_seconds" in details:
+        messages.append(f'ما زال كارلوس يعمل. المتبقي: {details["work_remaining_seconds"]} ثانية.')
+    return " ".join(messages)

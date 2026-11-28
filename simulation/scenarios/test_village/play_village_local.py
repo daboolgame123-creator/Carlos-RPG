@@ -22,7 +22,7 @@ from play_physical_supply import WORLD, PLAYER, seed_physical_supply
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
     "purchases | meals | gifts | conversations | quests | handoff | "
-    "move <route-id> | wait <1-21600 seconds> | "
+    "move <route-id> | wait <1-21600 seconds> | work <recipe-id> | "
     "talk <npc-id> <greeting|offer_help|request_help|threat> <words> | "
     "buy <offer-id> <quantity> <unit-price> | "
     "eat | rest | give <npc-id> <resource> <quantity> | "
@@ -80,12 +80,14 @@ def execute(gateway: PlayerGateway, line: str, serial: int):
     # Every actual command is a fresh, explicitly player-originated action.
     kwargs = {
         "command_id": f"village-{serial}",
-        "expected_revision": gateway.store.load(WORLD).revision,
+        "expected_revision": gateway.store.load(gateway.world_id).revision,
     }
     if verb == "look" and not args:
         return gateway.observe(**kwargs)
     if verb == "move" and len(args) == 1:
         return gateway.move(args[0], **kwargs)
+    if verb == "work" and len(args) == 1:
+        return gateway.work(args[0], **kwargs)
     if verb == "wait" and len(args) == 1:
         seconds = int(args[0])
         if not 1 <= seconds <= MAX_WAIT:

@@ -12,7 +12,7 @@ from typing import Any
 from .domain import DomainEvent, _thaw
 from .player_perception import recall_player_events
 from .player_activity_scene import visible_player_activities
-from .player_work_scene import local_work_details
+from .player_work_scene import local_work_details, work_wait_details
 from .living_world import LivingWorldEngine
 from .movement import player_travel_signal, _in_transit
 from .social import NPCSocialService, KINDS
@@ -787,6 +787,7 @@ class PlayerGateway:
                 details['rest_site_id'] = payload['site_id']
             elif still_resting is not None:
                 details['rest_remaining_seconds'] = still_resting[1]['due'] - now.time
+        details.update(work_wait_details(before, now, self.player_id))
         return PlayerCommandResult(now.world_id, now.time, now.revision,
                                    'traveling' if transit is not None else
                                    'resting' if still_resting is not None else
