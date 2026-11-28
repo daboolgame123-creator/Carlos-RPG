@@ -21,6 +21,7 @@ from play_physical_supply import WORLD, PLAYER, seed_physical_supply
 from play_village_career_genesis import prepare_career_bakery_genesis
 from play_village_economic_genesis import prepare_career_economy_genesis
 from play_village_woodcutter_genesis import prepare_career_woodcutter_genesis
+from play_village_charcoal_genesis import prepare_career_charcoal_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -39,17 +40,21 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    player_needs_enabled: bool = False,
                    career_demo: bool = False,
                    career_economy: bool = False,
-                   career_woodcutter: bool = False) -> PlayerGateway:
-    """One real, physically bounded 7-NPC village; player controls only Carlos."""
+                   career_woodcutter: bool = False,
+                   career_charcoal: bool = False) -> PlayerGateway:
+    """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
     if type(career_economy) is not bool:
         raise ValueError("career_economy must be a trusted boolean setup flag")
     if type(career_woodcutter) is not bool:
         raise ValueError("career_woodcutter must be a trusted boolean setup flag")
-    if sum((career_demo, career_economy, career_woodcutter)) > 1:
+    if type(career_charcoal) is not bool:
+        raise ValueError("career_charcoal must be a trusted boolean setup flag")
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_woodcutter_genesis if career_woodcutter else
+    hook = (prepare_career_charcoal_genesis if career_charcoal else
+            prepare_career_woodcutter_genesis if career_woodcutter else
             prepare_career_economy_genesis if career_economy else
             prepare_career_bakery_genesis if career_demo else None)
     seed_physical_supply(
@@ -67,6 +72,9 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
+            multi_professional_markets_enabled=career_charcoal,
+            compound_procurement_enabled=career_charcoal,
+            professional_full_life_enabled=career_charcoal,
         ),
     )
 
