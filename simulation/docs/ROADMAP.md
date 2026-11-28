@@ -1,5 +1,10 @@
 ## MAP-01A — الخريطة المحلية (28 نوفمبر 2026)
 
+## أحدث نقطة تكامل — CAREER-UI-01N–01U (29 نوفمبر 2026)
+
+الحالة: `FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE`. أصل الكود `099caaff987dbf9308acef977dfe20b50cfba908`؛ [01U](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198712878) نجح 53/53 لكل Python 3.10 و3.13. 24 شخصية NPC و22 موقعًا وقريتان؛ 56 نحاسية افتتاحية في نموذج خور الندى. بيع الحبل ثم صنع الشبكة وشراؤها ونقلها وتركيبها وصيد الطعام جرى فعليًا بأفعال مستقلة. لا ادعاء باستدامة عامة. [تقرير أدلة الدفعة ومواضع القيود](CAREER_UI_01N_U_INTEGRATION_2026-11-29.md). الفرع: `integration/carlos-career-ui01n-u-20261129`. التالي قبول CI الكامل ثم 01V: بيع محصول خور الندى وإعادة تمويل الصيد؛ لا دمج main، وPLAY48/P0 غير معتمدين.
+
+
 `MAP-01A_CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / MAP-01B_READY`. على SHA `cb95a91071fe7ab9d7dbd5b89d6f0cc360261f62`: [CI المحاكاة #46172138544](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46172138544) نجح 1,988 passed + 1 skipped لكل من Python 3.10 (629.77s) و3.13 (669.28s)، 90/90 خطوة لكل وظيفة. [CI اللاعب والمتصفح #46172138608](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46172138608) نجح 13/13 خطوة لكل وظيفة، 170 اختبارًا موجهًا (تشمل حالات MAP-01A الثماني) و85 اختبار واجهة موجودة لكل Linux 3.10/3.13 وWindows 3.13. لا تغيير لمحرك العالم. Chromium تحقق من الواجهة السابقة فقط؛ الخريطة لم تدمج بعد. [العقد](MAP_01_IMPLEMENTATION_CONTRACT_2026-11-28.md). التالي دمج الخريطة مع POST الحركة الموجود، مع حماية الراحة والسفر ومنع كشف المشهد البعيد. لا دمج main أو اعتماد حفظ إنتاجي.
 
 ## نقطة التكامل النهائية للمحرك — 28 نوفمبر 2026
