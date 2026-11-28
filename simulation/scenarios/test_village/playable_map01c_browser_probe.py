@@ -23,6 +23,8 @@ def _present(page, place_id, label, expected_routes):
     expect(panel.locator("p").first).to_have_text(
         f"موقعك: {label} ({place_id})"
     )
+    expect(panel.locator(".settlement-name")).to_have_text("القرية: قرية السهل")
+    expect(panel.locator('li[data-route-id="home-market"] .local-map-road-name')).to_have_text("درب السوق ·")
     expect(panel.locator("svg.local-map-diagram")).to_be_visible()
     assert set(panel.locator("li[data-route-id]").evaluate_all(
         "nodes => nodes.map(node => node.dataset.routeId)"
@@ -37,7 +39,7 @@ def _present(page, place_id, label, expected_routes):
 def _traveling(page, seconds):
     panel = _panel(page)
     expect(panel.locator("p").first).to_have_text(
-        f"كارلوس في الطريق: home-market · متبقّي {seconds} ثانية."
+        f"كارلوس في الطريق: درب السوق · home-market · متبقّي {seconds} ثانية."
     )
     for selector in ("svg", "li[data-route-id]", "li[data-person-id]", "button"):
         expect(panel.locator(selector)).to_have_count(0)
