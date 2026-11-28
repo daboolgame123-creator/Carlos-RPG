@@ -182,11 +182,27 @@ def test_real_loopback_http_interaction_in_arabic_and_csrf_guard(live_browser):
 
     html = _post(url, csrf, "مشهد", origin=url.rstrip("/"))
     assert "المشهد الحالي" in html and "الزمن: 0 ثانية" in html
-    html = _post(url, csrf, "اذهب home-market", origin=url.rstrip("/"))
-    assert "في الطريق" in html
-    html = _post(url, csrf, "انتظر 90", origin=url.rstrip("/"))
+    # Submit the actual native map form, not a separately invented command.
+    local_map = html.split('<section class="local-map"', 1)[1].split("</section>", 1)[0]
+    assert local_map.count('action="/act"') == 1
+    map_csrf = unescape(re.search(r'name="csrf" value="([^"]+)"', local_map).group(1))
+    command = unescape(re.search(r'name="command" value="([^"]+)"', local_map).group(1))
+    assert map_csrf == csrf and command == "اذهب home-market"
+    with pytest.raises(HTTPError) as exc:
+        _post(url, "wrong", command, origin=url.rstrip("/"))
+    assert exc.value.code == 403
+    assert "الزمن: 0 ثانية" in _get(url)
+    html = _post(url, map_csrf, command, origin=url.rstrip("/"))
+    assert "في الطريق" in html and "الزمن: 0 ثانية" in html
+    assert 'data-route-id=' not in html and 'name="command" value="اذهب ' not in html
+    html = _post(url, csrf, "انتظر 89", origin=url.rstrip("/"))
+    assert "في الطريق" in html and "متبقّي 1 ثانية" in html
+    assert 'data-person-id="salma"' not in html
+    html = _post(url, csrf, "انتظر 1", origin=url.rstrip("/"))
     assert "الموقع: السوق (market)" in html
     assert "الزمن: 90 ثانية" in html
+    assert 'data-route-id="bakery-market"' in html
+    assert 'data-person-id="salma"' in html
 
     html = _post(url, csrf, "اشتر impossible 1 2")
     assert "رُفض الأمر" in html
