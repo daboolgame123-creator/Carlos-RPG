@@ -18,6 +18,7 @@ from carlos_sim.player_handoff import player_handoff
 from carlos_sim.store import InvalidEvent, RevisionConflict, DuplicateCommand
 from carlos_sim.time_engine import AdvanceLimitExceeded, SessionClosed
 from play_physical_supply import WORLD, PLAYER, seed_physical_supply
+from play_village_career_genesis import prepare_career_bakery_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -33,12 +34,16 @@ MAX_WAIT = 21600
 
 
 def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
-                   player_needs_enabled: bool = False) -> PlayerGateway:
+                   player_needs_enabled: bool = False,
+                   career_demo: bool = False) -> PlayerGateway:
     """One real, physically bounded 7-NPC village; player controls only Carlos."""
+    if type(career_demo) is not bool:
+        raise ValueError("career_demo must be a trusted boolean setup flag")
     seed_physical_supply(
         db, personal_food=2, harvest_yield=3,
         initial_market_food=2, playable_demo=True,
         player_needs_enabled=player_needs_enabled,
+        trusted_genesis_hook=prepare_career_bakery_genesis if career_demo else None,
     )
     clock.open_session(WORLD)
     return PlayerGateway(
