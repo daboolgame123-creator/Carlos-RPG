@@ -2,7 +2,7 @@
 
 جُمعت نسخ الاختبارات الموثقة لـWORLD-04 وWORLD-05 مع فرع PR #191 المتحقق (1,977 passed + 1 skipped لكل إصدار). WORLD-04: 1,972 passed + 1 skipped لكل Python 3.10/3.13 على `255927891150dde7177fdb1865df8bc7c636b7eb`؛ [CI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46167643251) و[NEEDS](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46167643238) ناجحان. WORLD-05: 1,973 passed + 1 skipped لكل Python 3.10/3.13 على `88cb5df75421d3ba47225bf2fc432d8f9ec1613f`؛ [CI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46168188706) و[NEEDS](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46168188590) ناجحان.
 
-حالة الرأس الجديد `INTEGRATED / EXACT_HEAD_CI_PENDING`؛ لا تغيير إضافي في مصدر المحرك، ولا دمج إلى main. الاختبارات الجديدة ثلاث حالات؛ العدد المتوقع 1,980 وليس نتيجة مثبتة بعد. [عقد MAP-01](MAP_01_IMPLEMENTATION_CONTRACT_2026-11-28.md) جاهز للتحليل المنفذ، وتبدأ MAP-01A بعد نجاح CI للرأس المشترك. المراجعة المستقلة مؤجلة، وحفظ الإنتاج غير معتمد.
+حالة الرأس `CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER`. على SHA `6ea6bb50efebebc7bdba86e5eb995a03bbdeaaba` نجح [CI المحاكاة #46169846244](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46169846244) بـ1,980 passed + 1 skipped لكل من Python 3.10 (928.70s) و3.13 (496.15s)، 90/90 خطوة لكل وظيفة؛ [CI اللاعب والمتصفح #46169846294](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46169846294) نجح 13/13 لكل وظيفة Linux 3.10/3.13 وWindows 3.13. ملفات المصدر الـ89 مطابقة لفرع التكامل السابق، وملفا الاختبارات مطابقان للنسخ المتحققة. لا اعتماد حفظ إنتاجي أو دمج main. التالية MAP-01A.
 
 ## تكامل إصلاحات عقود العمل والتموين — 28 نوفمبر 2026
 
