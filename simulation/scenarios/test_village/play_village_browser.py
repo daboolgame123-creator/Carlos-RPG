@@ -322,6 +322,8 @@ def main() -> None:
                           help="Opt in to independent smith purchases and production")
     profiles.add_argument("--career-farm-carpentry", action="store_true",
                           help="Opt in to finite farming and carpentry contracts")
+    profiles.add_argument("--career-region", action="store_true",
+                          help="Opt in to two settlements and finite regional trade")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -336,7 +338,8 @@ def main() -> None:
                                      career_industry=args.career_industry,
                                      career_industry_trade=args.career_industry_trade,
                                      career_industry_autonomy=args.career_industry_autonomy,
-                                     career_farm_carpentry=args.career_farm_carpentry)
+                                     career_farm_carpentry=args.career_farm_carpentry,
+                                     career_region=args.career_region)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:

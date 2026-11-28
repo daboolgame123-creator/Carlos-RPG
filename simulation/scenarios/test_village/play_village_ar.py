@@ -67,12 +67,16 @@ LOCATION_NAMES = {
     "farm": "الحقل", "well": "البئر", "lumberyard": "موقع قطع الأخشاب",
     "charcoal_kiln": "فرن الفحم", "mine": "المنجم", "forge": "الحدادة",
     "east_field": "الحقل الشرقي", "carpentry": "ورشة النجارة",
+    "ridge_workshop": "ورشة قرية التل", "ridge_market": "سوق قرية التل",
+    "ridge_home": "مساكن قرية التل",
 }
 NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
     "adel": "عادل", "nora": "نورا", "huda": "هدى",
     "omar": "عمر", "layla": "ليلى",
     "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
+    "carpentry_keeper": "يوسف", "ridge_carpenter": "مازن",
+    "ridge_merchant": "مريم", "ridge_resident": "سعيد",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",

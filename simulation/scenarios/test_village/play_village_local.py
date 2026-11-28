@@ -26,6 +26,7 @@ from play_village_industry_genesis import prepare_career_industry_genesis
 from play_village_industry_trade_genesis import prepare_career_industry_trade_genesis
 from play_village_industry_autonomy_genesis import prepare_career_industry_autonomy_genesis
 from play_village_farm_carpentry_genesis import prepare_career_farm_carpentry_genesis
+from play_village_region_genesis import prepare_career_region_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -49,7 +50,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_industry: bool = False,
                    career_industry_trade: bool = False,
                    career_industry_autonomy: bool = False,
-                   career_farm_carpentry: bool = False) -> PlayerGateway:
+                   career_farm_carpentry: bool = False,
+                   career_region: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -67,9 +69,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_industry_autonomy must be a trusted boolean setup flag')
     if type(career_farm_carpentry) is not bool:
         raise ValueError('career_farm_carpentry must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry)) > 1:
+    if type(career_region) is not bool:
+        raise ValueError('career_region must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_farm_carpentry_genesis if career_farm_carpentry else
+    hook = (prepare_career_region_genesis if career_region else
+            prepare_career_farm_carpentry_genesis if career_farm_carpentry else
             prepare_career_industry_autonomy_genesis if career_industry_autonomy else
             prepare_career_industry_trade_genesis if career_industry_trade else
             prepare_career_industry_genesis if career_industry else
@@ -92,10 +97,10 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry),
-            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry),
-            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry),
-            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry),
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region),
         ),
     )
 

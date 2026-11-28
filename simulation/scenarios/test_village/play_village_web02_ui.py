@@ -30,7 +30,7 @@ RESOURCE_LABELS = {
     "food": "طعام",
     "bread": "خبز",
     "iron_ore": "خام الحديد", "charcoal": "فحم", "wood": "خشب", "iron_fitting": "قطعة حديدية",
-    "grain": "قمح", "plank": "لوح خشبي", "seed": "بذور",
+    "grain": "قمح", "plank": "لوح خشبي", "seed": "بذور", "crate": "صندوق خشبي",
 }
 STYLE = r"""
 :root { color-scheme: dark; font-family: Tahoma,"Segoe UI",Arial,sans-serif; }
