@@ -21,6 +21,9 @@ from play_village_tools_genesis import TOOLS, KEEPER, TOOL_RECIPE, TOOL_SECONDS,
 from play_village_ridge_farm_genesis import (
     FIELD, FIELD_ROAD, KIT, INSTALL, PLANT, HARVEST, GROWTH_SECONDS, FARM_COPPER,
 )
+from play_village_bakery_region_genesis import (
+    BAKERY, BAKERY_ROAD, FARMER, BAKER, BAKER_RECIPE, PLAYER_BREAD_RECIPE, BREAD_SECONDS, BAKERY_COPPER,
+)
 
 
 def _rows(store):
@@ -28,14 +31,17 @@ def _rows(store):
         'SELECT seq, command_id, payload, hash FROM events WHERE world_id=? ORDER BY seq', (WORLD,)))
 
 
-@pytest.mark.parametrize("with_farm", [False, True], ids=["01O-tools", "01P-B-farm"])
-def test_manufacture_tools_from_regional_trade(tmp_path, with_farm):
+@pytest.mark.parametrize("profile", ["tools", "farm", "bakery"], ids=["01O-tools", "01P-B-farm", "01Q-bakery"])
+def test_manufacture_tools_from_regional_trade(tmp_path, profile):
+    with_farm = profile != "tools"
+    with_bakery = profile == "bakery"
     path = tmp_path / 'tools.sqlite'
     with SQLiteEventStore(path) as store:
         clock = TimeEngine(store)
         gateway = create_session(store, clock, player_needs_enabled=True,
-                                 career_tools=not with_farm, career_ridge_farm=with_farm)
-        total_copper = FARM_COPPER if with_farm else TOOLS_COPPER
+                                 career_tools=not with_farm, career_ridge_farm=profile == "farm",
+                                 career_bakery_region=with_bakery)
+        total_copper = BAKERY_COPPER if with_bakery else FARM_COPPER if with_farm else TOOLS_COPPER
         product = KIT if with_farm else "hoe"
         ui = BrowserPlaySession(gateway)
         try:
@@ -94,7 +100,11 @@ def test_manufacture_tools_from_regional_trade(tmp_path, with_farm):
                 return command('اشتر ' + q['offer_id'] + ' 1 2')
 
             opening = store.verify(WORLD)
-            assert len(opening.locations) == (17 if with_farm else 16) and len(opening.npcs) == 17
+            assert len(opening.locations) == (18 if with_bakery else 17 if with_farm else 16)
+            assert len(opening.npcs) == (19 if with_bakery else 17)
+            if with_bakery:
+                assert opening.resources[BAKERY]['grain'] == opening.resources[BAKERY]['food'] == 0
+                assert 'مخبز التنور' not in ui.page().decode('utf-8')
             if with_farm:
                 assert opening.resources[FIELD]['hoe'] == opening.resources[FIELD][KIT] == 0
                 assert opening.resources[FIELD]['grain'] == 0
@@ -194,11 +204,65 @@ def test_manufacture_tools_from_regional_trade(tmp_path, with_farm):
                 kit_trade, = [t for t in trades if t['resource'] == KIT]
                 assert (kit_trade['seller_id'], kit_trade['stock_owner_id'], kit_trade['total_paid']) == (KEEPER, TOOLS, 2)
                 assert tool_job['finished_at'] <= kit_trade['executed_at'] < installation['started_at']
+            if with_bakery:
+                bought_grain = buy('grain', FARMER, final.time + 600)
+                assert bought_grain.resources[PLAYER]['grain'] == 1
+                assert bought_grain.resources[FIELD]['grain'] == 2
+                assert bought_grain.resources[FIELD]['coin_copper'] == 2
+                assert bought_grain.resources[PLAYER]['coin_copper'] == 3
+                reject('أودع ' + PLAYER_BREAD_RECIPE + ' grain 1')
+                assert 'درب الرحى' in ui.page().decode('utf-8')
+                arrived = travel(BAKERY_ROAD, 180)
+                assert arrived.entities[PLAYER]['location_id'] == BAKERY
+                assert 'مخبز التنور' in ui.page().decode('utf-8')
+                assert arrived.resources[BAKERY]['food'] == arrived.resources[BAKERY]['grain'] == 0
+                reject('اعمل ' + PLAYER_BREAD_RECIPE)
+                delivered = command('أودع ' + PLAYER_BREAD_RECIPE + ' grain 1')
+                assert delivered.resources[PLAYER]['grain'] == 0
+                assert delivered.resources[BAKERY]['grain'] == 1
+                assert delivered.resources[BAKERY]['food'] == 0
+                before_wait = delivered.time
+                # Carlos does not command the baker or start a bread job.
+                # The free, on-duty NPC chooses and executes his real recipe.
+                first = command('انتظر 1')
+                jobs = [j for j in first.production_jobs.values()
+                        if j['npc_id'] == BAKER and j['recipe_id'] == BAKER_RECIPE]
+                assert len(jobs) == 1, (first.time, dict(first.resources[BAKERY]), dict(first.npcs[BAKER]))
+                baking, = jobs
+                assert baking['status'] == 'running'
+                assert baking['started_at'] >= before_wait
+                assert first.resources[BAKERY]['grain'] == 0
+                assert first.resources[BAKERY]['food'] == 0
+                baked = command('انتظر ' + str(baking['due'] - first.time))
+                bread_job, = [j for j in baked.production_jobs.values() if j['npc_id'] == BAKER]
+                assert bread_job['status'] == 'completed'
+                assert bread_job['output_after'] - bread_job['output_before'] == 2
+                assert bread_job['work_wage']['amount'] == 1
+                assert baked.resources[BAKERY]['food'] == 2
+                assert baked.resources[BAKERY]['coin_copper'] == 0
+                assert baked.resources[BAKER]['coin_copper'] == 1
+                bought_bread = buy('food', BAKER, baked.time + 600)
+                assert bought_bread.resources[PLAYER]['food'] == baked.resources[PLAYER]['food'] + 1
+                assert bought_bread.resources[BAKERY]['food'] == 1
+                assert bought_bread.resources[BAKERY]['coin_copper'] == 2
+                assert bought_bread.resources[PLAYER]['coin_copper'] == 1
+                final = command('كل')
+                assert final.resources[PLAYER]['food'] == bought_bread.resources[PLAYER]['food'] - 1
+                assert not any(j['npc_id'] == PLAYER and j['recipe_id'] == PLAYER_BREAD_RECIPE
+                               for j in final.production_jobs.values())
+                purchases = [t for t in final.market_trades.values() if t['buyer_id'] == PLAYER]
+                assert len(purchases) == 5
+                grain_trade, = [t for t in purchases if t['resource'] == 'grain']
+                bread_trade, = [t for t in purchases if t['resource'] == 'food']
+                assert (grain_trade['seller_id'], grain_trade['stock_owner_id'], grain_trade['total_paid']) == (FARMER, FIELD, 2)
+                assert (bread_trade['seller_id'], bread_trade['stock_owner_id'], bread_trade['total_paid']) == (BAKER, BAKERY, 2)
+                assert harvest['finished_at'] <= grain_trade['executed_at'] < bread_job['started_at']
+                assert bread_job['finished_at'] <= bread_trade['executed_at']
             saved = _rows(store)
             events = [json.loads(row[2]) for row in saved]
             deposits = [e for e in events if e['event_type'] == 'WorkshopMaterialDeposited'
                         and e['actor_id'] == PLAYER]
-            assert len(deposits) == (3 if with_farm else 2)
+            assert len(deposits) == (4 if with_bakery else 3 if with_farm else 2)
             component_deposits = [e for e in deposits if e['data']['site_id'] == TOOLS]
             assert len(component_deposits) == 2
             assert all(e['time'] <= tool_job['started_at'] for e in component_deposits)
@@ -206,6 +270,12 @@ def test_manufacture_tools_from_regional_trade(tmp_path, with_farm):
                 kit_deposit, = [e for e in deposits if e['data']['site_id'] == FIELD]
                 assert kit_deposit['data'] == {'site_id': FIELD, 'resource': KIT, 'quantity': 1}
                 assert kit_trade['executed_at'] < kit_deposit['time'] <= installation['started_at']
+            if with_bakery:
+                grain_deposit, = [e for e in deposits if e['data']['site_id'] == BAKERY]
+                assert grain_deposit['data'] == {'site_id': BAKERY, 'resource': 'grain', 'quantity': 1}
+                assert grain_trade['executed_at'] < grain_deposit['time'] <= bread_job['started_at']
+                assert any(e['event_type'] == 'ProductionStarted' and e['actor_id'] == BAKER
+                           and e['cause'].startswith('autonomous production:') for e in events)
             assert store.verify(WORLD).to_dict() == final.to_dict()
             store.snapshot(WORLD)
             assert store.db.execute('PRAGMA integrity_check').fetchone() == ('ok',)

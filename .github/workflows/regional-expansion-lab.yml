@@ -1,7 +1,7 @@
 name: Regional expansion focused laboratory
 on:
   push:
-    branches: ["feature/carlos-career-ui01n-river-20261129"]
+    branches: ["feature/carlos-career-ui01n-river-20261129", "feature/carlos-career-ui01q-bakery-20261129"]
 permissions:
   contents: read
 concurrency:
@@ -34,4 +34,7 @@ jobs:
             tests/test_career_ui01m_named_roads.py \
             tests/test_career_ui01n_river_fishing.py \
             tests/test_career_ui01o_tools.py \
-            tests/test_career_ui01p_tool_installation.py
+            tests/test_career_ui01p_tool_installation.py \
+            tests/test_world01d_integrated_finite_supply.py \
+            tests/test_career_ui01f_village_economy.py \
+            tests/test_market_02c_integrity.py

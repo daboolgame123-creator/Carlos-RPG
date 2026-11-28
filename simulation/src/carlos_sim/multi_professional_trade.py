@@ -15,7 +15,7 @@ from .market import MONEY, MAX_AMOUNT, MAX_QUANTITY, _present, trade_receipt_all
 from .navigation import shortest_known_route
 from .professional_trade import (
     _healthy, _known_frontier, _latest_supplier_arrival,
-    _latest_wage, _latest_work_arrival,
+    _latest_wage, _latest_work_arrival, GRAIN_PRICE_COPPER,
 )
 from .routines import routine_allows_work
 
@@ -29,6 +29,9 @@ MATERIAL_PRICE = {
     # A transportable kit is material; an installed hoe is equipment.
     "hoe_kit": 2,
 }
+# Grain is a local sale commodity; this does not opt every baker into
+# the material-road buyer policy or change the original supply circuit.
+LOCAL_OFFER_PRICE = {**MATERIAL_PRICE, "grain": GRAIN_PRICE_COPPER}
 RAW_SUPPLIER = {
     "woodcutter": "wood",
     "miner": "iron_ore",
@@ -127,14 +130,14 @@ def choose_local_material_offer(state: WorldState, keeper: str) -> MaterialOffer
             recipe["output_resource"]
             for recipe in state.production_recipes.values()
             if recipe["site_id"] == site and recipe["role"] == role
-            and recipe["output_resource"] in MATERIAL_PRICE
+            and recipe["output_resource"] in LOCAL_OFFER_PRICE
         }))
     for resource in resources:
         if any(recipe["site_id"] == site and recipe["tool_resource"] == resource
                for recipe in state.production_recipes.values()):
             continue  # mirror the market equipment protection
         quantity_here = stock.get(resource)
-        unit_price = MATERIAL_PRICE[resource]
+        unit_price = LOCAL_OFFER_PRICE[resource]
         if not _known(quantity_here) or quantity_here == 0:
             continue
         if any(offer["site_id"] == site and offer["resource"] == resource

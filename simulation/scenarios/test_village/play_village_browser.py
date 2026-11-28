@@ -330,6 +330,8 @@ def main() -> None:
                           help="Opt in to regional manufacture of farming tools")
     profiles.add_argument("--career-ridge-farm", action="store_true",
                           help="Opt in to a real manufactured tool and crop chain")
+    profiles.add_argument("--career-bakery-region", action="store_true",
+                          help="Opt in to the regional crop-to-bread chain")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -348,7 +350,8 @@ def main() -> None:
                                      career_region=args.career_region,
                                      career_river=args.career_river,
                                      career_tools=args.career_tools,
-                                     career_ridge_farm=args.career_ridge_farm)
+                                     career_ridge_farm=args.career_ridge_farm,
+                                     career_bakery_region=args.career_bakery_region)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:
