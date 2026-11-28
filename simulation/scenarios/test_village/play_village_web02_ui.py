@@ -13,6 +13,7 @@ from html import escape
 from typing import Any
 
 from play_village_ar import LOCATION_NAMES, NPC_NAMES
+from play_village_local_map import project_local_map, render_local_map
 
 ACTIVITY_LABELS = {
     "working": "يعمل",
@@ -102,6 +103,21 @@ output { color:#daeaf4; }
 .conversation { background:#122637; border:1px solid #446076; border-radius:9px;
                 padding:12px; margin:10px 0; }
 .conversation p { white-space:pre-wrap; overflow-wrap:anywhere; }
+/* MAP-01B: numbered route tiles are native forms, not a second movement API. */
+.local-map { min-width:0; overflow-wrap:anywhere; margin:14px 0; padding:12px;
+             background:#142735; border:1px solid #486174; border-radius:12px; }
+.local-map figure { margin:0; }
+.local-map-diagram { display:block; max-width:320px; height:auto; margin-inline:auto; }
+.local-map figcaption { color:#b7c8d8; font-size:.85rem; }
+.local-map bdi { overflow-wrap:anywhere; }
+.local-map h4 { margin:12px 0 6px; font-size:.95rem; }
+.local-map-roads { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+                   gap:10px 24px; padding-inline-start:1.4rem; margin:8px 0; }
+.local-map-roads li { min-width:0; padding:7px; background:#1b3444;
+                      border:1px solid #3e6074; border-radius:9px; }
+.local-map-roads button { width:100%; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+.local-map-route-id { display:block; margin-top:4px; font-size:.85rem; color:#b7c8d8; }
+.local-map-people { margin:6px 0; padding-inline-start:1.3rem; }
 @media(max-width:760px) { main{padding:12px;} header{padding:17px;} .layout{grid-template-columns:1fr;} }
 """
 
@@ -265,6 +281,7 @@ def _status_panel(status: Any, needs: Any, supplies: Any) -> str:
 
 def _scene_panel(scene: Any, csrf: str) -> str:
     details = scene.details
+    map_view = project_local_map(scene)
     now = scene.time
     pieces = [
         '<section class="card highlight" id="scene"><h2>المشهد الحالي</h2>',
@@ -272,13 +289,8 @@ def _scene_panel(scene: Any, csrf: str) -> str:
         '<span class="pill">عالم اختبار مستقل</span></div>',
     ]
     if scene.status == "traveling":
-        route = details["route_id"]
         remaining = _num(details.get("remaining_seconds")) or 0
-        pieces.append('<p class="location">كارلوس في الطريق</p>')
-        pieces.append(
-            f'<p>المسار: <bdi class="code">{_h(route)}</bdi> · '
-            f'متبقّي {_h(_time_label(remaining))}</p>'
-        )
+        pieces.append(render_local_map(map_view))
         pieces.append('<p class="muted">سيتحدد الوصول بعد مرور الزمن في المحرك.</p>')
         if remaining > 0:
             pieces.append(_button(csrf, "انتظر " + str(min(remaining, 21600)),
@@ -310,6 +322,13 @@ def _scene_panel(scene: Any, csrf: str) -> str:
             pieces.append(_button(
                 csrf, "انتظر " + str(min(remaining, 21600)),
                 caption + " (" + _time_label(min(remaining, 21600)) + ")", primary=True))
+    def move_button(command: str, label: str) -> str:
+        return _button(csrf, command, label, primary=True)
+
+    pieces.append(render_local_map(
+        map_view, place_names=LOCATION_NAMES, person_names=NPC_NAMES,
+        route_button=None if busy else move_button,
+    ))
     pieces.append('<hr class="sep"><h3>الأشخاص الموجودون هنا</h3><div class="people">')
     activities = {
         str(a.get("actor_id")): a.get("activity")
@@ -332,25 +351,6 @@ def _scene_panel(scene: Any, csrf: str) -> str:
             '</span>'
             + ("" if busy else _button(
                 csrf, f"تحدث {person_id} تحية مرحبا", f"تحدث إلى {person}"))
-            + '</div>'
-        )
-    pieces.append('</div><hr class="sep"><h3>الطرق من موقعك</h3><div class="routes">')
-    exits = details.get("exits", ())
-    if not exits:
-        pieces.append('<p class="muted">لا يوجد طريق ظاهر من هنا.</p>')
-    for road in exits:
-        route = str(road.get("route_id"))
-        destination = str(road.get("destination"))
-        seconds = _num(road.get("seconds"))
-        # Exact route IDs from this player's local, public scene.
-        label = f"اذهب إلى {_known_place(destination)}"
-        if seconds is not None:
-            label += f" · {seconds} ثانية"
-        pieces.append(
-            '<div class="person"><span><bdi class="code">'
-            + _h(route) + '</bdi></span>'
-            + (f'<span class="muted">{_h(label)}</span>' if busy else
-               _button(csrf, "اذهب " + route, label, primary=True))
             + '</div>'
         )
     pieces.append('</div></section>')
@@ -553,7 +553,7 @@ def _render_web02_read(gateway: Any, csrf: str, notice: str) -> bytes:
         '<header><h1>كارلوس — القرية الحيّة</h1>',
         '<p>مرحبًا بك في القرية. تحرّك بحرية، تحدث مع الناس، وتابع ما يحدث حولك.</p>',
         '<p class="muted">العالم مستقل وموارده محدودة؛ لا تفرض الواجهة تصرفات على السكان.</p>',
-        '<small>تجربة محلية مؤقتة · WEB-03'
+        '<small>تجربة محلية مؤقتة · WEB-03 · MAP-01'
         + (' · NEEDS-01' if modeled_needs else '') + '</small></header>',
         '<div class="layout"><div class="column">',
         _scene_panel(scene, csrf),
@@ -565,7 +565,7 @@ def _render_web02_read(gateway: Any, csrf: str, notice: str) -> bytes:
         '</div><div class="column">',
         _status_panel(status, needs, supplies),
         '<section class="card"><h2>كيف ألعب؟</h2>',
-        '<p>اضغط على وجهة من «الطرق»، ثم استخدم الانتظار لإكمال الرحلة.</p>',
+        '<p>اضغط على وجهة مرقمة في «الخريطة المحلية»، ثم استخدم الانتظار لإكمال الرحلة.</p>',
         '<p>تحدّث فقط إلى شخص موجود أمامك. لا تظهر عروض شراء إلا عند توافرها فعلًا.</p>',
         ('<p class="help">الجوع والتعب من حالة كارلوس الفعلية. '
          'الوقت يمر بأوامرك؛ اختر الراحة ثم أكمل مدتها.</p>' if modeled_needs else

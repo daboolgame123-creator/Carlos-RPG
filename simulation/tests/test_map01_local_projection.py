@@ -122,3 +122,46 @@ def test_actual_gateway_map_changes_only_at_arrival(tmp_path):
             assert db.db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         finally:
             clock.close_session("world")
+
+
+def test_route_controls_use_exact_quoted_ids_once_and_sorted():
+    from shlex import split
+
+    special = "road with 'quote' and \"double\""
+    view = LocalMap("present", "market", "Market", (
+        MapRoad("a-road", "home", 90), MapRoad(special, "bakery", 40),
+    ))
+    calls = []
+
+    def button(command, label):
+        calls.append((split(command), label))
+        return '<form method="post" action="/act"><button>route</button></form>'
+
+    html = render_local_map(view, place_names={"home": "المنزل", "bakery": "المخبز"},
+                            route_button=button)
+    assert calls == [(["اذهب", "a-road"], "اذهب إلى المنزل · 90 ثانية"),
+                     (["اذهب", special], "اذهب إلى المخبز · 40 ثانية")]
+    assert html.count('<form method="post"') == 2
+    assert html.count('data-route-id=') == 2
+    assert "اختر الوجهة المرقمة" in html
+    assert "&quot;double&quot;" in html and "&#x27;quote&#x27;" in html
+
+
+@pytest.mark.parametrize("view", [
+    LocalMap("traveling", transit_route_id="road", remaining_seconds=20),
+    LocalMap("present", "market", "Market", (MapRoad("road", "home", 90),),
+             activity="resting", remaining_seconds=120),
+    LocalMap("present", "market", "Market", (MapRoad("road", "home", 90),),
+             activity="foraging", remaining_seconds=20),
+    LocalMap("unavailable"),
+])
+def test_route_controls_are_never_invoked_for_busy_or_unavailable_views(view):
+    def forbidden(*args):
+        raise AssertionError("route form generated when movement is unavailable")
+
+    html = render_local_map(view, route_button=forbidden)
+    assert "<form" not in html and "<button" not in html
+    if view.status == "present":
+        assert 'data-route-id="road"' in html  # visible road, no action
+    else:
+        assert 'data-route-id=' not in html

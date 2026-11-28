@@ -5,9 +5,10 @@ No store, clock, commands, global map, or external assets are used here.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from html import escape
+from shlex import quote
 from typing import Any
 
 
@@ -130,8 +131,13 @@ def _diagram(count: int) -> str:
 
 
 def render_local_map(view: LocalMap, *, place_names: Mapping[str, str] | None = None,
-                     person_names: Mapping[str, str] | None = None) -> str:
-    """Return escaped Arabic HTML and an equivalent, non-interactive text list."""
+                     person_names: Mapping[str, str] | None = None,
+                     route_button: Callable[[str, str], str] | None = None) -> str:
+    """Render local HTML; optionally use the trusted existing POST form builder.
+
+    The callback receives a quoted command and plain label, not raw user markup.
+    It is never called for a traveling or visibly busy player.
+    """
     places, names = place_names or {}, person_names or {}
     parts = ['<section class="local-map" aria-label="الخريطة المحلية"><h3>الخريطة المحلية</h3>']
     if view.status == "traveling":
@@ -147,12 +153,23 @@ def render_local_map(view: LocalMap, *, place_names: Mapping[str, str] | None = 
                       '<figcaption>مخطط للطرق المرئية؛ ليس مقياسًا للمسافة أو الاتجاه. '
                       'المعين الذهبي موقعك، والأرقام تطابق القائمة.</figcaption></figure>',
                       '<h4>الطرق المرئية</h4>'])
+        if view.roads and route_button is not None and view.activity is None:
+            parts.append('<p class="muted">اختر الوجهة المرقمة لبدء الرحلة.</p>')
         if view.roads:
             parts.append('<ol class="local-map-roads">')
             for road in view.roads:
                 destination = places.get(road.destination, road.destination)
-                parts.append(f'<li data-route-id="{_h(road.route_id)}">{_h(destination)} · '
-                             f'{road.seconds} ثانية · <bdi>{_h(road.route_id)}</bdi></li>')
+                if route_button is not None and view.activity is None:
+                    # Route IDs can contain spaces or quotes. Preserve the exact
+                    # ID through shlex parsing, then let the POST builder escape it.
+                    command = "اذهب " + quote(road.route_id)
+                    label = f"اذهب إلى {destination} · {road.seconds} ثانية"
+                    parts.append(f'<li data-route-id="{_h(road.route_id)}">'
+                                 + route_button(command, label)
+                                 + f'<bdi class="local-map-route-id">{_h(road.route_id)}</bdi></li>')
+                else:
+                    parts.append(f'<li data-route-id="{_h(road.route_id)}">{_h(destination)} · '
+                                 f'{road.seconds} ثانية · <bdi>{_h(road.route_id)}</bdi></li>')
             parts.append('</ol>')
         else:
             parts.append('<p>لا توجد طرق مرئية من موقعك.</p>')

@@ -52,7 +52,10 @@ def test_location_specific_actions_are_generated_from_visible_local_routes_only(
     try:
         home = ui.page().decode("utf-8")
         assert "الموقع: المنزل (home)" in home
-        assert 'name="command" value="اذهب home-market"' in home
+        assert '<section class="local-map"' in home
+        assert home.count('name="command" value="اذهب home-market"') == 1
+        assert 'data-route-id="home-market"' in home
+        assert 'data-route-id="bakery-market"' not in home
         assert "اذهب إلى السوق" in home
         assert "تحدث إلى سلمى" not in home
         assert "اذهب إلى المخبز" not in home
@@ -63,6 +66,10 @@ def test_location_specific_actions_are_generated_from_visible_local_routes_only(
         en_route = ui.page().decode("utf-8")
         assert "كارلوس في الطريق" in en_route
         assert "أكمل الرحلة" in en_route
+        assert '<section class="local-map"' in en_route
+        assert 'data-route-id=' not in en_route
+        assert 'name="command" value="اذهب ' not in en_route
+        assert 'local-map-diagram' not in en_route.split('<section class="local-map"', 1)[1].split('</section>', 1)[0]
         assert 'name="command" value="انتظر 90"' in en_route
         assert 'name="command" value="تحدث salma تحية مرحبا"' not in en_route
 
@@ -72,7 +79,11 @@ def test_location_specific_actions_are_generated_from_visible_local_routes_only(
         assert "وصل كارلوس إلى السوق" in market
         assert "تحدث إلى سلمى" in market
         assert 'name="command" value="تحدث salma تحية مرحبا"' in market
-        assert 'name="command" value="اذهب bakery-market"' in market
+        assert market.count('name="command" value="اذهب bakery-market"') == 1
+        assert market.count('name="command" value="اذهب home-market"') == 1
+        assert 'data-route-id="bakery-market"' in market
+        assert 'data-person-id="salma"' in market
+        assert 'data-person-id="nora"' not in market
         assert "اذهب إلى المخبز" in market
         assert "اذهب إلى المنزل" in market
         # Production/orientation remains private unless visible at this site.
@@ -149,3 +160,32 @@ def test_needs_panel_only_shows_verified_last_meal_not_guessed_hunger(tmp_path):
     finally:
         clock.close_session(WORLD)
         db.close()
+
+
+
+def test_map_route_form_round_trips_quoted_id_and_escapes_caption():
+    from html import unescape
+    from shlex import split
+    from types import SimpleNamespace
+
+    from play_village_ar import translate_command
+    from play_village_web02_ui import _scene_panel
+
+    route = "road with 'quote' and \"double\""
+    scene = SimpleNamespace(status="present", time=0, details={
+        "location_id": "market", "location_name": "Market",
+        "occupants": (), "activities": (),
+        "exits": ({"route_id": route, "destination": "<script>bad</script>", "seconds": 90},),
+    })
+    html = _scene_panel(scene, 'csrf"test')
+    command = unescape(re.search(r'name="command" value="([^"]*)"', html).group(1))
+    assert split(translate_command(command)) == ["move", route]
+    assert html.count('action="/act"') == 1
+    assert 'name="csrf" value="csrf&quot;test"' in html
+    assert "&lt;script&gt;bad&lt;/script&gt;" in html and "<script>" not in html
+    # Visible roads remain visible but unavailable during real busy states.
+    for activity in ("resting", "foraging"):
+        scene.details["activity"] = {"kind": activity, "remaining_seconds": 60}
+        busy = _scene_panel(scene, "token")
+        assert 'data-route-id=' in busy
+        assert 'name="command" value="اذهب ' not in busy
