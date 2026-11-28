@@ -63,11 +63,13 @@ KEYS = {
 LOCATION_NAMES = {
     "home": "المنزل", "market": "السوق", "bakery": "المخبز",
     "farm": "الحقل", "well": "البئر", "lumberyard": "موقع قطع الأخشاب",
+    "charcoal_kiln": "فرن الفحم",
 }
 NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
     "adel": "عادل", "nora": "نورا", "huda": "هدى",
     "omar": "عمر", "layla": "ليلى",
+    "forest_keeper": "سالم", "charcoal_worker": "حسن",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",
