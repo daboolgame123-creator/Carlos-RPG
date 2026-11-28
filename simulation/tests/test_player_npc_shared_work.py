@@ -29,7 +29,7 @@ def _event(kind, data):
     return DomainEvent(kind, None, "finite shared workshop fixture", 0, data)
 
 
-def _seed(store, grain, ovens, *, include_npc_recipe=True):
+def _seed(store, grain, ovens, *, include_npc_recipe=True, site_copper=4):
     store.create_world(WORLD)
     events = [
         _event("LocationCreated", {"id": HOME, "name": "Home"}),
@@ -56,7 +56,7 @@ def _seed(store, grain, ovens, *, include_npc_recipe=True):
         }),
     ]
     for owner, wallet in (
-        (SITE, {"grain": grain, "food": 0, "oven": ovens, "coin_copper": 4}),
+        (SITE, {"grain": grain, "food": 0, "oven": ovens, "coin_copper": site_copper}),
         (PLAYER, {"coin_copper": 0}),
         (NPC, {"coin_copper": 0, "labor_units": 0, "investigation_attempts": 0}),
     ):
