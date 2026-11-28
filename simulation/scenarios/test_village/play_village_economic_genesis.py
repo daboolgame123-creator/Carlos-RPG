@@ -20,8 +20,8 @@ COURIER_PERIOD = 1800
 def prepare_career_economy_genesis(events):
     """Apply only to fresh playable village genesis; preserve 01C separately.
 
-    Start from 01C's proven validation on a copy. Reallocate the same twelve
-    copper, four grain and two ovens before bootstrap. Existing market price
+    Start from 01C's proven validation on a copy. Keep twelve opening
+    copper and two ovens, with a finite six-grain opening warehouse. Existing market price
     and engine rules are unchanged. Each player job converts one grain to
     two food and earns two copper. The 1800-second courier period is the
     bounded 01D/E experimental setting, not a production balance decision.
@@ -63,7 +63,7 @@ def prepare_career_economy_genesis(events):
     cash = stock('carlos', CASH, 6, 4)
     stock('bakery', CASH, 4, 2)
     stock('adel', CASH, 2, 2)
-    stock('bakery', 'grain', 4, 3)
+    stock('bakery', 'grain', 4, 5)
     stock('farm', 'grain', 0, 1)
     stock('bakery', 'oven', 2, 2)
     stock('bakery', 'food', 0, 0)

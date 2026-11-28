@@ -109,8 +109,11 @@ def test_actual_village_player_wood_to_autonomous_charcoal(tmp_path):
                 'forest_wood': state.resources[FOREST]['wood'],
                 'burner_wood': state.resources[BURNER]['wood'],
                 'kiln_wood': state.resources[KILN]['wood'],
+                'burner_trips': [dict(t) for t in state.travels.values() if t['npc_id'] == BURNER],
+                'keeper_location': state.entities[KEEPER]['location_id'],
+                'wood_quotes': [dict(o) for o in state.market_offers.values() if o['resource'] == 'wood'],
             }
-            assert len(trades) == 1 and len(burns) == 1, trace
+            assert len(trades) == 1 and len(burns) == 1, json.dumps(trace, ensure_ascii=False, default=str)
             trade, = trades
             burn, = burns
             assert (trade['buyer_id'], trade['seller_id'], trade['stock_owner_id'],

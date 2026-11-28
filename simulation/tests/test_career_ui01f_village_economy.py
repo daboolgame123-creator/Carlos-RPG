@@ -53,7 +53,7 @@ def test_actual_village_economic_cycle(tmp_path):
             assert opening.resources[PLAYER][CASH] == 4
             assert opening.resources['bakery'][CASH] == 2
             assert all(opening.resources[buyer][CASH] == 2 for buyer in BUYERS)
-            assert opening.resources['bakery']['grain'] == 3
+            assert opening.resources['bakery']['grain'] == 5
             assert opening.resources['farm']['grain'] == 1
             assert opening.resources['bakery']['oven'] == 2
             assert opening.resources['market']['food'] == 0
@@ -160,9 +160,12 @@ def test_actual_village_economic_cycle(tmp_path):
                 'market_cash': state.resources['market'][CASH],
                 'courier_cash': state.resources['huda'][CASH],
                 'trades': len(trades), 'receipts': len(receipts),
-                'jobs': [(j['npc_id'], j['status']) for j in state.production_jobs.values()],
+                'jobs': [(j['npc_id'], j['started_at'], j['status']) for j in state.production_jobs.values()],
+                'first_paid_at': first.production_jobs[first_id]['work_wage']['paid_at'],
+                'grain_receipts': [dict(r) for r in receipts],
+                'sales_total': sum(t['total_paid'] for t in trades),
             }
-            assert ready(state), trace
+            assert ready(state), json.dumps(trace, ensure_ascii=False, default=str)
             assert sum(t['total_paid'] for t in trades) >= 4, trace
             assert any(m['npc_id'] in BUYERS for m in state.consumptions.values()), trace
             assert state.resources['farm'][CASH] >= 1, trace

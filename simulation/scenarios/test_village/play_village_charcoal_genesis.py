@@ -16,6 +16,7 @@ KEEPER = 'forest_keeper'
 BURNER = 'charcoal_worker'
 CHARCOAL_RECIPE = 'npc-finite-charcoal'
 CHARCOAL_SECONDS = 120
+KILN_ROAD_SECONDS = 240
 
 
 def prepare_career_charcoal_genesis(events):
@@ -49,7 +50,7 @@ def prepare_career_charcoal_genesis(events):
         result.append(replace(template, event_type=kind, cause=cause, data=data))
 
     add('LocationCreated', {'id': KILN, 'name': 'Charcoal kiln'})
-    add('RouteCreated', {'id': KILN_ROUTE, 'a': FOREST, 'b': KILN, 'seconds': 35})
+    add('RouteCreated', {'id': KILN_ROUTE, 'a': FOREST, 'b': KILN, 'seconds': KILN_ROAD_SECONDS})
     for who, name, role, site in (
         (KEEPER, 'Forest keeper', 'woodcutter', FOREST),
         (BURNER, 'Charcoal worker', 'charcoal_burner', KILN),
