@@ -66,6 +66,7 @@ LOCATION_NAMES = {
     "home": "المنزل", "market": "السوق", "bakery": "المخبز",
     "farm": "الحقل", "well": "البئر", "lumberyard": "موقع قطع الأخشاب",
     "charcoal_kiln": "فرن الفحم", "mine": "المنجم", "forge": "الحدادة",
+    "east_field": "الحقل الشرقي", "carpentry": "ورشة النجارة",
 }
 NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",

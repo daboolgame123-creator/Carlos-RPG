@@ -6,7 +6,8 @@ from shlex import quote
 from typing import Any, Callable
 
 
-ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد"}
+ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد", "farmer": "مزارع", "carpenter": "نجار"}
+RECIPE_NAMES = {"carlos-east-plant": "زراعة البذور", "carlos-east-harvest": "حصاد القمح"}
 
 
 def render_work_contracts(details: dict[str, Any], *,
@@ -24,7 +25,8 @@ def render_work_contracts(details: dict[str, Any], *,
     ]
     busy = details.get("activity") is not None
     for contract in contracts:
-        role = escape(ROLE_NAMES.get(contract["role"], contract["role"]), quote=True)
+        name = RECIPE_NAMES.get(contract["recipe_id"], ROLE_NAMES.get(contract["role"], contract["role"]))
+        role = escape(name, quote=True)
         recipe_id = escape(contract["recipe_id"], quote=True)
         duration = contract["duration_seconds"]
         wage = contract["wage_coin"]
@@ -32,7 +34,7 @@ def render_work_contracts(details: dict[str, Any], *,
                       f'الأجر المتفق عليه: {wage} نحاس · <bdi>{recipe_id}</bdi>')
         if work_button is not None and not busy:
             pieces.append(work_button("اعمل " + quote(contract["recipe_id"]),
-                                      "ابدأ العمل: " + ROLE_NAMES.get(contract["role"], contract["role"])))
+                                      "ابدأ العمل: " + name))
         pieces.append('</li>')
     pieces.append('</ul></section>')
     return ''.join(pieces)

@@ -38,4 +38,5 @@ jobs:
             tests/test_career_ui01g_b_charcoal_trial.py \
             tests/test_career_ui01h_industry.py \
             tests/test_career_ui01i_industry_trade.py \
-            tests/test_career_ui01j_autonomous_smith.py
+            tests/test_career_ui01j_autonomous_smith.py \
+            tests/test_career_ui01k_farm_carpentry.py
