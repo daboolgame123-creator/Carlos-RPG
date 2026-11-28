@@ -1,6 +1,6 @@
 # تحليل PLAYER-NPC-SHARED-FOOD — 28 نوفمبر 2026
 
-التصنيف `CHAT_EXECUTABLE` والحالة `IN_PROGRESS`.
+التصنيف `CHAT_EXECUTABLE`؛ الحالة النهائية `CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER`.
 الأساس `1972b197a336e272cd18ef433341bc4bacf813a5`، سليل كود CI الناجح
 `376c03ec8ebc958d367c227a64b250df3f6fc2b7`.
 الفرع `test/carlos-player-npc-shared-food-20261128`.
@@ -44,3 +44,11 @@
 
 الحالة `LOCAL_TARGETED_PASS / FULL_CI_PENDING`. بوابة CI النهائي على Python 3.10
 و3.13 ما زالت مطلوبة قبل الإغلاق التقني.
+
+## التحقق النهائي والإغلاق التقني — 28 نوفمبر 2026
+
+على SHA الاختبار `5e5f645244796198235615f22f41e20d21b54aa8`: [CI المحاكاة #46163718221](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46163718221) نجح بـ1,966 passed + 1 skipped على Python 3.10 (932.39s) و3.13 (498.00s)، 90/90 خطوة لكل وظيفة. [CI الاحتياجات/المتصفح #46163718180](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46163718180) نجح 13/13 خطوة لكل وظيفة على Linux 3.10/3.13 وWindows 3.13.
+
+نجحت بوابات القبول للترتيبين، وحفظ الموارد والرفض الذري وreplay وSQLite ضمن الاختبارات الموجهة والانحدار. لا تعديل لمصدر المحرك أو Schema/Rules أو `main` أو القصة. PR #187 يبقى Draft وغير مدمج؛ لا اعتماد حفظ إنتاجي أو ادعاء عدالة أو استدامة متعددة الأيام.
+
+حالة `CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER`. لا تُنسب مراجعة مستقلة لم تحدث. الإغلاق يخص اختبار التنافس على وحدة واحدة فقط.
