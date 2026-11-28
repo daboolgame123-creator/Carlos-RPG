@@ -1,0 +1,46 @@
+# WORLD-04 — player output to autonomous industry (28 November 2026)
+
+`IMPLEMENTED / VERIFICATION_PENDING`. Independent bounded test on
+`97a9cc81da07daadc20e9d74dad6626fab874fd0` (docs-only successor of PR #188 tested code
+`af3551e51bcf393750fe500230d47accbb5a970c`).
+PR #189 is still independently verifying; this scenario has no dependency on
+its fixes: the player's named timber recipe consumes standing_timber, which is
+not a procurement input in the material selector, and the charcoal worker
+has its own ordinary wood-consuming contract at a different site.
+
+## Analysis and scope
+
+WORLD-01j proved the other direction (an NPC provides charcoal for Carlos).
+WORLD-01k proved Carlos's finite timber production. Here, a single genuinely
+player-produced wood unit becomes an autonomous NPC's industrial input.
+The existing site-owned output, registered forest keeper, finite procurement
+funds, surveyed 35-second road, physical deposit, and timed production
+reducers remain authoritative. No manual NPC commands or seeded wood or charcoal.
+
+A short, focused economy scenario starts Carlos at the forest with one
+standing timber, one axe and two employer coins. The worker starts at the
+kiln with one personal coin, one funded wage at the kiln, and no wood.
+The 10-second timber contract finishes before the buyer's first road
+arrival. This is a deliberately bounded fixture, not a change to production
+times or a guarantee that NPCs wait for player work in every situation.
+No new mechanics, runtime source, rules, schema, UI, story, or main changes.
+
+## Acceptance before implementation
+
+- No goods or wage before completion; exactly one produced wood unit,
+  autonomous local quote and sale, actual buyer-paid copper, and physical
+  outward/return road arrivals.
+- One actual NPC-owned input deposit and one autonomous charcoal job with
+  original 120-second duration. Exactly one charcoal unit; one wage each;
+  four opening copper conserved and no additional source.
+- No second timber job from depleted stock; atomic failed command, no
+  changed ledger. Two independent executions match, final snapshot/replay,
+  SQLite reopen and integrity checks.
+- Full CI on the final code/test SHA, Python 3.10 and 3.13, and existing
+  player-needs/browser checks. The local execution environment has previously
+  failed to clone GitHub via DNS; no local test success is claimed.
+
+One integration test implemented. The shared work queue/roadmap are left
+unchanged in this independent branch until PR #189 and the integration line
+are reconciled, avoiding conflicting edits. Production saves and independent
+review remain separate gates. No multi-day or full-life economy claim.
