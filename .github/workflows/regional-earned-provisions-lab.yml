@@ -1,0 +1,37 @@
+name: Regional earned provisions laboratory
+on:
+  push:
+    branches: ["feature/carlos-career-ui02b-earned-provisions-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-earned-provisions-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  payroll:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify exact source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Regional bakery, merchant and freight earned provisions
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -ra --tb=short -s \
+            tests/test_career_ui02b_earned_provisions.py \
+            tests/test_play48_steward_earned_wage_quote_release.py \
+            tests/test_play48_hungry_paid_baker_return.py \
+            tests/test_play48_local_courier_food_wage.py

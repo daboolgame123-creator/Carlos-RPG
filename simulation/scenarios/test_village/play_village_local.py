@@ -40,6 +40,7 @@ from play_village_flax_genesis import prepare_career_flax_genesis
 from play_village_crop_cycle_genesis import prepare_career_crop_cycle_genesis
 from play_village_aquifer_genesis import prepare_career_aquifer_genesis
 from play_village_abundant_well_genesis import prepare_career_abundant_well_genesis
+from play_village_earned_provisions_genesis import prepare_career_earned_provisions_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -77,7 +78,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_flax: bool = False,
                    career_crop_cycle: bool = False,
                    career_aquifer: bool = False,
-                   career_abundant_well: bool = False) -> PlayerGateway:
+                   career_abundant_well: bool = False,
+                   career_earned_provisions: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -123,9 +125,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_aquifer must be a trusted boolean setup flag')
     if type(career_abundant_well) is not bool:
         raise ValueError('career_abundant_well must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_payroll, career_flax, career_crop_cycle, career_aquifer, career_abundant_well)) > 1:
+    if type(career_earned_provisions) is not bool:
+        raise ValueError('career_earned_provisions must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_payroll, career_flax, career_crop_cycle, career_aquifer, career_abundant_well, career_earned_provisions)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_abundant_well_genesis if career_abundant_well else
+    hook = (prepare_career_earned_provisions_genesis if career_earned_provisions else
+            prepare_career_abundant_well_genesis if career_abundant_well else
             prepare_career_aquifer_genesis if career_aquifer else
             prepare_career_crop_cycle_genesis if career_crop_cycle else
             prepare_career_flax_genesis if career_flax else
@@ -162,13 +167,17 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            finite_aquifer_pumping_enabled=(career_aquifer or career_abundant_well),
-            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well),
-            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well),
-            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well),
-            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well),
-            offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well),
-            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well),
+            finite_aquifer_pumping_enabled=(career_aquifer or career_abundant_well or career_earned_provisions),
+            food_for_work_enabled=career_earned_provisions,
+            merchant_food_wage_enabled=career_earned_provisions,
+            signed_steward_wage_quote_release_enabled=career_earned_provisions,
+            integrated_livelihoods_enabled=career_earned_provisions,
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well or career_earned_provisions),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well or career_earned_provisions),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well or career_earned_provisions),
+            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well or career_earned_provisions),
+            offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well or career_earned_provisions),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_payroll or career_flax or career_crop_cycle or career_aquifer or career_abundant_well or career_earned_provisions),
         ),
     )
 
