@@ -1,0 +1,37 @@
+name: Regional crop cycle laboratory
+on:
+  push:
+    branches: ["feature/carlos-career-ui01x-crop-cycle-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-crop-cycle-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  crop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Actual crop cycle and related established contracts
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -ra --tb=short -s \
+            tests/test_career_ui01x_crop_cycle.py \
+            tests/test_play_crop_cycle_batch_26.py \
+            tests/test_play_physical_supply_batch_27.py \
+            tests/test_play48_grain_purchase.py
