@@ -88,7 +88,21 @@ def prepare_career_economy_genesis(events):
         raise ValueError('unexpected 01F player recipe')
     result[recipe_i] = replace(e, cause=cause, data={**e.data, 'output_amount': 2})
 
+    # 01C appends its bakery wallet after the original supply circuit.
+    # The cash-return reducer validates every depot *at circuit creation*,
+    # so relocate that existing initialization (never duplicate the balance).
+    bakery_cash_i = unique('ResourceChanged', lambda d:
+                           d['owner_id'] == 'bakery' and d['resource'] == CASH)
     circuit_i = unique('SupplyCircuitConfigured', lambda d: d['courier_id'] == 'huda')
+    if bakery_cash_i > circuit_i:
+        bakery_cash = result.pop(bakery_cash_i)
+        result.insert(circuit_i, bakery_cash)
+    circuit_i = unique('SupplyCircuitConfigured', lambda d: d['courier_id'] == 'huda')
+    for owner in ('farm', 'bakery', 'market', 'huda'):
+        wallet_i = unique('ResourceChanged', lambda d:
+                          d['owner_id'] == owner and d['resource'] == CASH)
+        if wallet_i >= circuit_i:
+            raise ValueError('cash depots must be initialized before the courier circuit')
     circuit = result[circuit_i]
     if any(e.event_type == 'GrainPurchaseSigned' for e in result):
         raise ValueError('unexpected opening grain purchase')
