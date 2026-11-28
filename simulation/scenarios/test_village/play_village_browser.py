@@ -305,8 +305,11 @@ def main() -> None:
                         help="Print the loopback URL without launching a browser")
     parser.add_argument("--port", type=int, default=0,
                         help="TCP loopback port; 0 chooses an unused port")
-    parser.add_argument("--career-demo", action="store_true",
-                        help="Opt in to a finite bakery work trial; original village stays the default")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--career-demo", action="store_true",
+                          help="Opt in to a finite bakery work trial; original village stays the default")
+    profiles.add_argument("--career-economy", action="store_true",
+                          help="Opt in to the experimental 01F village economy")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -314,7 +317,8 @@ def main() -> None:
         with SQLiteEventStore(Path(directory) / "demo.sqlite") as db:
             clock = TimeEngine(db)
             gateway = create_session(db, clock, player_needs_enabled=True,
-                                     career_demo=args.career_demo)
+                                     career_demo=args.career_demo,
+                                     career_economy=args.career_economy)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:
@@ -322,6 +326,8 @@ def main() -> None:
                     print("Carlos browser: " + url, flush=True)
                     if args.career_demo:
                         print("Optional career trial: finite opening bakery supplies and payroll.", flush=True)
+                    if args.career_economy:
+                        print("Experimental career economy: finite resources and signed grain purchases; not a survival proof.", flush=True)
                     print("Ctrl+C stops game and deletes its temporary SQLite world.", flush=True)
                     if not args.no_browser:
                         webbrowser.open(url)
