@@ -1,0 +1,37 @@
+name: Regional finite aquifer laboratory
+on:
+  push:
+    branches: ["feature/carlos-career-ui01y-aquifer-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-aquifer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  aquifer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Aquifer, crop cycle and hydrology authority
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -ra --tb=short -s \
+            tests/test_career_ui01y_aquifer.py \
+            tests/test_career_ui01x_crop_cycle.py \
+            tests/test_play28b_hydrology_integrated.py \
+            tests/test_play48_grain_purchase.py

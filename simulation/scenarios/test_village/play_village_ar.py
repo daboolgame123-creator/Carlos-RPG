@@ -92,7 +92,7 @@ ROUTE_NAMES = {
 
 NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
-    "adel": "عادل", "nora": "نورا", "huda": "هدى",
+    "adel": "عادل", "nora": "نورا", "huda": "هدى", "well_pumper": "عامر",
     "omar": "عمر", "layla": "ليلى",
     "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
     "carpentry_keeper": "يوسف", "ridge_carpenter": "مازن",
