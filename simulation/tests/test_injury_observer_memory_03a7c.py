@@ -322,6 +322,8 @@ def test_capacity_exhaustion_does_not_block_valid_local_look(tmp_path):
             if tick != MAX_REST_MEMORIES:
                 clock.advance("world", seconds=1, command_id=f"wait{tick}",
                               expected_revision=observed.revision)
+            if tick % 8 == 7 or tick == MAX_REST_MEMORIES:
+                db.snapshot("world")
         assert len(recall_rest_activity(db.load("world"), "basim")) == MAX_REST_MEMORIES
         assert db.verify("world").to_dict() == db.load("world").to_dict()
 
@@ -354,6 +356,8 @@ def test_pending_evidence_cannot_bypass_finite_memory_capacity(tmp_path):
             if tick != MAX_REST_MEMORIES - 1:
                 clock.advance("world", seconds=1, command_id=f"tick-{tick}",
                               expected_revision=db.load("world").revision)
+            if tick % 8 == 7 or tick == MAX_REST_MEMORIES - 1:
+                db.snapshot("world")
         state = db.load("world")
         assert len(state.npcs["basim"]["inbox"]) == MAX_REST_MEMORIES
         assert recall_rest_activity(state, "basim") == ()

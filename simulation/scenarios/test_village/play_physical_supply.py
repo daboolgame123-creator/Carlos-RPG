@@ -327,8 +327,11 @@ def run_physical_supply(path: str | Path, *, water: int = 2, seed: int = 1,
             assert response.time == t
             audit_physical_supply(db.load(WORLD), seed=seed, water=water,
                                   buyer_copper=buyer_copper)
+            if step % 3 == 0:
+                checkpoint = db.load(WORLD).to_dict()
+                db.snapshot(WORLD)
+                assert db.load(WORLD).to_dict() == checkpoint
         final = db.load(WORLD)
-        assert db.verify(WORLD).to_dict() == final.to_dict()
         db.snapshot(WORLD)
         assert db.verify(WORLD).to_dict() == final.to_dict()
         player = session.handoff()
@@ -336,6 +339,7 @@ def run_physical_supply(path: str | Path, *, water: int = 2, seed: int = 1,
         for secret in ('"supply_circuits"', '"production_jobs"', '"market_trades"',
                        '"npcs"', '"farm_plots"', '"water"', '"grain"'):
             assert secret not in exposed
+        assert db.load(WORLD).to_dict() == final.to_dict()
         stats = audit_physical_supply(final, seed=seed, water=water,
                                       buyer_copper=buyer_copper)
         stats.update({
