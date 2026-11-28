@@ -32,6 +32,7 @@ from play_village_tools_genesis import prepare_career_tools_genesis
 from play_village_ridge_farm_genesis import prepare_career_ridge_farm_genesis
 from play_village_bakery_region_genesis import prepare_career_bakery_region_genesis
 from play_village_regional_trader_genesis import prepare_career_regional_trader_genesis
+from play_village_earned_trade_genesis import prepare_career_earned_trade_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -61,7 +62,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_tools: bool = False,
                    career_ridge_farm: bool = False,
                    career_bakery_region: bool = False,
-                   career_regional_trader: bool = False) -> PlayerGateway:
+                   career_regional_trader: bool = False,
+                   career_earned_trade: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -91,9 +93,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_bakery_region must be a trusted boolean setup flag')
     if type(career_regional_trader) is not bool:
         raise ValueError('career_regional_trader must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader)) > 1:
+    if type(career_earned_trade) is not bool:
+        raise ValueError('career_earned_trade must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_regional_trader_genesis if career_regional_trader else
+    hook = (prepare_career_earned_trade_genesis if career_earned_trade else
+            prepare_career_regional_trader_genesis if career_regional_trader else
             prepare_career_bakery_region_genesis if career_bakery_region else
             prepare_career_ridge_farm_genesis if career_ridge_farm else
             prepare_career_tools_genesis if career_tools else
@@ -122,11 +127,11 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader),
-            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader),
-            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader),
-            regional_food_peddler_enabled=career_regional_trader,
-            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader),
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade),
+            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade),
         ),
     )
 

@@ -71,10 +71,11 @@ LOCATION_NAMES = {
     "ridge_home": "حي السنديان",
     "ridge_river": "ضفة النهر", "ridge_tools": "ورشة الأدوات",
     "ridge_field": "حقل السنابل", "ridge_bakery": "مخبز التنور", "plain_trade_square": "ساحة الميزان",
+    "rope_workshop": "ورشة الحبال",
 }
 SETTLEMENT_LABELS = {
     **dict.fromkeys(("home", "market", "bakery", "farm", "well", "lumberyard",
-                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry", "plain_trade_square"), "قرية السهل"),
+                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry", "plain_trade_square", "rope_workshop"), "قرية السهل"),
     **dict.fromkeys(("ridge_workshop", "ridge_market", "ridge_home", "ridge_river", "ridge_tools", "ridge_field", "ridge_bakery"), "قرية التل"),
 }
 ROUTE_NAMES = {
@@ -86,7 +87,7 @@ ROUTE_NAMES = {
     "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق القوافل",
     "ridge-workshop-market": "درب الحجارة", "ridge-market-homes": "درب المساكن",
     "ridge-market-river": "درب النهر", "ridge-homes-tools": "درب الأدوات", "ridge-tools-field": "درب الصفصاف", "ridge-field-bakery": "درب الرحى",
-    "home-trade-square": "درب الحوانيت", "river-trade-square": "طريق القصب",
+    "home-trade-square": "درب الحوانيت", "river-trade-square": "طريق القصب", "square-rope-workshop": "درب الكتان",
 }
 
 NPC_NAMES = {

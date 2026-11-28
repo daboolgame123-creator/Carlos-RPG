@@ -15,6 +15,7 @@ from play_village_browser import BrowserPlaySession
 from play_village_local import create_session
 from play_village_river_genesis import FISHER, NPC_RECIPE
 from play_village_regional_trader_genesis import TRADER, SQUARE, RIVER, CUSTOMER, SECOND_CUSTOMER, ROAD, ROAD_SECONDS, TRADER_COPPER
+from play_village_earned_trade_genesis import WORKSHOP, WORK_ROAD, ROPE_RECIPE, WORK_SECONDS
 
 
 def rows(store):
@@ -22,11 +23,13 @@ def rows(store):
         'SELECT seq, command_id, payload, hash FROM events WHERE world_id=? ORDER BY seq', (WORLD,)))
 
 
-def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path):
+@pytest.mark.parametrize('earned', [False, True], ids=['01R-B-reinvestment', '01S-earned-customer'])
+def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path, earned):
     path = tmp_path / 'regional-trader.sqlite'
     with SQLiteEventStore(path) as store:
         clock = TimeEngine(store)
-        gateway = create_session(store, clock, player_needs_enabled=True, career_regional_trader=True)
+        gateway = create_session(store, clock, player_needs_enabled=True,
+                                 career_regional_trader=not earned, career_earned_trade=earned)
         ui = BrowserPlaySession(gateway)
         try:
             def read():
@@ -40,12 +43,17 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
                 return read()
 
             opening = store.verify(WORLD)
-            assert len(opening.npcs) == 22 and len(opening.locations) == 19
+            assert len(opening.npcs) == 22 and len(opening.locations) == (20 if earned else 19)
             assert opening.resources[RIVER]['food'] == opening.resources[TRADER]['food'] == 0
             assert opening.resources[TRADER]['coin_copper'] == 2
             assert opening.resources[CUSTOMER]['coin_copper'] == 3
-            assert opening.resources[SECOND_CUSTOMER]['coin_copper'] == 3
-            assert opening.npc_routines[SECOND_CUSTOMER]['workplace_id'] is None
+            assert opening.resources[SECOND_CUSTOMER]['coin_copper'] == (0 if earned else 3)
+            assert opening.npc_routines[SECOND_CUSTOMER]['workplace_id'] == (WORKSHOP if earned else None)
+            if earned:
+                assert opening.entities[SECOND_CUSTOMER]['location_id'] == WORKSHOP
+                assert opening.resources[WORKSHOP]['coin_copper'] == 3
+                assert opening.resources[WORKSHOP]['flax'] == 1
+                assert opening.resources[WORKSHOP]['rope'] == 0
             assert opening.npc_routines[CUSTOMER]['home_id'] == SQUARE
             assert opening.npc_routines[CUSTOMER]['workplace_id'] is None
             assert opening.npc_routines[CUSTOMER]['work_start'] == opening.npc_routines[CUSTOMER]['work_end'] == 0
@@ -66,6 +74,12 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
             assert choose_purchase(early, route=REGIONAL_ROUTE) is None
             assert choose_offer(early, route=REGIONAL_ROUTE) is None
             assert choose_walk(early, route=REGIONAL_ROUTE) is None
+            if earned:
+                job, = [j for j in early.production_jobs.values() if j['npc_id'] == SECOND_CUSTOMER]
+                assert job['recipe_id'] == ROPE_RECIPE and job['status'] == 'running'
+                assert 'work_wage' not in job
+                assert early.resources[SECOND_CUSTOMER]['coin_copper'] == 0
+                assert early.resources[WORKSHOP]['rope'] == 0
 
             def sales(s):
                 return [t for t in s.market_trades.values()
@@ -116,6 +130,22 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
             # the next purchase. The second customer has only declared genesis
             # funds, and every physical leg must be recorded again.
             assert state.resources[SECOND_CUSTOMER]['coin_copper'] == 3
+            if earned:
+                wage_job, = [j for j in state.production_jobs.values()
+                             if j['npc_id'] == SECOND_CUSTOMER]
+                assert wage_job['recipe_id'] == ROPE_RECIPE and wage_job['status'] == 'completed'
+                assert wage_job['finished_at'] - wage_job['started_at'] == WORK_SECONDS
+                assert wage_job['output_after'] - wage_job['output_before'] == 1
+                assert wage_job['work_wage']['worker_id'] == SECOND_CUSTOMER
+                assert wage_job['work_wage']['amount'] == 3
+                assert state.resources[WORKSHOP]['rope'] == 1
+                assert state.resources[WORKSHOP]['flax'] == 0
+                assert state.resources[WORKSHOP]['coin_copper'] == 0
+                homeward, = [t for t in state.travels.values()
+                            if t['npc_id'] == SECOND_CUSTOMER and t['origin'] == WORKSHOP
+                            and t['destination'] == SQUARE and t['status'] == 'arrived']
+                assert homeward['route_id'] == WORK_ROAD
+                assert wage_job['work_wage']['paid_at'] <= homeward['arrived_at'] <= sale['executed_at']
             assert state.resources[TRADER]['coin_copper'] == 3
             assert state.resources[TRADER]['food'] == 0
             first_sale_at = sale['executed_at']
@@ -166,6 +196,11 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
             second_quote = state.market_offers[second_sale['offer_id']]
             assert second_back['arrived_at'] <= second_quote['posted_at'] <= second_sale['executed_at']
             assert state.resources[SECOND_CUSTOMER]['coin_copper'] == 0
+            if earned:
+                assert second_sale['pay_source_before'] == wage_job['work_wage']['amount'] == 3
+                assert wage_job['work_wage']['paid_at'] < second_sale['executed_at']
+                assert homeward['arrived_at'] <= second_sale['executed_at']
+                assert state.resources[WORKSHOP]['rope'] == 1
             assert state.resources[CUSTOMER]['coin_copper'] == 0
             assert any(m['npc_id'] == SECOND_CUSTOMER for m in state.consumptions.values())
             assert state.resources[PLAYER]['coin_copper'] == opening.resources[PLAYER]['coin_copper']
