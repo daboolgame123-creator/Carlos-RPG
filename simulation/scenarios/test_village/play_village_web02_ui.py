@@ -12,7 +12,7 @@ from __future__ import annotations
 from html import escape
 from typing import Any
 
-from play_village_ar import LOCATION_NAMES, NPC_NAMES
+from play_village_ar import LOCATION_NAMES, NPC_NAMES, ROUTE_NAMES, SETTLEMENT_LABELS
 from play_village_local_map import project_local_map, render_local_map
 from play_village_work_panel import render_work_contracts, work_wait_notice
 
@@ -293,7 +293,7 @@ def _scene_panel(scene: Any, csrf: str) -> str:
     ]
     if scene.status == "traveling":
         remaining = _num(details.get("remaining_seconds")) or 0
-        pieces.append(render_local_map(map_view))
+        pieces.append(render_local_map(map_view, route_names=ROUTE_NAMES))
         pieces.append('<p class="muted">سيتحدد الوصول بعد مرور الزمن في المحرك.</p>')
         if remaining > 0:
             pieces.append(_button(csrf, "انتظر " + str(min(remaining, 21600)),
@@ -331,6 +331,7 @@ def _scene_panel(scene: Any, csrf: str) -> str:
 
     pieces.append(render_local_map(
         map_view, place_names=LOCATION_NAMES, person_names=NPC_NAMES,
+        route_names=ROUTE_NAMES, settlement_labels=SETTLEMENT_LABELS,
         route_button=None if busy else move_button,
     ))
     pieces.append(render_work_contracts(details, work_button=None if busy else

@@ -52,9 +52,13 @@ def test_cross_settlement_trade(tmp_path):
             assert not any(o['site_id'] == RIDGE_MARKET for o in gateway.offers().details['offers'])
             home_page = ui.page().decode('utf-8')
             assert RIDGE_ROAD not in home_page and RIDGE_MARKET not in home_page
+            assert "قرية السهل" in home_page and "قرية التل" not in home_page
+            assert "طريق التل" not in home_page and "درب السوق" in home_page
 
             travel('home-carpentry', 120)
-            assert RIDGE_ROAD in ui.page().decode('utf-8')
+            visible = ui.page().decode('utf-8')
+            assert RIDGE_ROAD in visible and "طريق التل" in visible
+            assert "قرية السهل" in visible
             command('اعمل ' + CARPENTRY_RECIPE)
             produced = command('انتظر 120')
             jobs = [j for j in produced.production_jobs.values() if j['npc_id'] == PLAYER]
@@ -66,10 +70,14 @@ def test_cross_settlement_trade(tmp_path):
             command('اذهب ' + RIDGE_ROAD)
             during = command('انتظر ' + str(RIDGE_ROAD_SECONDS - 1))
             assert gateway.inspect().status == 'traveling'
+            transit_page = ui.page().decode('utf-8')
+            assert "طريق التل" in transit_page and 'data-route-id=' not in transit_page
             assert during.entities[PLAYER]['location_id'] == CARPENTRY
             arrived = command('انتظر 1')
             assert arrived.entities[PLAYER]['location_id'] == RIDGE_WORKSHOP
-            assert 'ورشة قرية التل' in ui.page().decode('utf-8')
+            ridge_page = ui.page().decode('utf-8')
+            assert 'ورشة قرية التل' in ridge_page and "درب سوق التل" in ridge_page
+            assert 'القرية: <strong>قرية التل</strong>' in ridge_page
             market = travel('ridge-workshop-market', 30)
             assert market.entities[PLAYER]['location_id'] == RIDGE_MARKET
             assert 'سوق قرية التل' in ui.page().decode('utf-8')

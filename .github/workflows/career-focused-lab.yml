@@ -40,4 +40,8 @@ jobs:
             tests/test_career_ui01i_industry_trade.py \
             tests/test_career_ui01j_autonomous_smith.py \
             tests/test_career_ui01k_farm_carpentry.py \
-            tests/test_career_ui01l_region_trade.py
+            tests/test_career_ui01l_region_trade.py \
+            tests/test_map01_local_projection.py \
+            tests/test_career_ui01m_named_roads.py \
+            scenarios/test_village/test_playable_web02.py \
+            scenarios/test_village/test_playable_arabic_cli.py

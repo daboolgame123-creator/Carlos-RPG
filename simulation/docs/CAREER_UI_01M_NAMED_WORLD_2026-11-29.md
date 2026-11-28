@@ -1,0 +1,5 @@
+# 01M — named settlements and visible roads
+
+01L FOCUSED_PASS: exact cc1f388d41597f58ef8c4f288b4842dec9e382fd, run 46191970332, Python 3.13, 15 passed in 202.53s. Confirmed actual player plank production, autonomous cross-settlement purchase and physical transport, paid crate production, local food trade and consumption. 15 NPCs, 14 locations, two settlements. Finite scenario, not long-term sustainability.
+
+Owner endorsed simple terrain/craft-based names. The first settlement is now called قرية السهل in presentation; قرية التل remains. Named paths appear alongside stable identifiers in local Arabic CLI and browser map, including travel-in-progress. Only the player's current site, adjacent roads or actual transit route are displayed; no remote catalogue is exposed. Prior route controls and engine event IDs remain unchanged. No engine or balance changes. Focused checks add local map, legacy browser/CLI tests, and name/escaping tests; grouped full regression will be requested via a draft PR against the existing 01E integration branch, not main. Existing old PR #203 is not a current candidate. No merge or production approval.

@@ -70,6 +70,21 @@ LOCATION_NAMES = {
     "ridge_workshop": "ورشة قرية التل", "ridge_market": "سوق قرية التل",
     "ridge_home": "مساكن قرية التل",
 }
+SETTLEMENT_LABELS = {
+    **dict.fromkeys(("home", "market", "bakery", "farm", "well", "lumberyard",
+                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry"), "قرية السهل"),
+    **dict.fromkeys(("ridge_workshop", "ridge_market", "ridge_home"), "قرية التل"),
+}
+ROUTE_NAMES = {
+    "home-market": "درب السوق", "bakery-market": "درب المخبز",
+    "farm-bakery": "درب القمح", "well-farm": "درب البئر",
+    "home-lumberyard": "درب الغابة", "forest-kiln": "درب الفحم",
+    "home-mine": "درب المنجم", "mine-forge": "درب الحديد",
+    "forge-kiln": "درب الأفران", "home-east-field": "درب الحقول",
+    "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق التل",
+    "ridge-workshop-market": "درب سوق التل", "ridge-market-homes": "درب المساكن",
+}
+
 NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
     "adel": "عادل", "nora": "نورا", "huda": "هدى",
@@ -158,6 +173,8 @@ def lines_ar(result) -> list[str]:
         location_id = details["location_id"]
         place_name = LOCATION_NAMES.get(location_id, details["location_name"])
         lines.append(f"الموقع: {place_name} ({location_id})")
+        if location_id in SETTLEMENT_LABELS:
+            lines.append(f"القرية: {SETTLEMENT_LABELS[location_id]}")
         people = details["occupants"]
         lines.append("الأشخاص الحاضرون: " + (
             "، ".join(
@@ -169,7 +186,7 @@ def lines_ar(result) -> list[str]:
         exits = details["exits"]
         lines.append("الطرق المعروفة من هنا: " + (
             "، ".join(
-                f"{p['route_id']} إلى "
+                f"{ROUTE_NAMES.get(p['route_id'], p['route_id'])} ({p['route_id']}) إلى "
                 f"{LOCATION_NAMES.get(p['destination'], p['destination'])} "
                 f"({p['seconds']} ثانية)"
                 for p in exits
@@ -186,7 +203,8 @@ def lines_ar(result) -> list[str]:
             lines.append(f'كارلوس يعمل؛ المتبقي: {details["activity"]["remaining_seconds"]} ثانية.')
     elif result.status == "traveling":
         lines.append(
-            f"الطريق: {details['route_id']} | المتبقي: {details['remaining_seconds']} ثانية"
+            f"الطريق: {ROUTE_NAMES.get(details['route_id'], details['route_id'])} "
+            f"({details['route_id']}) | المتبقي: {details['remaining_seconds']} ثانية"
         )
     elif result.status == "supplies":
         balances = details["balances"]
