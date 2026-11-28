@@ -305,18 +305,23 @@ def main() -> None:
                         help="Print the loopback URL without launching a browser")
     parser.add_argument("--port", type=int, default=0,
                         help="TCP loopback port; 0 chooses an unused port")
+    parser.add_argument("--career-demo", action="store_true",
+                        help="Opt in to a finite bakery work trial; original village stays the default")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
     with TemporaryDirectory(prefix="carlos-play-browser-") as directory:
         with SQLiteEventStore(Path(directory) / "demo.sqlite") as db:
             clock = TimeEngine(db)
-            gateway = create_session(db, clock, player_needs_enabled=True)
+            gateway = create_session(db, clock, player_needs_enabled=True,
+                                     career_demo=args.career_demo)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:
                     url = "http://127.0.0.1:" + str(server.server_address[1]) + "/"
                     print("Carlos browser: " + url, flush=True)
+                    if args.career_demo:
+                        print("Optional career trial: finite opening bakery supplies and payroll.", flush=True)
                     print("Ctrl+C stops game and deletes its temporary SQLite world.", flush=True)
                     if not args.no_browser:
                         webbrowser.open(url)
