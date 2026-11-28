@@ -23,6 +23,7 @@ from play_village_economic_genesis import prepare_career_economy_genesis
 from play_village_woodcutter_genesis import prepare_career_woodcutter_genesis
 from play_village_charcoal_genesis import prepare_career_charcoal_genesis
 from play_village_industry_genesis import prepare_career_industry_genesis
+from play_village_industry_trade_genesis import prepare_career_industry_trade_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -30,7 +31,7 @@ HELP = (
     "move <route-id> | wait <1-21600 seconds> | work <recipe-id> | "
     "talk <npc-id> <greeting|offer_help|request_help|threat> <words> | "
     "buy <offer-id> <quantity> <unit-price> | "
-    "eat | rest | give <npc-id> <resource> <quantity> | "
+    "deposit <recipe-id> <resource> <quantity> | eat | rest | give <npc-id> <resource> <quantity> | "
     "forage | askfood <npc-id> <site-id> | "
     "accept <quest-id> | claim <quest-id> | help | quit"
 )
@@ -43,7 +44,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_economy: bool = False,
                    career_woodcutter: bool = False,
                    career_charcoal: bool = False,
-                   career_industry: bool = False) -> PlayerGateway:
+                   career_industry: bool = False,
+                   career_industry_trade: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -55,9 +57,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError("career_charcoal must be a trusted boolean setup flag")
     if type(career_industry) is not bool:
         raise ValueError('career_industry must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry)) > 1:
+    if type(career_industry_trade) is not bool:
+        raise ValueError('career_industry_trade must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_industry_genesis if career_industry else
+    hook = (prepare_career_industry_trade_genesis if career_industry_trade else
+            prepare_career_industry_genesis if career_industry else
             prepare_career_charcoal_genesis if career_charcoal else
             prepare_career_woodcutter_genesis if career_woodcutter else
             prepare_career_economy_genesis if career_economy else
@@ -77,9 +82,9 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            multi_professional_markets_enabled=(career_charcoal or career_industry),
-            compound_procurement_enabled=(career_charcoal or career_industry),
-            professional_full_life_enabled=(career_charcoal or career_industry),
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade),
         ),
     )
 
@@ -132,6 +137,8 @@ def execute(gateway: PlayerGateway, line: str, serial: int):
         return gateway.claim_quest(args[0], **kwargs)
     if verb == "buy" and len(args) == 3:
         return gateway.buy(args[0], int(args[1]), int(args[2]), **kwargs)
+    if verb == "deposit" and len(args) == 3:
+        return gateway.deposit_material(args[0], args[1], int(args[2]), **kwargs)
     if verb == "eat" and not args:
         return gateway.eat("food", **kwargs)
     if verb == "rest" and not args:

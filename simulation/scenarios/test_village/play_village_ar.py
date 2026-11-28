@@ -29,6 +29,7 @@ ALIASES = {
     "الوجبات": "meals", "الهدايا": "gifts", "المحادثات": "conversations",
     "المهام": "quests", "تسليم": "handoff",
     "اذهب": "move", "تحرك": "move", "انتظر": "wait", "اعمل": "work",
+    "أودع": "deposit", "اودع": "deposit",
     "تحدث": "talk", "اشتر": "buy", "كل": "eat", "كُل": "eat",
     "استرح": "rest", "راحة": "rest", "ارتاح": "rest",
     "اعط": "give", "أعط": "give", "ابحث": "forage",
@@ -39,12 +40,13 @@ KINDS = {
     "تحية": "greeting", "عرض_مساعدة": "offer_help",
     "طلب_مساعدة": "request_help", "تهديد": "threat",
 }
-RESOURCES = {"خبز": "food", "طعام": "food", "نحاس": "coin_copper"}
+RESOURCES = {"خبز": "food", "طعام": "food", "نحاس": "coin_copper",
+             "حديد": "iron_ore", "فحم": "charcoal"}
 ORIGINAL = {
     "scene", "look", "remember", "status", "supplies", "needs",
     "offers", "food", "purchases", "meals", "gifts", "conversations",
     "quests", "handoff", "move", "wait", "work", "talk", "buy", "eat",
-    "rest", "give", "forage", "askfood", "accept", "claim", "help", "quit", "exit",
+    "rest", "give", "deposit", "forage", "askfood", "accept", "claim", "help", "quit", "exit",
 }
 KEYS = {
     "location_id": "معرف_الموقع", "location_name": "اسم_الموقع",
@@ -69,7 +71,7 @@ NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
     "adel": "عادل", "nora": "نورا", "huda": "هدى",
     "omar": "عمر", "layla": "ليلى",
-    "forest_keeper": "سالم", "charcoal_worker": "حسن",
+    "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",
@@ -88,6 +90,7 @@ HELP_AR = """الأوامر العربية (ويمكنك استخدام الأو
   اذهب home-market          بدء رحلة على طريق معروف (لا انتقال فوري)
   انتظر 90                   تمرير 90 ثانية من وقت العالم
   اعمل <recipe-id>           بدء عمل بعقد محلي؛ الأجر عند تسجيل دفعه فعليًا
+  أودع <recipe-id> <resource> <quantity>  إيداع مادة تملكها في ورشة العقد المحلية
   تحدث salma تحية مرحبا      حوار مع شخصية موجودة في موقعك
   اشتر <معرف_العرض> 1 2       شراء وحدة بالسعر الفعلي المعروض
   كل                         أكل طعام يملكه كارلوس بالفعل
@@ -116,7 +119,7 @@ def translate_command(line: str) -> str:
     args = words[1:]
     if verb == "talk" and len(args) >= 2:
         args[1] = KINDS.get(args[1], args[1])
-    if verb == "give" and len(args) == 3:
+    if verb in ("give", "deposit") and len(args) == 3:
         args[1] = RESOURCES.get(args[1], args[1])
     if verb == "exit":
         verb = "quit"

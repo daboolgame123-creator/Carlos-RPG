@@ -316,6 +316,8 @@ def main() -> None:
                           help="Opt in to the experimental timber-to-charcoal economy")
     profiles.add_argument("--career-industry", action="store_true",
                           help="Opt in to the finite mining and smithing careers")
+    profiles.add_argument("--career-industry-trade", action="store_true",
+                          help="Opt in to the finite physical timber, iron and smithing chain")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -327,7 +329,8 @@ def main() -> None:
                                      career_economy=args.career_economy,
                                      career_woodcutter=args.career_woodcutter,
                                      career_charcoal=args.career_charcoal,
-                                     career_industry=args.career_industry)
+                                     career_industry=args.career_industry,
+                                     career_industry_trade=args.career_industry_trade)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:

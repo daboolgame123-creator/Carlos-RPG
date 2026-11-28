@@ -29,6 +29,7 @@ RESOURCE_LABELS = {
     "coin_copper": "نحاس",
     "food": "طعام",
     "bread": "خبز",
+    "iron_ore": "خام الحديد", "charcoal": "فحم", "wood": "خشب", "iron_fitting": "قطعة حديدية",
 }
 STYLE = r"""
 :root { color-scheme: dark; font-family: Tahoma,"Segoe UI",Arial,sans-serif; }
@@ -270,7 +271,7 @@ def _status_panel(status: Any, needs: Any, supplies: Any) -> str:
         '</p>'
     )
     pieces.append('</div><hr class="sep"><h3>ممتلكات كارلوس</h3><div class="balances">')
-    for res in ("coin_copper", "food", "bread"):
+    for res in RESOURCE_LABELS:
         q = _num(owned.get(res))
         if q is not None:
             pieces.append(
@@ -505,6 +506,8 @@ def _friendly_result(result: Any, command: str, before: Any, after: Any) -> str:
     if status == "production_started":
         return ("بدأ كارلوس العمل. أكمل المدة المقررة؛ "
                 "لن يُضاف الأجر إلا بعد تسجيل دفعه فعليًا.")
+    if status == "material_deposited":
+        return "أودع كارلوس " + str(details["quantity"]) + " " + RESOURCE_LABELS.get(details["resource"], details["resource"]) + " في الورشة."
     if status == "purchased":
         return (
             "تم شراء " + str(details.get("quantity", "?")) + " "
