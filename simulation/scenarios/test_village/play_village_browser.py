@@ -348,6 +348,8 @@ def main() -> None:
                           help="Opt in to a bounded second crop cycle with real water, wages and courier deliveries")
     profiles.add_argument("--career-aquifer", action="store_true",
                           help="Opt in to bounded paid pumping from a declared underground water reserve")
+    profiles.add_argument("--career-abundant-well", action="store_true",
+                          help="Opt in to a practically inexhaustible groundwater source with bounded extraction")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -375,7 +377,8 @@ def main() -> None:
                                      career_cove_payroll=args.career_cove_payroll,
                                      career_flax=args.career_flax,
                                      career_crop_cycle=args.career_crop_cycle,
-                                     career_aquifer=args.career_aquifer)
+                                     career_aquifer=args.career_aquifer,
+                                     career_abundant_well=args.career_abundant_well)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:

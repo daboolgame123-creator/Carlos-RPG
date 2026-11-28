@@ -1,7 +1,7 @@
 name: Regional finite aquifer laboratory
 on:
   push:
-    branches: ["feature/carlos-career-ui01y-aquifer-20261129"]
+    branches: ["feature/carlos-career-ui01y-aquifer-20261129", "feature/carlos-career-ui01z-abundant-well-20261129"]
 permissions:
   contents: read
 concurrency:
