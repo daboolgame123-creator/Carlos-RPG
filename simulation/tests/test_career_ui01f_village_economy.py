@@ -92,15 +92,46 @@ def test_actual_village_economic_cycle(tmp_path):
                 receipt = finished.production_jobs[job_id]
                 assert receipt['status'] == 'completed'
                 assert receipt['output_after'] - receipt['output_before'] == 2
+                # Existing engine permits delayed payment when a real farm
+                # remittance spends opening cash during the running job.
+                # A completed, unpaid job is NOT a paid job. Stay on site
+                # and require real cash to arrive within the same horizon.
+                completion = finished
+                if 'work_wage' not in receipt:
+                    assert completion.resources['bakery'][CASH] < 2, {
+                        'job': receipt, 'cash': dict(completion.resources['bakery']),
+                        'carlos': dict(completion.resources[PLAYER]),
+                        'grain_receipts': completion.supply_circuits['huda']['grain_purchase']['receipts'],
+                    }
+                    assert completion.resources[PLAYER][CASH] == before.resources[PLAYER][CASH]
+                while finished.time < LIMIT and 'work_wage' not in receipt:
+                    finished = command('انتظر ' + str(min(180, LIMIT - finished.time)))
+                    receipt = finished.production_jobs[job_id]
+                    store.snapshot(WORLD)
+                assert 'work_wage' in receipt, {
+                    'time': finished.time, 'job': receipt,
+                    'cash': dict(finished.resources['bakery']),
+                    'market_cash': finished.resources['market'][CASH],
+                    'farm_cash': finished.resources['farm'][CASH],
+                    'trades': len(finished.market_trades),
+                    'grain_receipts': finished.supply_circuits['huda']['grain_purchase']['receipts'],
+                }
                 wage = receipt['work_wage']
                 assert wage['worker_id'] == PLAYER and wage['amount'] == 2
                 assert wage['site_before'] - wage['site_after'] == 2
                 assert wage['worker_after'] - wage['worker_before'] == 2
-                assert wage['paid_at'] == receipt['finished_at'] == job['due']
+                assert receipt['finished_at'] == job['due']
+                assert job['due'] <= wage['paid_at'] <= finished.time
+                if wage['paid_at'] > job['due']:
+                    events = [json.loads(payload) for _, _, payload, _ in _rows(store)]
+                    assert any(e['event_type'] == 'SupplyCargoDelivered'
+                               and e['actor_id'] == 'huda' and e['data']['resource'] == CASH
+                               and job['due'] < e['time'] <= wage['paid_at']
+                               for e in events)
+                assert finished.resources[PLAYER][CASH] == before.resources[PLAYER][CASH] + 2
                 return job_id, finished
 
             first_id, first = paid_work()
-            assert first.resources['bakery'][CASH] == 0
             assert first.resources[PLAYER][CASH] == 6
             assert any(job['npc_id'] == 'basim' and job['recipe_id'] == 'grain-to-bread'
                        for job in first.production_jobs.values())
@@ -110,7 +141,10 @@ def test_actual_village_economic_cycle(tmp_path):
             def ready(s):
                 return (s.resources['bakery'][CASH] >= 2
                         and s.resources['bakery']['grain'] >= 1
-                        and bool(s.supply_circuits['huda']['grain_purchase']['receipts']))
+                        and any(r['received_at'] is not None for r in
+                                s.supply_circuits['huda']['grain_purchase']['receipts'])
+                        and sum(t['total_paid'] for t in s.market_trades.values()
+                                if t['buyer_id'] in BUYERS and t['stock_owner_id'] == 'market') >= 4)
 
             while state.time < LIMIT and not ready(state):
                 state = command('انتظر ' + str(min(180, LIMIT - state.time)))
@@ -132,7 +166,7 @@ def test_actual_village_economic_cycle(tmp_path):
             assert sum(t['total_paid'] for t in trades) >= 4, trace
             assert any(m['npc_id'] in BUYERS for m in state.consumptions.values()), trace
             assert state.resources['farm'][CASH] >= 1, trace
-            receipt = receipts[0]
+            receipt = next(r for r in receipts if r['received_at'] is not None)
             assert 0 <= receipt['delivered_at'] < receipt['loaded_at'] < receipt['received_at'] <= state.time
             events = [json.loads(payload) for _, _, payload, _ in _rows(store)]
             assert any(e['event_type'] == 'SupplyCargoDelivered' and e['actor_id'] == 'huda'
