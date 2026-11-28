@@ -42,7 +42,7 @@ VISIBLE_ACTIVITIES = {
     "working": "يعمل", "producing": "ينتج", "resting": "يستريح",
     "foraging": "يجمع الطعام",
 }
-PLAYER_ACTIVITIES = {"resting": "يستريح", "foraging": "يبحث عن الطعام"}
+PLAYER_ACTIVITIES = {"resting": "يستريح", "foraging": "يبحث عن الطعام", "working": "يعمل"}
 
 
 def _string(value: Any) -> bool:

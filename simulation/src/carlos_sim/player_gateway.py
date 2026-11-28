@@ -12,6 +12,7 @@ from typing import Any
 from .domain import DomainEvent, _thaw
 from .player_perception import recall_player_events
 from .player_activity_scene import visible_player_activities
+from .player_work_scene import local_work_details
 from .living_world import LivingWorldEngine
 from .movement import player_travel_signal, _in_transit
 from .social import NPCSocialService, KINDS
@@ -112,6 +113,7 @@ class PlayerGateway:
             # Present-only, qualitative behavior: never NPC intentions or
             # hidden medical facts. This is not a persistent player sighting.
             'activities': visible_player_activities(state, self.player_id),
+            **local_work_details(state, self.player_id, place),
             **({'activity': activity} if activity is not None else {}),
         })
 

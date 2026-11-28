@@ -14,6 +14,7 @@ from typing import Any
 
 from play_village_ar import LOCATION_NAMES, NPC_NAMES
 from play_village_local_map import project_local_map, render_local_map
+from play_village_work_panel import render_work_contracts
 
 ACTIVITY_LABELS = {
     "working": "يعمل",
@@ -305,20 +306,21 @@ def _scene_panel(scene: Any, csrf: str) -> str:
     place = str(details["location_id"])
     name = _known_place(place)
     activity = details.get("activity", {})
-    busy = isinstance(activity, dict) and activity.get("kind") in ("resting", "foraging")
+    busy = isinstance(activity, dict) and activity.get("kind") in ("resting", "foraging", "working")
     pieces.extend([
         f'<div class="location">الموقع: {_h(name)} ({_h(place)})</div>',
         '<p class="muted">ما تراه هنا فقط؛ لا نكشف مواقع الشخصيات البعيدة.</p>',
     ])
     if busy:
-        resting = activity["kind"] == "resting"
+        kind = activity["kind"]
+        activity_label = {"resting": "كارلوس يستريح", "foraging": "كارلوس يبحث عن الطعام", "working": "كارلوس يعمل"}[kind]
         remaining = _num(activity.get("remaining_seconds")) or 0
         pieces.append(
-            '<p class="notice">' + ("كارلوس يستريح" if resting else "كارلوس يبحث عن الطعام")
+            '<p class="notice">' + activity_label
             + " · متبقّي " + _h(_time_label(remaining)) + ".</p>"
         )
         if remaining > 0:
-            caption = "أكمل الراحة" if resting else "أكمل البحث"
+            caption = {"resting": "أكمل الراحة", "foraging": "أكمل البحث", "working": "أكمل العمل"}[kind]
             pieces.append(_button(
                 csrf, "انتظر " + str(min(remaining, 21600)),
                 caption + " (" + _time_label(min(remaining, 21600)) + ")", primary=True))
@@ -329,6 +331,7 @@ def _scene_panel(scene: Any, csrf: str) -> str:
         map_view, place_names=LOCATION_NAMES, person_names=NPC_NAMES,
         route_button=None if busy else move_button,
     ))
+    pieces.append(render_work_contracts(details))
     pieces.append('<hr class="sep"><h3>الأشخاص الموجودون هنا</h3><div class="people">')
     activities = {
         str(a.get("actor_id")): a.get("activity")
@@ -416,7 +419,7 @@ def _actions_panel(scene: Any, supplies: Any, local_food: Any, csrf: str,
     bits = ['<section class="card" id="actions"><h2>ماذا تريد أن تفعل؟</h2>']
     bits.append('<p class="muted">اختر فعلًا واضحًا. لن يتحرك كارلوس تلقائيًا.</p>')
     activity = scene.details.get("activity", {})
-    busy = isinstance(activity, dict) and activity.get("kind") in ("resting", "foraging")
+    busy = isinstance(activity, dict) and activity.get("kind") in ("resting", "foraging", "working")
     bits.append('<h3>الوقت والمراقبة</h3><div class="group">')
     choices = [
         ("مشهد", "حدّث المشهد"),
@@ -557,7 +560,10 @@ def _render_web02_read(gateway: Any, csrf: str, notice: str) -> bytes:
         + (' · NEEDS-01' if modeled_needs else '') + '</small></header>',
         '<div class="layout"><div class="column">',
         _scene_panel(scene, csrf),
-        _offers_panel(offers, supplies, csrf),
+        ('<section class="card" id="offers"><h2>عروض البيع القريبة</h2>'
+         '<p>الشراء غير متاح أثناء العمل.</p></section>'
+         if (scene.status == "present" and scene.details.get("activity", {}).get("kind") == "working")
+         else _offers_panel(offers, supplies, csrf)),
         _actions_panel(scene, supplies, food, csrf, needs),
         _conversation_panel(conversations),
         '<section class="card"><h2>آخر نتيجة</h2>',
