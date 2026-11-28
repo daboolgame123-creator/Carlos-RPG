@@ -6,7 +6,7 @@ from shlex import quote
 from typing import Any, Callable
 
 
-ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد", "farmer": "مزارع", "carpenter": "نجار"}
+ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد", "farmer": "مزارع", "carpenter": "نجار", "fisher": "صياد"}
 RECIPE_NAMES = {"carlos-east-plant": "زراعة البذور", "carlos-east-harvest": "حصاد القمح"}
 
 
