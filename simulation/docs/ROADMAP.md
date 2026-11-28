@@ -1,3 +1,7 @@
+## تكامل إصلاحات عقود العمل والتموين — 28 نوفمبر 2026
+
+PR #188 وPR #189 مغلقان تقنيًا منفصلين؛ PR #189: 1,972 passed + 1 skipped لكل Python 3.10/3.13، [CI المحاكاة](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46166348421) و[CI اللاعب والمتصفح](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46166348467) ناجحان على `ffa6e510147e27f839eddc023432069a35c8f8d0`. يجمع هذا الفرع الكود المتحقق دون تغيير إضافي في القواعد؛ حالة الرأس المشترك `VERIFICATION_PENDING`. PR #190 مستقل وقيد CI؛ لا يضاف قبل نجاحه. لا دمج إلى main أو اعتماد حفظ إنتاجي.
+
 ## PLAYER-NPC-SHARED-WORK — 28 نوفمبر 2026
 
 مراجعة مخطط الإنتاج كشفت أنه لا يستبعد عقود اللاعب المسمّاة عند اختيار
