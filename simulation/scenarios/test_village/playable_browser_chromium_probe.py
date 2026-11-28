@@ -156,6 +156,8 @@ def main() -> None:
                     assert plain.get_by_role("progressbar", name="الجوع", exact=True).get_attribute("aria-valuenow") == "6"
                 finally:
                     fallback.close()
+                from playable_map01c_browser_probe import verify_map_acceptance
+                verify_map_acceptance(browser, url)
                 print("CHROMIUM_REAL_WEB03_NO_RELOAD_BULK_BUY_AND_TALK_PASS", flush=True)
                 print("CHROMIUM_REAL_NEEDS01_EAT_REST_PARTIAL_MOBILE_AND_NOJS_PASS", flush=True)
             finally:
