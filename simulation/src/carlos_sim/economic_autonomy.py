@@ -123,6 +123,10 @@ def choose_local_production(state: WorldState, npc_id: str, *,
     if here != profile["workplace_id"]:
         return None
     for recipe_id, recipe in sorted(state.production_recipes.items()):
+        # A named player contract is not a profession-wide NPC opportunity.
+        # Keep autonomous proposals within the reducer's existing authority.
+        if "player_worker_id" in recipe:
+            continue
         if recipe["site_id"] != here or recipe["role"] != npc["role"]:
             continue
         emergency_funded_grain_stack = False
