@@ -89,7 +89,8 @@ def _recipe(state: WorldState, who: str):
         recipe for recipe in sorted(
             state.production_recipes.values(), key=lambda rec: rec["id"]
         )
-        if recipe["site_id"] == workplace
+        if "player_worker_id" not in recipe
+        and recipe["site_id"] == workplace
         and recipe["role"] == npc["role"]
         and recipe.get("input_resource") in MATERIAL_PRICE
     ), None)

@@ -34,7 +34,8 @@ def _compound_recipe(state: WorldState, who: str):
     return next((
         rec for rec in sorted(state.production_recipes.values(),
                               key=lambda r: r["id"])
-        if rec["site_id"] == work and rec["role"] == state.npcs[who]["role"]
+        if "player_worker_id" not in rec
+        and rec["site_id"] == work and rec["role"] == state.npcs[who]["role"]
         and "inputs" in rec
     ), None)
 

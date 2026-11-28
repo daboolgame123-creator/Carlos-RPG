@@ -59,8 +59,9 @@ def _recipe(state: WorldState, who: str):
     site = routine["workplace_id"]
     for rec in sorted(state.production_recipes.values(),
                       key=lambda r: r["id"]):
-        if (rec["site_id"] == site and rec["role"] == state.npcs[who]["role"]
-                and rec["input_resource"] == "grain"):
+        if ("player_worker_id" not in rec
+                and rec["site_id"] == site and rec["role"] == state.npcs[who]["role"]
+                and rec.get("input_resource") == "grain"):
             return rec
     return None
 

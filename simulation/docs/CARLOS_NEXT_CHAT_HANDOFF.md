@@ -1,3 +1,21 @@
+# أحدث تسليم — تكامل عقود العمل والتموين
+
+## تكامل إصلاحات عقود العمل والتموين — 28 نوفمبر 2026
+
+PR #188 وPR #189 مغلقان تقنيًا منفصلين؛ PR #189: 1,972 passed + 1 skipped لكل Python 3.10/3.13، [CI المحاكاة](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46166348421) و[CI اللاعب والمتصفح](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46166348467) ناجحان على `ffa6e510147e27f839eddc023432069a35c8f8d0`. حالة الرأس المشترك `CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER`. على SHA `69550dadb99c56610f5b1bfae0b2124ce2490386`: [CI المحاكاة #46167987532](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46167987532) اجتاز 1,977 passed + 1 skipped لكل من Python 3.10 (856.29s) و3.13 (601.06s)، و90/90 خطوة لكل وظيفة. [CI اللاعب والمتصفح #46167987530](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46167987530) اجتاز 13/13 خطوة لكل وظيفة على Linux Python 3.10/3.13 وWindows 3.13. تدقيق Git blob SHA للملفات الستة البرمجية والاختبارية أثبت التطابق مع PR #188/#189 دون تغيير. WORLD-04 (PR #190) مكتملة تقنيًا منفردة: 1,972 passed + 1 skipped لكل إصدار، [CI #46167643251](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46167643251) و[NEEDS #46167643238](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46167643238). WORLD-05 (PR #192) لا تزال قيد التحقق الشامل؛ تجمع نتائج الفروع بعد اكتمالها. [عقد MAP-01](https://github.com/daboolgame123-creator/Carlos-RPG/blob/487c07134f3734d7b29d28c7dbc7b913292e5ced/simulation/docs/MAP_01_IMPLEMENTATION_CONTRACT_2026-11-28.md) تحليل مكتمل، التنفيذ مشروط بتثبيت الرأس النهائي. لا دمج إلى main، ولا قبول حفظ إنتاجي.
+
+# أحدث تسليم — PLAYER-NPC-SHARED-WORK (28 نوفمبر 2026)
+
+أصلح مخطط NPC ليحترم العقود المسمّاة للاعب. الحالات الخمس تختبر آخر مدخل أو أداة في ورشة مشتركة، ترتيب اللاعب أولًا أو NPC أولًا، وتقدم الوقت مع عقد لاعب فقط؛ مع الأجر والناتج الحقيقيين، رفض ذري، وتطابق replay/SQLite.
+
+على SHA الكود والاختبارات `af3551e51bcf393750fe500230d47accbb5a970c`: [CI المحاكاة #46165767257](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46165767257) نجح بـ1,971 passed + 1 skipped لكل من Python 3.10 (619.89s) و3.13 (495.98s)، و90/90 خطوة لكل وظيفة. [CI الاحتياجات/المتصفح #46165767269](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46165767269) نجح 13/13 خطوة لكل وظيفة على Linux 3.10/3.13 وWindows 3.13.
+
+`CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER`. الإغلاق تقني لهذه الحالات الخمس؛ المراجعة المستقلة مؤجلة، والحفظ الإنتاجي P0 غير معتمد. لا تغيير Schema/Rules أو الواجهة أو القصة أو `main`. PR #188 مسودة غير مدمجة.
+
+[تقرير المهمة](PLAYER_NPC_SHARED_WORK_2026-11-28.md). PR #189 مستقل من أساس مشترك، انتظار CI الخاص به؛ لا جمع أو اعتماد الفرعين قبل التحقق من كليهما. بعد ذلك تحقق من سلاسل إنتاج تربط ناتج اللاعب بعمل NPC فعلي دون تكرار WORLD-01i/j. لا تغيير قواعد أو فتح PLAY-48 لمجرد الجوع.
+
+---
+
 # أحدث تسليم — PLAYER-NPC-SHARED-FOOD (28 نوفمبر 2026)
 
 أُثبت تنافس كارلوس وخمسة NPCs على آخر وحدة طعام عبر ترتيبين مستقلين؛ صفقة واحدة حقيقية وحفظ الطعام والنحاس، ورفض quote قديم أو عرض منتهٍ بلا تغيير للحالة أو السجل، وتطابق التشغيل وإعادة الفتح وSQLite. محليًا 2/2 و93/93 للرجوعيات.
