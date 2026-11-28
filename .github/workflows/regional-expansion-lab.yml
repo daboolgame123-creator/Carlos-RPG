@@ -67,4 +67,6 @@ jobs:
             tests/test_career_ui01r_regional_trader.py \
             tests/test_routines_02f.py \
             tests/test_market_02c.py \
+            tests/test_map01_local_projection.py \
+            tests/test_career_ui01m_named_roads.py \
             scenarios/test_village/test_play48_peddler_fast.py

@@ -336,6 +336,8 @@ def main() -> None:
                           help="Opt in to self-funded regional food commerce")
     profiles.add_argument("--career-earned-trade", action="store_true",
                           help="Opt in to an earned wage funding regional food trade")
+    profiles.add_argument("--career-net", action="store_true",
+                          help="Opt in to independent rope purchases and net manufacture")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -357,7 +359,8 @@ def main() -> None:
                                      career_ridge_farm=args.career_ridge_farm,
                                      career_bakery_region=args.career_bakery_region,
                                      career_regional_trader=args.career_regional_trader,
-                                     career_earned_trade=args.career_earned_trade)
+                                     career_earned_trade=args.career_earned_trade,
+                                     career_net=args.career_net)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:

@@ -16,6 +16,7 @@ from play_village_local import create_session
 from play_village_river_genesis import FISHER, NPC_RECIPE
 from play_village_regional_trader_genesis import TRADER, SQUARE, RIVER, CUSTOMER, SECOND_CUSTOMER, ROAD, ROAD_SECONDS, TRADER_COPPER
 from play_village_earned_trade_genesis import WORKSHOP, WORK_ROAD, ROPE_RECIPE, WORK_SECONDS
+from play_village_net_genesis import NET_SHOP, NET_ROAD, NET_MAKER, NET_RECIPE, NET_COPPER
 
 
 def rows(store):
@@ -23,18 +24,22 @@ def rows(store):
         'SELECT seq, command_id, payload, hash FROM events WHERE world_id=? ORDER BY seq', (WORLD,)))
 
 
-@pytest.mark.parametrize('earned', [False, True], ids=['01R-B-reinvestment', '01S-earned-customer'])
-def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path, earned):
+@pytest.mark.parametrize('profile', ['reinvest', 'earned', 'net'], ids=['01R-B-reinvestment', '01S-earned-customer', '01T-net-workshop'])
+def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path, profile):
+    earned = profile != 'reinvest'
+    with_net = profile == 'net'
     path = tmp_path / 'regional-trader.sqlite'
     with SQLiteEventStore(path) as store:
         clock = TimeEngine(store)
         gateway = create_session(store, clock, player_needs_enabled=True,
-                                 career_regional_trader=not earned, career_earned_trade=earned)
+                                 career_regional_trader=not earned, career_earned_trade=profile == 'earned',
+                                 career_net=with_net)
+        total_copper = NET_COPPER if with_net else TRADER_COPPER
         ui = BrowserPlaySession(gateway)
         try:
             def read():
                 s = store.load(WORLD)
-                assert sum(v.get('coin_copper', 0) for v in s.resources.values()) == TRADER_COPPER == 46
+                assert sum(v.get('coin_copper', 0) for v in s.resources.values()) == total_copper
                 return s
 
             def command(line):
@@ -43,7 +48,13 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
                 return read()
 
             opening = store.verify(WORLD)
-            assert len(opening.npcs) == 22 and len(opening.locations) == (20 if earned else 19)
+            assert len(opening.npcs) == (23 if with_net else 22)
+            assert len(opening.locations) == (21 if with_net else 20 if earned else 19)
+            if with_net:
+                assert opening.resources[NET_SHOP]['rope'] == opening.resources[NET_SHOP]['net_kit'] == 0
+                assert opening.resources[NET_MAKER]['rope'] == 0
+                assert opening.resources[NET_MAKER]['coin_copper'] == 3
+                assert opening.market_stalls[WORKSHOP]['keeper_id'] == SECOND_CUSTOMER
             assert opening.resources[RIVER]['food'] == opening.resources[TRADER]['food'] == 0
             assert opening.resources[TRADER]['coin_copper'] == 2
             assert opening.resources[CUSTOMER]['coin_copper'] == 3
@@ -138,9 +149,9 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
                 assert wage_job['output_after'] - wage_job['output_before'] == 1
                 assert wage_job['work_wage']['worker_id'] == SECOND_CUSTOMER
                 assert wage_job['work_wage']['amount'] == 3
-                assert state.resources[WORKSHOP]['rope'] == 1
+                assert state.resources[WORKSHOP]['rope'] == (0 if with_net else 1)
                 assert state.resources[WORKSHOP]['flax'] == 0
-                assert state.resources[WORKSHOP]['coin_copper'] == 0
+                assert state.resources[WORKSHOP]['coin_copper'] == (3 if with_net else 0)
                 homeward, = [t for t in state.travels.values()
                             if t['npc_id'] == SECOND_CUSTOMER and t['origin'] == WORKSHOP
                             and t['destination'] == SQUARE and t['status'] == 'arrived']
@@ -200,7 +211,7 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
                 assert second_sale['pay_source_before'] == wage_job['work_wage']['amount'] == 3
                 assert wage_job['work_wage']['paid_at'] < second_sale['executed_at']
                 assert homeward['arrived_at'] <= second_sale['executed_at']
-                assert state.resources[WORKSHOP]['rope'] == 1
+                assert state.resources[WORKSHOP]['rope'] == (0 if with_net else 1)
             assert state.resources[CUSTOMER]['coin_copper'] == 0
             assert any(m['npc_id'] == SECOND_CUSTOMER for m in state.consumptions.values())
             assert state.resources[PLAYER]['coin_copper'] == opening.resources[PLAYER]['coin_copper']
@@ -213,8 +224,47 @@ def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path
                 'second_sale_at': second_sale['executed_at'],
                 'wallet_open': 2, 'wallet_after_first_sale': first_wallet,
                 'wallet_after_second_sale': second_sale['pay_target_after'],
-                'total_copper': TRADER_COPPER,
+                'total_copper': total_copper,
             }, sort_keys=True), flush=True)
+            if with_net:
+                rope_trades = [t for t in state.market_trades.values() if t['resource'] == 'rope']
+                rope_sale, = rope_trades
+                assert (rope_sale['buyer_id'], rope_sale['seller_id'],
+                        rope_sale['stock_owner_id'], rope_sale['site_id'],
+                        rope_sale['quantity'], rope_sale['total_paid']) == (
+                            NET_MAKER, SECOND_CUSTOMER, WORKSHOP, WORKSHOP, 1, 3)
+                assert rope_sale['pay_target_before'] == 0 and rope_sale['pay_target_after'] == 3
+                assert wage_job['finished_at'] <= rope_sale['executed_at']
+                assert state.resources[WORKSHOP]['coin_copper'] == wage_job['work_wage']['amount'] == 3
+                assert state.resources[WORKSHOP]['rope'] == state.resources[WORKSHOP]['flax'] == 0
+                net_job, = [j for j in state.production_jobs.values() if j['npc_id'] == NET_MAKER]
+                assert net_job['recipe_id'] == NET_RECIPE and net_job['status'] == 'completed'
+                assert net_job['output_after'] - net_job['output_before'] == 1
+                assert net_job['work_wage']['amount'] == 1
+                assert state.resources[NET_SHOP]['net_kit'] == 1
+                assert state.resources[NET_SHOP]['rope'] == state.resources[NET_MAKER]['rope'] == 0
+                assert state.resources[NET_SHOP]['coin_copper'] == 0
+                assert state.resources[NET_MAKER]['coin_copper'] == 1
+                legs = [t for t in state.travels.values() if t['npc_id'] == NET_MAKER
+                        and t['route_id'] == NET_ROAD and t['status'] == 'arrived']
+                there, = [t for t in legs if t['destination'] == WORKSHOP]
+                back, = [t for t in legs if t['destination'] == NET_SHOP]
+                assert there['arrived_at'] <= rope_sale['executed_at'] <= back['arrived_at']
+                assert back['arrived_at'] <= net_job['started_at']
+                events = [json.loads(row[2]) for row in rows(store)]
+                deposit, = [e for e in events if e['event_type'] == 'WorkshopMaterialDeposited'
+                            and e['actor_id'] == NET_MAKER]
+                assert deposit['data'] == {'site_id': NET_SHOP, 'resource': 'rope', 'quantity': 1}
+                assert back['arrived_at'] <= deposit['time'] <= net_job['started_at']
+                assert any(e['event_type'] == 'ProductionStarted' and e['actor_id'] == NET_MAKER
+                           and e['cause'].startswith('autonomous production:') for e in events)
+                print('ROPE_SALE_WAGE_REFILL ' + json.dumps({
+                    'rope_produced_at': wage_job['finished_at'],
+                    'rope_sold_at': rope_sale['executed_at'],
+                    'workshop_till_after_sale': rope_sale['pay_target_after'],
+                    'net_finished_at': net_job['finished_at'],
+                    'total_copper': total_copper,
+                }, sort_keys=True), flush=True)
             saved = rows(store)
             assert store.verify(WORLD).to_dict() == state.to_dict()
             store.snapshot(WORLD)
