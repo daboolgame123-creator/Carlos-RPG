@@ -94,6 +94,7 @@ class LivingWorldEngine:
                  food_for_work_enabled: bool = False,
                  seek_alternative_food_market_enabled: bool = False,
                  food_peddler_enabled: bool = False,
+                 regional_food_peddler_enabled: bool = False,
                  food_peddler_self_meal_reserve_enabled: bool = False,
                  finite_aquifer_pumping_enabled: bool = False,
                  merchant_food_wage_enabled: bool = False,
@@ -272,6 +273,14 @@ class LivingWorldEngine:
                     shopping_routes_enabled and routines_enabled))):
             raise ValueError("physical food peddler requires economy, routes and routines")
         self.food_peddler_enabled = food_peddler_enabled
+        if (type(regional_food_peddler_enabled) is not bool or
+                (regional_food_peddler_enabled and (food_peddler_enabled or not (
+                    economic_enabled and navigation_enabled and routines_enabled
+                    and consumption_enabled and survival_enabled and professional_full_life_enabled)))):
+            raise ValueError('regional food trader requires full-life professions and a separate route')
+        self.regional_food_peddler_enabled = regional_food_peddler_enabled
+        from .food_peddler import LEGACY_ROUTE, REGIONAL_ROUTE
+        self._food_peddler_route = REGIONAL_ROUTE if regional_food_peddler_enabled else LEGACY_ROUTE
         if (type(food_peddler_self_meal_reserve_enabled) is not bool or
                 (food_peddler_self_meal_reserve_enabled and
                  not food_peddler_enabled)):
@@ -1072,27 +1081,30 @@ class LivingWorldEngine:
                                         'unit_price': quote.unit_price}),
                            market_capability=True)
                     economic_offers.append(quote.offer_id)
-                if self.food_peddler_enabled:
-                    from .food_peddler import TRADER, choose_withdrawal, choose_offer
+                if self.food_peddler_enabled or self.regional_food_peddler_enabled:
+                    from .food_peddler import choose_withdrawal, choose_offer
+                    peddler_route = self._food_peddler_route
+                    TRADER = peddler_route.trader
                     if TRADER in current.npcs:
-                        withdraw = choose_withdrawal(current)
+                        withdraw = choose_withdrawal(current, route=peddler_route)
                         if withdraw is not None:
                             append(DomainEvent("MarketOfferClosed", TRADER,
                                 "trader withdraws owned food before eating",
                                 current.time, {"id": withdraw.offer_id}),
                                 market_capability=True)
                         sale = choose_offer(
-                            current, reserve_self_meal=self.food_peddler_self_meal_reserve_enabled)
+                            current, reserve_self_meal=self.food_peddler_self_meal_reserve_enabled,
+                            route=peddler_route)
                         if sale is not None:
                             append(DomainEvent("MarketOfferPosted", TRADER,
                                 "personal goods walked physically from wild site",
                                 current.time, {
                                 "id": sale.offer_id, "seller_id": TRADER,
                                 "stock_owner_id": TRADER,
-                                "site_id": "market", "resource": "food",
+                                "site_id": peddler_route.destination, "resource": "food",
                                 "quantity": sale.quantity,
                                 "payment_resource": "coin_copper",
-                                "unit_price": 2,
+                                "unit_price": peddler_route.sale_price,
                             }), market_capability=True)
                             economic_offers.append(sale.offer_id)
                 for buyer_id in sorted(current.npcs):
@@ -1109,11 +1121,14 @@ class LivingWorldEngine:
                                         'expected_unit_price': purchase.price}),
                            market_capability=True)
                     economic_trades.append(purchase.trade_id)
-                if self.food_peddler_enabled:
-                    from .food_peddler import TRADER, choose_purchase
+                if self.food_peddler_enabled or self.regional_food_peddler_enabled:
+                    from .food_peddler import choose_purchase
+                    peddler_route = self._food_peddler_route
+                    TRADER = peddler_route.trader
                     if TRADER in current.npcs:
                         bought = choose_purchase(
-                            current, reserve_self_meal=self.food_peddler_self_meal_reserve_enabled)
+                            current, reserve_self_meal=self.food_peddler_self_meal_reserve_enabled,
+                            route=peddler_route)
                         if bought is not None:
                             append(DomainEvent("MarketTradeExecuted", TRADER,
                                 "trader buys actual on-site wild food with owned copper",
@@ -1348,15 +1363,17 @@ class LivingWorldEngine:
                                        {'id': meal_id, 'npc_id': npc_id, 'quantity': quantity}),
                            consumption_capability=True)
                     meals_consumed.append(meal_id)
-            if self.food_peddler_enabled:
-                from .food_peddler import TRADER, choose_walk
+            if self.food_peddler_enabled or self.regional_food_peddler_enabled:
+                from .food_peddler import choose_walk
+                peddler_route = self._food_peddler_route
+                TRADER = peddler_route.trader
                 if TRADER in current.npcs and TRADER not in busy:
                     if needs_survey(current, TRADER):
                         append(DomainEvent("NPCNavigationSurveyed", TRADER,
                             "self-funded trader sees only adjacent physical roads",
                             current.time, {"npc_id": TRADER}),
                             movement_capability=True)
-                    walk = choose_walk(current)
+                    walk = choose_walk(current, route=peddler_route)
                     if walk is not None:
                         here = current.entities[TRADER]["location_id"]
                         edge = current.routes[walk.route_id]
@@ -1648,7 +1665,10 @@ class LivingWorldEngine:
                     from .freight_payroll import waits_for_departure
                     courier_idle = (self.integrated_livelihoods_enabled
                                     and waits_for_departure(current, npc_id))
-                    if keeper or professional or courier_idle:
+                    from .food_peddler import regional_trader_waits
+                    trader_idle = (self.regional_food_peddler_enabled
+                                   and regional_trader_waits(current, npc_id))
+                    if keeper or professional or courier_idle or trader_idle:
                         continue
                 # A social exchange is an instantaneous *speech act*, not an
                 # executed favor. Both events share this one authorized command.

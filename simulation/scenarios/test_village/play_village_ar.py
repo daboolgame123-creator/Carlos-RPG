@@ -70,11 +70,11 @@ LOCATION_NAMES = {
     "ridge_workshop": "ورشة الصناديق", "ridge_market": "سوق السراج",
     "ridge_home": "حي السنديان",
     "ridge_river": "ضفة النهر", "ridge_tools": "ورشة الأدوات",
-    "ridge_field": "حقل السنابل", "ridge_bakery": "مخبز التنور",
+    "ridge_field": "حقل السنابل", "ridge_bakery": "مخبز التنور", "plain_trade_square": "ساحة الميزان",
 }
 SETTLEMENT_LABELS = {
     **dict.fromkeys(("home", "market", "bakery", "farm", "well", "lumberyard",
-                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry"), "قرية السهل"),
+                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry", "plain_trade_square"), "قرية السهل"),
     **dict.fromkeys(("ridge_workshop", "ridge_market", "ridge_home", "ridge_river", "ridge_tools", "ridge_field", "ridge_bakery"), "قرية التل"),
 }
 ROUTE_NAMES = {
@@ -86,6 +86,7 @@ ROUTE_NAMES = {
     "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق القوافل",
     "ridge-workshop-market": "درب الحجارة", "ridge-market-homes": "درب المساكن",
     "ridge-market-river": "درب النهر", "ridge-homes-tools": "درب الأدوات", "ridge-tools-field": "درب الصفصاف", "ridge-field-bakery": "درب الرحى",
+    "home-trade-square": "درب الحوانيت", "river-trade-square": "طريق القصب",
 }
 
 NPC_NAMES = {
@@ -95,7 +96,7 @@ NPC_NAMES = {
     "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
     "carpentry_keeper": "يوسف", "ridge_carpenter": "مازن",
     "ridge_merchant": "مريم", "ridge_resident": "سعيد", "river_fisher": "رامي", "tool_keeper": "نادر",
-    "ridge_farmer": "صفية", "ridge_baker": "فهد",
+    "ridge_farmer": "صفية", "ridge_baker": "فهد", "regional_peddler": "لؤي", "square_resident": "هالة",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",

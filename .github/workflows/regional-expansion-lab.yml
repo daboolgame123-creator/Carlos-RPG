@@ -37,4 +37,5 @@ jobs:
             tests/test_career_ui01p_tool_installation.py \
             tests/test_world01d_integrated_finite_supply.py \
             tests/test_career_ui01f_village_economy.py \
-            tests/test_market_02c_integrity.py
+            tests/test_market_02c_integrity.py \
+            tests/test_career_ui01r_regional_trader.py
