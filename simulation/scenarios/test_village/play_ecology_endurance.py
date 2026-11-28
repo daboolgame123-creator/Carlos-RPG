@@ -116,13 +116,14 @@ def run_endurance(path: str | Path, choice: str = 'observe',
             samples.append(sample)
             db.snapshot(WORLD)
 
-        full = db.verify(WORLD)
-        assert full.to_dict() == db.load(WORLD).to_dict()
-        assert full.time == horizon_seconds
-        assert full.revision == db.db.execute(
+        # The reopened-session verify below replays this exact final history;
+        # the in-session projection is enough for the assertions before close.
+        projected = db.load(WORLD)
+        assert projected.time == horizon_seconds
+        assert projected.revision == db.db.execute(
             'SELECT COUNT(*) FROM events WHERE world_id=?',
             (WORLD,)).fetchone()[0]
-        assert samples[-1] == _audit(full)
+        assert samples[-1] == _audit(projected)
         assert samples[-1]['npc_foraging_successes'] >= 1
         assert samples[-1]['npc_meals'] >= 2
         assert samples[-1]['npc_trips'] >= 1
@@ -136,8 +137,8 @@ def run_endurance(path: str | Path, choice: str = 'observe',
                        '"survival_progress"', '"foraging_attempts"',
                        '"npc_high_hunger_count_not_deaths"', '"food_balances"'):
             assert secret not in published
-        final = full.to_dict()
-        assert db.verify(WORLD).to_dict() == final
+        final = projected.to_dict()
+        assert db.load(WORLD).to_dict() == final
 
     with ResumableTestSession.resume(
         path, WORLD, PLAYER, disposable_test=True,

@@ -354,6 +354,8 @@ def test_care_memory_full_does_not_prevent_basim_observing(tmp_path):
             if tick < MAX_CARE_MEMORIES:
                 clock.advance("v", seconds=1, command_id=f"care-tick-{tick}",
                               expected_revision=viewed.revision)
+            if (tick + 1) % 8 == 0 or tick == MAX_CARE_MEMORIES:
+                db.snapshot("v")
         assert len(recall_supportive_care(db.load("v"), "basim")) == MAX_CARE_MEMORIES
         assert db.verify("v").to_dict() == db.load("v").to_dict()
     finally:

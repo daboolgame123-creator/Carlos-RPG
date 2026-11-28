@@ -157,8 +157,8 @@ def run_adversity(path: str | Path, decision: str = 'stockpile',
                 checkpoint = db.load(WORLD).to_dict()
                 db.snapshot(WORLD)
                 assert db.load(WORLD).to_dict() == checkpoint
-        final = db.verify(WORLD).to_dict()
-        assert final == db.load(WORLD).to_dict()
+        # The final post-snapshot verify below is the genesis replay gate.
+        final = db.load(WORLD).to_dict()
         assert final['time'] == horizon_seconds
         assert len(final['consumptions']) == 2
         assert len(final['actions']) >= 7
