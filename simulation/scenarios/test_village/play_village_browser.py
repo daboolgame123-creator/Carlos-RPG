@@ -310,6 +310,8 @@ def main() -> None:
                           help="Opt in to a finite bakery work trial; original village stays the default")
     profiles.add_argument("--career-economy", action="store_true",
                           help="Opt in to the experimental 01F village economy")
+    profiles.add_argument("--career-woodcutter", action="store_true",
+                          help="Opt in to the experimental finite lumberyard trial")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -318,7 +320,8 @@ def main() -> None:
             clock = TimeEngine(db)
             gateway = create_session(db, clock, player_needs_enabled=True,
                                      career_demo=args.career_demo,
-                                     career_economy=args.career_economy)
+                                     career_economy=args.career_economy,
+                                     career_woodcutter=args.career_woodcutter)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:
@@ -328,6 +331,8 @@ def main() -> None:
                         print("Optional career trial: finite opening bakery supplies and payroll.", flush=True)
                     if args.career_economy:
                         print("Experimental career economy: finite resources and signed grain purchases; not a survival proof.", flush=True)
+                    if args.career_woodcutter:
+                        print("Experimental woodcutter trial: one finite funded timber job; no renewable supply claim.", flush=True)
                     print("Ctrl+C stops game and deletes its temporary SQLite world.", flush=True)
                     if not args.no_browser:
                         webbrowser.open(url)
