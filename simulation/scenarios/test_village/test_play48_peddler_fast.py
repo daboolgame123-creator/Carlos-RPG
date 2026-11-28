@@ -53,7 +53,9 @@ def seed(path):
                          "activity_hunger_percent": 20}),
         ], bootstrap=True)
         assert len(s.npcs) == 13
-        assert (s.schema_version, s.rules_version) == (45, 63)
+        # This fixture creates a current-writer world, not a frozen v45 save.
+        from release_contract import assert_current_version
+        assert_current_version(s.schema_version, s.rules_version)
         assert s.entities[TRADER]["location_id"] == "market"
         assert s.npcs[TRADER]["role"] == "food_peddler"
         assert s.resources[TRADER]["coin_copper"] == 2

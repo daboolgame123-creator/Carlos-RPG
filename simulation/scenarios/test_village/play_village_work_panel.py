@@ -6,8 +6,12 @@ from shlex import quote
 from typing import Any, Callable
 
 
-ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد", "farmer": "مزارع", "carpenter": "نجار"}
-RECIPE_NAMES = {"carlos-east-plant": "زراعة البذور", "carlos-east-harvest": "حصاد القمح"}
+ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد", "farmer": "مزارع", "carpenter": "نجار", "fisher": "صياد", "toolmaker": "صانع الأدوات"}
+RECIPE_NAMES = {"carlos-east-plant": "زراعة البذور", "carlos-east-harvest": "حصاد القمح",
+                "carlos-ridge-install-hoe": "تركيب المعول",
+                "carlos-ridge-plant": "زراعة البذور",
+                "carlos-ridge-harvest": "حصاد القمح",
+                "carlos-ridge-bread": "خبز العجين"}
 
 
 def render_work_contracts(details: dict[str, Any], *,

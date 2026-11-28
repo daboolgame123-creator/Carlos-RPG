@@ -26,11 +26,11 @@ def test_named_roads_only_from_visible_projection():
         person_names=NPC_NAMES, route_names=ROUTE_NAMES, settlement_labels=SETTLEMENT_LABELS,
         route_button=button)
     assert 'قرية السهل' in html and 'درب السوق' in html
-    assert 'قرية التل' not in html and 'طريق التل' not in html and 'secret' not in html
+    assert 'قرية التل' not in html and 'طريق القوافل' not in html and 'secret' not in html
     assert calls == [(['اذهب', 'home-market'], 'اذهب إلى السوق · 90 ثانية')]
     cli = '\n'.join(lines_ar(scene))
     assert 'قرية السهل' in cli and 'درب السوق (home-market)' in cli
-    assert 'طريق التل' not in cli
+    assert 'طريق القوافل' not in cli
 
 
 def test_named_road_during_travel_without_actions():
@@ -40,9 +40,9 @@ def test_named_road_during_travel_without_actions():
     })
     html = render_local_map(project_local_map(scene), route_names=ROUTE_NAMES,
                            settlement_labels=SETTLEMENT_LABELS)
-    assert 'طريق التل' in html and 'carpentry-ridge' in html and '478 ثانية' in html
+    assert 'طريق القوافل' in html and 'carpentry-ridge' in html and '478 ثانية' in html
     assert 'درب المساكن' not in html and 'data-route-id=' not in html
-    assert 'طريق التل' in '\n'.join(lines_ar(scene))
+    assert 'طريق القوافل' in '\n'.join(lines_ar(scene))
 
 
 def test_road_name_escaped_and_unknown_road_retains_id():
@@ -54,3 +54,18 @@ def test_road_name_escaped_and_unknown_road_retains_id():
     assert 'unknown-road' in render_local_map(view, route_names=ROUTE_NAMES)
     html = render_local_map(view, route_names={'unknown-road': '<script>bad</script>'})
     assert '&lt;script&gt;' in html and '<script>' not in html
+
+
+def test_settlement_names_are_not_repeated_in_each_landmark():
+    # The owner's updated naming convention applies to visible place names,
+    # not to the stable IDs or to the separate settlement label.
+    assert len(set(LOCATION_NAMES.values())) == len(LOCATION_NAMES)
+    assert len(set(ROUTE_NAMES.values())) == len(ROUTE_NAMES)
+    for village in set(SETTLEMENT_LABELS.values()):
+        assert all(village not in name for name in LOCATION_NAMES.values())
+        assert all(village not in name for name in ROUTE_NAMES.values())
+    assert LOCATION_NAMES['ridge_field'] == 'حقل السنابل'
+    assert LOCATION_NAMES['ridge_market'] == 'سوق السراج'
+    assert LOCATION_NAMES['ridge_home'] == 'حي السنديان'
+    assert ROUTE_NAMES['carpentry-ridge'] == 'طريق القوافل'
+    assert ROUTE_NAMES['ridge-tools-field'] == 'درب الصفصاف'

@@ -33,6 +33,22 @@ MARKET_PRICE = 2
 
 
 @dataclass(frozen=True)
+class PeddlerRoute:
+    trader: str
+    source: str
+    destination: str
+    seller: str
+    buy_price: int
+    sale_price: int
+    quote_hunger_limit: int = 70
+
+
+LEGACY_ROUTE = PeddlerRoute(TRADER, SOURCE, DESTINATION, 'omar', SOURCE_PRICE, MARKET_PRICE)
+REGIONAL_ROUTE = PeddlerRoute('regional_peddler', 'ridge_river', 'plain_trade_square',
+                              'river_fisher', 2, 3, quote_hunger_limit=50)
+
+
+@dataclass(frozen=True)
 class Purchase:
     offer_id: str
     trade_id: str
@@ -64,8 +80,8 @@ def _id(prefix: str, ident: str, tick: int) -> str:
     return "pdd-" + sha256(raw.encode()).hexdigest()[:52]
 
 
-def _present_free(state: WorldState, who: str) -> bool:
-    if (who != TRADER or who not in state.npcs
+def _present_free(state: WorldState, who: str, route: PeddlerRoute = LEGACY_ROUTE) -> bool:
+    if (who != route.trader or who not in state.npcs
             or state.npcs[who]["role"] != "food_peddler"
             or not _free(state, who)):
         return False
@@ -77,8 +93,8 @@ def _present_free(state: WorldState, who: str) -> bool:
     )
 
 
-def _balances(state: WorldState) -> tuple[int | None, int | None]:
-    bag = state.resources.get(TRADER, {})
+def _balances(state: WorldState, route: PeddlerRoute = LEGACY_ROUTE) -> tuple[int | None, int | None]:
+    bag = state.resources.get(route.trader, {})
     food, copper = bag.get("food"), bag.get(MONEY)
     if (type(food) is not int or not 0 <= food <= MAX_AMOUNT
             or type(copper) is not int or not 0 <= copper <= MAX_AMOUNT):
@@ -86,13 +102,15 @@ def _balances(state: WorldState) -> tuple[int | None, int | None]:
     return food, copper
 
 
-def choose_purchase(state: WorldState, *, reserve_self_meal: bool = False) -> Purchase | None:
-    """Inspect ONLY a personally reached local hunting stall and real quote."""
-    if not _present_free(state, TRADER):
+def choose_purchase(state: WorldState, *, reserve_self_meal: bool = False,
+                    route: PeddlerRoute = LEGACY_ROUTE) -> Purchase | None:
+    """Inspect ONLY a personally reached source stall and real quote."""
+    TRADER, SOURCE, SOURCE_PRICE = route.trader, route.source, route.buy_price
+    if not _present_free(state, TRADER, route):
         return None
     if state.entities[TRADER]["location_id"] != SOURCE:
         return None
-    food, coins = _balances(state)
+    food, coins = _balances(state, route)
     desired = 2 if reserve_self_meal else 1
     if food != 0 or coins is None or coins < SOURCE_PRICE * desired:
         return None
@@ -106,7 +124,7 @@ def choose_purchase(state: WorldState, *, reserve_self_meal: bool = False) -> Pu
                 or o["resource"] != "food"
                 or o["payment_resource"] != MONEY
                 or o["stock_owner_id"] != SOURCE
-                or o["seller_id"] != "omar"
+                or o["seller_id"] != route.seller
                 or o["remaining"] < desired
                 or o["unit_price"] != SOURCE_PRICE
                 or coins - reserved_trade_units(
@@ -119,15 +137,17 @@ def choose_purchase(state: WorldState, *, reserve_self_meal: bool = False) -> Pu
     return None
 
 
-def choose_offer(state: WorldState, *, reserve_self_meal: bool = False) -> Sale | None:
+def choose_offer(state: WorldState, *, reserve_self_meal: bool = False,
+                 route: PeddlerRoute = LEGACY_ROUTE) -> Sale | None:
     """Only personally owned carried goods offered after actual arrival."""
-    if not _present_free(state, TRADER):
+    TRADER, DESTINATION = route.trader, route.destination
+    if not _present_free(state, TRADER, route):
         return None
     if state.entities[TRADER]["location_id"] != DESTINATION:
         return None
-    food, _ = _balances(state)
+    food, _ = _balances(state, route)
     if (food is None or food < (2 if reserve_self_meal else 1)
-            or state.npcs[TRADER]["needs"]["hunger"] >= 70
+            or state.npcs[TRADER]["needs"]["hunger"] >= route.quote_hunger_limit
             or any(o["status"] == "open"
                    and o["stock_owner_id"] == TRADER
                    and o["resource"] == "food"
@@ -139,30 +159,32 @@ def choose_offer(state: WorldState, *, reserve_self_meal: bool = False) -> Sale 
     return Sale(_id("offer", TRADER, state.time), 1)
 
 
-def choose_withdrawal(state: WorldState) -> Withdrawal | None:
-    """A starving private trader withdraws an unsold quote before eating."""
+def choose_withdrawal(state: WorldState, *, route: PeddlerRoute = LEGACY_ROUTE) -> Withdrawal | None:
+    """A needy private trader withdraws an unsold quote before eating."""
+    TRADER, DESTINATION = route.trader, route.destination
     if not _present(state.to_dict(), TRADER, DESTINATION):
         return None
     if TRADER not in state.npcs or state.npcs[TRADER]["role"] != "food_peddler":
         return None
-    food, _ = _balances(state)
+    food, _ = _balances(state, route)
     for offer_id, o in sorted(state.market_offers.items()):
         if (o["status"] == "open" and o["seller_id"] == TRADER
                 and o["stock_owner_id"] == TRADER
                 and o["site_id"] == DESTINATION and o["resource"] == "food"
                 and (food is None or food < o["remaining"]
-                     or state.npcs[TRADER]["needs"]["hunger"] >= 70)):
+                     or state.npcs[TRADER]["needs"]["hunger"] >= route.quote_hunger_limit)):
             return Withdrawal(offer_id)
     return None
 
 
-def choose_walk(state: WorldState) -> Walk | None:
-    """At work, explore the real known woods; return carrying actual food."""
+def choose_walk(state: WorldState, *, route: PeddlerRoute = LEGACY_ROUTE) -> Walk | None:
+    """At work, follow the learned source road; return carrying actual food."""
+    TRADER, SOURCE, DESTINATION, SOURCE_PRICE = route.trader, route.source, route.destination, route.buy_price
     profile = state.npc_routines.get(TRADER)
-    if (not _present_free(state, TRADER) or profile is None
+    if (not _present_free(state, TRADER, route) or profile is None
             or not is_work_shift(profile, state.time)):
         return None
-    food, coins = _balances(state)
+    food, coins = _balances(state, route)
     if food is None or coins is None:
         return None
     here = state.entities[TRADER]["location_id"]
@@ -179,3 +201,20 @@ def choose_walk(state: WorldState) -> Walk | None:
     if not path:
         return None
     return Walk(path[0], destination)
+
+
+def regional_trader_waits(state: WorldState, who: str) -> bool:
+    """A healthy on-shift trader waits for local stock or a customer, not fake work."""
+    route = REGIONAL_ROUTE
+    if not _present_free(state, who, route):
+        return False
+    profile = state.npc_routines.get(who)
+    if profile is None or not is_work_shift(profile, state.time):
+        return False
+    if state.npcs[who]["needs"]["hunger"] >= route.quote_hunger_limit:
+        return False
+    food, coins = _balances(state, route)
+    if food is None or coins is None:
+        return False
+    here = state.entities[who]["location_id"]
+    return here in (route.source, route.destination) and (food > 0 or coins >= route.buy_price)
