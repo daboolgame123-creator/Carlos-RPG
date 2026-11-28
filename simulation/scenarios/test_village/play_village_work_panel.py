@@ -6,7 +6,7 @@ from shlex import quote
 from typing import Any, Callable
 
 
-ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب"}
+ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد"}
 
 
 def render_work_contracts(details: dict[str, Any], *,

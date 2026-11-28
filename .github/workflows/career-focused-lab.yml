@@ -1,11 +1,11 @@
 name: Career village focused laboratory
 on:
   push:
-    branches: ["lab/career-ui01g-focused-20261128"]
+    branches: ["lab/career-ui01g-focused-20261128", "feature/carlos-career-ui01h-industry-20261128"]
 permissions:
   contents: read
 concurrency:
-  group: career-village-focused-lab
+  group: career-village-focused-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   focused:
@@ -35,4 +35,5 @@ jobs:
             tests/test_career_ui01e_signed_grain_payroll.py \
             tests/test_career_ui01f_village_economy.py \
             tests/test_career_ui01g_woodcutter_trial.py \
-            tests/test_career_ui01g_b_charcoal_trial.py
+            tests/test_career_ui01g_b_charcoal_trial.py \
+            tests/test_career_ui01h_industry.py
