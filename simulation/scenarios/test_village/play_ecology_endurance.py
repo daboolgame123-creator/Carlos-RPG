@@ -106,10 +106,12 @@ def run_endurance(path: str | Path, choice: str = 'observe',
                 assert advanced.time == old.time + elapsed
                 _conserved(db.load(WORLD))
                 chunks += 1
-                if chunks % 3 == 0:
-                    state_before = db.load(WORLD).to_dict()
-                    db.snapshot(WORLD)
-                    assert db.load(WORLD).to_dict() == state_before
+                # Keep the replay suffix bounded to one wait interval. The
+                # acceptance gate below still verifies the complete history
+                # from genesis, independent of these derived snapshots.
+                state_before = db.load(WORLD).to_dict()
+                db.snapshot(WORLD)
+                assert db.load(WORLD).to_dict() == state_before
             snapshot = db.load(WORLD)
             assert snapshot.time == milestone
             sample = _audit(snapshot)
