@@ -19,6 +19,14 @@ from carlos_sim.store import InvalidEvent, RevisionConflict, DuplicateCommand
 from carlos_sim.time_engine import AdvanceLimitExceeded, SessionClosed
 from play_physical_supply import WORLD, PLAYER, seed_physical_supply
 from play_village_career_genesis import prepare_career_bakery_genesis
+from play_village_economic_genesis import prepare_career_economy_genesis
+from play_village_woodcutter_genesis import prepare_career_woodcutter_genesis
+from play_village_charcoal_genesis import prepare_career_charcoal_genesis
+from play_village_industry_genesis import prepare_career_industry_genesis
+from play_village_industry_trade_genesis import prepare_career_industry_trade_genesis
+from play_village_industry_autonomy_genesis import prepare_career_industry_autonomy_genesis
+from play_village_farm_carpentry_genesis import prepare_career_farm_carpentry_genesis
+from play_village_region_genesis import prepare_career_region_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -26,7 +34,7 @@ HELP = (
     "move <route-id> | wait <1-21600 seconds> | work <recipe-id> | "
     "talk <npc-id> <greeting|offer_help|request_help|threat> <words> | "
     "buy <offer-id> <quantity> <unit-price> | "
-    "eat | rest | give <npc-id> <resource> <quantity> | "
+    "deposit <recipe-id> <resource> <quantity> | eat | rest | give <npc-id> <resource> <quantity> | "
     "forage | askfood <npc-id> <site-id> | "
     "accept <quest-id> | claim <quest-id> | help | quit"
 )
@@ -35,15 +43,50 @@ MAX_WAIT = 21600
 
 def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    player_needs_enabled: bool = False,
-                   career_demo: bool = False) -> PlayerGateway:
-    """One real, physically bounded 7-NPC village; player controls only Carlos."""
+                   career_demo: bool = False,
+                   career_economy: bool = False,
+                   career_woodcutter: bool = False,
+                   career_charcoal: bool = False,
+                   career_industry: bool = False,
+                   career_industry_trade: bool = False,
+                   career_industry_autonomy: bool = False,
+                   career_farm_carpentry: bool = False,
+                   career_region: bool = False) -> PlayerGateway:
+    """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
+    if type(career_economy) is not bool:
+        raise ValueError("career_economy must be a trusted boolean setup flag")
+    if type(career_woodcutter) is not bool:
+        raise ValueError("career_woodcutter must be a trusted boolean setup flag")
+    if type(career_charcoal) is not bool:
+        raise ValueError("career_charcoal must be a trusted boolean setup flag")
+    if type(career_industry) is not bool:
+        raise ValueError('career_industry must be a trusted boolean setup flag')
+    if type(career_industry_trade) is not bool:
+        raise ValueError('career_industry_trade must be a trusted boolean setup flag')
+    if type(career_industry_autonomy) is not bool:
+        raise ValueError('career_industry_autonomy must be a trusted boolean setup flag')
+    if type(career_farm_carpentry) is not bool:
+        raise ValueError('career_farm_carpentry must be a trusted boolean setup flag')
+    if type(career_region) is not bool:
+        raise ValueError('career_region must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region)) > 1:
+        raise ValueError("career profiles are mutually exclusive")
+    hook = (prepare_career_region_genesis if career_region else
+            prepare_career_farm_carpentry_genesis if career_farm_carpentry else
+            prepare_career_industry_autonomy_genesis if career_industry_autonomy else
+            prepare_career_industry_trade_genesis if career_industry_trade else
+            prepare_career_industry_genesis if career_industry else
+            prepare_career_charcoal_genesis if career_charcoal else
+            prepare_career_woodcutter_genesis if career_woodcutter else
+            prepare_career_economy_genesis if career_economy else
+            prepare_career_bakery_genesis if career_demo else None)
     seed_physical_supply(
         db, personal_food=2, harvest_yield=3,
         initial_market_food=2, playable_demo=True,
         player_needs_enabled=player_needs_enabled,
-        trusted_genesis_hook=prepare_career_bakery_genesis if career_demo else None,
+        trusted_genesis_hook=hook,
     )
     clock.open_session(WORLD)
     return PlayerGateway(
@@ -54,6 +97,10 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region),
         ),
     )
 
@@ -106,6 +153,8 @@ def execute(gateway: PlayerGateway, line: str, serial: int):
         return gateway.claim_quest(args[0], **kwargs)
     if verb == "buy" and len(args) == 3:
         return gateway.buy(args[0], int(args[1]), int(args[2]), **kwargs)
+    if verb == "deposit" and len(args) == 3:
+        return gateway.deposit_material(args[0], args[1], int(args[2]), **kwargs)
     if verb == "eat" and not args:
         return gateway.eat("food", **kwargs)
     if verb == "rest" and not args:

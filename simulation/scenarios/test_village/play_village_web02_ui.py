@@ -12,7 +12,7 @@ from __future__ import annotations
 from html import escape
 from typing import Any
 
-from play_village_ar import LOCATION_NAMES, NPC_NAMES
+from play_village_ar import LOCATION_NAMES, NPC_NAMES, ROUTE_NAMES, SETTLEMENT_LABELS
 from play_village_local_map import project_local_map, render_local_map
 from play_village_work_panel import render_work_contracts, work_wait_notice
 
@@ -29,6 +29,8 @@ RESOURCE_LABELS = {
     "coin_copper": "نحاس",
     "food": "طعام",
     "bread": "خبز",
+    "iron_ore": "خام الحديد", "charcoal": "فحم", "wood": "خشب", "iron_fitting": "قطعة حديدية",
+    "grain": "قمح", "plank": "لوح خشبي", "seed": "بذور", "crate": "صندوق خشبي",
 }
 STYLE = r"""
 :root { color-scheme: dark; font-family: Tahoma,"Segoe UI",Arial,sans-serif; }
@@ -270,7 +272,7 @@ def _status_panel(status: Any, needs: Any, supplies: Any) -> str:
         '</p>'
     )
     pieces.append('</div><hr class="sep"><h3>ممتلكات كارلوس</h3><div class="balances">')
-    for res in ("coin_copper", "food", "bread"):
+    for res in RESOURCE_LABELS:
         q = _num(owned.get(res))
         if q is not None:
             pieces.append(
@@ -291,7 +293,7 @@ def _scene_panel(scene: Any, csrf: str) -> str:
     ]
     if scene.status == "traveling":
         remaining = _num(details.get("remaining_seconds")) or 0
-        pieces.append(render_local_map(map_view))
+        pieces.append(render_local_map(map_view, route_names=ROUTE_NAMES))
         pieces.append('<p class="muted">سيتحدد الوصول بعد مرور الزمن في المحرك.</p>')
         if remaining > 0:
             pieces.append(_button(csrf, "انتظر " + str(min(remaining, 21600)),
@@ -329,6 +331,7 @@ def _scene_panel(scene: Any, csrf: str) -> str:
 
     pieces.append(render_local_map(
         map_view, place_names=LOCATION_NAMES, person_names=NPC_NAMES,
+        route_names=ROUTE_NAMES, settlement_labels=SETTLEMENT_LABELS,
         route_button=None if busy else move_button,
     ))
     pieces.append(render_work_contracts(details, work_button=None if busy else
@@ -505,6 +508,8 @@ def _friendly_result(result: Any, command: str, before: Any, after: Any) -> str:
     if status == "production_started":
         return ("بدأ كارلوس العمل. أكمل المدة المقررة؛ "
                 "لن يُضاف الأجر إلا بعد تسجيل دفعه فعليًا.")
+    if status == "material_deposited":
+        return "أودع كارلوس " + str(details["quantity"]) + " " + RESOURCE_LABELS.get(details["resource"], details["resource"]) + " في الورشة."
     if status == "purchased":
         return (
             "تم شراء " + str(details.get("quantity", "?")) + " "

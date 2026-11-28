@@ -29,6 +29,7 @@ ALIASES = {
     "الوجبات": "meals", "الهدايا": "gifts", "المحادثات": "conversations",
     "المهام": "quests", "تسليم": "handoff",
     "اذهب": "move", "تحرك": "move", "انتظر": "wait", "اعمل": "work",
+    "أودع": "deposit", "اودع": "deposit",
     "تحدث": "talk", "اشتر": "buy", "كل": "eat", "كُل": "eat",
     "استرح": "rest", "راحة": "rest", "ارتاح": "rest",
     "اعط": "give", "أعط": "give", "ابحث": "forage",
@@ -39,12 +40,13 @@ KINDS = {
     "تحية": "greeting", "عرض_مساعدة": "offer_help",
     "طلب_مساعدة": "request_help", "تهديد": "threat",
 }
-RESOURCES = {"خبز": "food", "طعام": "food", "نحاس": "coin_copper"}
+RESOURCES = {"خبز": "food", "طعام": "food", "نحاس": "coin_copper",
+             "حديد": "iron_ore", "فحم": "charcoal"}
 ORIGINAL = {
     "scene", "look", "remember", "status", "supplies", "needs",
     "offers", "food", "purchases", "meals", "gifts", "conversations",
     "quests", "handoff", "move", "wait", "work", "talk", "buy", "eat",
-    "rest", "give", "forage", "askfood", "accept", "claim", "help", "quit", "exit",
+    "rest", "give", "deposit", "forage", "askfood", "accept", "claim", "help", "quit", "exit",
 }
 KEYS = {
     "location_id": "معرف_الموقع", "location_name": "اسم_الموقع",
@@ -62,12 +64,34 @@ KEYS = {
 }
 LOCATION_NAMES = {
     "home": "المنزل", "market": "السوق", "bakery": "المخبز",
-    "farm": "الحقل", "well": "البئر",
+    "farm": "الحقل", "well": "البئر", "lumberyard": "موقع قطع الأخشاب",
+    "charcoal_kiln": "فرن الفحم", "mine": "المنجم", "forge": "الحدادة",
+    "east_field": "الحقل الشرقي", "carpentry": "ورشة النجارة",
+    "ridge_workshop": "ورشة قرية التل", "ridge_market": "سوق قرية التل",
+    "ridge_home": "مساكن قرية التل",
 }
+SETTLEMENT_LABELS = {
+    **dict.fromkeys(("home", "market", "bakery", "farm", "well", "lumberyard",
+                     "charcoal_kiln", "mine", "forge", "east_field", "carpentry"), "قرية السهل"),
+    **dict.fromkeys(("ridge_workshop", "ridge_market", "ridge_home"), "قرية التل"),
+}
+ROUTE_NAMES = {
+    "home-market": "درب السوق", "bakery-market": "درب المخبز",
+    "farm-bakery": "درب القمح", "well-farm": "درب البئر",
+    "home-lumberyard": "درب الغابة", "forest-kiln": "درب الفحم",
+    "home-mine": "درب المنجم", "mine-forge": "درب الحديد",
+    "forge-kiln": "درب الأفران", "home-east-field": "درب الحقول",
+    "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق التل",
+    "ridge-workshop-market": "درب سوق التل", "ridge-market-homes": "درب المساكن",
+}
+
 NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
     "adel": "عادل", "nora": "نورا", "huda": "هدى",
     "omar": "عمر", "layla": "ليلى",
+    "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
+    "carpentry_keeper": "يوسف", "ridge_carpenter": "مازن",
+    "ridge_merchant": "مريم", "ridge_resident": "سعيد",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",
@@ -86,6 +110,7 @@ HELP_AR = """الأوامر العربية (ويمكنك استخدام الأو
   اذهب home-market          بدء رحلة على طريق معروف (لا انتقال فوري)
   انتظر 90                   تمرير 90 ثانية من وقت العالم
   اعمل <recipe-id>           بدء عمل بعقد محلي؛ الأجر عند تسجيل دفعه فعليًا
+  أودع <recipe-id> <resource> <quantity>  إيداع مادة تملكها في ورشة العقد المحلية
   تحدث salma تحية مرحبا      حوار مع شخصية موجودة في موقعك
   اشتر <معرف_العرض> 1 2       شراء وحدة بالسعر الفعلي المعروض
   كل                         أكل طعام يملكه كارلوس بالفعل
@@ -114,7 +139,7 @@ def translate_command(line: str) -> str:
     args = words[1:]
     if verb == "talk" and len(args) >= 2:
         args[1] = KINDS.get(args[1], args[1])
-    if verb == "give" and len(args) == 3:
+    if verb in ("give", "deposit") and len(args) == 3:
         args[1] = RESOURCES.get(args[1], args[1])
     if verb == "exit":
         verb = "quit"
@@ -148,6 +173,8 @@ def lines_ar(result) -> list[str]:
         location_id = details["location_id"]
         place_name = LOCATION_NAMES.get(location_id, details["location_name"])
         lines.append(f"الموقع: {place_name} ({location_id})")
+        if location_id in SETTLEMENT_LABELS:
+            lines.append(f"القرية: {SETTLEMENT_LABELS[location_id]}")
         people = details["occupants"]
         lines.append("الأشخاص الحاضرون: " + (
             "، ".join(
@@ -159,7 +186,7 @@ def lines_ar(result) -> list[str]:
         exits = details["exits"]
         lines.append("الطرق المعروفة من هنا: " + (
             "، ".join(
-                f"{p['route_id']} إلى "
+                f"{ROUTE_NAMES.get(p['route_id'], p['route_id'])} ({p['route_id']}) إلى "
                 f"{LOCATION_NAMES.get(p['destination'], p['destination'])} "
                 f"({p['seconds']} ثانية)"
                 for p in exits
@@ -176,7 +203,8 @@ def lines_ar(result) -> list[str]:
             lines.append(f'كارلوس يعمل؛ المتبقي: {details["activity"]["remaining_seconds"]} ثانية.')
     elif result.status == "traveling":
         lines.append(
-            f"الطريق: {details['route_id']} | المتبقي: {details['remaining_seconds']} ثانية"
+            f"الطريق: {ROUTE_NAMES.get(details['route_id'], details['route_id'])} "
+            f"({details['route_id']}) | المتبقي: {details['remaining_seconds']} ثانية"
         )
     elif result.status == "supplies":
         balances = details["balances"]

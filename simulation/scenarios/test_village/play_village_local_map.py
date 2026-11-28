@@ -132,6 +132,8 @@ def _diagram(count: int) -> str:
 
 def render_local_map(view: LocalMap, *, place_names: Mapping[str, str] | None = None,
                      person_names: Mapping[str, str] | None = None,
+                     route_names: Mapping[str, str] | None = None,
+                     settlement_labels: Mapping[str, str] | None = None,
                      route_button: Callable[[str, str], str] | None = None) -> str:
     """Render local HTML; optionally use the trusted existing POST form builder.
 
@@ -139,13 +141,18 @@ def render_local_map(view: LocalMap, *, place_names: Mapping[str, str] | None = 
     It is never called for a traveling or visibly busy player.
     """
     places, names = place_names or {}, person_names or {}
+    roads, settlements = route_names or {}, settlement_labels or {}
     parts = ['<section class="local-map" aria-label="الخريطة المحلية"><h3>الخريطة المحلية</h3>']
     if view.status == "traveling":
-        parts.append(f'<p>كارلوس في الطريق: <bdi>{_h(view.transit_route_id)}</bdi> · '
+        label = roads.get(view.transit_route_id)
+        prefix = f'{_h(label)} · ' if label else ''
+        parts.append(f'<p>كارلوس في الطريق: {prefix}<bdi>{_h(view.transit_route_id)}</bdi> · '
                      f'متبقّي {_h(view.remaining_seconds)} ثانية.</p>')
     elif view.status == "present":
         name = places.get(view.location_id, view.location_name)
         parts.append(f'<p>موقعك: <strong>{_h(name)}</strong> (<bdi>{_h(view.location_id)}</bdi>)</p>')
+        if view.location_id in settlements:
+            parts.append(f'<p class="settlement-name">القرية: <strong>{_h(settlements[view.location_id])}</strong></p>')
         if view.activity in PLAYER_ACTIVITIES:
             parts.append(f'<p>كارلوس {PLAYER_ACTIVITIES[view.activity]} · '
                          f'متبقّي {_h(view.remaining_seconds)} ثانية.</p>')
@@ -159,6 +166,8 @@ def render_local_map(view: LocalMap, *, place_names: Mapping[str, str] | None = 
             parts.append('<ol class="local-map-roads">')
             for road in view.roads:
                 destination = places.get(road.destination, road.destination)
+                title = roads.get(road.route_id)
+                named_road = (f'<span class="muted local-map-road-name">{_h(title)} · </span>' if title else "")
                 if route_button is not None and view.activity is None:
                     # Route IDs can contain spaces or quotes. Preserve the exact
                     # ID through shlex parsing, then let the POST builder escape it.
@@ -166,10 +175,12 @@ def render_local_map(view: LocalMap, *, place_names: Mapping[str, str] | None = 
                     label = f"اذهب إلى {destination} · {road.seconds} ثانية"
                     parts.append(f'<li data-route-id="{_h(road.route_id)}">'
                                  + route_button(command, label)
+                                 + named_road
                                  + f'<bdi class="local-map-route-id">{_h(road.route_id)}</bdi></li>')
                 else:
                     parts.append(f'<li data-route-id="{_h(road.route_id)}">{_h(destination)} · '
-                                 f'{road.seconds} ثانية · <bdi>{_h(road.route_id)}</bdi></li>')
+                                 f'{road.seconds} ثانية · ' + named_road
+                                 + f'<bdi>{_h(road.route_id)}</bdi></li>')
             parts.append('</ol>')
         else:
             parts.append('<p>لا توجد طرق مرئية من موقعك.</p>')
