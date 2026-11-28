@@ -20,7 +20,11 @@ CASH = 'coin_copper'
 LIMIT = 4000
 
 
-def _seed(store, local_buyer):
+def _seed(store, local_buyer, *, signed_grain=False, farm_grain=0):
+    if type(signed_grain) is not bool or type(farm_grain) is not int or farm_grain not in (0, 1):
+        raise ValueError('bounded test-only grain contract options')
+    if farm_grain and not signed_grain:
+        raise ValueError('farm allocation requires a signed grain contract')
     def prepare(events):
         # Isolate provenance: no opening food, no other bakery recipe, no crops.
         # This is not a change to Basim's playable-demo behavior.
@@ -36,7 +40,8 @@ def _seed(store, local_buyer):
                     e = replace(e, data={**d, 'location_id': 'home'})
             if e.event_type == 'ResourceChanged':
                 key = d['owner_id'], d['resource']
-                amounts = {(PLAYER, CASH): 8, ('bakery', 'grain'): 2}
+                amounts = {(PLAYER, CASH): 8, ('bakery', 'grain'): 2 - farm_grain,
+                           ('farm', 'grain'): farm_grain}
                 if key in amounts:
                     e = replace(e, data={**d, 'current': amounts[key]})
             if e.event_type == 'SupplyCircuitConfigured':
@@ -54,6 +59,10 @@ def _seed(store, local_buyer):
                 }))
                 e = replace(e, data={**d, 'period_seconds': 1800})
             changed.append(e)
+            if signed_grain and e.event_type == 'SupplyCircuitConfigured':
+                changed.append(DomainEvent('GrainPurchaseSigned', None,
+                    'trusted prospective actual grain purchase', 0,
+                    {'courier_id': 'huda', 'unit_price': 1}))
         events[:] = changed
     seed_physical_supply(store, water=0, seed=0, personal_food=0,
                          initial_market_food=0, playable_demo=True,
