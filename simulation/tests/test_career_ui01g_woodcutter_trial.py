@@ -37,7 +37,10 @@ def test_finite_woodcutting_in_actual_village(tmp_path):
             assert opening.resources[FOREST]['standing_timber'] == 1
             assert opening.resources[FOREST]['wood'] == 0
             assert opening.resources[FOREST]['axe'] == 1
-            assert WOOD_RECIPE not in ui.page().decode('utf-8')
+            home_page = ui.page().decode('utf-8')
+            assert WOOD_RECIPE not in home_page
+            assert 'موقع قطع الأخشاب' in home_page
+            assert FOREST_ROUTE in home_page
 
             def command(line):
                 ui.command(line)
