@@ -1,0 +1,53 @@
+name: Regional world 24-hour diagnostic
+on:
+  push:
+    branches: ["lab/carlos-regional-day01-20261129"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regional-day-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: cove-payroll
+            sha: 2b4d19fb551f925851aceac48a079aa04002c527
+          - profile: flax
+            sha: b16264162bc6ab65ba9747a94d3b619205a776a0
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.sha }}
+          path: world-source
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Verify exact tested source
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C world-source rev-parse HEAD)" = "${{ matrix.sha }}"
+      - name: Run real world for 86400 simulated seconds
+        env:
+          PYTHONPATH: world-source/simulation/src:world-source/simulation/scenarios/test_village
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python simulation/tools/regional_day_diagnostic.py --profile "${{ matrix.profile }}" --source-sha "${{ matrix.sha }}" --out "day-results/${{ matrix.profile }}.json"
+      - name: Preserve all observed checkpoints, even on interruption
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-day-${{ matrix.profile }}
+          path: day-results/${{ matrix.profile }}.json
+          if-no-files-found: warn
+          retention-days: 14

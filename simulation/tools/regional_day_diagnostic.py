@@ -1,0 +1,218 @@
+"""Operator-only 24h regional economy diagnostic; never inject world events.
+
+Run against an exact external checkout selected by the workflow. The only
+player command is wait. All outputs are observations of canonical state.
+No acceptance threshold is imposed on hunger, prosperity or survival.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+from carlos_sim import SQLiteEventStore, TimeEngine
+from carlos_sim.economic_diagnostics import audit_npc_economy
+from play_physical_supply import WORLD, PLAYER
+from play_village_local import create_session
+from play_village_ar import SETTLEMENT_LABELS, NPC_NAMES, LOCATION_NAMES
+
+HOUR = 3600
+PROFILES = {
+    'cove-payroll': ('career_cove_payroll', 26, 22, 60),
+    'flax': ('career_flax', 28, 23, 62),
+}
+RAW_STOCKS = ('standing_timber', 'iron_ore_reserve', 'wood', 'charcoal',
+              'iron_ore', 'iron_fitting', 'plank', 'grain', 'seed',
+              'water', 'fish_stock', 'standing_flax', 'flax', 'rope',
+              'net_kit', 'net', 'hoe_kit', 'hoe', 'food')
+
+
+def measurements(state):
+    audit = audit_npc_economy(state)
+    jobs = [j for j in state.production_jobs.values() if j['status'] == 'completed']
+    wage_jobs = [j for j in jobs if 'work_wage' in j]
+    sales = list(state.market_trades.values())
+    arrived = [t for t in state.travels.values() if t['status'] == 'arrived']
+    cross = [t for t in arrived
+             if SETTLEMENT_LABELS.get(t['origin']) is not None
+             and SETTLEMENT_LABELS.get(t['destination']) is not None
+             and SETTLEMENT_LABELS[t['origin']] != SETTLEMENT_LABELS[t['destination']]]
+    meals = [m for m in state.consumptions.values() if m['npc_id'] in state.npcs]
+    hunger = audit['npc_hunger']
+    assert all(type(h) is int and 0 <= h <= 100 for h in hunger.values())
+    paid = Counter()
+    for job in wage_jobs:
+        paid[job['work_wage']['worker_id']] += job['work_wage']['amount']
+    meal_by_npc = Counter()
+    for meal in meals:
+        meal_by_npc[meal['npc_id']] += meal['quantity']
+    residents = []
+    for who, npc in sorted(state.npcs.items()):
+        bag = state.resources.get(who, {})
+        residents.append({
+            'npc_id': who, 'name_ar': NPC_NAMES.get(who, who), 'role': npc['role'],
+            'location': state.entities[who]['location_id'],
+            'hunger': npc['needs']['hunger'], 'fatigue': npc['needs']['fatigue'],
+            'food': bag.get('food'), 'copper': bag.get('coin_copper'),
+            'earned_copper_from_production': paid[who], 'eaten_units': meal_by_npc[who],
+        })
+    sites = {site: {'name_ar': LOCATION_NAMES.get(site, site),
+                    'village': SETTLEMENT_LABELS.get(site),
+                    **{item: state.resources.get(site, {}).get(item)
+                       for item in ('food', 'coin_copper', 'grain', 'water', 'fish_stock',
+                                    'standing_flax', 'flax', 'rope', 'net_kit')}}
+             for site in sorted(state.locations)}
+    return {
+        'hour': state.time // HOUR, 'time': state.time, 'revision': state.revision,
+        'npc_count': len(state.npcs), 'site_count': len(state.locations),
+        'hunger70': sum(h >= 70 for h in hunger.values()),
+        'hunger100': sum(h == 100 for h in hunger.values()),
+        'hunger_average': round(sum(hunger.values()) / len(hunger), 2),
+        'fatigue70': sum(n['needs']['fatigue'] >= 70 for n in state.npcs.values()),
+        'npc_cash_zero': sum(x['copper'] == 0 for x in residents),
+        'npc_cash_unknown': sum(x['copper'] is None for x in residents),
+        'npc_food_zero': sum(x['food'] == 0 for x in residents),
+        'npc_food_unknown': sum(x['food'] is None for x in residents),
+        'copper_known_total': audit['copper_known_total'],
+        'copper_unknown_owners': list(audit['copper_unknown_owners']),
+        'copper_scope_complete': audit['copper_scope_complete'],
+        'stock_known': {item: audit['stock_known_by_resource'].get(item, 0) for item in RAW_STOCKS},
+        'stock_unknown_entries': audit['stock_unknown_entries'],
+        'site_food_known': sum(b.get('food') or 0 for b in sites.values()),
+        'npc_food_known': sum(x['food'] or 0 for x in residents),
+        'escrow_food': sum(p['remaining'] for p in state.courier_provisions.values()),
+        'jobs_completed': len(jobs),
+        'jobs_running': sum(j['status'] == 'running' for j in state.production_jobs.values()),
+        'jobs_by_recipe': dict(sorted(Counter(j['recipe_id'] for j in jobs).items())),
+        'wage_receipts': len(wage_jobs), 'wage_copper': sum(paid.values()),
+        'people_with_production_wages': len(paid),
+        'trades': len(sales), 'food_sales': sum(t['resource'] == 'food' for t in sales),
+        'trade_copper_volume': sum(t['total_paid'] for t in sales
+                                   if t['payment_resource'] == 'coin_copper'),
+        'trades_by_resource': audit['trades_by_resource'],
+        'trips_arrived': len(arrived), 'cross_village_arrivals': len(cross),
+        'meals': len(meals), 'eaten_units': sum(meal_by_npc.values()),
+        'people_who_ate': len(meal_by_npc),
+        'open_food_offers': sum(o['status'] == 'open' and o['resource'] == 'food'
+                                for o in state.market_offers.values()),
+        'last_completed_job_at': max((j['finished_at'] for j in jobs), default=None),
+        'last_trade_at': max((t['executed_at'] for t in sales), default=None),
+        'last_meal_at': max((m['consumed_at'] for m in meals), default=None),
+        'player_location': state.entities[PLAYER]['location_id'],
+        'player_needs': dict(state.player_needs.get(PLAYER, {})),
+        'residents': residents, 'sites': sites,
+    }
+
+
+def run(profile, source_sha, out):
+    flag, npcs, sites, cash = PROFILES[profile]
+    report = {
+        'profile': profile, 'source_sha': source_sha,
+        'status': 'RUNNING', 'target_seconds': 24 * HOUR,
+        'scope': 'operator-only; independent world; player waits at home',
+        'checkpoints': [],
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    def save():
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    def record(state, hour):
+        assert state.time == hour * HOUR
+        data = measurements(state)
+        assert data['npc_count'] == npcs and data['site_count'] == sites
+        assert data['copper_known_total'] == cash, data
+        assert data['player_location'] == 'home'
+        if hour:
+            assert data['copper_unknown_owners'] == report['checkpoints'][0]['copper_unknown_owners']
+        report['checkpoints'].append(data)
+        save()
+        compact = {k: data[k] for k in (
+            'hour', 'revision', 'hunger70', 'hunger100', 'hunger_average',
+            'npc_cash_zero', 'copper_known_total', 'jobs_completed', 'wage_receipts',
+            'wage_copper', 'trades', 'food_sales', 'trips_arrived',
+            'cross_village_arrivals', 'meals', 'people_who_ate',
+            'site_food_known', 'npc_food_known', 'escrow_food', 'open_food_offers')}
+        print('REGIONAL_DAY_CHECKPOINT ' + json.dumps(compact, sort_keys=True), flush=True)
+
+    started = perf_counter()
+    try:
+        with TemporaryDirectory(prefix='carlos-regional-day-') as folder:
+            database = Path(folder) / 'day.sqlite'
+            with SQLiteEventStore(database) as store:
+                clock = TimeEngine(store)
+                gateway = create_session(store, clock, player_needs_enabled=True, **{flag: True})
+                try:
+                    state = store.verify(WORLD)
+                    player_before = dict(state.resources[PLAYER])
+                    record(state, 0)
+                    serial = 0
+                    for hour in range(1, 25):
+                        target = hour * HOUR
+                        while state.time < target:
+                            serial += 1
+                            assert serial <= 4096, 'bounded wait count exceeded'
+                            before = (state.time, state.revision)
+                            gateway.wait(target - state.time, command_id=f'day-{serial}',
+                                         expected_revision=state.revision)
+                            state = store.load(WORLD)
+                            assert before < (state.time, state.revision)
+                            assert before[0] <= state.time <= target
+                            store.snapshot(WORLD)
+                        record(state, hour)
+                    assert dict(state.resources[PLAYER]) == player_before
+                    assert not any(t['buyer_id'] == PLAYER or t['seller_id'] == PLAYER
+                                   for t in state.market_trades.values())
+                    assert not any(j['npc_id'] == PLAYER for j in state.production_jobs.values())
+                    assert not any(t['npc_id'] == PLAYER for t in state.travels.values())
+                    assert not any(m['npc_id'] == PLAYER for m in state.consumptions.values())
+                    assert store.verify(WORLD).to_dict() == state.to_dict()
+                    assert store.db.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+                    assert store.db.execute('PRAGMA foreign_key_check').fetchall() == []
+                    verified = state.to_dict()
+                    store.snapshot(WORLD)
+                finally:
+                    clock.close_session(WORLD)
+            with SQLiteEventStore(database) as reopened:
+                assert reopened.verify(WORLD).to_dict() == verified
+                assert reopened.db.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+        first, final = report['checkpoints'][0], report['checkpoints'][-1]
+        halfway = report['checkpoints'][12]
+        report['status'] = 'DAY_24_COMPLETED_REPLAY_VERIFIED'
+        report['engine_integrity_pass'] = True
+        report['elapsed_wall_seconds'] = round(perf_counter()-started, 2)
+        report['economy_observation'] = {
+            'scope': 'descriptive, not a sustainability acceptance gate',
+            'hunger100_initial': first['hunger100'],
+            'hunger100_final': final['hunger100'],
+            'second_half_activity': {k: final[k] - halfway[k] for k in
+                                     ('jobs_completed', 'trades', 'food_sales', 'meals',
+                                      'trips_arrived', 'wage_copper')},
+            'final_food': final['stock_known']['food'],
+            'last_completed_job_at': final['last_completed_job_at'],
+            'last_trade_at': final['last_trade_at'], 'last_meal_at': final['last_meal_at'],
+            'known_money_constant': all(x['copper_known_total'] == cash for x in report['checkpoints']),
+            'money_scope_complete': final['copper_scope_complete'],
+        }
+        save()
+        print('REGIONAL_DAY_RESULT ' + json.dumps({
+            'profile': profile, 'source_sha': source_sha, 'status': report['status'],
+            'wall_seconds': report['elapsed_wall_seconds'],
+            'observation': report['economy_observation'],
+            'final': {k: v for k, v in final.items() if k not in ('residents', 'sites')},
+        }, sort_keys=True), flush=True)
+    except Exception as error:
+        report['status'] = 'DIAGNOSTIC_INTERRUPTED'
+        report['error'] = f'{type(error).__name__}: {error}'
+        save()
+        raise
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--profile', choices=sorted(PROFILES), required=True)
+    parser.add_argument('--source-sha', required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args()
+    run(args.profile, args.source_sha, args.out)
