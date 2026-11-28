@@ -53,7 +53,9 @@ def prepare_career_economy_genesis(events):
                and e.data['owner_id'] == owner
                and e.data['resource'] == CASH for e in result):
             raise ValueError('unexpected pre-existing 01F wallet')
-        result.append(replace(template, cause=cause, data={
+        # Match 01E: initialize all currency owners before signing.
+        circuit_index = unique('SupplyCircuitConfigured', lambda d: d['courier_id'] == 'huda')
+        result.insert(circuit_index, replace(template, cause=cause, data={
             'owner_id': owner, 'resource': CASH, 'previous': None,
             'current': amount, 'source': 'initialization',
         }))
