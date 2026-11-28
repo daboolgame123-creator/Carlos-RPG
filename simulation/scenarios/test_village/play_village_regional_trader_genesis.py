@@ -9,9 +9,10 @@ TRADER = REGIONAL_ROUTE.trader
 SQUARE = REGIONAL_ROUTE.destination
 RIVER = REGIONAL_ROUTE.source
 CUSTOMER = 'square_resident'
+SECOND_CUSTOMER = 'square_resident_bashir'
 ROAD = 'river-trade-square'
 ROAD_SECONDS = 900
-TRADER_COPPER = BAKERY_COPPER + 5
+TRADER_COPPER = BAKERY_COPPER + 8
 
 
 def prepare_career_regional_trader_genesis(events):
@@ -29,12 +30,13 @@ def prepare_career_regional_trader_genesis(events):
     for who, name, role, wallet, hunger in (
         (TRADER, 'Louay', 'food_peddler', 2, 10),
         (CUSTOMER, 'Hala', 'resident', 3, 80),
+        (SECOND_CUSTOMER, 'Bashir', 'resident', 3, 80),
     ):
         add('EntityCreated', {'id': who, 'name': name, 'controller': 'npc', 'location_id': SQUARE})
         add('NPCConfigured', {'npc_id': who, 'role': role,
             'needs': {'hunger': hunger, 'fatigue': 0, 'safety': 0},
             'goals': {'earn': 40, 'explore': 10, 'survive': 30}})
-        # Louay has a real supplier destination; Hala lives at the square.
+        # Louay has a supplier destination; both residents have work-free routines.
         add('NPCRoutineConfigured', {'npc_id': who, 'home_id': SQUARE,
             'workplace_id': RIVER if who == TRADER else None,
             'work_start': 0, 'work_end': 20000 if who == TRADER else 0})

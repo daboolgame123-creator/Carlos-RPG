@@ -96,7 +96,7 @@ NPC_NAMES = {
     "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
     "carpentry_keeper": "يوسف", "ridge_carpenter": "مازن",
     "ridge_merchant": "مريم", "ridge_resident": "سعيد", "river_fisher": "رامي", "tool_keeper": "نادر",
-    "ridge_farmer": "صفية", "ridge_baker": "فهد", "regional_peddler": "لؤي", "square_resident": "هالة",
+    "ridge_farmer": "صفية", "ridge_baker": "فهد", "regional_peddler": "لؤي", "square_resident": "هالة", "square_resident_bashir": "بشير",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",

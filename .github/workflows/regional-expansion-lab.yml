@@ -65,4 +65,5 @@ jobs:
           PYTHONPATH=src:tests python -m pytest -q -ra --tb=short \
             tests/test_career_ui01r_regional_trader.py \
             tests/test_routines_02f.py \
-            tests/test_market_02c.py
+            tests/test_market_02c.py \
+            scenarios/test_village/test_play48_peddler_fast.py

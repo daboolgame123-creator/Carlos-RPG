@@ -14,7 +14,7 @@ from play_physical_supply import WORLD, PLAYER
 from play_village_browser import BrowserPlaySession
 from play_village_local import create_session
 from play_village_river_genesis import FISHER, NPC_RECIPE
-from play_village_regional_trader_genesis import TRADER, SQUARE, RIVER, CUSTOMER, ROAD, ROAD_SECONDS, TRADER_COPPER
+from play_village_regional_trader_genesis import TRADER, SQUARE, RIVER, CUSTOMER, SECOND_CUSTOMER, ROAD, ROAD_SECONDS, TRADER_COPPER
 
 
 def rows(store):
@@ -22,7 +22,7 @@ def rows(store):
         'SELECT seq, command_id, payload, hash FROM events WHERE world_id=? ORDER BY seq', (WORLD,)))
 
 
-def test_regional_trader_buys_carries_and_resells_to_independent_customer(tmp_path):
+def test_regional_trader_reinvests_after_two_independent_customer_sales(tmp_path):
     path = tmp_path / 'regional-trader.sqlite'
     with SQLiteEventStore(path) as store:
         clock = TimeEngine(store)
@@ -31,7 +31,7 @@ def test_regional_trader_buys_carries_and_resells_to_independent_customer(tmp_pa
         try:
             def read():
                 s = store.load(WORLD)
-                assert sum(v.get('coin_copper', 0) for v in s.resources.values()) == TRADER_COPPER == 43
+                assert sum(v.get('coin_copper', 0) for v in s.resources.values()) == TRADER_COPPER == 46
                 return s
 
             def command(line):
@@ -40,10 +40,12 @@ def test_regional_trader_buys_carries_and_resells_to_independent_customer(tmp_pa
                 return read()
 
             opening = store.verify(WORLD)
-            assert len(opening.npcs) == 21 and len(opening.locations) == 19
+            assert len(opening.npcs) == 22 and len(opening.locations) == 19
             assert opening.resources[RIVER]['food'] == opening.resources[TRADER]['food'] == 0
             assert opening.resources[TRADER]['coin_copper'] == 2
             assert opening.resources[CUSTOMER]['coin_copper'] == 3
+            assert opening.resources[SECOND_CUSTOMER]['coin_copper'] == 3
+            assert opening.npc_routines[SECOND_CUSTOMER]['workplace_id'] is None
             assert opening.npc_routines[CUSTOMER]['home_id'] == SQUARE
             assert opening.npc_routines[CUSTOMER]['workplace_id'] is None
             assert opening.npc_routines[CUSTOMER]['work_start'] == opening.npc_routines[CUSTOMER]['work_end'] == 0
@@ -110,6 +112,74 @@ def test_regional_trader_buys_carries_and_resells_to_independent_customer(tmp_pa
             assert not any(t['buyer_id'] == PLAYER for t in state.market_trades.values())
             assert not any(j['npc_id'] == PLAYER for j in state.production_jobs.values())
             assert any(m['npc_id'] == CUSTOMER for m in state.consumptions.values())
+            # No new money for Louay: the first sale's actual receipt funds
+            # the next purchase. The second customer has only declared genesis
+            # funds, and every physical leg must be recorded again.
+            assert state.resources[SECOND_CUSTOMER]['coin_copper'] == 3
+            assert state.resources[TRADER]['coin_copper'] == 3
+            assert state.resources[TRADER]['food'] == 0
+            first_sale_at = sale['executed_at']
+            first_wallet = sale['pay_target_after']
+            while state.time < 9000 and len(sales(state)) < 2:
+                state = command('انتظر ' + str(min(180, 9000 - state.time)))
+                store.snapshot(WORLD)
+            all_sales = sorted(sales(state), key=lambda t: t['executed_at'])
+            all_purchases = sorted((t for t in state.market_trades.values()
+                                    if t['buyer_id'] == TRADER),
+                                   key=lambda t: t['executed_at'])
+            trips = [dict(t) for t in state.travels.values() if t['npc_id'] == TRADER]
+            second_trace = json.dumps({
+                'time': state.time, 'sales': [dict(t) for t in all_sales],
+                'purchases': [dict(t) for t in all_purchases],
+                'trips': trips, 'trader': dict(state.resources[TRADER]),
+                'second_customer': dict(state.resources[SECOND_CUSTOMER]),
+                'river': dict(state.resources[RIVER]),
+                'trader_needs': dict(state.npcs[TRADER]['needs']),
+                'second_needs': dict(state.npcs[SECOND_CUSTOMER]['needs']),
+            }, default=str)
+            assert len(all_sales) == len(all_purchases) == 2, second_trace
+            first_sale, second_sale = all_sales
+            first_buy, second_buy = all_purchases
+            assert first_sale == sale and first_buy == purchase
+            assert (second_sale['buyer_id'], second_sale['stock_owner_id'],
+                    second_sale['resource'], second_sale['quantity'],
+                    second_sale['total_paid']) == (SECOND_CUSTOMER, TRADER, 'food', 1, 3)
+            assert (second_buy['seller_id'], second_buy['stock_owner_id'],
+                    second_buy['site_id'], second_buy['resource'],
+                    second_buy['quantity'], second_buy['total_paid']) == (
+                        FISHER, RIVER, RIVER, 'food', 1, 2)
+            assert first_sale_at < second_buy['executed_at'] < second_sale['executed_at']
+            assert second_buy['pay_source_before'] == first_wallet == 3
+            assert second_buy['pay_source_after'] == second_sale['pay_target_before'] == 1
+            assert second_sale['pay_target_after'] == 4
+            assert state.resources[TRADER]['coin_copper'] == 4
+            assert state.resources[TRADER]['food'] == 0
+            second_out, = [t for t in trips if t['origin'] == SQUARE
+                           and t['destination'] == RIVER and t['status'] == 'arrived'
+                           and t['arrived_at'] > first_sale_at]
+            second_back, = [t for t in trips if t['origin'] == RIVER
+                            and t['destination'] == SQUARE and t['status'] == 'arrived'
+                            and t['arrived_at'] > second_buy['executed_at']]
+            assert second_out['route_id'] == second_back['route_id'] == ROAD
+            assert second_out['arrived_at'] <= second_buy['executed_at']
+            assert second_back['arrived_at'] <= second_sale['executed_at']
+            second_quote = state.market_offers[second_sale['offer_id']]
+            assert second_back['arrived_at'] <= second_quote['posted_at'] <= second_sale['executed_at']
+            assert state.resources[SECOND_CUSTOMER]['coin_copper'] == 0
+            assert state.resources[CUSTOMER]['coin_copper'] == 0
+            assert any(m['npc_id'] == SECOND_CUSTOMER for m in state.consumptions.values())
+            assert state.resources[PLAYER]['coin_copper'] == opening.resources[PLAYER]['coin_copper']
+            assert not any(t['buyer_id'] == PLAYER for t in state.market_trades.values())
+            assert not any(j['npc_id'] == PLAYER for j in state.production_jobs.values())
+            # Inspect the immutable receipt history rather than claiming
+            # sustainable trade from the ending wallet alone.
+            print('REGIONAL_TRADE_REINVESTMENT ' + json.dumps({
+                'first_sale_at': first_sale_at,
+                'second_sale_at': second_sale['executed_at'],
+                'wallet_open': 2, 'wallet_after_first_sale': first_wallet,
+                'wallet_after_second_sale': second_sale['pay_target_after'],
+                'total_copper': TRADER_COPPER,
+            }, sort_keys=True), flush=True)
             saved = rows(store)
             assert store.verify(WORLD).to_dict() == state.to_dict()
             store.snapshot(WORLD)
