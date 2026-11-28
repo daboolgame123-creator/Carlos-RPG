@@ -1,0 +1,65 @@
+name: Regional food access laboratory and DAY-03 A-B
+on:
+  push:
+    branches: ["feature/carlos-career-ui02a-food-access-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-food-access-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify exact source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Same genesis and established physical shopping checks
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -ra --tb=short \
+            tests/test_career_ui02a_food_access.py \
+            scenarios/test_village/test_play42_market_shopping.py
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ["abundant-well", "food-access"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify exact source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: 24 hour no-player-intervention diagnostic
+        env:
+          PYTHONPATH: simulation/src:simulation/scenarios/test_village
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+        run: python simulation/tools/regional_day_diagnostic.py --profile "${{ matrix.profile }}" --source-sha "$GITHUB_SHA" --out "day-results/${{ matrix.profile }}.json"
+      - name: Preserve checkpoints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-day-${{ matrix.profile }}
+          path: day-results/${{ matrix.profile }}.json
+          if-no-files-found: warn
+          retention-days: 14
