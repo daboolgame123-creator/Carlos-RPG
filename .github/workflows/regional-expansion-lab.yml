@@ -32,4 +32,5 @@ jobs:
           PYTHONPATH=src:tests python -m pytest -q -ra --tb=short \
             tests/test_career_ui01l_region_trade.py \
             tests/test_career_ui01m_named_roads.py \
-            tests/test_career_ui01n_river_fishing.py
+            tests/test_career_ui01n_river_fishing.py \
+            tests/test_career_ui01o_tools.py
