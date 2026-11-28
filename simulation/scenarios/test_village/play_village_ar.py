@@ -67,10 +67,10 @@ LOCATION_NAMES = {
     "farm": "الحقل", "well": "البئر", "lumberyard": "موقع قطع الأخشاب",
     "charcoal_kiln": "فرن الفحم", "mine": "المنجم", "forge": "الحدادة",
     "east_field": "الحقل الشرقي", "carpentry": "ورشة النجارة",
-    "ridge_workshop": "ورشة قرية التل", "ridge_market": "سوق قرية التل",
-    "ridge_home": "مساكن قرية التل",
+    "ridge_workshop": "ورشة الصناديق", "ridge_market": "سوق السراج",
+    "ridge_home": "حي السنديان",
     "ridge_river": "ضفة النهر", "ridge_tools": "ورشة الأدوات",
-    "ridge_field": "حقل التل",
+    "ridge_field": "حقل السنابل",
 }
 SETTLEMENT_LABELS = {
     **dict.fromkeys(("home", "market", "bakery", "farm", "well", "lumberyard",
@@ -83,9 +83,9 @@ ROUTE_NAMES = {
     "home-lumberyard": "درب الغابة", "forest-kiln": "درب الفحم",
     "home-mine": "درب المنجم", "mine-forge": "درب الحديد",
     "forge-kiln": "درب الأفران", "home-east-field": "درب الحقول",
-    "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق التل",
-    "ridge-workshop-market": "درب سوق التل", "ridge-market-homes": "درب المساكن",
-    "ridge-market-river": "درب النهر", "ridge-homes-tools": "درب الأدوات", "ridge-tools-field": "درب حقل التل",
+    "home-carpentry": "درب النجارة", "carpentry-ridge": "طريق القوافل",
+    "ridge-workshop-market": "درب الحجارة", "ridge-market-homes": "درب المساكن",
+    "ridge-market-river": "درب النهر", "ridge-homes-tools": "درب الأدوات", "ridge-tools-field": "درب الصفصاف",
 }
 
 NPC_NAMES = {

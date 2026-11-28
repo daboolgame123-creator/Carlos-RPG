@@ -165,7 +165,7 @@ def test_manufacture_tools_from_regional_trade(tmp_path, with_farm):
                 reject('أودع ' + INSTALL + ' ' + KIT + ' 1')
                 arrived = travel(FIELD_ROAD, 120)
                 assert arrived.entities[PLAYER]['location_id'] == FIELD
-                assert 'حقل التل' in ui.page().decode('utf-8')
+                assert 'حقل السنابل' in ui.page().decode('utf-8')
                 reject('اعمل ' + PLANT)
                 reject('اعمل ' + INSTALL)
                 delivered = command('أودع ' + INSTALL + ' ' + KIT + ' 1')
