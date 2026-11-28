@@ -71,7 +71,7 @@ NPC_NAMES = {
     "carlos": "كارلوس", "basim": "باسم", "salma": "سلمى",
     "adel": "عادل", "nora": "نورا", "huda": "هدى",
     "omar": "عمر", "layla": "ليلى",
-    "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر",
+    "forest_keeper": "سالم", "charcoal_worker": "حسن", "mine_keeper": "جابر", "forge_worker": "علي",
 }
 STATUS = {
     "present": "المشهد الحالي", "traveling": "في الطريق",
