@@ -7,7 +7,10 @@ from typing import Any, Callable
 
 
 ROLE_NAMES = {"baker": "خباز", "woodcutter": "حطاب", "miner": "عامل منجم", "blacksmith": "حداد", "farmer": "مزارع", "carpenter": "نجار", "fisher": "صياد", "toolmaker": "صانع الأدوات"}
-RECIPE_NAMES = {"carlos-east-plant": "زراعة البذور", "carlos-east-harvest": "حصاد القمح"}
+RECIPE_NAMES = {"carlos-east-plant": "زراعة البذور", "carlos-east-harvest": "حصاد القمح",
+                "carlos-ridge-install-hoe": "تركيب المعول",
+                "carlos-ridge-plant": "زراعة البذور",
+                "carlos-ridge-harvest": "حصاد القمح"}
 
 
 def render_work_contracts(details: dict[str, Any], *,

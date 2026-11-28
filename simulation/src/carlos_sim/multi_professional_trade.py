@@ -26,6 +26,8 @@ MATERIAL_PRICE = {
     "iron_ore": 1,
     "plank": 2,
     "iron_fitting": 2,
+    # A transportable kit is material; an installed hoe is equipment.
+    "hoe_kit": 2,
 }
 RAW_SUPPLIER = {
     "woodcutter": "wood",
@@ -128,6 +130,9 @@ def choose_local_material_offer(state: WorldState, keeper: str) -> MaterialOffer
             and recipe["output_resource"] in MATERIAL_PRICE
         }))
     for resource in resources:
+        if any(recipe["site_id"] == site and recipe["tool_resource"] == resource
+               for recipe in state.production_recipes.values()):
+            continue  # mirror the market equipment protection
         quantity_here = stock.get(resource)
         unit_price = MATERIAL_PRICE[resource]
         if not _known(quantity_here) or quantity_here == 0:

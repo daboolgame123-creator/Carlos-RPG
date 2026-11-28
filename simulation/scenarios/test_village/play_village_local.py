@@ -29,6 +29,7 @@ from play_village_farm_carpentry_genesis import prepare_career_farm_carpentry_ge
 from play_village_region_genesis import prepare_career_region_genesis
 from play_village_river_genesis import prepare_career_river_genesis
 from play_village_tools_genesis import prepare_career_tools_genesis
+from play_village_ridge_farm_genesis import prepare_career_ridge_farm_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -55,7 +56,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_farm_carpentry: bool = False,
                    career_region: bool = False,
                    career_river: bool = False,
-                   career_tools: bool = False) -> PlayerGateway:
+                   career_tools: bool = False,
+                   career_ridge_farm: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -79,9 +81,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_river must be a trusted boolean setup flag')
     if type(career_tools) is not bool:
         raise ValueError('career_tools must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools)) > 1:
+    if type(career_ridge_farm) is not bool:
+        raise ValueError('career_ridge_farm must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_tools_genesis if career_tools else
+    hook = (prepare_career_ridge_farm_genesis if career_ridge_farm else
+            prepare_career_tools_genesis if career_tools else
             prepare_career_river_genesis if career_river else
             prepare_career_region_genesis if career_region else
             prepare_career_farm_carpentry_genesis if career_farm_carpentry else
@@ -107,10 +112,10 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools),
-            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools),
-            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools),
-            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools),
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm),
         ),
     )
 
