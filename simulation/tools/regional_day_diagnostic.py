@@ -23,10 +23,12 @@ HOUR = 3600
 PROFILES = {
     'cove-payroll': ('career_cove_payroll', 26, 22, 60),
     'flax': ('career_flax', 28, 23, 62),
+    'crop-cycle': ('career_crop_cycle', 28, 23, 62),
+    'aquifer': ('career_aquifer', 29, 23, 64),
 }
 RAW_STOCKS = ('standing_timber', 'iron_ore_reserve', 'wood', 'charcoal',
               'iron_ore', 'iron_fitting', 'plank', 'grain', 'seed',
-              'water', 'fish_stock', 'standing_flax', 'flax', 'rope',
+              'water', 'groundwater_reserve', 'fish_stock', 'standing_flax', 'flax', 'rope',
               'net_kit', 'net', 'hoe_kit', 'hoe', 'food')
 
 
@@ -84,6 +86,15 @@ def measurements(state):
         'site_food_known': sum(b.get('food') or 0 for b in sites.values()),
         'npc_food_known': sum(x['food'] or 0 for x in residents),
         'escrow_food': sum(p['remaining'] for p in state.courier_provisions.values()),
+        'farm_plots': {site: dict(plot) for site, plot in sorted(state.farm_plots.items())},
+        'well_water': state.resources.get('well', {}).get('water'),
+        'well_groundwater': state.resources.get('well', {}).get('groundwater_reserve'),
+        'well_cash': state.resources.get('well', {}).get('coin_copper'),
+        'grain_purchase_receipts': sum(len(c.get('grain_purchase', {}).get('receipts', ()))
+                                       for c in state.supply_circuits.values()),
+        'settled_grain_receipts': sum(r['received_at'] is not None
+                                      for c in state.supply_circuits.values()
+                                      for r in c.get('grain_purchase', {}).get('receipts', ())),
         'jobs_completed': len(jobs),
         'jobs_running': sum(j['status'] == 'running' for j in state.production_jobs.values()),
         'jobs_by_recipe': dict(sorted(Counter(j['recipe_id'] for j in jobs).items())),
@@ -133,7 +144,10 @@ def run(profile, source_sha, out):
             'npc_cash_zero', 'copper_known_total', 'jobs_completed', 'wage_receipts',
             'wage_copper', 'trades', 'food_sales', 'trips_arrived',
             'cross_village_arrivals', 'meals', 'people_who_ate',
-            'site_food_known', 'npc_food_known', 'escrow_food', 'open_food_offers')}
+            'site_food_known', 'npc_food_known', 'escrow_food', 'open_food_offers',
+            'well_water', 'well_groundwater', 'well_cash', 'settled_grain_receipts')}
+        compact['harvests'] = data['jobs_by_recipe'].get('finite-harvest', 0)
+        compact['pumps'] = data['jobs_by_recipe'].get('finite-aquifer-to-well', 0)
         print('REGIONAL_DAY_CHECKPOINT ' + json.dumps(compact, sort_keys=True), flush=True)
 
     started = perf_counter()
@@ -178,6 +192,12 @@ def run(profile, source_sha, out):
                 assert reopened.verify(WORLD).to_dict() == verified
                 assert reopened.db.execute('PRAGMA integrity_check').fetchone() == ('ok',)
         first, final = report['checkpoints'][0], report['checkpoints'][-1]
+        print('REGIONAL_DAY_FINAL_LOCAL_ACCESS ' + json.dumps({
+            'residents': final['residents'],
+            'food_sites': {site: values for site, values in final['sites'].items()
+                           if values.get('food') is not None and values['food'] > 0},
+            'farms': final['farm_plots'],
+        }, ensure_ascii=False, sort_keys=True), flush=True)
         halfway = report['checkpoints'][12]
         report['status'] = 'DAY_24_COMPLETED_REPLAY_VERIFIED'
         report['engine_integrity_pass'] = True

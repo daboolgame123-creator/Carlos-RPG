@@ -1,0 +1,9 @@
+# DAY-02 — repeat regional diagnostic with crop-cycle and finite aquifer
+
+DAY-01 source / evidence: 46199680913, exact 01W b16264162bc6ab65ba9747a94d3b619205a776a0. All 28 NPCs ate at least once; 48 meals, 16 completed jobs, 15 trades, 146 arrivals; all hunger100 at hour12, six food units remained at sites, last meal 23400 seconds, zero late-half activity. Replay verified, economic sustainability not achieved. Known copper 62, seven uninitialized owners.
+
+New pinned variants:
+- 01X 110596f4fd6a9cc146c525fa4fff0d7b82017a0b (46200486068, 47 passed on both Python versions); same declared opening material and money totals as 01W, one reallocated coin, signed crop wage, 1800s accelerated growth and six-hour Nora shift. Two genuine harvests, six extra grain, two paid wages, seven bread jobs and four settled grain receipts by 7800s.
+- 01Y dfe15563a67f44a8e1c2556c8d2612c98884ecc9 (46200698769, 29 passed on both Python versions); one additional NPC, two explicitly initialized opening coins for well payroll, four finite groundwater units and a real hand pump. Third genuine harvest finished at 10910s, one paid pumping job and three actual water deliveries, reserve3.
+
+Reuse DAY-01's verified 01W baseline rather than rerun. The two new independent SQLite worlds use the same hourly waits, checkpoints, player nonintervention and replay checks. Add read-only well, crop and grain receipt metrics plus final resident/site data to logs. No engine changes or runtime resource allocation. The comparison is a series of changed scenario configurations, not a single-variable experiment: 01X modifies timing, shift, wage and allocation; 01Y adds population and finite natural reserve/payroll. The actual 24h result is pending. No automatic rain, aquifer recharge, sustainability claim or main merge. PR205 separately: Python3.10 2042 passed +1 skipped (run46198999079), Python3.13 pending at preparation.

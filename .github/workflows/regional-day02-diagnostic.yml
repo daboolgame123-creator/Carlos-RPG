@@ -1,0 +1,52 @@
+name: Regional world DAY-02 crop and aquifer diagnostic
+on:
+  push:
+    branches: ["lab/carlos-regional-day02-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-day-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: crop-cycle
+            sha: 110596f4fd6a9cc146c525fa4fff0d7b82017a0b
+          - profile: aquifer
+            sha: dfe15563a67f44a8e1c2556c8d2612c98884ecc9
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.sha }}
+          path: world-source
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Verify exact tested source
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C world-source rev-parse HEAD)" = "${{ matrix.sha }}"
+      - name: Run real world for 86400 simulated seconds
+        env:
+          PYTHONPATH: world-source/simulation/src:world-source/simulation/scenarios/test_village
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python simulation/tools/regional_day_diagnostic.py --profile "${{ matrix.profile }}" --source-sha "${{ matrix.sha }}" --out "day-results/${{ matrix.profile }}.json"
+      - name: Preserve all observed checkpoints, even on interruption
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-day-${{ matrix.profile }}
+          path: day-results/${{ matrix.profile }}.json
+          if-no-files-found: warn
+          retention-days: 14
