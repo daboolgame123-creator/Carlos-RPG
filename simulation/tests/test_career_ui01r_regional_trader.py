@@ -44,6 +44,9 @@ def test_regional_trader_buys_carries_and_resells_to_independent_customer(tmp_pa
             assert opening.resources[RIVER]['food'] == opening.resources[TRADER]['food'] == 0
             assert opening.resources[TRADER]['coin_copper'] == 2
             assert opening.resources[CUSTOMER]['coin_copper'] == 3
+            assert opening.npc_routines[CUSTOMER]['home_id'] == SQUARE
+            assert opening.npc_routines[CUSTOMER]['workplace_id'] is None
+            assert opening.npc_routines[CUSTOMER]['work_start'] == opening.npc_routines[CUSTOMER]['work_end'] == 0
             assert choose_walk(opening, route=REGIONAL_ROUTE) is None
             assert choose_purchase(opening, route=REGIONAL_ROUTE) is None
             assert choose_offer(opening, route=REGIONAL_ROUTE) is None
@@ -55,6 +58,12 @@ def test_regional_trader_buys_carries_and_resells_to_independent_customer(tmp_pa
             assert early.entities[PLAYER]['location_id'] == SQUARE
             assert 'طريق القصب' in ui.page().decode('utf-8')
             assert not any(t['buyer_id'] == TRADER for t in early.market_trades.values())
+            outbound, = [t for t in early.travels.values()
+                         if t['npc_id'] == TRADER and t['status'] == 'traveling']
+            assert outbound['route_id'] == ROAD
+            assert choose_purchase(early, route=REGIONAL_ROUTE) is None
+            assert choose_offer(early, route=REGIONAL_ROUTE) is None
+            assert choose_walk(early, route=REGIONAL_ROUTE) is None
 
             def sales(s):
                 return [t for t in s.market_trades.values()

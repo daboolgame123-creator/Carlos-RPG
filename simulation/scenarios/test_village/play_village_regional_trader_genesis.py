@@ -36,8 +36,8 @@ def prepare_career_regional_trader_genesis(events):
             'goals': {'earn': 40, 'explore': 10, 'survive': 30}})
         # Louay has a real supplier destination; Hala lives at the square.
         add('NPCRoutineConfigured', {'npc_id': who, 'home_id': SQUARE,
-            'workplace_id': RIVER if who == TRADER else SQUARE,
-            'work_start': 0, 'work_end': 20000})
+            'workplace_id': RIVER if who == TRADER else None,
+            'work_start': 0, 'work_end': 20000 if who == TRADER else 0})
         for resource, quantity in (('labor_units', 0), ('investigation_attempts', 0),
                                    ('food', 0), (CASH, wallet)):
             add('ResourceChanged', {'owner_id': who, 'resource': resource,
