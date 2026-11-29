@@ -28,7 +28,9 @@ PROFILES = {
     'abundant-well': ('career_abundant_well', 29, 23, 64),
     'food-access': ('career_food_access', 29, 23, 64),
     'bounded-food-access': ('career_bounded_food_access', 29, 23, 64),
+    'earned-provisions': ('career_earned_provisions', 29, 23, 64),
     'daily-needs': ('career_daily_needs', 29, 23, 64),
+    'daily-livelihoods': ('career_daily_livelihoods', 29, 23, 64),
 }
 RAW_STOCKS = ('standing_timber', 'iron_ore_reserve', 'wood', 'charcoal',
               'iron_ore', 'iron_fitting', 'plank', 'grain', 'seed',
@@ -41,6 +43,24 @@ def measurements(state):
     jobs = [j for j in state.production_jobs.values() if j['status'] == 'completed']
     wage_jobs = [j for j in jobs if 'work_wage' in j]
     sales = list(state.market_trades.values())
+    earned_food = Counter()
+    food_wages_by_kind = Counter()
+    for job in jobs:
+        if 'food_wage' in job:
+            wage = job['food_wage']
+            earned_food[wage['worker_id']] += wage['amount']
+            food_wages_by_kind['production'] += wage['amount']
+    for trade in sales:
+        if 'steward_food_wage' in trade:
+            wage = trade['steward_food_wage']
+            earned_food[wage['worker_id']] += wage['amount']
+            food_wages_by_kind['steward'] += wage['amount']
+    for who, circuit in state.supply_circuits.items():
+        for receipt in circuit.get('food_payroll', {}).get('receipts', ()):
+            if receipt['payment'] is not None:
+                amount = receipt['payment']['worker_after'] - receipt['payment']['worker_before']
+                earned_food[who] += amount
+                food_wages_by_kind['freight'] += amount
     arrived = [t for t in state.travels.values() if t['status'] == 'arrived']
     cross = [t for t in arrived
              if SETTLEMENT_LABELS.get(t['origin']) is not None
@@ -64,6 +84,7 @@ def measurements(state):
             'hunger': npc['needs']['hunger'], 'fatigue': npc['needs']['fatigue'],
             'food': bag.get('food'), 'copper': bag.get('coin_copper'),
             'earned_copper_from_production': paid[who], 'eaten_units': meal_by_npc[who],
+            'earned_food_wages': earned_food[who],
         })
     sites = {site: {'name_ar': LOCATION_NAMES.get(site, site),
                     'village': SETTLEMENT_LABELS.get(site),
@@ -88,6 +109,7 @@ def measurements(state):
         'copper_scope_complete': audit['copper_scope_complete'],
         'stock_known': {item: audit['stock_known_by_resource'].get(item, 0) for item in RAW_STOCKS},
         'stock_unknown_entries': audit['stock_unknown_entries'],
+        'player_food_known': state.resources.get(PLAYER, {}).get('food'),
         'site_food_known': sum(b.get('food') or 0 for b in sites.values()),
         'npc_food_known': sum(x['food'] or 0 for x in residents),
         'escrow_food': sum(p['remaining'] for p in state.courier_provisions.values()),
@@ -104,6 +126,9 @@ def measurements(state):
         'jobs_running': sum(j['status'] == 'running' for j in state.production_jobs.values()),
         'jobs_by_recipe': dict(sorted(Counter(j['recipe_id'] for j in jobs).items())),
         'wage_receipts': len(wage_jobs), 'wage_copper': sum(paid.values()),
+        'earned_food_units': sum(earned_food.values()),
+        'food_wages_by_worker': dict(sorted(earned_food.items())),
+        'food_wages_by_kind': dict(sorted(food_wages_by_kind.items())),
         'people_with_production_wages': len(paid),
         'trades': len(sales), 'food_sales': sum(t['resource'] == 'food' for t in sales),
         'food_buyers': sorted({t['buyer_id'] for t in sales if t['resource'] == 'food'}),
@@ -154,7 +179,7 @@ def run(profile, source_sha, out):
         compact = {k: data[k] for k in (
             'hour', 'revision', 'hunger70', 'hunger100', 'hunger_average',
             'npc_cash_zero', 'copper_known_total', 'jobs_completed', 'wage_receipts',
-            'wage_copper', 'trades', 'food_sales', 'trips_arrived',
+            'wage_copper', 'earned_food_units', 'trades', 'food_sales', 'trips_arrived',
             'cross_village_arrivals', 'meals', 'people_who_ate',
             'site_food_known', 'npc_food_known', 'escrow_food', 'open_food_offers',
             'well_water', 'well_groundwater', 'well_cash', 'settled_grain_receipts')}
@@ -212,6 +237,7 @@ def run(profile, source_sha, out):
             'food_buyers': final['food_buyers'],
             'paid_food_shoppers': final['paid_food_shoppers'],
             'food_sales_by_site': final['food_sales_by_site'],
+            'food_wages_by_worker': final['food_wages_by_worker'],
         }, ensure_ascii=False, sort_keys=True), flush=True)
         halfway = report['checkpoints'][12]
         report['status'] = 'DAY_24_COMPLETED_REPLAY_VERIFIED'
@@ -223,7 +249,7 @@ def run(profile, source_sha, out):
             'hunger100_final': final['hunger100'],
             'second_half_activity': {k: final[k] - halfway[k] for k in
                                      ('jobs_completed', 'trades', 'food_sales', 'meals',
-                                      'trips_arrived', 'wage_copper')},
+                                      'trips_arrived', 'wage_copper', 'earned_food_units')},
             'final_food': final['stock_known']['food'],
             'last_completed_job_at': final['last_completed_job_at'],
             'last_trade_at': final['last_trade_at'], 'last_meal_at': final['last_meal_at'],
