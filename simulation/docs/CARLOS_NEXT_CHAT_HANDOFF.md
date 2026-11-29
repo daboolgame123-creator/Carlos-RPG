@@ -1,3 +1,19 @@
+## أحدث نقطة تكامل — CAREER-UI-01V–01X (29 نوفمبر 2026)
+
+01W: [58 passed لكل Python 3.10/3.13](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46262257699) على `152c3e9d71453f2ccf66038e38b87f1edee8ff74`؛ التصحيح نجح، كارلوس يحصل على أجر الحطاب قبل شراء الكتان. 01X: [اختبار يوم كامل ناجح على الإصدارين](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46262316364) على `d5f70acd8ae45eed2970345ca203f26a25942524` في نموذج 01V (25 NPC،22 موقعًا،58 نحاسية)، وليس نموذج 01W (26 NPC،23 موقعًا،60 نحاسية). 3164 حدثًا،144 رحلة،43 وجبة،13 صفقة،13 عملًا،8 نحاسيات أجور إنتاج،25 جائعًا عند 100 منذ الساعة 12، لا استدامة مثبتة. تحقق الحفظ وإعادة التشغيل؛ النحاس محفوظ. الدفعة `FOCUSED_AND_DIAGNOSTIC_PASS / GROUPED_FULL_REGRESSION_PENDING`؛ فرع `integration/carlos-career-ui01v-x-20261129`. [التقرير](CAREER_UI_01V_X_INTEGRATION_2026-11-29.md) و[تشخيص اليوم](CAREER_UI_01X_DAY_DIAGNOSTIC_2026-11-29.md). التالي بعد التحقق: تحليل وتجربة دورة إنتاج متكررة بمصادر حقيقية (زراعة/تجدد حيوي محدود)، لا ترقيعات لإنقاذ الأفراد ولا أموال أو موارد مجانية. لا دمج main، ولا اعتماد P0 أو PLAY48.
+
+## 01W — تصحيح الاختبار (29 نوفمبر 2026)
+
+[أول CI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46261370169) على `333567848bb54f5b59dd97dc898bc959b1697f27`: 57 passed / 1 failed لكل إصدار. شراء الكتان رفض بسبب الرصيد الافتتاحي الصفري لكارلوس المقرر منذ 01G-B؛ الحصاد وصفقة الصيد وبيع الحبل الأول تجاوزت التحققات السابقة في الاختبار. صححنا التسلسل باستخدام عقد الحطاب الممول فعليًا (نحاسيتان) قبل الشراء، دون تعديل المحرك أو إضافة أموال. إعادة التحقق معلقة. 01X تشخيص اليوم الكامل يمكن تشغيله مستقلًا من 01V الأخضر دون الاعتماد على 01W.
+
+## أحدث نقطة — CAREER-UI-01W (29 نوفمبر 2026)
+
+01V عند `d51fa0d6e41fbe9a886d6c36b7f0b6a7a673c698`: [الاختبارات الموجهة](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46258591681) **56 passed لكل Python 3.10/3.13**، بيع صيد ياسين لديمة وحالة المشتري بلا مال ناجحتان؛ بوابة الانحدار المجمعة لم تبدأ بعد. 01W: `--career-flax`، 26 NPC و23 موقعًا و60 نحاسية افتتاحية معلنة. حقل الخزامى، المزارعة ريم، كتان مزروع من بذور وماء حقيقيين؛ شراء ونقل وإيداع كارلوس ثم عقد الحبل الثاني ممول من عائد بيع الحبل الأول. `IMPLEMENTED_CANDIDATE / FOCUSED_CI_PENDING`؛ لا ادعاء بالنجاح قبل CI. [التحليل](CAREER_UI_01W_FLAX_SUPPLY_2026-11-29.md). الفرع `feature/carlos-career-ui01w-flax-20261129`. لا دمج main أو تغيير Schema/Rules أو قبول P0/PLAY48. التالي تشخيص يوم افتراضي محدود ثم بوابة التكامل المجمعة.
+
+## أحدث نقطة — CAREER-UI-01V (29 نوفمبر 2026)
+
+تم التحقق من الدفعة 01N–01U عند `2eeca4492a8f54366740c7f7d19014e6af4350e9`: [CI الشامل](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999079) **2042 passed + 1 skipped لكل Python 3.10/3.13**، و[الاحتياجات](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999135)، [المتصفح](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999083)، [CLI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999061) جميعها ناجحة. PR #205 مسودة. 01V: نموذج اختياري `--career-cove-market`، ديمة مشترية محلية، 25 NPC و22 موقعًا و58 نحاسية افتتاحية معلنة. حالة التنفيذ `IMPLEMENTED_CANDIDATE / FOCUSED_CI_PENDING`؛ لا ادعاء بالبيع أو الاستدامة قبل الأدلة. [العقد والتحليل](CAREER_UI_01V_COVE_MARKET_2026-11-29.md). الفرع `feature/carlos-career-ui01v-cove-market-20261129`. لا دمج main ولا تعديل قواعد/Schema أو اعتماد P0/PLAY48.
+
 # أحدث تسليم — MAP-01A
 
 ## أحدث نقطة تكامل — CAREER-UI-01N–01U (29 نوفمبر 2026)

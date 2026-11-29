@@ -1,7 +1,7 @@
 name: Regional expansion focused laboratory
 on:
   push:
-    branches: ["feature/carlos-career-ui01n-river-20261129", "feature/carlos-career-ui01q-bakery-20261129", "feature/carlos-career-ui01s-earned-trade-20261129", "feature/carlos-career-ui01u-net-to-fish-20261129"]
+    branches: ["feature/carlos-career-ui01n-river-20261129", "feature/carlos-career-ui01q-bakery-20261129", "feature/carlos-career-ui01s-earned-trade-20261129", "feature/carlos-career-ui01u-net-to-fish-20261129", "feature/carlos-career-ui01v-cove-market-20261129", "feature/carlos-career-ui01w-flax-20261129"]
 permissions:
   contents: read
 concurrency:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   focused:
-    if: github.ref_name != 'feature/carlos-career-ui01s-earned-trade-20261129' && github.ref_name != 'feature/carlos-career-ui01u-net-to-fish-20261129'
+    if: github.ref_name != 'feature/carlos-career-ui01s-earned-trade-20261129' && github.ref_name != 'feature/carlos-career-ui01u-net-to-fish-20261129' && github.ref_name != 'feature/carlos-career-ui01v-cove-market-20261129' && github.ref_name != 'feature/carlos-career-ui01w-flax-20261129'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     defaults:
@@ -40,7 +40,7 @@ jobs:
             tests/test_career_ui01f_village_economy.py \
             tests/test_market_02c_integrity.py
   trader:
-    if: github.ref_name == 'feature/carlos-career-ui01q-bakery-20261129' || github.ref_name == 'feature/carlos-career-ui01s-earned-trade-20261129' || github.ref_name == 'feature/carlos-career-ui01u-net-to-fish-20261129'
+    if: github.ref_name == 'feature/carlos-career-ui01q-bakery-20261129' || github.ref_name == 'feature/carlos-career-ui01s-earned-trade-20261129' || github.ref_name == 'feature/carlos-career-ui01u-net-to-fish-20261129' || github.ref_name == 'feature/carlos-career-ui01v-cove-market-20261129' || github.ref_name == 'feature/carlos-career-ui01w-flax-20261129'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -66,6 +66,8 @@ jobs:
           PYTHONPATH=src:tests python -m pytest -q -ra --tb=short \
             tests/test_career_ui01r_regional_trader.py \
             tests/test_career_ui01u_net_to_fish.py \
+            tests/test_career_ui01v_cove_market.py \
+            tests/test_career_ui01w_flax_supply.py \
             tests/test_routines_02f.py \
             tests/test_market_02c.py \
             tests/test_map01_local_projection.py \

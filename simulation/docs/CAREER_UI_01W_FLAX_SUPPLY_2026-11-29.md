@@ -1,0 +1,16 @@
+# CAREER-UI-01W — planted flax to second rope (29 November 2026)
+
+Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
+
+01V exact source `d51fa0d6e41fbe9a886d6c36b7f0b6a7a673c698`: [focused matrix 46258591681](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46258591681), 56 passed on Python 3.13 (74.22s) and 3.10 (77.74s). Both funded and cashless cove controls passed. Full grouped regression is still outstanding.
+
+## Scope
+CHAT_EXECUTABLE: next bounded slice on verified 01V focused candidate, not a claim of full group closure. A separate --career-flax profile adds one field, one independent farmer Reem, two explicitly allocated opening payroll coins (60 total), finite seed/water and tools; zero opening harvested flax. Existing crop maturation and production provide new flax from seed and water. Allow flax in the existing local sale list at one copper; do NOT extend automatic material procurement globally. The original autonomous rope batch and the cove sale remain intact. A separate named Carlos rope contract uses the same spindle, physical input and three-copper actual employer revenue from the first sale. Carlos buys the harvested flax on site, physically returns, deposits it and makes the second rope. No free resources, no new runtime funds, no schema or reducer changes. This is deliberately player-mediated replenishment, not proof of autonomous repeated procurement or self-sustaining industry. Risk: actual scheduling or competing stock uses may invalidate the hypothesized chain. Test exact-head focused CI on both versions, including prior V and U; reject remote purchase, remote/excess deposit, premature work and invalid flags without mutations; verify timed maturity, wage, conservation, replay and SQLite reopen. Follow only proven results. Next: bounded one-day aggregate diagnostic; then grouped regression and browser/CLI/needs acceptance. P0/PLAY48 remain unapproved.
+
+## First CI result and fixture correction
+
+Exact candidate `333567848bb54f5b59dd97dc898bc959b1697f27` [run 46261370169](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46261370169): 57 passed, 1 failed on each Python version. Actual harvest, cove trade and first rope sale passed the preceding assertions; the attempted flax purchase failed correctly with insufficient goods/coins. Genesis 01G-B deliberately moves Carlos's last two opening coins to existing employers; the failed test erroneously assumed spendable starting cash. No new cash or policy relaxation. The corrected test requires an actual timed woodcutting job, funded by the existing two-copper lumberyard payroll, and verifies the cash receipt precedes the flax purchase. All executable profile and market code unchanged; retry focused matrix on the corrected head. No acceptance claimed before results.
+
+## Corrected focused result
+
+Exact corrected head `152c3e9d71453f2ccf66038e38b87f1edee8ff74`: [run 46262257699](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46262257699), 58 passed on Python 3.13 (99.00s) and 3.10 (153.03s). The real timber wage, planted flax sale, physical deposit and second funded rope assertions passed. Grouped regression still pending.
