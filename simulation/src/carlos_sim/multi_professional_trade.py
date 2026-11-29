@@ -33,7 +33,8 @@ MATERIAL_PRICE = {
 }
 # Grain is a local sale commodity; this does not opt every baker into
 # the material-road buyer policy or change the original supply circuit.
-LOCAL_OFFER_PRICE = {**MATERIAL_PRICE, "grain": GRAIN_PRICE_COPPER}
+# Flax is a saleable farm output; NPC procurement is deliberately unchanged.
+LOCAL_OFFER_PRICE = {**MATERIAL_PRICE, "grain": GRAIN_PRICE_COPPER, "flax": 1}
 RAW_SUPPLIER = {
     "woodcutter": "wood",
     "miner": "iron_ore",
