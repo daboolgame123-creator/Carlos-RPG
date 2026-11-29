@@ -1,3 +1,7 @@
+## أحدث نقطة — CAREER-UI-01V (29 نوفمبر 2026)
+
+تم التحقق من الدفعة 01N–01U عند `2eeca4492a8f54366740c7f7d19014e6af4350e9`: [CI الشامل](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999079) **2042 passed + 1 skipped لكل Python 3.10/3.13**، و[الاحتياجات](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999135)، [المتصفح](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999083)، [CLI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999061) جميعها ناجحة. PR #205 مسودة. 01V: نموذج اختياري `--career-cove-market`، ديمة مشترية محلية، 25 NPC و22 موقعًا و58 نحاسية افتتاحية معلنة. حالة التنفيذ `IMPLEMENTED_CANDIDATE / FOCUSED_CI_PENDING`؛ لا ادعاء بالبيع أو الاستدامة قبل الأدلة. [العقد والتحليل](CAREER_UI_01V_COVE_MARKET_2026-11-29.md). الفرع `feature/carlos-career-ui01v-cove-market-20261129`. لا دمج main ولا تعديل قواعد/Schema أو اعتماد P0/PLAY48.
+
 ## MAP-01A — الخريطة المحلية (28 نوفمبر 2026)
 
 ## أحدث نقطة تكامل — CAREER-UI-01N–01U (29 نوفمبر 2026)
