@@ -1,0 +1,30 @@
+name: Career 01Z metabolism calibration diagnostic
+on:
+  push:
+    branches: ["lab/carlos-career-ui01z-metabolism-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: career-metabolism-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  calibration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify tested SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Same-world hourly metabolism diagnostic
+        run: |
+          PYTHONPATH=src:tests:scenarios/test_village python -m pytest -q -s --tb=short scenarios/test_village/test_career_ui01z_metabolism.py

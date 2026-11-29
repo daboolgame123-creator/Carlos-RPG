@@ -1,0 +1,9 @@
+# CAREER-UI-01Z — isolate hunger timing (29 November 2026)
+
+Status: LAB_IMPLEMENTED / CI_PENDING / NO_MAIN_MERGE.
+
+## Analysis
+01X measured the same 25-NPC cove profile in both Python versions on exact source `d5f70acd8ae45eed2970345ca203f26a25942524` ([run 46262316364](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46262316364)). 13 completed jobs by h3, 43 meals by h12, all 25 NPCs at hunger100 from h12, 58 copper conserved. Source survival.py uses a default 300-second background hunger point (12 points/h), with existing permitted 3600-second alternative. Older PLAY48 fixtures already use the hourly setting together with a 20% activity hunger parameter. Do not import that entire policy into the current world or interpret slower hunger as a new food source. This lab isolates the background period only: activity cost stays at its default 100%. Fatigue, safety, jobs, resources, routines, economic policy and initial needs stay unchanged. 01Y meanwhile tests finite wildlife timing separately; its corrected bootstrap is under CI.
+
+## Procedure
+Branch directly from verified independent 01X exact source. Reuse its diagnostic test unchanged via a thin wrapper, enabling existing MetabolismPolicyConfigured at trusted genesis only. Verify the actual persisted policy and starting 34 NPC food / 58 copper. Same six checkpoints, same world/population, same explicit wait procedure, replay, integrity and reopen gates. Compare the resulting logs with the already verified 01X baseline (same Python 3.13; no new baseline rerun needed). Initially run one job only to bound CI usage; repeat on 3.10 if the result merits integration. No acceptance threshold for hunger, no relaxation of conservation, no engine patch or default balance decision. If production stays stalled even when hunger is less severe, distinguish missing income, raw materials and schedules from the metabolism issue. P0 and PLAY48 remain unapproved.
