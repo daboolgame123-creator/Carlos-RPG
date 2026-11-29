@@ -27,6 +27,7 @@ PROFILES = {
     'aquifer': ('career_aquifer', 29, 23, 64),
     'abundant-well': ('career_abundant_well', 29, 23, 64),
     'food-access': ('career_food_access', 29, 23, 64),
+    'bounded-food-access': ('career_bounded_food_access', 29, 23, 64),
 }
 RAW_STOCKS = ('standing_timber', 'iron_ore_reserve', 'wood', 'charcoal',
               'iron_ore', 'iron_fitting', 'plank', 'grain', 'seed',
@@ -113,6 +114,7 @@ def measurements(state):
                                    if t['payment_resource'] == 'coin_copper'),
         'trades_by_resource': audit['trades_by_resource'],
         'trips_arrived': len(arrived), 'cross_village_arrivals': len(cross),
+        'trips_by_npc': dict(sorted(Counter(t['npc_id'] for t in arrived).items())),
         'meals': len(meals), 'eaten_units': sum(meal_by_npc.values()),
         'people_who_ate': len(meal_by_npc),
         'open_food_offers': sum(o['status'] == 'open' and o['resource'] == 'food'

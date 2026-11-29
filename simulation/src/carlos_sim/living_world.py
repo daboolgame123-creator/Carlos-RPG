@@ -20,7 +20,7 @@ from .gathering import choose_gathering_intent
 from .knowledge import make_observation_events, choose_food_sharing_round, known_food_sites
 from .food_navigation import choose_food_route
 from .market_navigation import (choose_known_market_walk, choose_known_market_return,
-                                wants_local_market)
+                                shopping_leg_recently_repeated, wants_local_market)
 from .routines import (
     choose_routine_route, is_work_shift, next_routine_boundary, routine_allows_work,
     signed_hungry_baker_return_allowed, keeper_must_stay_at_counter,
@@ -91,6 +91,7 @@ class LivingWorldEngine:
                  hungry_woodcutter_work_enabled: bool = False,
                  retry_known_supplier_enabled: bool = False,
                  remember_unbought_stalls_enabled: bool = False,
+                 bounded_shopping_legs_enabled: bool = False,
                  food_for_work_enabled: bool = False,
                  seek_alternative_food_market_enabled: bool = False,
                  food_peddler_enabled: bool = False,
@@ -316,6 +317,10 @@ class LivingWorldEngine:
                 "remember_unbought_stalls_enabled requires full-life shopping"
             )
         self.remember_unbought_stalls_enabled = remember_unbought_stalls_enabled
+        if (type(bounded_shopping_legs_enabled) is not bool
+                or (bounded_shopping_legs_enabled and not shopping_routes_enabled)):
+            raise ValueError('bounded shopping legs require opted-in physical shopping')
+        self.bounded_shopping_legs_enabled = bounded_shopping_legs_enabled
         if (type(professional_procurement_enabled) is not bool or
                 (professional_procurement_enabled and not (
                     economic_enabled and agriculture_enabled and economy_only_enabled
@@ -1494,6 +1499,11 @@ class LivingWorldEngine:
                             seek_relief=self.cashless_relief_walk_enabled,
                         )
                     if walk is None:
+                        continue
+                    if (self.bounded_shopping_legs_enabled
+                            and shopping_leg_recently_repeated(current, shopper_id, walk.route_id)):
+                        # No new travel event for this repeated errand leg.
+                        # Ordinary work, rest, routines and local sales remain eligible.
                         continue
                     route = current.routes[walk.route_id]
                     here = current.entities[shopper_id]['location_id']

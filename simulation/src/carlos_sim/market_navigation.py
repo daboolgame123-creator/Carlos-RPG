@@ -23,6 +23,9 @@ UNBOUGHT_STALL_REVISIT_SECONDS = 6 * 3600
 # A penniless resident can try their OWN previously witnessed village aid
 # market once per day. The funded shopping cooldown remains six hours.
 CASHLESS_RELIEF_REVISIT_SECONDS = 24 * 3600
+# 02C: optional repeated directed shopping-leg cooldown. Routine commutes,
+# delivery, explicit movement, on-site purchases and first visits are unchanged.
+SHOPPING_LEG_REVISIT_SECONDS = 3600
 
 
 @dataclass(frozen=True)
@@ -31,6 +34,24 @@ class ShoppingWalkIntent:
     route_id: str
     destination: str
     reason: str
+
+
+def shopping_leg_recently_repeated(state: WorldState, npc_id: str,
+                                   route_id: str) -> bool:
+    """Only the shopper's own actual arrivals can delay a repeated leg.
+
+    Direction matters: a fresh outbound trip does not prevent a physical
+    return. No new memory field, remote price, wallet or inventory query.
+    A recent commute over the same directed leg counts too: shopping should
+    not immediately send a person back along a route they just traversed.
+    """
+    here = state.entities[npc_id]["location_id"]
+    return any(
+        trip["npc_id"] == npc_id and trip["route_id"] == route_id
+        and trip["origin"] == here and trip["status"] == "arrived"
+        and 0 <= state.time - trip["arrived_at"] < SHOPPING_LEG_REVISIT_SECONDS
+        for trip in state.travels.values()
+    )
 
 
 def _latest_wage_at(state: WorldState, npc_id: str) -> int:
