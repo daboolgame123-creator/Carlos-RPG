@@ -93,11 +93,48 @@ def test_existing_workers_extract_finite_raw_materials_without_player(tmp_path):
                           if t['resource'] == 'wood' and t['stock_owner_id'] == FOREST]
             charcoal_jobs = [j for j in state.production_jobs.values()
                              if j['recipe_id'] == CHARCOAL_RECIPE and j['status'] == 'completed']
-            assert len(wood_sales) <= 1 and len(charcoal_jobs) <= 1
+            # The exact 01AA CI trace demonstrated all four workers and all
+            # three physical material sales; retain that established chain.
+            assert len(wood_sales) == len(charcoal_jobs) == 1, trace
+            burn, = charcoal_jobs
+            wood_trade, = wood_sales
+            ore_trade, = [t for t in state.market_trades.values()
+                          if t['resource'] == 'iron_ore' and t['stock_owner_id'] == MINE]
+            coal_trade, = [t for t in state.market_trades.values()
+                           if t['resource'] == 'charcoal' and t['stock_owner_id'] == KILN]
+            fitting, = [j for j in state.production_jobs.values()
+                        if j['recipe_id'] == SMITH_RECIPE and j['status'] == 'completed']
+            assert (wood_trade['buyer_id'], wood_trade['seller_id'],
+                    wood_trade['quantity'], wood_trade['total_paid']) == (BURNER, KEEPER, 1, 1)
+            assert (ore_trade['buyer_id'], ore_trade['seller_id'],
+                    ore_trade['quantity'], ore_trade['total_paid']) == (SMITH, MINE_KEEPER, 1, 1)
+            assert (coal_trade['buyer_id'], coal_trade['seller_id'],
+                    coal_trade['quantity'], coal_trade['total_paid']) == (SMITH, BURNER, 1, 1)
+            assert wood_trade['executed_at'] <= burn['started_at']
+            assert burn['finished_at'] <= coal_trade['executed_at'] <= fitting['started_at']
+            assert ore_trade['executed_at'] <= fitting['started_at']
+            assert burn['npc_id'] == BURNER and burn['work_wage']['amount'] == 1
+            assert fitting['npc_id'] == SMITH and fitting['work_wage']['amount'] == 2
+            assert dict(fitting['input_before_by_resource']) == {'charcoal': 1, 'iron_ore': 1}
+            assert dict(fitting['input_after_by_resource']) == {'charcoal': 0, 'iron_ore': 0}
+            assert fitting['output_after'] - fitting['output_before'] == 1
+            assert state.resources['forge']['iron_fitting'] == 1
+            deposits = [e for e in (json.loads(row[2]) for row in ledger(store))
+                        if e['event_type'] == 'WorkshopMaterialDeposited'
+                        and e['actor_id'] in (BURNER, SMITH)]
+            for actor, site, resource, trade, consumer in (
+                (BURNER, KILN, 'wood', wood_trade, burn),
+                (SMITH, 'forge', 'iron_ore', ore_trade, fitting),
+                (SMITH, 'forge', 'charcoal', coal_trade, fitting),
+            ):
+                deposit, = [e for e in deposits if e['actor_id'] == actor
+                            and e['data']['resource'] == resource]
+                assert deposit['data'] == {'site_id': site, 'resource': resource, 'quantity': 1}
+                assert trade['executed_at'] <= deposit['time'] <= consumer['started_at']
             assert state.resources[PLAYER]['coin_copper'] == 0
             assert not any(t['buyer_id'] == PLAYER or t['seller_id'] == PLAYER
                            for t in state.market_trades.values())
-            # Downstream activity is evidence, not a forced success condition.
+            # Assert the now-observed complete causal chain.
             print('RAW_MATERIALS_AUTONOMY ' + trace, flush=True)
             saved = ledger(store)
             assert store.verify(WORLD).to_dict() == state.to_dict()

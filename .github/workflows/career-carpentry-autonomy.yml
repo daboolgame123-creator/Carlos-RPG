@@ -1,0 +1,39 @@
+name: Career 01AB autonomous carpentry
+on:
+  push:
+    branches: ["feature/carlos-career-ui01ab-carpentry-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: career-carpentry-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify tested SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Focused industrial and regional regression
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -s --tb=short \
+            tests/test_career_ui01ab_carpentry.py \
+            tests/test_career_ui01aa_raw_materials.py \
+            tests/test_career_ui01l_region_trade.py \
+            tests/test_career_ui01o_tools.py \
+            tests/test_career_ui01w_flax_supply.py
