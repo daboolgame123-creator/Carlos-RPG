@@ -1,0 +1,28 @@
+name: Regional 02F real Chromium playable route
+on:
+  push:
+    branches: ["lab/carlos-regional-browser-02f-20261129"]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify unchanged 02F game sources
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet HEAD^ HEAD -- simulation/src simulation/scenarios/test_village ':!simulation/scenarios/test_village/playable_regional_browser_probe.py'
+          test "$(git rev-parse HEAD^)" = "86083e37d6dedd0b63e8f6e9053529a863499141"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install playwright
+      - name: Click real Arabic map and work controls in both browser modes
+        env:
+          PYTHONPATH: simulation/src:simulation/scenarios/test_village
+          PYTHONIOENCODING: utf-8
+        run: python -u simulation/scenarios/test_village/playable_regional_browser_probe.py
