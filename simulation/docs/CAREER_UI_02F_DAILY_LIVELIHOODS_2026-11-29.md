@@ -1,5 +1,12 @@
 # 02F — العالم اليومي المتكامل: الجوع والتسوق والأجور
 
+## Actual 02F results — 29 November 2026
+
+Exact candidate 86083e37d6dedd0b63e8f6e9053529a863499141; [run 46238176477](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46238176477) completed successfully. Python 3.13: 15 passed in 136.09s; 3.10: 15 passed in 169.24s. Hourly 24h observation: DAY_24_COMPLETED_REPLAY_VERIFIED; 174.23s wall time; 29 NPCs, 23 sites, 64 known copper conserved (five owner balances remain unspecified); 37 completed jobs, four harvests, two paid water pumps, 13 trades including 10 food sales, eight meals, 597 arrivals of which 306 by Huda, 42 personal food +18 site food =60 remaining. Hunger100 five, hunger70+ eight, average54.66. Real food wages Basim1, Huda1, Salma0 (no main-market sale occurred in this calibrated day). Only one paid grain receipt of 13, compared with five in 02E. No production or trade in second half; last job23600s; last trade10140s; last meal82560s. Thus FOCUSED_PASS / DAY24_REPLAY_PASS, not sustained economy acceptance. The low-demand calibration preserves food and reduces extreme hunger, but does not prove every livelihood works or day-two production. 02D's original failed short-horizon test remains red. No player needs calibration, production-save claim, or main merge.
+
+Browser lab first run 46238402005 stopped at its source-check guard because shallow checkout lacked HEAD^. The lab correction is infrastructure only; actual Chromium acceptance remains pending. Next: real browser probe, grouped regression on the selected playable candidate, then practical recurring production/funding; avoid rewriting the engine merely to chase every hungry resident.
+
+
 ## نتائج مستقلة مثبتة (29 نوفمبر 2026)
 
 02E exact 5fc2f1886c089268f22bb2551c17570ef9a71383, [run 46237835987](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46237835987): 51 passed on Python 3.10 (8.49s) and 3.13 (6.80s). 24h replay/reopen/integrity successful, wall 166.31s. Compared with verified 02C: hunger100 29->4, hunger70+ 29->8, average hunger100->53.45, completed jobs36->37, arrivals733->573, personal food0->38, site food13->19, food sales15->10, meals54->11 (lower demand, not a new food supply), known copper64 conserved (unknown owners still five), last meal82800s. No late-half production or trade. Courier Huda still traveled306 legs. Player hunger/fatigue unchanged and separate.
