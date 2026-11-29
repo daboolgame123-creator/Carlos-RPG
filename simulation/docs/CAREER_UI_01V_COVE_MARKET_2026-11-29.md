@@ -1,6 +1,6 @@
 # CAREER-UI-01V — local fishery revenue (29 November 2026)
 
-Status: IMPLEMENTED_CANDIDATE / FOCUSED_CI_PENDING / NO_MAIN_MERGE.
+Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
 
 ## Verified prerequisite
 PR #205 exact head `2eeca4492a8f54366740c7f7d19014e6af4350e9`: [full regression](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999079) 2042 passed + 1 skipped on Python 3.10 (1223.66s) and 3.13 (1678.85s); both 90-step jobs green. [Needs](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999135), [browser](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999083), [CLI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46198999061) all nine Linux/Windows matrix jobs successful. Grouped 01N–01U exact-head technical verification complete; draft, independent review deferred, P0 and PLAY48 unchanged.
