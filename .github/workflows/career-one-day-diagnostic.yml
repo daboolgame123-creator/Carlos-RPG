@@ -1,0 +1,34 @@
+name: Career 01X one-day diagnostic
+on:
+  push:
+    branches: ["lab/carlos-career-ui01x-day-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: career-day-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify tested SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: One-day operator diagnostic
+        run: |
+          PYTHONPATH=src:tests:scenarios/test_village python -m pytest -q -s --tb=short scenarios/test_village/test_career_ui01x_day_diagnostic.py
