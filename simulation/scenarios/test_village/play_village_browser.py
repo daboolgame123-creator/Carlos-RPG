@@ -354,6 +354,10 @@ def main() -> None:
                           help="Opt in to funded food shopping along personally known roads")
     profiles.add_argument("--career-bounded-food-access", action="store_true",
                           help="Opt in to food shopping with bounded repeated directed legs")
+    profiles.add_argument("--career-earned-provisions", action="store_true",
+                          help="Opt in to actual bakery, steward and delivery food wages")
+    profiles.add_argument("--career-regional-livelihoods", action="store_true",
+                          help="Combine bounded food shopping and actual earned staple-chain food wages")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -384,7 +388,9 @@ def main() -> None:
                                      career_aquifer=args.career_aquifer,
                                      career_abundant_well=args.career_abundant_well,
                                      career_food_access=args.career_food_access,
-                                     career_bounded_food_access=args.career_bounded_food_access)
+                                     career_bounded_food_access=args.career_bounded_food_access,
+                                     career_earned_provisions=args.career_earned_provisions,
+                                     career_regional_livelihoods=args.career_regional_livelihoods)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:

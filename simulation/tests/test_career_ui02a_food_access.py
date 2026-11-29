@@ -44,6 +44,10 @@ def test_shopping_profile_changes_only_trusted_planner_flags(tmp_path):
     {'career_food_access': True, 'career_crop_cycle': True},
     {'career_bounded_food_access': 'true'},
     {'career_bounded_food_access': True, 'career_food_access': True},
+    {'career_regional_livelihoods': 'true'},
+    {'career_regional_livelihoods': True, 'career_bounded_food_access': True},
+    {'career_regional_livelihoods': True, 'career_earned_provisions': True},
+    {'career_earned_provisions': 1},
 ])
 def test_food_access_is_only_trusted_exclusive_bootstrap(tmp_path, flags):
     with SQLiteEventStore(tmp_path / 'invalid.sqlite') as store:

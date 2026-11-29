@@ -1,0 +1,61 @@
+name: Regional livelihoods integration laboratory
+on:
+  push:
+    branches: ["feature/carlos-career-ui02d-regional-livelihoods-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-livelihoods-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Real earned wages under bounded shopping and historical profile isolation
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -ra --tb=short -s \
+            tests/test_career_ui02a_food_access.py \
+            tests/test_career_ui02b_earned_provisions.py \
+            tests/test_career_ui02c_bounded_shopping.py \
+            tests/test_career_ui01y_aquifer.py
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Observe full-day combined livelihoods
+        env:
+          PYTHONPATH: simulation/src:simulation/scenarios/test_village
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+        run: python simulation/tools/regional_day_diagnostic.py --profile regional-livelihoods --source-sha "$GITHUB_SHA" --out day-results/regional-livelihoods.json
+      - name: Preserve measured checkpoints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-day-livelihoods
+          path: day-results/regional-livelihoods.json
+          if-no-files-found: warn
+          retention-days: 14
