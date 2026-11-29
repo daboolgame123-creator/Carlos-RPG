@@ -37,6 +37,7 @@ from play_village_net_genesis import prepare_career_net_genesis
 from play_village_cove_genesis import prepare_career_cove_genesis
 from play_village_cove_market_genesis import prepare_career_cove_market_genesis
 from play_village_flax_genesis import prepare_career_flax_genesis
+from play_village_raw_materials_genesis import prepare_career_raw_materials_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -71,7 +72,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_net: bool = False,
                    career_cove: bool = False,
                    career_cove_market: bool = False,
-                   career_flax: bool = False) -> PlayerGateway:
+                   career_flax: bool = False,
+                   career_raw_materials: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -111,9 +113,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_cove_market must be a trusted boolean setup flag')
     if type(career_flax) is not bool:
         raise ValueError('career_flax must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_market, career_flax)) > 1:
+    if type(career_raw_materials) is not bool:
+        raise ValueError('career_raw_materials must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_market, career_flax, career_raw_materials)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_flax_genesis if career_flax else
+    hook = (prepare_career_raw_materials_genesis if career_raw_materials else
+            prepare_career_flax_genesis if career_flax else
             prepare_career_cove_market_genesis if career_cove_market else
             prepare_career_cove_genesis if career_cove else
             prepare_career_net_genesis if career_net else
@@ -147,12 +152,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax),
-            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax),
-            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax),
-            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax),
-            offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_market or career_flax),
-            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax),
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials),
+            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials),
+            offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_market or career_flax or career_raw_materials),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials),
         ),
     )
 

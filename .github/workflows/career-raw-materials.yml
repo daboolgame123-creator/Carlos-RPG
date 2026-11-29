@@ -1,0 +1,38 @@
+name: Career 01AA autonomous raw materials
+on:
+  push:
+    branches: ["feature/carlos-career-ui01aa-raw-materials-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: career-raw-materials-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify tested SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Focused extraction and predecessor tests
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -s --tb=short \
+            tests/test_career_ui01aa_raw_materials.py \
+            tests/test_career_ui01g_b_charcoal_trial.py \
+            tests/test_career_ui01j_autonomous_smith.py \
+            tests/test_career_ui01w_flax_supply.py
