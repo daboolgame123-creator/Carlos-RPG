@@ -1,0 +1,61 @@
+name: Regional NPC daily needs calibration
+on:
+  push:
+    branches: ["feature/carlos-career-ui02e-daily-needs-20261129"]
+permissions:
+  contents: read
+concurrency:
+  group: regional-daily-needs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Existing metabolism authority and unchanged regional genesis
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -ra --tb=short \
+            tests/test_career_ui02e_daily_needs.py \
+            tests/test_play29_metabolism_policy.py \
+            tests/test_play29_activity_hunger_policy.py \
+            tests/test_career_ui02c_bounded_shopping.py
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Observe the same world for one day with calibrated NPC needs
+        env:
+          PYTHONPATH: simulation/src:simulation/scenarios/test_village
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+        run: python simulation/tools/regional_day_diagnostic.py --profile daily-needs --source-sha "$GITHUB_SHA" --out day-results/daily-needs.json
+      - name: Preserve measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-day-daily-needs
+          path: day-results/daily-needs.json
+          if-no-files-found: warn
+          retention-days: 14

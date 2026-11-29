@@ -28,6 +28,7 @@ PROFILES = {
     'abundant-well': ('career_abundant_well', 29, 23, 64),
     'food-access': ('career_food_access', 29, 23, 64),
     'bounded-food-access': ('career_bounded_food_access', 29, 23, 64),
+    'daily-needs': ('career_daily_needs', 29, 23, 64),
 }
 RAW_STOCKS = ('standing_timber', 'iron_ore_reserve', 'wood', 'charcoal',
               'iron_ore', 'iron_fitting', 'plank', 'grain', 'seed',
@@ -73,6 +74,7 @@ def measurements(state):
     return {
         'hour': state.time // HOUR, 'time': state.time, 'revision': state.revision,
         'npc_count': len(state.npcs), 'site_count': len(state.locations),
+        'npc_metabolism_policy': dict(state.metabolism_policy),
         'hunger70': sum(h >= 70 for h in hunger.values()),
         'hunger100': sum(h == 100 for h in hunger.values()),
         'hunger_average': round(sum(hunger.values()) / len(hunger), 2),
