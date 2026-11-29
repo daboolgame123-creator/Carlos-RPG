@@ -12,6 +12,7 @@ from carlos_sim.store import InvalidEvent
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scenarios' / 'test_village'))
 from play_physical_supply import WORLD, PLAYER
 from play_village_local import create_session
+from play_village_woodcutter_genesis import FOREST, FOREST_ROUTE, WOOD_RECIPE, WOOD_SECONDS, WOOD_WAGE
 from play_village_earned_trade_genesis import WORKSHOP, WORK_ROAD, ROPE_RECIPE, SECOND_CUSTOMER
 from play_village_cove_genesis import COVE, FISH_RECIPE
 from play_village_cove_market_genesis import COVE_BUYER
@@ -105,12 +106,31 @@ def test_second_rope_uses_purchased_planted_flax(tmp_path):
             offer_id, offer = quote
             assert offer['seller_id'] == FLAX_FARMER and offer['unit_price'] == 1
             reject(gateway.buy, offer_id, 1, 1)
-            player_cash = state.resources[PLAYER]['coin_copper']
+            # 01G-B allocated Carlos's opening wallet to real employers.
+            # Earn the first purchasing coin using the existing signed wood job.
+            assert state.resources[PLAYER]['coin_copper'] == 0
+            assert state.resources[FOREST]['coin_copper'] == WOOD_WAGE
+            call(gateway.move, FOREST_ROUTE)
+            at_forest = call(gateway.wait, 60)
+            assert at_forest.entities[PLAYER]['location_id'] == FOREST
+            call(gateway.work, WOOD_RECIPE)
+            cutting = call(gateway.wait, WOOD_SECONDS - 1)
+            assert cutting.resources[PLAYER]['coin_copper'] == 0
+            earned = call(gateway.wait, 1)
+            wood, = jobs(earned, WOOD_RECIPE)
+            assert wood['npc_id'] == PLAYER and wood['work_wage']['amount'] == WOOD_WAGE
+            assert earned.resources[PLAYER]['coin_copper'] == WOOD_WAGE
+            assert earned.resources[FOREST]['coin_copper'] == 0
+            player_cash = earned.resources[PLAYER]['coin_copper']
+            call(gateway.move, FOREST_ROUTE)
+            call(gateway.wait, 60)
             call(gateway.move, 'home-trade-square')
             call(gateway.wait, 60)
             call(gateway.move, FLAX_ROAD)
             at_field = call(gateway.wait, 60)
             assert at_field.entities[PLAYER]['location_id'] == FLAX_FIELD
+            assert at_field.resources[PLAYER]['coin_copper'] == WOOD_WAGE
+            assert at_field.resources[FLAX_FIELD]['flax'] == 1
             reject(gateway.buy, offer_id, 2, 1)
             bought = call(gateway.buy, offer_id, 1, 1)
             assert bought.resources[PLAYER]['flax'] == 1
@@ -138,6 +158,7 @@ def test_second_rope_uses_purchased_planted_flax(tmp_path):
             assert second['npc_id'] == PLAYER and second['work_wage']['amount'] == 3
             assert second['output_after'] - second['output_before'] == 1
             assert harvest['finished_at'] <= trade['executed_at'] < second['started_at']
+            assert wood['finished_at'] <= trade['executed_at']
             assert first['finished_at'] < second['started_at']
             assert final.resources[WORKSHOP]['flax'] == 0
             assert final.resources[WORKSHOP]['coin_copper'] == 0
