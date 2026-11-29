@@ -58,7 +58,7 @@ def prepare_finite_cove(events, *, paced):
     # rules. The historical 36h wage cooldown is NOT modified or bypassed.
     terms.update(input_resource='wild_food', wage_food=2)
     result[i] = replace(old, cause=cause, data=terms)
-    result.append(replace(stock, cause=cause, event_type='EnvironmentCycleConfigured',
+    result.append(replace(stock, cause=cause, event_type='EnvironmentalCycleConfigured',
         data={'id': CYCLE, 'site_id': COVE, 'period_seconds': PERIOD,
               'capacity': PREY_TOTAL}))
     events[:] = result
@@ -146,7 +146,10 @@ def test_finite_cove_equal_resource_day(tmp_path, monkeypatch, paced):
                 assert state.time == target
                 row = measure(state)
                 assert row['reserve'] + row['converted'] == (3 if paced else 0)
-                assert row['converted'] <= min(3, state.time // PERIOD) if paced else row['converted'] == 0
+                if paced:
+                    assert row['converted'] <= min(3, state.time // PERIOD)
+                else:
+                    assert row['converted'] == 0
                 assert not any(t['buyer_id'] == PLAYER or t['seller_id'] == PLAYER
                                for t in state.market_trades.values())
                 assert not any(j['npc_id'] == PLAYER for j in state.production_jobs.values())
