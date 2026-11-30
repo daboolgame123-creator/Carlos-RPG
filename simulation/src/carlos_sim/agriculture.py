@@ -134,7 +134,7 @@ def validate_farm_plots(state: dict[str, Any]) -> None:
                 or not 1 <= len(site) <= 32 or not site.isascii()
                 or not all(c.isalnum() or c in "._-" for c in site)
                 or type(p) is not dict
-                or set(p) != {"site_id", "growth_seconds", "capacity", "status",
+                or set(p) - {"water_access"} != {"site_id", "growth_seconds", "capacity", "status",
                                "started", "matured", "planted_at", "due", "last_matured_at"}
                 or p["site_id"] != site or p["capacity"] != 1
                 or type(p["growth_seconds"]) is not int

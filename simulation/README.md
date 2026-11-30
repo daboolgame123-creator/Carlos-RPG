@@ -1,6 +1,24 @@
 # Carlos Simulation
 
-## Current development — 30 November 2026
+## Current candidate — recurring crops, 30 November 2026
+
+Schema47 / Rules75 adds signed farm water access and physical water errands;
+owner-approved inexhaustible wells are explicit, finite sources still debit
+real stock. Opt-in crop/bread buffering permits repeated material-backed work.
+Old saves are refused unchanged; no automatic migration. Final grouped CI is
+pending. See [batch contract and results](docs/CAREER_RECURRING_CROPS_2026-11-30.md).
+
+Play the separate Ain Safa world (8 NPCs, explicit31 opening copper):
+
+```bash
+PYTHONPATH=src python scenarios/test_village/play_recurring_crops.py
+```
+
+The existing26-NPC AE profile retains60 copper and all recipes; trusted internal
+`recurring_crop_cycle=True` requires `career_bread_autonomy=True`. Defaults stay
+unchanged. No main merge or original-story change.
+
+## Previous verified development — 30 November 2026
 
 Schema46 / Rules74 records completion of a known navigation target and preserves
 multi-leg shopping/return itineraries across markets, rest and save/reopen.

@@ -10,8 +10,8 @@ from collections.abc import Mapping
 from hashlib import sha256
 import json
 
-SCHEMA_VERSION = 46
-RULES_VERSION = 74
+SCHEMA_VERSION = 47
+RULES_VERSION = 75
 
 
 def _thaw(value: Any) -> Any:
@@ -310,6 +310,8 @@ class WorldState:
         validate_environment_cycles(d)
         from .agriculture import validate_farm_plots
         validate_farm_plots(d)
+        from .farm_water import validate_access
+        validate_access(d)
         from .supply import validate_supply_circuits
         validate_supply_circuits(d)
         from .courier_provisions import validate_courier_provisions
@@ -601,6 +603,12 @@ def apply_event(state: WorldState, event: DomainEvent, *, bootstrap: bool = Fals
     elif kind == "FarmPlotConfigured":
         from .agriculture import configure_plot
         configure_plot(d, e, bootstrap=bootstrap)
+    elif kind == "FarmWaterAccessConfigured":
+        from .farm_water import configure_access
+        configure_access(d, e, bootstrap=bootstrap)
+    elif kind in ("FarmWaterTripStarted", "FarmWaterCollected", "FarmWaterDelivered", "FarmWaterTripAbandoned"):
+        from .farm_water import project_water
+        project_water(d, e, authorized=agriculture_authorized, bootstrap=bootstrap)
     elif kind == "CropGrowthStarted":
         from .agriculture import start_crop_growth
         start_crop_growth(d, e, agriculture_authorized=agriculture_authorized)
