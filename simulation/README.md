@@ -1,12 +1,13 @@
 # Carlos Simulation
 
-## Current candidate — recurring crops, 30 November 2026
+## Current verified development — recurring crops, 30 November 2026
 
 Schema47 / Rules75 adds signed farm water access and physical water errands;
 owner-approved inexhaustible wells are explicit, finite sources still debit
 real stock. Opt-in crop/bread buffering permits repeated material-backed work.
-Old saves are refused unchanged; no automatic migration. Final grouped CI is
-pending. See [batch contract and results](docs/CAREER_RECURRING_CROPS_2026-11-30.md).
+Old saves are refused unchanged; no automatic migration. Code/test SHA3681e13
+passed2107 tests +1 skipped per Python3.10/3.13,87 nearby tests per version, CLI,
+AE integration/state parity and needs/Arabic/browser gates. See [batch contract and results](docs/CAREER_RECURRING_CROPS_2026-11-30.md).
 
 Play the separate Ain Safa world (8 NPCs, explicit31 opening copper):
 

@@ -2,7 +2,7 @@
 
 Base PR210 open/draft at e71a772 (code2b63b7c, full2082+1 per3.10/3.13,
 run46436762354 success verified directly). Separate branch
-feature/carlos-recurring-crops-20261130. CHAT_EXECUTABLE / IN_PROGRESS.
+feature/carlos-recurring-crops-20261130. CHAT_EXECUTABLE / CLOSED_TECHNICALLY / EXACT_SHA_FULL_CI_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER.
 Owner decision this session permits inexhaustible well water explicitly;
 all other material, money, wages, travel and knowledge remain causal/finite.
 This updates the existing second-cycle analysis task, not a parallel roadmap.
@@ -86,5 +86,63 @@ unauthorized water accounts, absent paths and unsafe actors cannot mint water.
 
 Owner-approved unlimited wells are explicit grants backed by a real well asset,
 not fake rain or a finite source refill. Existing hydrology/supply is untouched.
-The grouped final CI and expanded neighboring scope remain pending at this point.
+Those local checks preceded the final exact-source gates recorded below.
 No second12h/24h economy experiment is part of the batch.
+
+## Exact-source focused evidence
+
+Candidate `3681e13e2ae91b8b89b58ecd20e06f1fba759329`, draft
+[PR211](https://github.com/daboolgame123-creator/Carlos-RPG/pull/211) against PR210.
+[Focused46456315739](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46456315739)
+passed87 cases per Python3.10/3.13 (79.60s /59.29s), playable CLI smoke, bounded
+AE integration1/1 (38.67s /26.98s), and complete AE-report/state parity.
+The downloaded3.13 state also equals the local3.12 SQLite genesis verification;
+state hash `d97a4f7e6f8cbe14cbcbe146eb3cf8e895e10f5058851b6a4684e8f4ed7dc0e6`.
+Do not describe this report parity as a separate cross-version raw-ledger hash
+comparison; each SQLite history was independently replayed and verified.
+
+[Needs/Arabic/browser46456402015](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46456402015)
+passed Linux3.10/3.13 and Windows3.13. The complete grouped regression
+[46456402131](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46456402131)
+passed on the exact candidate; the final closure decision is recorded below.
+
+Actual AE water chronology: request8220, first collection10650, delivery12210,
+second request12930. The worker first explored roads, then carried water over
+known real segments; no new road or remote stock credit was added to AE.
+Second harvest completed by12930; five grain remain. The remaining bakery
+constraint is shared workshop operating finance: the existing profession buys
+inputs with PERSONAL copper while sales go to the SITE. Future analysis should
+study recorded legitimate workshop purchase expenses/settlement from actual
+employer cash, not another personal grant, wage increase or invented money.
+
+Ain Safa remains a separate8-NPC/31-copper world, not a replacement or money
+transfer into AE26/60. The next step after this batch's final gate is a small
+shared workshop-expense contract review; do not claim a self-sustaining economy.
+
+## Final grouped verification and explicit closure
+
+Exact code/test/workflow SHA `3681e13e2ae91b8b89b58ecd20e06f1fba759329`.
+Full run46456402131: **2107 passed + 1 skipped per Python3.10/3.13**, all90/90
+steps successful per job. Pytest took2278.61s (37:58) on3.10 and978.16s (16:18)
+on3.13. These are individual runner measurements, not proof of a general speed
+change. The preserved87-case gate took79.60s/59.29s; the26-NPC probe remains
+outside daily testpaths. Full CI ran once for this batch; docs-only evidence
+must not change code/tests/workflows or trigger another full run.
+
+Self-review found no remaining blocker in the analyzed batch contract. Actual
+water custody, source permissions, dry-source refusal, healthy/free actors,
+unknown roads, finite stocks/cash, paid versus unpaid wages, duplicate and
+unauthorized requests, old-save immutability, in-transit reopen, genesis replay,
+command-chunk semantic parity, cross-Python state parity and SQLite integrity
+are verified. Analysis of the second cycle is complete, and its three linked
+implementation tasks are **CLOSED_TECHNICALLY / EXTERNAL_REVIEW_DEFERRED_BY_OWNER**.
+This is not independent review or approval of P0, PLAY48 sustainability, story
+modification, main merge or universal survival.
+
+Limits: the water slot is dedicated to one signed farmer/field itinerary; no
+new general legal title or player water-drawing API is implied. Unlimited well
+access does not refill finite water stock or invent rain. Ain Safa has its own
+explicit31-copper genesis; AE26 retains60 unchanged. The broader bakery remains
+constrained by personal purchasing capital, so the next task is the common
+workshop-expense review, not another individual funding fix. No implementation
+of that next contract began before this batch's gate closed.
