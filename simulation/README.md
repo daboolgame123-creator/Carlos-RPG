@@ -1,12 +1,14 @@
 # Carlos Simulation
 
-## Current candidate — workshop expenses, 30 November 2026
+## Current verified development — workshop expenses, 30 November 2026
 
 Schema48 / Rules76 adds signed input-expense terms and durable delivery/payment
 receipts. Existing site cash reimburses actual purchased materials only after
 physical delivery, protecting outstanding wages and preventing double payment.
 No spendable credit or migration: old47/75 saves are refused unchanged and
-reopen with their original writer. Final grouped CI is pending.
+reopen with their original writer. Final code/test SHA4a87b90 passed 2146 tests
+(+1 skipped) per Python3.10/3.13, focused82, CLI, paired26-NPC integration, full
+report/ledger parity and needs/browser checks. See the linked report for evidence.
 
 ```bash
 PYTHONPATH=src python scenarios/test_village/play_recurring_crops.py --workshop-expenses

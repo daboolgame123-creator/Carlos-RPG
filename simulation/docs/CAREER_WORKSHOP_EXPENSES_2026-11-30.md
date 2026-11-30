@@ -2,7 +2,7 @@
 
 Base PR211 open/draft at bb4e7ad; actual code3681e13 full2107+1 per3.10/3.13,
 run46456402131 success verified. Branch feature/carlos-workshop-expenses-20261130.
-CHAT_EXECUTABLE / IN_PROGRESS. Continue the existing workshop-expense analysis
+CHAT_EXECUTABLE / CLOSED_TECHNICALLY / EXTERNAL_REVIEW_DEFERRED_BY_OWNER. Continue the existing workshop-expense analysis
 row in WORK_QUEUE; no parallel roadmap, no individual grants or price changes.
 
 ## Reviewed contract and three linked tasks
@@ -62,9 +62,9 @@ re-runs. Story/main untouched; independent review deferred; P0/PLAY48 unapproved
 
 ## Local reviewed evidence before final gates
 
-Fast denial/budget/signature cases:34/34 in5.67s. The connected37-case file
-(before one final corrupt-resource case) plus genuine47/75 refusal/original
-reader and legacy NPC scope passed51/51 in51.91s. All5 malformed receipt cases
+Fast denial/budget/signature cases:34/34 in5.67s. The intermediate36-case file
+(before final corrupt-resource and strict-profile cases) plus genuine47/75
+refusal/original reader and legacy NPC scope passed51/51 in51.91s. All5 malformed receipt cases
 including the added resource-type corruption passed in0.94s. Fixture-only
 corrections: unique command IDs (avoid testing DuplicateCommand instead of
 business refusal) and an actually local registered steward; both corrected
@@ -85,8 +85,37 @@ world, not a claim that the distributed economy now sustains everyone.
 
 Contract and receipt validation reuses existing recipe/trade structures;
 no new global spendable balance. Legacy player contracts and supply sites
-are excluded by scenario setup. All code/test/dual-version/full/needs/parity
-gates remain to be inspected on their final SHA. Next planned scope after
+are excluded by scenario setup. The final code/test SHA is 4a87b905d823629335b59d4ec97d1b02f826b507.
+Focused82/82 + playable CLI + AE integration1/1 succeeded on Python3.10 and
+3.13 in run46477008102; parity compares the complete reports including state
+and ledger digests. Downloaded artifacts also match local3.12 reports exactly.
+Needs/Arabic/Chromium run46477077743 succeeded on Linux3.10/3.13 and Windows3.13.
+Full run46477077752 succeeded: 2146 passed + 1 skipped per Python3.10/3.13;
+All90/90 steps per job succeeded. Pytest took1516.15s on3.10 and1197.94s
+on3.13; focused82 took121.74s/132.51s, and the AE pair90.74s/98.24s.
+One full final-code run only. This evidence closes the
+three scoped tasks technically; no merge, production approval or independent review is claimed. Next planned scope after
 closure: compose already verified shopping, recurring water/crops and expense
 contracts in one playable setup, then measure natural daily activity rather
 than continue individual financing fixes.
+
+## Final gate links and deterministic artifacts
+
+- [Draft PR212](https://github.com/daboolgame123-creator/Carlos-RPG/pull/212), based on PR211 bb4e7ad, never main.
+- [Focused + paired AE + full report parity](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46477008102).
+- [Full regression](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46477077752).
+- [Player needs, Arabic, browser and old-save checks](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46477077743).
+
+The expenses-3.10 and expenses-3.13 artifacts contain complete control/expenses
+reports and match local Python3.12 exactly. SHA256 digests at4h:
+
+| Arm | Semantic state | Event ledger |
+|---|---|---|
+| control | a88e4ccc085e5f18132bab99a999832bf88a384c1d8f75d73090c6a18707854e | b740b728115e893807c465830909343d250b01819d1fcf44ef1d4f1804788341 |
+| expenses | 57a8f57d0c61a273ca5cb2481ba617506f22056f0c391c7e1ff2c5a8c60381cc | 743d99e9b1df22bf9d70dbcddff8356fd612932a7ffe5d5758164feb96588195 |
+
+The AE comparison intentionally leaves shopping disabled; composed shopping +
+recurring water/crops + expense terms is the next analysis, not a result claimed
+here. Inexhaustible wells remain explicit owner-approved sources. Pending costs
+are liabilities, never currency. Budget-constrained wages and unsold stock are
+natural outcomes; this batch does not require a perfect economy or save every NPC.
