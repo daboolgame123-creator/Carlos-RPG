@@ -88,6 +88,7 @@ ROUTE_NAMES = {
     "ridge-workshop-market": "درب الحجارة", "ridge-market-homes": "درب المساكن",
     "ridge-market-river": "درب النهر", "ridge-homes-tools": "درب الأدوات", "ridge-tools-field": "درب الصفصاف", "ridge-field-bakery": "درب الرحى",
     "home-trade-square": "درب الحوانيت", "river-trade-square": "طريق القصب", "square-rope-workshop": "درب الكتان", "rope-net-workshop": "درب النساجين", "net-cove": "طريق السنونو",
+    "tools-carpentry": "طريق السنديان", "tools-forge": "طريق السندان",
 }
 
 NPC_NAMES = {
