@@ -2,13 +2,15 @@
 
 ## Current development — 30 November 2026
 
-Candidate Schema46 / Rules74 records completion of a known navigation target
-and preserves multi-leg shopping/return itineraries. Rules73 saves are refused
-unchanged and remain readable by their original source; no automatic migration.
-Short route, authority, rest and authentic-old-save tests precede the paired
-integration and exact-SHA full gate. See [trip-lifecycle review](docs/CAREER_SHOPPING_TRIP_LIFECYCLE_2026-11-30.md)
-and [current handoff](docs/CARLOS_NEXT_CHAT_HANDOFF.md). Main/story and production
-save approval remain outside this experimental change.
+Schema46 / Rules74 records completion of a known navigation target and preserves
+multi-leg shopping/return itineraries across markets, rest and save/reopen.
+Rules73 saves are refused unchanged and remain readable by their original source;
+there is no automatic migration. Code/test SHA `2b63b7c` passed2082 tests plus
+1 skipped per Python3.10/3.13, nearby95-case gates, the paired12h world experiment,
+complete cross-version parity and needs/Arabic/browser checks. The shopping pilot
+remains default-off. See [trip-lifecycle evidence](docs/CAREER_SHOPPING_TRIP_LIFECYCLE_2026-11-30.md)
+and [current handoff](docs/CARLOS_NEXT_CHAT_HANDOFF.md). Next is analysis of a second
+finite water/crop/bread cycle; main/story and production-save approval are unchanged.
 
 ## Historical development — 26 November 2026
 
