@@ -81,7 +81,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_carpentry_autonomy: bool = False,
                    career_toolmaker_autonomy: bool = False,
                    career_farm_autonomy: bool = False,
-                   career_bread_autonomy: bool = False) -> PlayerGateway:
+                   career_bread_autonomy: bool = False,
+                   food_shopping_pilot: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -131,6 +132,10 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_farm_autonomy must be a trusted boolean setup flag')
     if type(career_bread_autonomy) is not bool:
         raise ValueError('career_bread_autonomy must be a trusted boolean setup flag')
+    if type(food_shopping_pilot) is not bool:
+        raise ValueError('food_shopping_pilot must be a trusted boolean setup flag')
+    if food_shopping_pilot and not career_bread_autonomy:
+        raise ValueError('food shopping pilot requires career_bread_autonomy')
     if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_market, career_flax, career_raw_materials, career_carpentry_autonomy, career_toolmaker_autonomy, career_farm_autonomy, career_bread_autonomy)) > 1:
         raise ValueError("career profiles are mutually exclusive")
     hook = (prepare_career_bread_autonomy_genesis if career_bread_autonomy else
@@ -176,6 +181,7 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
             retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
             grain_material_procurement_enabled=career_bread_autonomy,
+            shopping_routes_enabled=food_shopping_pilot,
             regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
             offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
             professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
