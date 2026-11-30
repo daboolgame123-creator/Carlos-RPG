@@ -1,0 +1,65 @@
+name: Career AA-AE matched 24h diagnostic
+on:
+  push:
+    branches: ['lab/carlos-career-aa-ae-day-20261130']
+permissions:
+  contents: read
+concurrency:
+  group: career-matched-day-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  day:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify exact SHA and grouped-green runtime
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --no-tags origin dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e
+          git diff --exit-code dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e -- src tests
+          git diff --exit-code dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e -- scenarios/test_village ':(exclude)scenarios/test_village/test_career_aa_ae_day_comparison.py'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install test tools
+        run: python -m pip install pytest
+      - name: Matched flax and bread worlds
+        env:
+          PYTHONPATH: src:tests:scenarios/test_village
+          CARLOS_DAY_ARTIFACT_DIR: day-artifacts
+        run: |
+          python -m pytest -q -s --tb=short scenarios/test_village/test_career_aa_ae_day_comparison.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matched-day-${{ matrix.python }}
+          path: simulation/day-artifacts/*.json
+          if-no-files-found: error
+  parity:
+    needs: day
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: matched-day-*
+          path: reports
+      - name: Compare cross-version reports and hashes
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for profile in ('career_flax', 'career_bread_autonomy'):
+              left = json.loads((Path('reports/matched-day-3.10') / (profile + '.json')).read_text())
+              right = json.loads((Path('reports/matched-day-3.13') / (profile + '.json')).read_text())
+              assert left == right, profile + ' differs across Python versions'
+              print(profile, 'cross-version report, state hash and ledger hash match')
+          PY
