@@ -26,8 +26,8 @@ def engine(db, clock, *, recurring=True):
 
 
 def create_session(db, clock, *, recurring=True, unlimited=True, water=0,
-                   field_cash=6, bakery_cash=3, baker_cash=8):
-    if type(recurring) is not bool or type(unlimited) is not bool:
+                   field_cash=6, bakery_cash=3, baker_cash=8, expenses=False):
+    if type(recurring) is not bool or type(unlimited) is not bool or type(expenses) is not bool:
         raise ValueError('world options require trusted booleans')
     for amount in (water, field_cash, bakery_cash, baker_cash):
         if type(amount) is not int or not 0 <= amount <= 100:
@@ -86,6 +86,9 @@ def create_session(db, clock, *, recurring=True, unlimited=True, water=0,
         add('WaterSourceConfigured', {'site_id': WELL, 'capacity': max(1, water)})
     add('FarmWaterAccessConfigured', {'site_id': FIELD, 'worker_id': FARMER,
         'source_id': WELL, 'unlimited': unlimited})
+    if expenses:
+        from play_village_workshop_expenses_genesis import prepare_workshop_expenses_genesis
+        prepare_workshop_expenses_genesis(events)
     db.append(WORLD, 'ain-safa-genesis', 0, events, bootstrap=True)
     clock.open_session(WORLD)
     return PlayerGateway(db, clock, world_id=WORLD, player_id=PLAYER,
@@ -94,10 +97,14 @@ def create_session(db, clock, *, recurring=True, unlimited=True, water=0,
 
 def main():
     from play_village_local import execute, HELP
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workshop-expenses', action='store_true')
+    args = parser.parse_args()
     with TemporaryDirectory(prefix='carlos-ain-safa-') as folder:
         with SQLiteEventStore(Path(folder)/'world.sqlite') as db:
             clock = TimeEngine(db)
-            gateway = create_session(db, clock)
+            gateway = create_session(db, clock, expenses=args.workshop_expenses)
             print('عين الصفا — عالم تجريبي مستقل؛ كارلوس يختار أفعاله.\n' + HELP)
             try:
                 serial = 0

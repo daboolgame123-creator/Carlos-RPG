@@ -490,7 +490,7 @@ class SQLiteEventStore:
                 raise InvalidEvent("production and wages need trusted runtime capability")
             if world_id not in self._active_worlds:
                 raise InvalidEvent("production and wages require active play session")
-        if any(e.event_type == "WorkshopMaterialDeposited" for e in events):
+        if any(e.event_type in ("WorkshopMaterialDeposited", "WorkshopExpenseDelivered", "WorkshopExpensePaid") for e in events):
             if (bootstrap or not production_authorized or not market_authorized
                     or world_id not in self._active_worlds):
                 raise InvalidEvent(

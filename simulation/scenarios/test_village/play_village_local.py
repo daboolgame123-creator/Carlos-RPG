@@ -83,7 +83,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_farm_autonomy: bool = False,
                    career_bread_autonomy: bool = False,
                    food_shopping_pilot: bool = False,
-                   recurring_crop_cycle: bool = False) -> PlayerGateway:
+                   recurring_crop_cycle: bool = False,
+                   workshop_expenses: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -133,6 +134,10 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_farm_autonomy must be a trusted boolean setup flag')
     if type(career_bread_autonomy) is not bool:
         raise ValueError('career_bread_autonomy must be a trusted boolean setup flag')
+    if type(workshop_expenses) is not bool:
+        raise ValueError('workshop expenses must be a trusted boolean setup flag')
+    if workshop_expenses and not career_bread_autonomy:
+        raise ValueError('workshop expenses require career_bread_autonomy')
     if type(recurring_crop_cycle) is not bool:
         raise ValueError('recurring crop cycle must be a trusted boolean setup flag')
     if recurring_crop_cycle and not career_bread_autonomy:
@@ -173,6 +178,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             original_hook(events)
             from play_village_recurring_crops_genesis import prepare_recurring_crops_genesis
             prepare_recurring_crops_genesis(events)
+    if workshop_expenses:
+        expenses_original_hook = hook
+        def hook(events):
+            expenses_original_hook(events)
+            from play_village_workshop_expenses_genesis import prepare_workshop_expenses_genesis
+            prepare_workshop_expenses_genesis(events)
     seed_physical_supply(
         db, personal_food=2, harvest_yield=3,
         initial_market_food=2, playable_demo=True,

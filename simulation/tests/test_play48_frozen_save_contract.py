@@ -1,4 +1,4 @@
-"""Real Rules63, Rules68, Rules70, Rules71, Rules73 and Rules74 saves remain immutable and fail closed.
+"""Real Rules63, Rules68, Rules70, Rules71, Rules73, Rules74 and Rules75 saves remain immutable and fail closed.
 
 The source SHA is fetched via git archive into a disposable directory. No header
 editing, event upcasting or migrations; the original writer verifies the file
@@ -24,12 +24,13 @@ FROZEN = [(45, 63, 'b397f40d01a314197f2e22f26f1d27bf64eeed3f'),
           (45, 70, 'f6b124d74e422824df829a458be81e7519454ef9'),
           (45, 71, '985977b42fb41e4f56e751c70ef8cd3495c7f503'),
           (46, 73, 'cf56bfd1caa0baf1099c59c18a2204a6752c3c87'),
-          (46, 74, 'e71a772d15fe0b8904410a276347ee7af5faefdf')]
+          (46, 74, 'e71a772d15fe0b8904410a276347ee7af5faefdf'),
+          (47, 75, 'bb4e7ad4e774697afdd83922d8cd170b9057935d')]
 
 
 @pytest.mark.parametrize('schema,rules,sha', FROZEN)
 def test_authentic_frozen_writer_refusal_and_original_reader(tmp_path, schema, rules, sha):
-    assert (SCHEMA_VERSION, RULES_VERSION) == (47, 75)
+    assert (SCHEMA_VERSION, RULES_VERSION) == (48, 76)
     repo = Path(__file__).resolve().parents[2]
     archive = subprocess.check_output(['git', 'archive', '--format=zip', sha, 'simulation'], cwd=repo)
     old = tmp_path / f'writer-{rules}'

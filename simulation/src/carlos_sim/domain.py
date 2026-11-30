@@ -10,8 +10,8 @@ from collections.abc import Mapping
 from hashlib import sha256
 import json
 
-SCHEMA_VERSION = 47
-RULES_VERSION = 75
+SCHEMA_VERSION = 48
+RULES_VERSION = 76
 
 
 def _thaw(value: Any) -> Any:
@@ -564,6 +564,13 @@ def apply_event(state: WorldState, event: DomainEvent, *, bootstrap: bool = Fals
     elif kind == "ProductionFoodWagePaid":
         from .food_for_work import pay_site_food_wage
         pay_site_food_wage(d, e, production_authorized=production_authorized)
+    elif kind == "WorkshopExpenseAgreementConfigured":
+        from .workshop_expenses import configure_agreement
+        configure_agreement(d, e, bootstrap=bootstrap)
+    elif kind in ("WorkshopExpenseDelivered", "WorkshopExpensePaid"):
+        from .workshop_expenses import deliver_expense, pay_expense
+        handler = deliver_expense if kind == "WorkshopExpenseDelivered" else pay_expense
+        handler(d, e, authorized=production_authorized and market_authorized)
     elif kind == "WorkshopMaterialDeposited":
         from .workshop_transfers import deposit_workshop_material
         deposit_workshop_material(

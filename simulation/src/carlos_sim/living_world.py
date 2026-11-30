@@ -479,6 +479,7 @@ class LivingWorldEngine:
                 raise PermissionError('witness must be an existing player during their wait')
         target = original.time + seconds
         current = original
+        expense_contracts = any('input_expenses' in r for r in original.production_recipes.values())
         events: list[DomainEvent] = []
         started: list[str] = []
         completed: list[str] = []
@@ -522,6 +523,15 @@ class LivingWorldEngine:
             except (ValueError, TypeError) as exc:
                 raise InvalidEvent(str(exc)) from exc
             events.append(event)
+
+        def settle_expenses():
+            if not expense_contracts:
+                return
+            from .workshop_expenses import choose_payment
+            while (payment := choose_payment(current)) is not None:
+                append(DomainEvent('WorkshopExpensePaid', None,
+                    'repay actual delivered purchase from unreserved local employer cash',
+                    current.time, payment), production_capability=True, market_capability=True)
 
         while True:
             # Scheduled occurrences at the current tick always have priority
@@ -928,6 +938,7 @@ class LivingWorldEngine:
                         "locally funded, one-time completed labor receipt",
                         current.time, {"job_id": job_id, "amount": wage}),
                         production_capability=True)
+                settle_expenses()
                 if self.food_for_work_enabled:
                     # Only a completed job at its original, local worksite.
                     # Existing customer quotes and cargo remain protected.
@@ -1004,12 +1015,24 @@ class LivingWorldEngine:
                         intent = choose_workshop_input_deposit(current, worker_id)
                         if intent is None:
                             continue
+                        if expense_contracts:
+                            from .workshop_expenses import choose_delivery
+                            signed, delivery = choose_delivery(current, worker_id,
+                                intent.site_id, intent.resource, intent.quantity)
+                            if signed:
+                                if delivery is not None:
+                                    append(DomainEvent('WorkshopExpenseDelivered', worker_id,
+                                        'actual purchased inputs delivered under signed expense terms',
+                                        current.time, delivery),
+                                        production_capability=True, market_capability=True)
+                                continue
                         append(DomainEvent('WorkshopMaterialDeposited', worker_id,
                             'autonomous physically delivered professional input',
                             current.time,
                             {'site_id': intent.site_id, 'resource': intent.resource,
                              'quantity': intent.quantity}),
                             production_capability=True, market_capability=True)
+                settle_expenses()
                 # PLAY-24: pure NPC proposals, executed through the SAME reducer
                 # capabilities as explicit local production and market commands.
                 # Each pass sees only state already changed by previous events.
@@ -1234,6 +1257,8 @@ class LivingWorldEngine:
                             'same-tick sale-backed professional wage',
                             current.time, {'job_id': job_id, 'amount': wage}),
                             production_capability=True)
+            if self.economic_enabled:
+                settle_expenses()
             if self.local_emergency_courier_help_enabled:
                 from .local_emergency_aid import choose_local_emergency_courier_help
                 urgent = choose_local_emergency_courier_help(

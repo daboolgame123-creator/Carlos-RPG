@@ -85,7 +85,8 @@ def recipe_shape_ok(recipe: Any, locations: dict[str, Any],
     if "player_worker_id" in recipe:
         shapes.update(frozenset(shape | {"player_worker_id"})
                       for shape in (expected, expected | {"wage_coin"}))
-    if frozenset(recipe) not in shapes:
+    keys = frozenset(set(recipe) - {"input_expenses"}) if "input_expenses" in recipe else frozenset(recipe)
+    if keys not in shapes:
         return False
     if (not _valid_name(recipe["id"], MAX_ID)
             or not isinstance(recipe["site_id"], str)
@@ -152,6 +153,10 @@ def recipe_shape_ok(recipe: Any, locations: dict[str, Any],
         # not grant a profession globally or create an employer balance.
         # This field is checked against the actual player entity by the
         # state-aware validator below (recipe_shape_ok only knows maps).
+    if "input_expenses" in recipe:
+        from .workshop_expenses import valid_terms
+        if not valid_terms(recipe):
+            return False
     return True
 
 def configure_recipe(state: dict[str, Any], event: DomainEvent, *,
@@ -378,6 +383,9 @@ def validate_production_state(state: dict[str, Any]) -> None:
                                        state["resources"])
                 or rec["id"] != ident):
             raise ValueError("invalid persisted recipe")
+        if "input_expenses" in rec:
+            from .workshop_expenses import validate_contract
+            validate_contract(state, rec)
         player_worker = rec.get("player_worker_id")
         if (player_worker is not None
                 and (player_worker not in state["entities"]

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .domain import WorldState
+from .workshop_expenses import approved_price
 from .economic_autonomy import _free, _known, _event_id
 from .market import MONEY, MAX_AMOUNT, MAX_QUANTITY, _present, trade_receipt_allowed
 from .navigation import shortest_known_route
@@ -138,6 +139,7 @@ def choose_local_grain_purchase(state: WorldState, who: str) -> GrainPurchase | 
         seller_stock = state.resources.get(offer["stock_owner_id"], {})
         grain, till = seller_stock.get("grain"), seller_stock.get(MONEY)
         if (not _known(price) or price < 1 or copper < price
+                or not approved_price(rec, who, "grain", price)
                 or not _known(grain) or grain < 1
                 or not _known(till) or till + price > MAX_AMOUNT
                 or not _present(raw, seller, here)):
