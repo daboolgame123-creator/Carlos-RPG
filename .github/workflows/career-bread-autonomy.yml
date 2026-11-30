@@ -33,4 +33,5 @@ jobs:
         run: |
           PYTHONPATH=src:tests python -m pytest -q -s --tb=short \
             tests/test_career_ui01ae_bread_autonomy.py \
-            tests/test_career_ui01ad_farm_autonomy.py
+            tests/test_career_ui01ad_farm_autonomy.py \
+            tests/test_npc_procurement_contract_scope.py
