@@ -1,6 +1,6 @@
 # CAREER-UI-01AE — autonomous regional bread (30 November 2026)
 
-Status: IMPLEMENTED_CANDIDATE / FOCUSED_CI_PENDING / NO_MAIN_MERGE.
+Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
 
 ## Verified foundation
 Corrected 01AD exact `999cf04185e5e0d34b54e7f91cf6c3ebb9bf90a1` [6 tests passed per Python version](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46385831817). Safiya purchased the locally manufactured tool t7320, installed t7500, planted t7560, growth matured t8160, harvested 3 grain t8220, earned 3 copper. No player intervention and 60 conserved.
@@ -14,3 +14,7 @@ Actual wait-only world up to 14400s, both Python versions. Require verified tool
 ## First CI and shared procurement correction
 
 [Run 46386290883](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46386290883) on `df37e50ffa272b5b53f206effa64b9828978a884`: 5 passed, 1 failed on each Python version. Actual tool and crop chain repeated through three grain at t8220; Fahad retained two coins, but made no trips or purchases by t14400. Old bakery completed six jobs, held five copper and settled its actual delivered grain receipt at t5650. This is not evidence of a blocked cash circuit. Inspection establishes the shared selector gap: in multi-profession mode the legacy grain buyer/route/deposit selectors are replaced by material selectors whose recipe filter uses MATERIAL_PRICE, which excludes grain. Existing separate grain-only procurement cannot be enabled concurrently. Add an explicit default-off validated full-life grain-material procurement option, only enabled by AE. It admits the existing grain input recipe into the same local purchasing, custody-aware deposits, known-road movement and observed-job waiting selectors. No remote information, extra coins, altered prices, reducer/schema or default profile changes. Preserve NPC-only eligibility and default-off behavior with focused contract-scope tests; run exact-head CI including the previous real farm tests. Do not start the grouped integration on the red candidate. The production of bread remains unverified pending the corrected run.
+
+## Corrected focused result
+
+Exact SHA `fa04a58e94cf76511126c2109282666440b00333`: [run #46386697863](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46386697863) passed 14 tests on each Python 3.10/3.13. This supersedes the pending bread result above. The actual crop-to-bread chain is verified; grouped regression and matched 24h comparison remain separate gates. No sustainability or production-save approval.
