@@ -41,6 +41,7 @@ from play_village_raw_materials_genesis import prepare_career_raw_materials_gene
 from play_village_carpentry_autonomy_genesis import prepare_career_carpentry_autonomy_genesis
 from play_village_toolmaker_autonomy_genesis import prepare_career_toolmaker_autonomy_genesis
 from play_village_farm_autonomy_genesis import prepare_career_farm_autonomy_genesis
+from play_village_bread_autonomy_genesis import prepare_career_bread_autonomy_genesis
 
 HELP = (
     "scene | look | remember | status | supplies | needs | offers | food | "
@@ -79,7 +80,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_raw_materials: bool = False,
                    career_carpentry_autonomy: bool = False,
                    career_toolmaker_autonomy: bool = False,
-                   career_farm_autonomy: bool = False) -> PlayerGateway:
+                   career_farm_autonomy: bool = False,
+                   career_bread_autonomy: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -127,9 +129,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_toolmaker_autonomy must be a trusted boolean setup flag')
     if type(career_farm_autonomy) is not bool:
         raise ValueError('career_farm_autonomy must be a trusted boolean setup flag')
-    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_market, career_flax, career_raw_materials, career_carpentry_autonomy, career_toolmaker_autonomy, career_farm_autonomy)) > 1:
+    if type(career_bread_autonomy) is not bool:
+        raise ValueError('career_bread_autonomy must be a trusted boolean setup flag')
+    if sum((career_demo, career_economy, career_woodcutter, career_charcoal, career_industry, career_industry_trade, career_industry_autonomy, career_farm_carpentry, career_region, career_river, career_tools, career_ridge_farm, career_bakery_region, career_regional_trader, career_earned_trade, career_net, career_cove, career_cove_market, career_flax, career_raw_materials, career_carpentry_autonomy, career_toolmaker_autonomy, career_farm_autonomy, career_bread_autonomy)) > 1:
         raise ValueError("career profiles are mutually exclusive")
-    hook = (prepare_career_farm_autonomy_genesis if career_farm_autonomy else
+    hook = (prepare_career_bread_autonomy_genesis if career_bread_autonomy else
+            prepare_career_farm_autonomy_genesis if career_farm_autonomy else
             prepare_career_toolmaker_autonomy_genesis if career_toolmaker_autonomy else
             prepare_career_carpentry_autonomy_genesis if career_carpentry_autonomy else
             prepare_career_raw_materials_genesis if career_raw_materials else
@@ -167,12 +172,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
-            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy),
-            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy),
-            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy),
-            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy),
-            offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy),
-            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy),
+            multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
+            compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
+            retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
+            regional_food_peddler_enabled=(career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
+            offshift_steward_homeward_enabled=(career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
+            professional_full_life_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
         ),
     )
 

@@ -352,6 +352,8 @@ def main() -> None:
                           help="Opt in to a funded independent regional toolmaker")
     profiles.add_argument("--career-farm-autonomy", action="store_true",
                           help="Opt in to independent purchased tool installation and grain harvest")
+    profiles.add_argument("--career-bread-autonomy", action="store_true",
+                          help="Opt in to autonomous regional grain purchase and bread production")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -381,7 +383,8 @@ def main() -> None:
                                      career_raw_materials=args.career_raw_materials,
                                      career_carpentry_autonomy=args.career_carpentry_autonomy,
                                      career_toolmaker_autonomy=args.career_toolmaker_autonomy,
-                                     career_farm_autonomy=args.career_farm_autonomy)
+                                     career_farm_autonomy=args.career_farm_autonomy,
+                                     career_bread_autonomy=args.career_bread_autonomy)
             session = BrowserPlaySession(gateway)
             try:
                 with HTTPServer(("127.0.0.1", args.port), handler_for(session)) as server:
