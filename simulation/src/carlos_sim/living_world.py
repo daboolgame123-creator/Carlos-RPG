@@ -19,7 +19,7 @@ from .consumption import choose_food_consumption, _meal_id
 from .gathering import choose_gathering_intent
 from .knowledge import make_observation_events, choose_food_sharing_round, known_food_sites
 from .food_navigation import choose_food_route
-from .market_navigation import (choose_known_market_walk, choose_known_market_return,
+from .market_navigation import (continue_known_market_target, choose_known_market_walk, choose_known_market_return,
                                 wants_local_market)
 from .routines import (
     choose_routine_route, is_work_shift, next_routine_boundary, routine_allows_work,
@@ -1460,6 +1460,19 @@ class LivingWorldEngine:
                 # pass neither reads a distant quote nor reserves food.
                 repeat_errands = self.professional_full_life_enabled
                 for shopper_id in sorted(current.npcs):
+                    from .economic_autonomy import _free
+                    if not _free(current, shopper_id):
+                        continue
+                    nav = current.navigation.get(shopper_id)
+                    here = current.entities[shopper_id]['location_id']
+                    if nav is not None and nav['target'] == here:
+                        append(DomainEvent('NPCNavigationTargetReached', shopper_id,
+                            'recorded destination physically reached', current.time,
+                            {'npc_id': shopper_id, 'target': here}), movement_capability=True)
+                        if needs_survey(current, shopper_id):
+                            append(DomainEvent('NPCNavigationSurveyed', shopper_id,
+                                'shopper observes roads at the actual destination', current.time,
+                                {'npc_id': shopper_id}), movement_capability=True)
                     if (self.integrated_livelihoods_enabled
                             and current.npcs[shopper_id]['needs']['fatigue'] >= 70):
                         continue  # Rest before optional shopping, as for freight/work.
@@ -1485,10 +1498,12 @@ class LivingWorldEngine:
                     # second hungry exploration impulse at each intermediate
                     # road tile. This remains a pure projection of completed
                     # physical travel history; no teleport or new schema.
-                    walk = choose_known_market_return(
-                        current, shopper_id, repeat_errands=repeat_errands,
-                        seek_relief=self.cashless_relief_walk_enabled,
-                    )
+                    nav = current.navigation.get(shopper_id)
+                    walk = (continue_known_market_target(current, shopper_id)
+                            if nav is not None and nav['target'] is not None else
+                            choose_known_market_return(
+                                current, shopper_id, repeat_errands=repeat_errands,
+                                seek_relief=self.cashless_relief_walk_enabled))
                     if walk is None and wants_local_market(
                             current, shopper_id, repeat_errands=repeat_errands,
                             seek_alternative_if_unaffordable=
@@ -1508,6 +1523,10 @@ class LivingWorldEngine:
                         )
                     if walk is None:
                         continue
+                    if current.navigation[shopper_id]['target'] is None:
+                        append(DomainEvent('NPCNavigationTargetSet', shopper_id,
+                            'autonomous known-road itinerary chosen', current.time,
+                            {'npc_id': shopper_id, 'target': walk.destination}), movement_capability=True)
                     route = current.routes[walk.route_id]
                     here = current.entities[shopper_id]['location_id']
                     there = route['b'] if route['a'] == here else route['a']

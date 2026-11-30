@@ -1,0 +1,67 @@
+name: Career shopping trip lifecycle
+on:
+  push:
+    branches: ['fix/carlos-shopping-trip-lifecycle-20261130']
+permissions:
+  contents: read
+concurrency:
+  group: shopping-trip-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Profile and nearby causal regressions
+        env:
+          PYTHONPATH: src:tests:scenarios/test_village
+        run: |
+          python -m pytest -q --tb=short tests/test_shopping_trip_lifecycle.py tests/test_navigation.py tests/test_movement.py tests/test_food_shopping_pilot_profile.py tests/test_play48_frozen_save_contract.py scenarios/test_village/test_play42_market_shopping.py scenarios/test_village/test_play48_market_memory_selector.py
+      - name: Paired 12h shopping experiment
+        env:
+          PYTHONPATH: src:tests:scenarios/test_village
+          CARLOS_PILOT_ARTIFACT_DIR: pilot-artifacts
+        run: python -m pytest -q -s --tb=short scenarios/test_village/test_food_shopping_pilot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trip-lifecycle-${{ matrix.python }}
+          path: simulation/pilot-artifacts/*.json
+          if-no-files-found: warn
+  parity:
+    needs: focused
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trip-lifecycle-*
+          path: reports
+      - name: Compare complete reports and final hashes
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for arm in ('control', 'shopping'):
+              left = json.loads((Path('reports/trip-lifecycle-3.10') / (arm + '.json')).read_text())
+              right = json.loads((Path('reports/trip-lifecycle-3.13') / (arm + '.json')).read_text())
+              assert left == right, arm + ' differs between Python versions'
+              print(arm, 'complete report/state/ledger hashes equal')
+          PY

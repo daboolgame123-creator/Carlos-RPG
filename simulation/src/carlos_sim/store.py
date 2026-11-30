@@ -522,7 +522,7 @@ class SQLiteEventStore:
             raise InvalidEvent("NPC action start requires trusted action capability")
         if any(e.event_type == "NPCActionStarted" for e in events) and world_id not in self._active_worlds:
             raise InvalidEvent("NPC actions cannot start outside an active play session")
-        movement_events = {"NPCTravelStarted", "NPCObserved", "PlayerObserved", "NPCNavigationSurveyed", "NPCNavigationTargetSet"}
+        movement_events = {"NPCTravelStarted", "NPCObserved", "PlayerObserved", "NPCNavigationSurveyed", "NPCNavigationTargetSet", "NPCNavigationTargetReached"}
         if any(e.event_type in movement_events
                or (e.event_type == "ScheduledEventCreated"
                    and "__player_travel" in e.data.get("payload", {}))

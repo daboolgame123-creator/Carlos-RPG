@@ -60,7 +60,7 @@ def test_paired_food_shopping_pilot(tmp_path, monkeypatch):
         return result
 
     monkeypatch.setattr(living, 'apply_event', checked_apply)
-    for name in ('choose_known_market_walk', 'choose_known_market_return'):
+    for name in ('choose_known_market_walk', 'choose_known_market_return', 'continue_known_market_target'):
         original = getattr(living, name)
 
         def checked_walk(s, who, _original=original, **kwargs):
