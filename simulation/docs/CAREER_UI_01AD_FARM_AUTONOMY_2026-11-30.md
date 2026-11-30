@@ -1,6 +1,6 @@
 # CAREER-UI-01AD — autonomous regional crop (30 November 2026)
 
-Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
+Status: CLOSED_TECHNICALLY / GROUPED_FULL_REGRESSION_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER / NO_MAIN_MERGE.
 
 ## Foundation and analysis
 01AC exact `0406af24bd6259f90a5103ce6a1e10b07646b7d7` [9 tests passed on both Python versions](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46385131628). Nader purchased plank t1740, fitting t4620, made one kit t6540, earned two real copper. No player subsidy. The second village field has one seed, one water, a sickle and workbench, no hoe or crop. Safiya exists but three installation/plant/harvest recipes name Carlos, and she has no procurement wallet. Field payroll is 1, while the signed sequence costs 3. Reuse the existing one-input material buyer, market, physical deposit, plant-growth and production mechanisms.
@@ -18,3 +18,12 @@ Both-version focused CI using the actual wait-only full-life world for up to 144
 ## Actual corrected focused result — 30 November 2026
 
 Exact corrected head `999cf04185e5e0d34b54e7f91cf6c3ebb9bf90a1`, [run 46385831817](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46385831817): 6 passed on Python 3.13 (33.53s) and 3.10 (42.23s). Both versions: manufactured kit t6540; Safiya bought it for two copper at t7320, returned and deposited it t7440, installed hoe t7500, planted t7560, matured crop t8160, harvested three grain at t8220. Three one-copper wages, real seed/water, 60 conserved copper, no player work/trade. All assertions including predecessor/control and SQLite reopen passed. This is one finite crop, not recurring agriculture. Full grouped regression pending.
+
+## Grouped acceptance — 30 November 2026
+
+The pending grouped gate above was satisfied on integration SHA
+`dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e`: [full run #46391431248](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46391431248),
+2064 passed + 1 skipped per Python 3.10/3.13; Arabic CLI, browser and needs checks
+also pass on Linux/Windows. This bounded scope is technically closed, external
+review deferred by owner, not an economy-sustainability or production-save
+approval. See [integration evidence](CAREER_UI_01AA_AE_INTEGRATION_2026-11-30.md).

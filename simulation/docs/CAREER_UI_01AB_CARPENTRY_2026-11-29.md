@@ -1,6 +1,6 @@
 # CAREER-UI-01AB — autonomous carpentry and cross-settlement crates (29 November 2026)
 
-Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
+Status: CLOSED_TECHNICALLY / GROUPED_FULL_REGRESSION_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER / NO_MAIN_MERGE.
 
 ## Evidence and design
 01AA exact `c6175ab7fcf59e49567ed2028580a745722a6d28` [7 passed per Python version](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46270689555). All four raw-material workers completed their jobs without Carlos; timber and ore at t120, wood purchase t240, ore purchase t480, charcoal t600, charcoal purchase t1560, fitting t2250. Seven copper real payroll, 60 conserved. Preserve AA runtime and add explicit assertions for observed material transfers, deposits, compound input consumption, output and wage; verify on new exact head. Do not claim entire world industry autonomous.
@@ -12,3 +12,12 @@ CHAT_EXECUTABLE. AA remains focused-green candidate; extend with a separate trus
 ## Actual focused result
 
 Exact head `2e563cf4b6356d9e850f7df9a03bc9d2bccfdd9b`: [run 46271097822](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46271097822), 12 passed each (3.10 441.05s, 3.13 300.12s). Yusuf's two planks t120, Mazen's two-copper purchase t960, physical crate completion and one-copper wage t1980; both versions agree. AA strengthened causal assertions and older player-driven tool/flax tests pass. Full grouped regression still pending.
+
+## Grouped acceptance — 30 November 2026
+
+The pending grouped gate above was satisfied on integration SHA
+`dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e`: [full run #46391431248](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46391431248),
+2064 passed + 1 skipped per Python 3.10/3.13; Arabic CLI, browser and needs checks
+also pass on Linux/Windows. This bounded scope is technically closed, external
+review deferred by owner, not an economy-sustainability or production-save
+approval. See [integration evidence](CAREER_UI_01AA_AE_INTEGRATION_2026-11-30.md).

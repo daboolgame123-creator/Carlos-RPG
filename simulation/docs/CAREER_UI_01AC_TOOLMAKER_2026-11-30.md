@@ -1,6 +1,6 @@
 # CAREER-UI-01AC — independent toolmaker (30 November 2026)
 
-Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
+Status: CLOSED_TECHNICALLY / GROUPED_FULL_REGRESSION_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER / NO_MAIN_MERGE.
 
 ## Verified foundation
 01AB exact `2e563cf4b6356d9e850f7df9a03bc9d2bccfdd9b` [focused matrix 46271097822](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46271097822): 12 passed on each Python 3.10 (441.05s) and 3.13 (300.12s). Yusuf completed two planks at t120; Mazen paid two copper at t960 and finished a crate at t1980. The strengthened AA material receipts/deposits, forge and predecessor checks passed. Full grouped regression is not yet run for AA/AB. 01Y and Z remain separate evidence, not adopted mechanics.
@@ -16,3 +16,12 @@ Run 3.10 and 3.13 focused tests on exact candidate. Actual wait-only full-life w
 ## Actual focused result
 
 Exact head `0406af24bd6259f90a5103ce6a1e10b07646b7d7`, [run 46385131628](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46385131628): 9 passed on Python 3.13 (34.40s) and 3.10 (61.99s). Nader bought Yusuf's plank at t1740 for 2 copper, iron fitting at t4620 for 2 copper, returned to the workshop t6420, completed one hoe kit at t6540 and received the existing two-copper payroll. Mazen's crate and AA custody assertions passed. Both new roads physically traversed. All 60 copper conserved; no player work/trade. Full grouped regression pending.
+
+## Grouped acceptance — 30 November 2026
+
+The pending grouped gate above was satisfied on integration SHA
+`dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e`: [full run #46391431248](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46391431248),
+2064 passed + 1 skipped per Python 3.10/3.13; Arabic CLI, browser and needs checks
+also pass on Linux/Windows. This bounded scope is technically closed, external
+review deferred by owner, not an economy-sustainability or production-save
+approval. See [integration evidence](CAREER_UI_01AA_AE_INTEGRATION_2026-11-30.md).

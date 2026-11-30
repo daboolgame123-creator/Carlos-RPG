@@ -1,6 +1,6 @@
 # CAREER-UI-01AE — autonomous regional bread (30 November 2026)
 
-Status: FOCUSED_PASS / GROUPED_FULL_REGRESSION_PENDING / NO_MAIN_MERGE.
+Status: CLOSED_TECHNICALLY / GROUPED_FULL_REGRESSION_PASS / EXTERNAL_REVIEW_DEFERRED_BY_OWNER / NO_MAIN_MERGE.
 
 ## Verified foundation
 Corrected 01AD exact `999cf04185e5e0d34b54e7f91cf6c3ebb9bf90a1` [6 tests passed per Python version](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46385831817). Safiya purchased the locally manufactured tool t7320, installed t7500, planted t7560, growth matured t8160, harvested 3 grain t8220, earned 3 copper. No player intervention and 60 conserved.
@@ -18,3 +18,12 @@ Actual wait-only world up to 14400s, both Python versions. Require verified tool
 ## Corrected focused result
 
 Exact SHA `fa04a58e94cf76511126c2109282666440b00333`: [run #46386697863](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46386697863) passed 14 tests on each Python 3.10/3.13. This supersedes the pending bread result above. The actual crop-to-bread chain is verified; grouped regression and matched 24h comparison remain separate gates. No sustainability or production-save approval.
+
+## Grouped acceptance — 30 November 2026
+
+The pending grouped gate above was satisfied on integration SHA
+`dba533fa08e6b2a3ce2a5164ac3f79ce1ddc516e`: [full run #46391431248](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46391431248),
+2064 passed + 1 skipped per Python 3.10/3.13; Arabic CLI, browser and needs checks
+also pass on Linux/Windows. This bounded scope is technically closed, external
+review deferred by owner, not an economy-sustainability or production-save
+approval. See [integration evidence](CAREER_UI_01AA_AE_INTEGRATION_2026-11-30.md).
