@@ -257,12 +257,14 @@ def is_waiting_at_actual_local_material_job(state: WorldState, who: str, *, incl
     )
 
 
-def choose_material_known_road(state: WorldState, who: str, *, include_grain: bool = False) -> MaterialWalk | None:
+def choose_material_known_road(state: WorldState, who: str, *, include_grain: bool = False, recurring_crops_enabled: bool = False) -> MaterialWalk | None:
     """Explore only the person's own visited/surveyed route graph.
 
     The decision to leave is based solely on a *local* workshop shortage and
     the worker's personal wallet. No hidden market or remote stock is read.
     """
+    if type(recurring_crops_enabled) is not bool:
+        raise ValueError("recurring crops flag must be boolean")
     recipe = _recipe(state, who, include_grain=include_grain)
     if recipe is None or not _free(state, who) or not _healthy(state, who):
         return None
@@ -299,12 +301,14 @@ def choose_material_known_road(state: WorldState, who: str, *, include_grain: bo
             return MaterialWalk(path[0], site, "surveyed-dead-end-return")
         return None
 
+    from .farm_water import bufferable_crop_output
     local = state.resources.get(site, {})
     needed = local.get(item)
     output = local.get(recipe["output_resource"])
     tool = local.get(recipe["tool_resource"])
     if (not all(_known(v) for v in (needed, output, tool))
-            or needed >= recipe["input_amount"] or output > 0 or tool < 1
+            or needed >= recipe["input_amount"]
+            or (output > 0 and not (recurring_crops_enabled and bufferable_crop_output(state, recipe))) or tool < 1
             or bag > 0 or coins < 1
             or not routine_allows_work(state, who)):
         return None

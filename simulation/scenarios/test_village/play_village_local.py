@@ -82,7 +82,8 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
                    career_toolmaker_autonomy: bool = False,
                    career_farm_autonomy: bool = False,
                    career_bread_autonomy: bool = False,
-                   food_shopping_pilot: bool = False) -> PlayerGateway:
+                   food_shopping_pilot: bool = False,
+                   recurring_crop_cycle: bool = False) -> PlayerGateway:
     """A physically bounded village; player controls only Carlos."""
     if type(career_demo) is not bool:
         raise ValueError("career_demo must be a trusted boolean setup flag")
@@ -132,6 +133,10 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
         raise ValueError('career_farm_autonomy must be a trusted boolean setup flag')
     if type(career_bread_autonomy) is not bool:
         raise ValueError('career_bread_autonomy must be a trusted boolean setup flag')
+    if type(recurring_crop_cycle) is not bool:
+        raise ValueError('recurring crop cycle must be a trusted boolean setup flag')
+    if recurring_crop_cycle and not career_bread_autonomy:
+        raise ValueError('recurring crop cycle requires career_bread_autonomy')
     if type(food_shopping_pilot) is not bool:
         raise ValueError('food_shopping_pilot must be a trusted boolean setup flag')
     if food_shopping_pilot and not career_bread_autonomy:
@@ -162,6 +167,12 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             prepare_career_woodcutter_genesis if career_woodcutter else
             prepare_career_economy_genesis if career_economy else
             prepare_career_bakery_genesis if career_demo else None)
+    if recurring_crop_cycle:
+        original_hook = hook
+        def hook(events):
+            original_hook(events)
+            from play_village_recurring_crops_genesis import prepare_recurring_crops_genesis
+            prepare_recurring_crops_genesis(events)
     seed_physical_supply(
         db, personal_food=2, harvest_yield=3,
         initial_market_food=2, playable_demo=True,
@@ -177,6 +188,7 @@ def create_session(db: SQLiteEventStore, clock: TimeEngine, *,
             survival_enabled=True, consumption_enabled=True,
             supply_enabled=True, economic_enabled=True,
             agriculture_enabled=True, economy_only_enabled=False,
+            recurring_crops_enabled=recurring_crop_cycle,
             multi_professional_markets_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
             compound_procurement_enabled=(career_charcoal or career_industry or career_industry_trade or career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),
             retry_known_supplier_enabled=(career_industry_autonomy or career_farm_carpentry or career_region or career_river or career_tools or career_ridge_farm or career_bakery_region or career_regional_trader or career_earned_trade or career_net or career_cove or career_cove_market or career_flax or career_raw_materials or career_carpentry_autonomy or career_toolmaker_autonomy or career_farm_autonomy or career_bread_autonomy),

@@ -481,7 +481,7 @@ class SQLiteEventStore:
                                "RecurringFreightWagePaid") for e in events):
             if not supply_authorized or world_id not in self._active_worlds:
                 raise InvalidEvent("cargo needs active trusted physical supply capability")
-        if any(e.event_type == "CropGrowthStarted" for e in events):
+        if any(e.event_type in ("CropGrowthStarted", "FarmWaterTripStarted", "FarmWaterCollected", "FarmWaterDelivered", "FarmWaterTripAbandoned") for e in events):
             if not agriculture_authorized or world_id not in self._active_worlds:
                 raise InvalidEvent("crop growth needs protected active agriculture capability")
         if any(e.event_type in ("ProductionStarted", "ProductionWagePaid",

@@ -78,6 +78,7 @@ class LivingWorldEngine:
                  economic_enabled: bool = False,
                  adaptive_market_enabled: bool = False,
                  agriculture_enabled: bool = False,
+                 recurring_crops_enabled: bool = False,
                  economy_only_enabled: bool = False,
                  shopping_routes_enabled: bool = False,
                  supply_enabled: bool = False,
@@ -294,6 +295,11 @@ class LivingWorldEngine:
             raise ValueError("agriculture_enabled requires boolean economic_enabled=True")
         if type(economy_only_enabled) is not bool or (economy_only_enabled and not agriculture_enabled):
             raise ValueError("economy_only_enabled requires agriculture_enabled")
+        if (type(recurring_crops_enabled) is not bool or (recurring_crops_enabled
+                and not (agriculture_enabled and navigation_enabled and routines_enabled
+                         and consumption_enabled and survival_enabled))):
+            raise ValueError("recurring crops require agriculture, navigation, routines, consumption and survival")
+        self.recurring_crops_enabled = recurring_crops_enabled
         self.agriculture_enabled = agriculture_enabled
         self.economy_only_enabled = economy_only_enabled
         if type(shopping_routes_enabled) is not bool or (shopping_routes_enabled and not (
@@ -899,6 +905,16 @@ class LivingWorldEngine:
                     "funded wage for completed player-contracted work",
                     current.time, {"job_id": job_id, "amount": wage}),
                     production_capability=True)
+            if self.recurring_crops_enabled:
+                # A delivered input must be visible to the SAME-tick work pass.
+                # Otherwise an arbitrary player wait boundary delays planting.
+                from .farm_water import water_intent
+                for field in sorted(current.farm_plots):
+                    access = current.farm_plots[field].get('water_access')
+                    if access is not None and water_intent(current, field) == ('FarmWaterDelivered', None):
+                        append(DomainEvent('FarmWaterDelivered', access['worker_id'],
+                            'farmer delivers carried water before local planting decisions',
+                            current.time, {'site_id': field}), agriculture_capability=True)
             if self.economic_enabled:
                 # PLAY-41: money already walked by a real courier can pay
                 # *one completed, pre-agreed job* locally. A job remains
@@ -1003,6 +1019,7 @@ class LivingWorldEngine:
                     intent = choose_local_production(
                         current, worker_id,
                         agriculture_enabled=self.agriculture_enabled,
+                        recurring_crops_enabled=self.recurring_crops_enabled,
                         finite_aquifer_enabled=self.finite_aquifer_pumping_enabled,
                         desperate_paid_harvest_enabled=self.desperate_paid_harvest_enabled,
                         desperate_funded_planting_enabled=self.desperate_funded_planting_enabled)
@@ -1450,6 +1467,48 @@ class LivingWorldEngine:
                             continue
                     if hunter_waits_at_well(current, who):
                         busy.add(who)
+            if self.recurring_crops_enabled:
+                from .farm_water import water_intent
+                from .economic_autonomy import _free
+                for field in sorted(current.farm_plots):
+                    access = current.farm_plots[field].get('water_access')
+                    if access is None:
+                        continue
+                    who = access['worker_id']
+                    if not _free(current, who):
+                        continue
+                    # Every edge is learned at the actor's actual physical tile.
+                    if needs_survey(current, who):
+                        append(DomainEvent('NPCNavigationSurveyed', who,
+                            'farmer observes local roads for signed water access', current.time,
+                            {'npc_id': who}), movement_capability=True)
+                    for _ in range(2):
+                        intent = water_intent(current, field)
+                        if intent is None:
+                            break
+                        kind, route_id = intent
+                        if kind != 'travel':
+                            append(DomainEvent(kind, who, 'signed physical farm water errand',
+                                current.time, {'site_id': field}), agriculture_capability=True)
+                            continue
+                        road = current.routes[route_id]
+                        here = current.entities[who]['location_id']
+                        there = road['b'] if road['a'] == here else road['a']
+                        tid = f'farm-water:{who}:{current.time}'
+                        sid = 'npc-travel:' + tid
+                        due = current.time + road['seconds']
+                        append(DomainEvent('ScheduledEventCreated', None,
+                            'water carrier real road arrival', current.time,
+                            {'id': sid, 'due': due, 'order': current.next_schedule_order,
+                             'kind': 'signal', 'payload': {'__npc_travel_id': tid},
+                             'interrupt': False}), movement_capability=True)
+                        append(DomainEvent('NPCTravelStarted', who,
+                            'farmer walks a surveyed road for a recorded water request', current.time,
+                            {'id': tid, 'npc_id': who, 'route_id': route_id,
+                             'origin': here, 'destination': there, 'due': due,
+                             'schedule_id': sid}), movement_capability=True)
+                        busy.add(who)
+                        break
             if self.shopping_routes_enabled:
                 from .npc import _injury_rest_decision
 
@@ -1560,7 +1619,8 @@ class LivingWorldEngine:
                         include_grain=self.grain_material_procurement_enabled)
                     choose_professional_known_road = partial(
                         choose_material_known_road,
-                        include_grain=self.grain_material_procurement_enabled)
+                        include_grain=self.grain_material_procurement_enabled,
+                        recurring_crops_enabled=self.recurring_crops_enabled)
                 if self.compound_procurement_enabled:
                     from .compound_professional_trade import (
                         has_compound_recipe, choose_compound_known_road)
@@ -1878,6 +1938,10 @@ class LivingWorldEngine:
             # Schedule both completed actions and re-evaluations of idle NPCs.
             next_ticks = [target]
             next_ticks.extend(item['due'] for item in current.scheduled.values())
+            if self.recurring_crops_enabled:
+                next_ticks.extend(plot['water_access']['retry_after']
+                    for plot in current.farm_plots.values() if 'water_access' in plot
+                    and plot['water_access']['retry_after'] > current.time)
             if self.supply_enabled:
                 resume = next_courier_departure(current)
                 if resume is not None:

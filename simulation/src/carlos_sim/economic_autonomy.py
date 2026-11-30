@@ -82,6 +82,7 @@ def _known(value: object) -> bool:
 
 def choose_local_production(state: WorldState, npc_id: str, *,
                             agriculture_enabled: bool = False,
+                            recurring_crops_enabled: bool = False,
                             finite_aquifer_enabled: bool = False,
                             desperate_paid_harvest_enabled: bool = False,
                             desperate_funded_planting_enabled: bool = False
@@ -92,6 +93,9 @@ def choose_local_production(state: WorldState, npc_id: str, *,
     short-shift worker's physically available production opportunity. Same-tick
     duplicate choices remain blocked by last_decision and job/resource guards.
     """
+    from .farm_water import bufferable_crop_output
+    if type(recurring_crops_enabled) is not bool:
+        raise ValueError("recurring crops flag must be boolean")
     if not _free(state, npc_id):
         return None
     npc = state.npcs[npc_id]
@@ -252,7 +256,8 @@ def choose_local_production(state: WorldState, npc_id: str, *,
         if (any(stocked[item] < amount for item, amount in needs)
                 or tool_amount < 1
                 or (output_amount != 0 and not finite_wilderness_batch
-                    and not emergency_funded_grain_stack)
+                    and not emergency_funded_grain_stack
+                    and not (recurring_crops_enabled and bufferable_crop_output(state, recipe)))
                 or output_amount + recipe["output_amount"] > PRODUCTION_MAX):
             continue
         reservations = sum(
