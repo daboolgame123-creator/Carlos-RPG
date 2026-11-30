@@ -1,0 +1,37 @@
+name: Career 01AE autonomous bread
+on:
+  push:
+    branches: ["feature/carlos-career-ui01ae-bread-20261130"]
+permissions:
+  contents: read
+concurrency:
+  group: career-bread-autonomy-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify tested SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Focused bread and farm regression
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -s --tb=short \
+            tests/test_career_ui01ae_bread_autonomy.py \
+            tests/test_career_ui01ad_farm_autonomy.py \
+            tests/test_npc_procurement_contract_scope.py

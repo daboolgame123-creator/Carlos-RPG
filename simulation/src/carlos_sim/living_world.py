@@ -85,6 +85,7 @@ class LivingWorldEngine:
                  multi_professional_markets_enabled: bool = False,
                  compound_procurement_enabled: bool = False,
                  professional_full_life_enabled: bool = False,
+                 grain_material_procurement_enabled: bool = False,
                  early_courier_food_wage_enabled: bool = False,
                  market_sourced_wage_refill_enabled: bool = False,
                  farm_sourced_wage_refill_enabled: bool = False,
@@ -366,6 +367,10 @@ class LivingWorldEngine:
                 "economy_only is incompatible"
             )
         self.professional_full_life_enabled = professional_full_life_enabled
+        if (type(grain_material_procurement_enabled) is not bool
+                or (grain_material_procurement_enabled and not professional_full_life_enabled)):
+            raise ValueError("grain material procurement requires full-life professions")
+        self.grain_material_procurement_enabled = grain_material_procurement_enabled
         if (type(offshift_steward_homeward_enabled) is not bool
                 or (offshift_steward_homeward_enabled and not (
                     professional_full_life_enabled and routines_enabled
@@ -961,7 +966,11 @@ class LivingWorldEngine:
                     from .professional_trade import choose_workshop_input_deposit
                     if self.multi_professional_markets_enabled:
                         from .multi_professional_trade import (
-                            choose_workshop_material_deposit as choose_workshop_input_deposit)
+                            choose_workshop_material_deposit)
+                        from functools import partial
+                        choose_workshop_input_deposit = partial(
+                            choose_workshop_material_deposit,
+                            include_grain=self.grain_material_procurement_enabled)
                     if self.compound_procurement_enabled:
                         from .compound_professional_trade import (
                             has_compound_recipe, choose_compound_deposit)
@@ -1166,7 +1175,11 @@ class LivingWorldEngine:
                     from .professional_trade import choose_local_grain_purchase
                     if self.multi_professional_markets_enabled:
                         from .multi_professional_trade import (
-                            choose_local_material_purchase as choose_local_grain_purchase)
+                            choose_local_material_purchase)
+                        from functools import partial
+                        choose_local_grain_purchase = partial(
+                            choose_local_material_purchase,
+                            include_grain=self.grain_material_procurement_enabled)
                     if self.compound_procurement_enabled:
                         from .compound_professional_trade import (
                             has_compound_recipe, choose_compound_purchase)
@@ -1521,8 +1534,14 @@ class LivingWorldEngine:
                     choose_professional_known_road)
                 if self.multi_professional_markets_enabled:
                     from .multi_professional_trade import (
-                        has_material_workshop_recipe as has_workshop_recipe,
-                        choose_material_known_road as choose_professional_known_road)
+                        has_material_workshop_recipe, choose_material_known_road)
+                    from functools import partial
+                    has_workshop_recipe = partial(
+                        has_material_workshop_recipe,
+                        include_grain=self.grain_material_procurement_enabled)
+                    choose_professional_known_road = partial(
+                        choose_material_known_road,
+                        include_grain=self.grain_material_procurement_enabled)
                 if self.compound_procurement_enabled:
                     from .compound_professional_trade import (
                         has_compound_recipe, choose_compound_known_road)
@@ -1566,7 +1585,9 @@ class LivingWorldEngine:
                             from .multi_professional_trade import (
                                 is_waiting_at_actual_local_material_job
                             )
-                            if is_waiting_at_actual_local_material_job(current, buyer_id):
+                            if is_waiting_at_actual_local_material_job(
+                                    current, buyer_id,
+                                    include_grain=self.grain_material_procurement_enabled):
                                 busy.add(buyer_id)
                         continue
                     edge = current.routes[journey.route_id]

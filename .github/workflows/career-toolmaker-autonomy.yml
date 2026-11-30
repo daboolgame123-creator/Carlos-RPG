@@ -1,0 +1,37 @@
+name: Career 01AC autonomous toolmaker
+on:
+  push:
+    branches: ["feature/carlos-career-ui01ac-toolmaker-20261130"]
+permissions:
+  contents: read
+concurrency:
+  group: career-toolmaker-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify tested SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Focused toolmaking and predecessor regression
+        run: |
+          PYTHONPATH=src:tests python -m pytest -q -s --tb=short \
+            tests/test_career_ui01ac_toolmaker.py \
+            tests/test_career_ui01ab_carpentry.py \
+            tests/test_career_ui01aa_raw_materials.py

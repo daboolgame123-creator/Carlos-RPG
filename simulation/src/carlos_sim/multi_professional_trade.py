@@ -31,8 +31,8 @@ MATERIAL_PRICE = {
     "rope": 3,
     "net_kit": 4,
 }
-# Grain is a local sale commodity; this does not opt every baker into
-# the material-road buyer policy or change the original supply circuit.
+# Grain is a local sale commodity. Material procurement remains grain-off
+# by default; only the explicit include_grain opt-in admits its NPC recipe.
 # Flax is a saleable farm output; NPC procurement is deliberately unchanged.
 LOCAL_OFFER_PRICE = {**MATERIAL_PRICE, "grain": GRAIN_PRICE_COPPER, "flax": 1}
 RAW_SUPPLIER = {
@@ -84,7 +84,7 @@ def _unreserved_personal(state: WorldState, who: str, resource: str) -> int | No
     return amount - reserved if amount >= reserved else None
 
 
-def _recipe(state: WorldState, who: str):
+def _recipe(state: WorldState, who: str, *, include_grain: bool = False):
     """The buyer's own scheduled workplace contract, not a remote recipe."""
     npc = state.npcs.get(who)
     routine = state.npc_routines.get(who)
@@ -100,12 +100,13 @@ def _recipe(state: WorldState, who: str):
         if "player_worker_id" not in recipe
         and recipe["site_id"] == workplace
         and recipe["role"] == npc["role"]
-        and recipe.get("input_resource") in MATERIAL_PRICE
+        and (recipe.get("input_resource") in MATERIAL_PRICE
+             or (include_grain and recipe.get("input_resource") == "grain"))
     ), None)
 
 
-def has_material_workshop_recipe(state: WorldState, who: str) -> bool:
-    return _recipe(state, who) is not None
+def has_material_workshop_recipe(state: WorldState, who: str, *, include_grain: bool = False) -> bool:
+    return _recipe(state, who, include_grain=include_grain) is not None
 
 
 def choose_local_material_offer(state: WorldState, keeper: str) -> MaterialOffer | None:
@@ -161,9 +162,9 @@ def choose_local_material_offer(state: WorldState, keeper: str) -> MaterialOffer
     return None
 
 
-def choose_local_material_purchase(state: WorldState, who: str) -> MaterialPurchase | None:
+def choose_local_material_purchase(state: WorldState, who: str, *, include_grain: bool = False) -> MaterialPurchase | None:
     """Do not know a seller's quote until physically at their stall."""
-    recipe = _recipe(state, who)
+    recipe = _recipe(state, who, include_grain=include_grain)
     if recipe is None or not _free(state, who) or not _healthy(state, who):
         return None
     site = state.entities[who]["location_id"]
@@ -208,8 +209,8 @@ def choose_local_material_purchase(state: WorldState, who: str) -> MaterialPurch
     )
 
 
-def choose_workshop_material_deposit(state: WorldState, who: str) -> MaterialDeposit | None:
-    recipe = _recipe(state, who)
+def choose_workshop_material_deposit(state: WorldState, who: str, *, include_grain: bool = False) -> MaterialDeposit | None:
+    recipe = _recipe(state, who, include_grain=include_grain)
     if recipe is None or not _free(state, who):
         return None
     site = recipe["site_id"]
@@ -226,14 +227,14 @@ def choose_workshop_material_deposit(state: WorldState, who: str) -> MaterialDep
     return MaterialDeposit(site, item, quantity) if quantity >= 1 else None
 
 
-def is_waiting_at_actual_local_material_job(state: WorldState, who: str) -> bool:
+def is_waiting_at_actual_local_material_job(state: WorldState, who: str, *, include_grain: bool = False) -> bool:
     """Observe only physically present, ACTIVE, bounded local supply work.
 
     A traveling buyer may wait for a witnessed shopkeeper production batch;
     distant worksite stock, unrealized futures and idle shops NEVER qualify.
     The clock's existing recorded job completion awakens the buyer.
     """
-    recipe = _recipe(state, who)
+    recipe = _recipe(state, who, include_grain=include_grain)
     if recipe is None or not _free(state, who) or not _healthy(state, who):
         return False
     here = state.entities[who]["location_id"]
@@ -256,13 +257,13 @@ def is_waiting_at_actual_local_material_job(state: WorldState, who: str) -> bool
     )
 
 
-def choose_material_known_road(state: WorldState, who: str) -> MaterialWalk | None:
+def choose_material_known_road(state: WorldState, who: str, *, include_grain: bool = False) -> MaterialWalk | None:
     """Explore only the person's own visited/surveyed route graph.
 
     The decision to leave is based solely on a *local* workshop shortage and
     the worker's personal wallet. No hidden market or remote stock is read.
     """
-    recipe = _recipe(state, who)
+    recipe = _recipe(state, who, include_grain=include_grain)
     if recipe is None or not _free(state, who) or not _healthy(state, who):
         return None
     nav = state.navigation.get(who)
@@ -280,7 +281,7 @@ def choose_material_known_road(state: WorldState, who: str) -> MaterialWalk | No
     last_work = _latest_work_arrival(state, who, site)
 
     if here != site:
-        if is_waiting_at_actual_local_material_job(state, who):
+        if is_waiting_at_actual_local_material_job(state, who, include_grain=include_grain):
             return None
         if bag > 0 or last_supplier > last_work:
             path = shortest_known_route(state, who, site)

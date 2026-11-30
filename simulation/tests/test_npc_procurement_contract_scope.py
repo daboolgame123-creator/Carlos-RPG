@@ -134,3 +134,22 @@ def test_npc_procurement_ignores_private_player_contract(
         assert store.verify(WORLD).to_dict() == before.to_dict()
         assert _rows(store) == rows
         assert store.db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+@pytest.mark.parametrize("include_npc_contract", [False, True])
+def test_opt_in_grain_material_procurement_respects_contracts(tmp_path, include_npc_contract):
+    with SQLiteEventStore(tmp_path / "grain-material.sqlite") as store:
+        _seed(store, "grain", include_npc_contract)
+        before = store.verify(WORLD)
+        rows = _rows(store)
+        assert not has_material_workshop_recipe(before, NPC)
+        assert choose_workshop_material_deposit(before, NPC) is None
+        assert has_material_workshop_recipe(
+            before, NPC, include_grain=True) is include_npc_contract
+        deposit = choose_workshop_material_deposit(before, NPC, include_grain=True)
+        if include_npc_contract:
+            assert (deposit.site_id, deposit.resource, deposit.quantity) == (WORK, "grain", 1)
+        else:
+            assert deposit is None
+        assert store.verify(WORLD).to_dict() == before.to_dict()
+        assert _rows(store) == rows
