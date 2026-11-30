@@ -1,6 +1,25 @@
 # Carlos Simulation
 
-## Current verified development — recurring crops, 30 November 2026
+## Current verified development — workshop expenses, 30 November 2026
+
+Schema48 / Rules76 adds signed input-expense terms and durable delivery/payment
+receipts. Existing site cash reimburses actual purchased materials only after
+physical delivery, protecting outstanding wages and preventing double payment.
+No spendable credit or migration: old47/75 saves are refused unchanged and
+reopen with their original writer. Final code/test SHA4a87b90 passed 2146 tests
+(+1 skipped) per Python3.10/3.13, focused82, CLI, paired26-NPC integration, full
+report/ledger parity and needs/browser checks. See the linked report for evidence.
+
+```bash
+PYTHONPATH=src python scenarios/test_village/play_recurring_crops.py --workshop-expenses
+```
+
+This opt-in preserves all initial budgets/prices/wages. The default scenario
+is unchanged. Existing AE26 also accepts trusted `workshop_expenses=True` with
+`career_bread_autonomy=True`; recurring crops remain a separate explicit option.
+See [review, acceptance and evidence](docs/CAREER_WORKSHOP_EXPENSES_2026-11-30.md).
+
+## Previous verified development — recurring crops, 30 November 2026
 
 Schema47 / Rules75 adds signed farm water access and physical water errands;
 owner-approved inexhaustible wells are explicit, finite sources still debit

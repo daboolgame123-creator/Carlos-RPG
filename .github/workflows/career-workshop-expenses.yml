@@ -1,0 +1,70 @@
+name: Career workshop expense settlement
+on:
+  push:
+    branches: ['feature/carlos-workshop-expenses-20261130']
+permissions:
+  contents: read
+concurrency:
+  group: workshop-expenses-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact source
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tests
+        run: python -m pip install pytest
+      - name: Expense authority, capital, receipts, replay and nearby controls
+        env:
+          PYTHONPATH: src:tests:scenarios/test_village
+        run: python -m pytest -q --tb=short tests/test_workshop_expenses.py tests/test_play48_frozen_save_contract.py tests/test_npc_procurement_contract_scope.py tests/test_recurring_crops.py tests/test_career_ui01ae_bread_autonomy.py tests/test_world01b_player_workshop_supply.py
+      - name: Playable signed-expense world CLI
+        env:
+          PYTHONPATH: src
+        run: printf 'scene\nwait 1200\nquit\n' | python scenarios/test_village/play_recurring_crops.py --workshop-expenses
+      - name: Existing26-NPC bounded paired expense integration
+        env:
+          PYTHONPATH: src:tests:scenarios/test_village
+          CARLOS_EXPENSE_ARTIFACT_DIR: expense-artifacts
+        run: python -m pytest -q -s --tb=short scenarios/test_village/test_workshop_expenses_ae_integration.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expenses-${{ matrix.python }}
+          path: simulation/expense-artifacts/*.json
+          if-no-files-found: warn
+  parity:
+    needs: focused
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: expenses-*
+          path: reports
+      - name: Compare full paired reports, state and ledger digests
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for arm in ('control','expenses'):
+              left=json.loads((Path('reports/expenses-3.10')/(arm+'.json')).read_text())
+              right=json.loads((Path('reports/expenses-3.13')/(arm+'.json')).read_text())
+              assert left==right,arm
+              print(arm,'complete state/report/ledger equal across Python versions')
+          PY

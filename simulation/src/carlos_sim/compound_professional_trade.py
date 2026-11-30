@@ -9,6 +9,7 @@ No remote prices, global supplier list, fabricated coins or teleports.
 from __future__ import annotations
 
 from .domain import WorldState
+from .workshop_expenses import approved_price
 from .production import recipe_inputs
 from .economic_autonomy import _free, _known, _event_id
 from .market import MONEY, MAX_AMOUNT, MAX_QUANTITY, _present, trade_receipt_allowed
@@ -147,6 +148,7 @@ def choose_compound_purchase(state: WorldState, who: str) -> MaterialPurchase | 
             owner_stock = state.resources.get(offer["stock_owner_id"], {})
             price = offer["unit_price"]
             if (not _known(price) or price < 1 or price > copper
+                    or not approved_price(rec, who, item, price)
                     or not _known(owner_stock.get(item))
                     or owner_stock[item] < 1
                     or not _known(owner_stock.get(MONEY))

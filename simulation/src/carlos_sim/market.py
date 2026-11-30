@@ -274,7 +274,7 @@ def validate_market(state: dict[str, Any]) -> None:
     eligible_sales_by_site: dict[str, list[int]] = {}
     has_payroll_receipts = False
     for ident, t in trades.items():
-        if (not _id(ident) or not isinstance(t, dict) or set(t) not in (TRADE_KEYS, TRADE_KEYS | {"steward_food_wage"})
+        if (not _id(ident) or not isinstance(t, dict) or set(t) - {"steward_food_wage", "workshop_expense"} != TRADE_KEYS
                 or t["offer_id"] not in offers):
             raise ValueError("invalid market trade record")
         o = offers[t["offer_id"]]
@@ -300,6 +300,9 @@ def validate_market(state: dict[str, Any]) -> None:
                 or t["pay_source_before"] - t["pay_source_after"] != t["total_paid"]
                 or t["pay_target_after"] - t["pay_target_before"] != t["total_paid"]):
             raise ValueError("trade must conserve goods and currency without invention")
+        if "workshop_expense" in t:
+            from .workshop_expenses import validate_receipt
+            validate_receipt(state, t)
         stall = stalls.get(t["site_id"])
         if (stall is not None
                 and stall.get("food_wage_sales_required") == 2

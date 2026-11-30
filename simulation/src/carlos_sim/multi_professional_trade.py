@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .domain import WorldState
+from .workshop_expenses import approved_price
 from .economic_autonomy import _event_id, _free, _known
 from .market import MONEY, MAX_AMOUNT, MAX_QUANTITY, _present, trade_receipt_allowed
 from .navigation import shortest_known_route
@@ -191,6 +192,7 @@ def choose_local_material_purchase(state: WorldState, who: str, *, include_grain
         price = offer["unit_price"]
         stock = state.resources.get(offer["stock_owner_id"], {})
         if (not _known(price) or price < 1 or coins < price
+                or not approved_price(recipe, who, item, price)
                 or not _known(stock.get(item)) or stock[item] < 1
                 or not _known(stock.get(MONEY))
                 or stock[MONEY] + price > MAX_AMOUNT
