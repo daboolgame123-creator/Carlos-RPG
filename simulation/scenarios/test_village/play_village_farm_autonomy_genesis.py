@@ -2,8 +2,10 @@
 from dataclasses import replace
 
 from play_village_toolmaker_autonomy_genesis import prepare_career_toolmaker_autonomy_genesis
-from play_village_farm_carpentry_genesis import FIELD as EAST_FIELD
-from play_village_river_genesis import RIVER
+from play_village_farm_carpentry_genesis import (
+    FIELD as EAST_FIELD, PLANT_RECIPE as EAST_PLANT, HARVEST_RECIPE as EAST_HARVEST,
+)
+from play_village_river_genesis import RIVER, PLAYER_RECIPE as RIVER_PLAYER
 from play_village_ridge_farm_genesis import FIELD, KIT, INSTALL, PLANT, HARVEST
 from play_village_bakery_region_genesis import FARMER
 from play_village_economic_genesis import CASH
@@ -39,6 +41,28 @@ def prepare_career_farm_autonomy_genesis(events):
     update_cash(RIVER, 3, 1)
     update_cash(FIELD, 1, 3)
     template = update_cash(FARMER, 0, 2)
+
+    # The reducer requires each named player contract's full wage at signing.
+    # The donor field has no assigned worker in this profile; preserve its
+    # unique planting and harvest recipes as inactive NPC opportunities,
+    # without advertising unfunded named player contracts. Rami's existing
+    # fishing recipe remains; withdraw the separate unfunded player contract.
+    for recipe_id in (EAST_PLANT, EAST_HARVEST):
+        i, = [i for i, e in enumerate(result)
+              if e.event_type == 'ProductionRecipeConfigured' and e.data['id'] == recipe_id]
+        old = result[i]
+        terms = dict(old.data)
+        if (terms.pop('player_worker_id') != 'carlos'
+                or terms['site_id'] != EAST_FIELD or terms['wage_coin'] != 2):
+            raise ValueError('unexpected east field contract')
+        result[i] = replace(old, cause=cause, data=terms)
+    i, = [i for i, e in enumerate(result)
+          if e.event_type == 'ProductionRecipeConfigured' and e.data['id'] == RIVER_PLAYER]
+    old = result[i]
+    if (old.data.get('player_worker_id') != 'carlos'
+            or old.data['site_id'] != RIVER or old.data['wage_coin'] != 2):
+        raise ValueError('unexpected named river contract')
+    result.pop(i)
     if any(e.event_type == 'ResourceChanged' and e.data['owner_id'] == FARMER
            and e.data['resource'] == KIT for e in result):
         raise ValueError('unexpected personal tool inventory')

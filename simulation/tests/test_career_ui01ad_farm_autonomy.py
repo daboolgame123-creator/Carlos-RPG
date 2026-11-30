@@ -10,8 +10,10 @@ from carlos_sim import SQLiteEventStore, TimeEngine
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scenarios' / 'test_village'))
 from play_physical_supply import WORLD, PLAYER
 from play_village_local import create_session
-from play_village_farm_carpentry_genesis import FIELD as EAST_FIELD
-from play_village_river_genesis import RIVER
+from play_village_farm_carpentry_genesis import (
+    FIELD as EAST_FIELD, PLANT_RECIPE as EAST_PLANT, HARVEST_RECIPE as EAST_HARVEST,
+)
+from play_village_river_genesis import RIVER, PLAYER_RECIPE as RIVER_PLAYER, NPC_RECIPE as RAMI
 from play_village_ridge_farm_genesis import (
     FIELD, FIELD_ROAD, KIT, INSTALL, PLANT, HARVEST, GROWTH_SECONDS,
 )
@@ -46,6 +48,13 @@ def test_safiya_buys_installs_and_harvests_without_player(tmp_path):
             assert len(opening.npcs) == 26 and len(opening.locations) == 23
             assert opening.resources[EAST_FIELD]['coin_copper'] == 0
             assert opening.resources[RIVER]['coin_copper'] == 1
+            assert RIVER_PLAYER not in opening.production_recipes
+            assert opening.production_recipes[RAMI]['wage_coin'] == 1
+            assert all('player_worker_id' not in opening.production_recipes[r]
+                       for r in (EAST_PLANT, EAST_HARVEST))
+            assert not any(r['workplace_id'] == EAST_FIELD for r in opening.npc_routines.values())
+            assert all(opening.resources[r['site_id']]['coin_copper'] >= r['wage_coin']
+                       for r in opening.production_recipes.values() if 'player_worker_id' in r)
             assert opening.resources[FIELD]['coin_copper'] == 3
             assert opening.resources[FARMER]['coin_copper'] == 2
             assert opening.resources[FARMER][KIT] == opening.resources[TOOLS][KIT] == 0
@@ -157,6 +166,8 @@ def test_toolmaker_predecessor_preserves_field_player_contracts(tmp_path):
             s = store.verify(WORLD)
             assert s.resources[EAST_FIELD]['coin_copper'] == 2
             assert s.resources[RIVER]['coin_copper'] == 3
+            assert all(s.production_recipes[r]['player_worker_id'] == PLAYER
+                       for r in (EAST_PLANT, EAST_HARVEST, RIVER_PLAYER))
             assert s.resources[FIELD]['coin_copper'] == 1
             assert s.resources[FARMER]['coin_copper'] == 0
             assert s.npc_routines[FARMER]['work_start'] == 0
