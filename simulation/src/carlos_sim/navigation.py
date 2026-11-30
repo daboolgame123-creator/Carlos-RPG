@@ -68,6 +68,12 @@ def project_navigation_event(state: dict[str, Any], event: DomainEvent, *,
         here = state['entities'][npc_id]['location_id']
         nav['known_routes'] = sorted(set(nav['known_routes']) | set(_connected(state, here)))
         nav['visited'] = sorted(set(nav['visited']) | {here})
+    elif event.event_type == 'NPCNavigationTargetReached':
+        if (set(p) != {'npc_id', 'target'} or not isinstance(p['target'], str)
+                or nav['target'] != p['target']
+                or state['entities'][npc_id]['location_id'] != p['target']):
+            raise ValueError('navigation completion requires the actual active destination')
+        nav['target'] = None
     elif event.event_type == 'NPCNavigationTargetSet':
         if set(p) != {'npc_id', 'target'} or not isinstance(p['target'], str):
             raise ValueError('invalid destination request')

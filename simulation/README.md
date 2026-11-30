@@ -1,6 +1,16 @@
 # Carlos Simulation
 
-## Current development — 26 November 2026
+## Current development — 30 November 2026
+
+Candidate Schema46 / Rules74 records completion of a known navigation target
+and preserves multi-leg shopping/return itineraries. Rules73 saves are refused
+unchanged and remain readable by their original source; no automatic migration.
+Short route, authority, rest and authentic-old-save tests precede the paired
+integration and exact-SHA full gate. See [trip-lifecycle review](docs/CAREER_SHOPPING_TRIP_LIFECYCLE_2026-11-30.md)
+and [current handoff](docs/CARLOS_NEXT_CHAT_HANDOFF.md). Main/story and production
+save approval remain outside this experimental change.
+
+## Historical development — 26 November 2026
 
 The engine work continues from PR #185's verified head `416e26b6` on separate
 local branches. READ-01 is followed by PLAY-LOOP on

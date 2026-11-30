@@ -285,6 +285,27 @@ def choose_known_market_walk(
     )
 
 
+def continue_known_market_target(state: WorldState, npc_id: str) -> ShoppingWalkIntent | None:
+    """Continue a recorded destination; rest or an owned meal may pause it."""
+    if not _free(state, npc_id):
+        return None
+    nav = state.navigation.get(npc_id)
+    if nav is None or nav['target'] is None:
+        return None
+    needs = state.npcs[npc_id]['needs']
+    from .npc import _injury_rest_decision
+    if (needs['fatigue'] >= 70 or needs['safety'] >= 75
+            or _injury_rest_decision(state.injuries, npc_id) is not None
+            or (needs['hunger'] >= BUY_HUNGER_THRESHOLD
+                and state.resources.get(npc_id, {}).get('food', 0) > 0)):
+        return None
+    path = shortest_known_route(state, npc_id, nav['target'])
+    if not path:
+        return None
+    return ShoppingWalkIntent(npc_id, path[0], nav['target'],
+                              'continuing recorded known-road destination')
+
+
 def choose_known_market_return(
     state: WorldState, npc_id: str, *, repeat_errands=False,
     seek_relief=False,
@@ -357,6 +378,14 @@ def choose_known_market_return(
         for t in state.travels.values()
     )
     if here != market_site and not departed:
+        return None
+    # A physically completed return cannot reclaim a later outbound search.
+    anchors = {state.npc_routines[npc_id]['home_id'],
+               state.npc_routines[npc_id]['workplace_id']}
+    if departed and any(
+            t['npc_id'] == npc_id and t['status'] == 'arrived'
+            and t['start'] >= arrival and t['destination'] in anchors
+            for t in state.travels.values()):
         return None
     if not any(
             job["npc_id"] == npc_id and "work_wage" in job

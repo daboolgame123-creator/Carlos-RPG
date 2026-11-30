@@ -210,7 +210,7 @@ def _run_world(database):
         _seed(db)
         opening = db.verify(WORLD)
         assert opening.schema_version == SCHEMA_VERSION == 46
-        assert opening.rules_version == RULES_VERSION == 73
+        assert opening.rules_version == RULES_VERSION == 74
         assert opening.entities[PLAYER]["controller"] == "player"
         assert PLAYER not in opening.npcs
         assert opening.production_jobs == {}

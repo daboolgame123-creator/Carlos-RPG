@@ -11,7 +11,7 @@ from hashlib import sha256
 import json
 
 SCHEMA_VERSION = 46
-RULES_VERSION = 73
+RULES_VERSION = 74
 
 
 def _thaw(value: Any) -> Any:
@@ -439,7 +439,7 @@ def apply_event(state: WorldState, event: DomainEvent, *, bootstrap: bool = Fals
     elif kind in ("RouteCreated", "NPCTravelStarted", "NPCObserved"):
         from .movement import project_movement_event
         project_movement_event(d, e, bootstrap=bootstrap, movement_authorized=movement_authorized)
-    elif kind in ("NPCNavigationSurveyed", "NPCNavigationTargetSet"):
+    elif kind in ("NPCNavigationSurveyed", "NPCNavigationTargetSet", "NPCNavigationTargetReached"):
         from .navigation import project_navigation_event
         project_navigation_event(d, e, movement_authorized=movement_authorized)
     elif kind == "RumorDelivered":
