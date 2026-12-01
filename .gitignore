@@ -3,3 +3,4 @@ __pycache__/
 pytest-cache-files-*/
 .pixel-qa/
 pixel_game/artifacts/
+pixel_game/.test-tools/

@@ -28,8 +28,11 @@ def _maybe_nonnegative(x: Any) -> bool:
 
 
 def validate_rpg_profile(profile: Any) -> None:
-    if not isinstance(profile, Mapping) or set(profile)-{'combat'} != PROFILE_FIELDS:
+    if not isinstance(profile, Mapping) or set(profile)-{'combat','development'} != PROFILE_FIELDS:
         raise ValueError('invalid RPG profile fields')
+    if 'development' in profile:
+        from .pixel_progression import validate
+        validate(profile)
     vitals = profile['vitals']
     if not isinstance(vitals, Mapping) or set(vitals) != VITALS:
         raise ValueError('RPG vitals must contain hp, st and mp')
@@ -43,9 +46,11 @@ def validate_rpg_profile(profile: Any) -> None:
         if current is not None and (upper is None or current > upper):
             raise ValueError('RPG vital exceeds maximum or has no known maximum')
     if 'combat' in profile:
-        from .pixel_combat import CLASSES, validate_record
+        from .pixel_combat import validate_record
+        from .pixel_progression import stats
         validate_record(profile['combat'])
-        if any(vitals[v]['current'] is None or vitals[v]['max']!=CLASSES[profile['combat']['class_id']][v] for v in VITALS):
+        effective=stats(profile,profile['combat']['class_id'])
+        if any(vitals[v]['current'] is None or vitals[v]['max']!=effective[v] for v in VITALS):
             raise ValueError('Combat class requires known vitals and matching maxima')
     if not _maybe_nonnegative(profile['xp_current']):
         raise ValueError('invalid XP')
@@ -84,7 +89,7 @@ def project_rpg_event(state: dict[str, Any], event: DomainEvent, *,
                       bootstrap: bool, rpg_authorized: bool) -> None:
     p = event.data
     if event.event_type == 'PlayerRPGInitialized':
-        if isinstance(p.get('profile'),Mapping) and any(p['profile'].get(k) for k in ('combat','inventory','equipment')):
+        if isinstance(p.get('profile'),Mapping) and any(p['profile'].get(k) for k in ('combat','inventory','equipment','development')):
             raise ValueError('Combat requires explicit runtime setup')
         if (not bootstrap or state['time'] != 0 or event.actor_id is not None
                 or set(p) != {'player_id', 'profile'}):

@@ -10,8 +10,8 @@ from collections.abc import Mapping
 from hashlib import sha256
 import json
 
-SCHEMA_VERSION = 49
-RULES_VERSION = 78
+SCHEMA_VERSION = 50
+RULES_VERSION = 79
 
 
 def _thaw(value: Any) -> Any:

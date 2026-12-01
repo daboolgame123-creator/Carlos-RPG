@@ -37,6 +37,7 @@ jobs:
           python pixel_game/tests/roaming_browser_probe.py
           python pixel_game/tests/roaming_browser_probe.py --reload-only
           python pixel_game/tests/combat_browser_probe.py
+          python pixel_game/tests/progression_browser_probe.py
           python pixel_game/tests/economy_browser_probe.py
           python pixel_game/tests/live_browser_probe.py
       - name: Genuine economic loop and Rules77 sale integrity

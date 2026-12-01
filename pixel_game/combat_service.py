@@ -56,7 +56,9 @@ class CombatService:
     def view(self):
         state=self.s.store.load(self.world);p=state.rpg_profiles[self.player]
         from carlos_sim.domain import _thaw
+        from carlos_sim.pixel_progression import view as development_view
         return {'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
+                'development':_thaw(development_view(p)),
                 'progress':{k:_thaw(p[k]) for k in ('level','xp_current','xp_goal','inventory','equipment')},
                 'items':ITEMS,'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
                 'error':'توقف القتال بسبب خطأ في المحرك؛ أعد تشغيل التجربة.' if self.error else None,
@@ -85,6 +87,8 @@ class CombatService:
             self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed}
         elif action=='combat_equip' and set(data)=={'item'}:
             self.record('equip',item=data['item'])
+        elif action=='character_allocate' and set(data)=={'attribute','expected_spent'}:
+            self.record('allocate',**data)
         elif action=='combat_pause':
             if set(data)!={'paused'} or type(data['paused']) is not bool:raise ValueError('Invalid pause')
             self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed};self.last=time.monotonic();self.credit=0.;self.record('pause',paused=data['paused'])

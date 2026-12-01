@@ -1,10 +1,12 @@
 """PIXEL-05 deterministic real-time encounter, projected by the RPG event ledger.
 
 Combat progression uses the existing RPG profile and event ledger.
-All values below are deliberately initial balance values, independent of level.
+Monster power stays fixed. Class baselines and progression balance are tunable;
+PIXEL-07 adds opt-in attributes and bounded practice through pixel_progression.
 """
 from copy import deepcopy
 from math import hypot,isfinite
+from . import pixel_progression as growth
 
 ARENA='glade'
 ROAD='farm-glade'
@@ -70,7 +72,7 @@ def ruins_monsters(profile):
     return enemies
 
 def initialize_progress(profile):
-    for key, default in (('level', 1), ('xp_current', 0), ('xp_goal', 60)):
+    for key, default in (('level', 1), ('xp_current', 0), ('xp_goal', growth.BALANCE['level_goal'])):
         if profile[key] is None or (key == 'xp_goal' and profile[key] == 0):
             profile[key] = default
 
@@ -78,14 +80,17 @@ def reward_kills(profile, living):
     c = profile['combat']
     for e in c['enemies']:
         ident = e['id']
-        if ident not in living or e['hp']:
+        if ident not in living or e['hp'] or ident in c.setdefault('rewarded', []):
             continue
+        c['rewarded'].append(ident)
         initialize_progress(profile)
         profile['xp_current'] += REWARDS[ident]
         while profile['xp_current'] >= profile['xp_goal']:
             profile['xp_current'] -= profile['xp_goal']
             profile['level'] += 1
-            profile['xp_goal'] += 30
+            profile['xp_goal'] += growth.BALANCE['level_goal_step']
+            if 'development' in profile:
+                profile['development']['points'] += growth.BALANCE['points_per_level']
         item = {'wolf': 'fang', 'warden': 'warden_seal'}.get(ident)
         if item:
             profile['inventory'].setdefault(item, 1)
@@ -93,7 +98,7 @@ def reward_kills(profile, living):
 
 def configure(profile,class_id):
     if class_id not in CLASSES:raise ValueError('Unknown combat class')
-    old=profile.get('combat');stats=CLASSES[class_id]
+    old=profile.get('combat');stats=growth.stats(profile,class_id)
     if old and old['status']!='village':raise ValueError('Cannot change class during an encounter')
     vitals={}
     for v in ('hp','st','mp'):
@@ -116,6 +121,8 @@ def enter(profile):
     c.update(status='active',paused=False,player={'x':100.,'y':320.,'ax':1.,'ay':0.},enemies=monsters(),shots=[],effects=[],guard=False)
     c.pop('zone',None)
     c['stealth_until']=c['dodge_until']=c['dash_until']=0
+    if 'development' in profile:
+        c['practice']={e['id']:e['max_hp'] for e in c['enemies']};c['rewarded']=[]
 
 def effect(c,kind,x,y,amount=0,duration=350):
     c['effects'].append({'kind':kind,'x':round(x,2),'y':round(y,2),'amount':amount,'until':c['clock']+duration})
@@ -129,6 +136,8 @@ def spend(profile,vital,amount):
 def hurt_enemy(c,e,damage):
     if e['hp']<=0:return
     dealt=min(e['hp'],damage);e['hp']-=dealt;effect(c,'hit',e['x'],e['y'],dealt)
+    if 'practice' in c:
+        c['practice'][e['id']]=max(0,c['practice'][e['id']]-dealt)
     if e['hp']==0:e['mode']='dead';effect(c,'defeat',e['x'],e['y'],duration=600)
 
 def melee(c,damage,radius,cone=True):
@@ -146,7 +155,12 @@ def step(profile,milliseconds,buttons,*,progression=False):
     if type(milliseconds) is not int or not 1<=milliseconds<=100:raise ValueError('Combat step must be 1..100ms')
     b=validate_input(buttons);c=profile.get('combat')
     if not c or c['status']!='active' or c['paused']:raise ValueError('Combat is not active')
-    c['clock']+=milliseconds;t=c['clock'];dt=milliseconds/1000;p=c['player'];stats=CLASSES[c['class_id']]
+    if progression:
+        initialize_progress(profile);growth.enable(profile)
+        c.setdefault('practice',{e['id']:e['max_hp'] for e in c['enemies']})
+    practice_before=sum(c.get('practice',{}).values())
+    c['clock']+=milliseconds;t=c['clock'];dt=milliseconds/1000;p=c['player'];stats=growth.stats(profile,c['class_id'])
+    hit=lambda amount,special=False:growth.damage(profile,amount,special=special) if progression else amount
     c['effects']=[e for e in c['effects'] if e['until']>t]
     ax, ay = b['ax'], b['ay']
     if progression and 'target_x' in b:
@@ -159,36 +173,36 @@ def step(profile,milliseconds,buttons,*,progression=False):
     safe=p['x']<LAYOUT['safe_x'];v=profile['vitals']
     # Held block has an activation cost, per-impact cost and release cooldown.
     was_guard=c['guard'];c['guard']=False
-    if stats is CLASSES['warrior'] and b['utility'] and not safe:
+    if c['class_id']=='warrior' and b['utility'] and not safe:
         if was_guard or (t>=c['cooldowns']['utility'] and spend(profile,'st',stats['utility_cost'])):
             c['guard']=v['st']['current']>0
     if was_guard and not c['guard']:c['cooldowns']['utility']=t+stats['utility_cd']
-    if b['utility'] and stats is not CLASSES['warrior'] and t>=c['cooldowns']['utility']:
+    if b['utility'] and c['class_id']!='warrior' and t>=c['cooldowns']['utility']:
         resource='mp' if c['class_id']=='mage' else 'st'
         if spend(profile,resource,stats['utility_cost']):
             c['cooldowns']['utility']=t+stats['utility_cd']
             if c['class_id']=='ranger':
                 c['dodge_until']=t+300;effect(c,'dodge',p['x'],p['y'])
             elif c['class_id']=='mage':
-                healed=min(35,v['hp']['max']-v['hp']['current']);v['hp']['current']+=healed;effect(c,'heal',p['x'],p['y'],healed)
+                healed=min(stats['heal'],v['hp']['max']-v['hp']['current']);v['hp']['current']+=healed;effect(c,'heal',p['x'],p['y'],healed)
             else:c['stealth_until']=t+2500;effect(c,'stealth',p['x'],p['y'])
     if not safe and not c['guard']:
         if b['special'] and t>=c['cooldowns']['special'] and spend(profile,stats['resource'],stats['special_cost']):
             c['cooldowns']['special']=t+stats['special_cd'];c['stealth_until']=0
-            if c['class_id']=='warrior':melee(c,38,85,False);effect(c,'spin',p['x'],p['y'],duration=400)
-            elif c['class_id']=='ranger':fire(c,36,420,True);effect(c,'pierce',p['x'],p['y'])
+            if c['class_id']=='warrior':melee(c,hit(38+weapon,True),85,False);effect(c,'spin',p['x'],p['y'],duration=400)
+            elif c['class_id']=='ranger':fire(c,hit(36+weapon,True),420,True);effect(c,'pierce',p['x'],p['y'])
             elif c['class_id']=='mage':
                 target={'x':p['x']+p['ax']*110,'y':p['y']+p['ay']*110}
                 if clear(p,target):
                     for e in c['enemies']:
-                        if hypot(e['x']-target['x'],e['y']-target['y'])<85 and clear(target,e):hurt_enemy(c,e,48)
+                        if hypot(e['x']-target['x'],e['y']-target['y'])<85 and clear(target,e):hurt_enemy(c,e,hit(48+weapon,True))
                     effect(c,'fire',target['x'],target['y'],duration=500)
             else:c['dash_until']=t+260;c['dash_hits']=[];effect(c,'dash',p['x'],p['y'])
         elif b['attack'] and t>=c['cooldowns']['attack'] and spend(profile,stats['resource'],stats['cost']):
             c['cooldowns']['attack']=t+stats['rate'];c['stealth_until']=0
             if c['class_id'] in ('warrior','goblin'):
-                melee(c,stats['damage']+weapon,58 if c['class_id']=='warrior' else (45 if progression else 37));effect(c,'slash',p['x']+p['ax']*22,p['y']+p['ay']*22)
-            else:fire(c,stats['damage']+weapon,360 if c['class_id']=='ranger' else 300)
+                melee(c,hit(stats['damage']+weapon),58 if c['class_id']=='warrior' else (45 if progression else 37));effect(c,'slash',p['x']+p['ax']*22,p['y']+p['ay']*22)
+            else:fire(c,hit(stats['damage']+weapon),360 if c['class_id']=='ranger' else 300)
     speed=stats['speed']*(.35 if c['guard'] else 1)
     if c['dash_until']>t or c['dodge_until']>t:
         old={'x':p['x'],'y':p['y']}
@@ -199,7 +213,7 @@ def step(profile,milliseconds,buttons,*,progression=False):
                 u=max(0,min(1,((e['x']-old['x'])*dx+(e['y']-old['y'])*dy)/length)) if length else 0
                 contact={'x':old['x']+dx*u,'y':old['y']+dy*u}
                 if e['id'] not in c['dash_hits'] and hypot(e['x']-contact['x'],e['y']-contact['y'])<24 and clear(contact,e):
-                    hurt_enemy(c,e,30);c['dash_hits'].append(e['id'])
+                    hurt_enemy(c,e,hit(30+weapon,True));c['dash_hits'].append(e['id'])
     else:move(p,b['mx'],b['my'],speed*dt)
     # Swept projectiles cannot tunnel through rock or hit the same target twice.
     shots=[]
@@ -246,12 +260,14 @@ def step(profile,milliseconds,buttons,*,progression=False):
             e['mode']='patrol';direction=1 if (t//1800+int(e['id']=='wolf'))%2 else -1
             move(e,direction,0,e['speed']*.25*dt,10)
     safe=p['x']<LAYOUT['safe_x']
-    for vital,rate in [('st',14),('mp',8),('hp',8)]:
+    for vital,rate in [('st',stats['st_regen']),('mp',8),('hp',8)]:
         eligible=(safe if vital=='hp' else t-c['spent_at']>=500 and not c['guard'])
         key='regen_'+vital;c[key]+=milliseconds*rate if eligible else 0
         amount=c[key]//1000;c[key]%=1000
         v[vital]['current']=min(v[vital]['max'],v[vital]['current']+amount)
-    if progression:reward_kills(profile,living)
+    if progression:
+        growth.practice(profile['development']['combat'][c['class_id']],practice_before-sum(c['practice'].values()),'combat')
+        reward_kills(profile,living)
     if v['hp']['current']==0:
         c['status']='dead';c['guard']=False;c['shots']=[];c['stealth_until']=0
 
@@ -259,7 +275,10 @@ def validate_record(c):
     # Full structural validation plus deterministic reducer replay protects saves.
     if not isinstance(c,dict) and not hasattr(c,'keys'):raise ValueError('Invalid combat record')
     expected={'class_id','status','clock','paused','player','enemies','shots','effects','cooldowns','stealth_until','dodge_until','dash_until','dash_hits','guard','spent_at','serial','regen_st','regen_mp','regen_hp'}
-    if (set(c)-{'zone'}!=expected or c.get('zone','glade') not in ('glade','ruins')) or c['class_id'] not in CLASSES or c['status'] not in ('village','active','dead','returning') or type(c['paused']) is not bool:raise ValueError('Invalid combat fields')
+    if (set(c)-{'zone','practice','rewarded'}!=expected or c.get('zone','glade') not in ('glade','ruins')) or c['class_id'] not in CLASSES or c['status'] not in ('village','active','dead','returning') or type(c['paused']) is not bool:raise ValueError('Invalid combat fields')
+    if ('practice' in c and (not hasattr(c['practice'],'items') or len(c['practice'])>4 or any(k not in POWER or type(v) is not int or not 0<=v<=POWER[k][0] for k,v in c['practice'].items()))
+            or 'rewarded' in c and (len(c['rewarded'])>4 or len(set(c['rewarded']))!=len(c['rewarded']) or any(k not in POWER for k in c['rewarded']))):
+        raise ValueError('Invalid practice or reward budget')
     for k in ('clock','stealth_until','dodge_until','dash_until','spent_at','serial','regen_st','regen_mp','regen_hp'):
         if type(c[k]) is not int or c[k]<0:raise ValueError('Invalid combat counter')
     if set(c['cooldowns'])!={'attack','special','utility'} or any(type(v)is not int or v<0 for v in c['cooldowns'].values()):raise ValueError('Invalid cooldown')
@@ -278,7 +297,7 @@ def validate_record(c):
         if not stand(e['x'],e['y'],10) or any(type(e[k]) is not int or e[k]<0 for k in ('turn','due')):raise ValueError('Invalid monster lifecycle')
     for shot in c['shots']:
         if set(shot)!={'id','x','y','ax','ay','speed','damage','left','hits','pierce'} or type(shot['pierce']) is not bool:raise ValueError('Invalid projectile')
-        if any(type(shot[k]) not in (int,float) or not isfinite(shot[k]) for k in ('x','y','ax','ay','speed','damage','left')) or not 0<shot['left']<=390 or not 0<shot['damage']<=48 or len(shot['hits'])>2:raise ValueError('Invalid projectile values')
+        if any(type(shot[k]) not in (int,float) or not isfinite(shot[k]) for k in ('x','y','ax','ay','speed','damage','left')) or not 0<shot['left']<=390 or not 0<shot['damage']<=1000 or len(shot['hits'])>2:raise ValueError('Invalid projectile values')
     for e in c['effects']:
         if set(e)!={'kind','x','y','amount','until'} or type(e['until']) is not int or type(e['amount']) is not int or any(type(e[k])not in(int,float) or not isfinite(e[k]) for k in ('x','y')):raise ValueError('Invalid combat effect')
 
@@ -289,7 +308,7 @@ def project(state,event,*,authorized):
     if action in ('class','explore_class') and set(p)=={'player_id','action','class_id'}:
         if state['entities'][who]['location_id']==ARENA:raise ValueError('Configure class outside arena')
         configure(profile,p['class_id'])
-        if action=='explore_class':initialize_progress(profile)
+        if action=='explore_class':initialize_progress(profile);growth.enable(profile)
     elif action in ('enter','explore_enter') and set(p)=={'player_id','action'}:
         if state['entities'][who]['location_id']!=ARENA:raise ValueError('No arena arrival')
         enter(profile)
@@ -299,6 +318,8 @@ def project(state,event,*,authorized):
         if not isinstance(item,str) or item not in ITEMS or item not in profile['inventory']:
             raise ValueError('Item is not in the bag')
         profile['equipment'][ITEMS[item]['slot']]=item
+    elif action=='allocate' and set(p)=={'player_id','action','attribute','expected_spent'}:
+        growth.allocate(profile,p['attribute'],p['expected_spent'])
     elif action=='ruins' and set(p)=={'player_id','action'}:
         c=profile['combat']
         if (state['entities'][who]['location_id']!=ARENA or c['status']!='active' or c['paused']
@@ -306,6 +327,8 @@ def project(state,event,*,authorized):
             raise ValueError('Reach the eastern ruins gate')
         c.update(zone='ruins',player=dict(x=100.,y=320.,ax=1.,ay=0.),enemies=ruins_monsters(profile),
                  shots=[],effects=[],guard=False,stealth_until=0,dodge_until=0,dash_until=0,dash_hits=[])
+        if 'development' in profile:
+            c['practice']={e['id']:e['max_hp'] for e in c['enemies']};c['rewarded']=[]
     elif action in ('step','explore_step') and set(p)=={'player_id','action','milliseconds','input'}:
         if state['entities'][who]['location_id']!=ARENA:raise ValueError('No arena presence')
         step(profile,p['milliseconds'],dict(p['input']),progression=action=='explore_step')

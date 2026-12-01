@@ -303,6 +303,10 @@ def finish_production(state: dict[str, Any], schedule_id: str,
     job["finished_at"] = now
     job["output_before"] = output_before
     job["output_after"] = output_after
+    # Existing scheduled completion is the exact-once authority. No polling,
+    # wage receipt, client request or NPC job can grant player baking practice.
+    from .pixel_progression import baking_completed
+    baking_completed(state, job)
 
 
 def choose_local_production_wage(state: WorldState, job_id: str) -> int | None:

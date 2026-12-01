@@ -6,6 +6,7 @@ import {PathPlanner} from './path_planner.mjs';
 import {EconomyPanel} from './economy.mjs';
 import {villageRegion,locallyPresent} from './roaming.mjs';
 import {CombatUI} from './combat.mjs';
+import {CharacterPanel} from './character.mjs';
 
 const $=id=>document.getElementById(id);
 const keys=new Set(),world=$('world'),renderer=createRenderer(world);
@@ -20,6 +21,10 @@ let autoIntent=0;
 const token=document.querySelector('meta[name="carlos-read-token"]').content;
 const economyPanel=new EconomyPanel(payload=>command(payload));
 const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
+const character=new CharacterPanel(payload=>command(payload));
+combat.onCharacterView=view=>character.consume(view);
+$('open-character').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;character.open();};
+$('character-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();});
 let arenaPending=false;
 $('enter-combat').onclick=()=>{
   keys.clear();travelMode='auto';arenaPending=true;command({action:'combat_enter'}).then(ok=>{if(!ok)arenaPending=false;});
@@ -202,13 +207,14 @@ $('return-menu').onclick=()=>show('menu','new-game');
 $('controls').onclick=()=>{$('help').showModal();};
 $('close-help').onclick=()=>{$('help').close();};
 window.addEventListener('keydown',event=>{
-  if($('help').open||$('person-dialog').open||$('economy-dialog').open)return;
+  if($('help').open||$('person-dialog').open||$('economy-dialog').open||$('character-dialog').open)return;
   if(event.code==='Escape'&&!event.repeat){
     if(screen==='village')pause();else if(screen==='pause'){$('resume').click();}else if(screen==='selection')show('menu','new-game');
     event.preventDefault();return;
   }
   if(screen!=='village'||event.ctrlKey||event.altKey||event.metaKey)return;
   if(event.target instanceof HTMLSelectElement)return;
+  if(event.code==='KeyC'&&!event.repeat){event.preventDefault();$('open-character').click();return;}
   if(combat.active){combat.key(event);return;}
   if(arenaPending)return;
   if(event.code==='KeyE'&&!event.repeat&&!$('enter-combat').hidden){$('enter-combat').click();event.preventDefault();return;}

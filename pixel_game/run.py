@@ -1,4 +1,4 @@
-"""PIXEL-06 local combat and existing living village; stdlib only."""
+"""PIXEL-07 character development and existing living village; stdlib only."""
 from __future__ import annotations
 
 import argparse
@@ -28,6 +28,7 @@ ASSETS = {
     "/economy.mjs": ("economy.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
+    "/character.mjs": ("character.mjs", "text/javascript; charset=utf-8"),
 }
 
 

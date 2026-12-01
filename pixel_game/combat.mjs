@@ -40,6 +40,9 @@ export class CombatUI{
   consume(view){
     if(!view)return;
     const was=this.active;this.previous=this.view;this.view=view;this.received=performance.now();
+    this.onCharacterView?.(view);
+    const points=view.development?.points??0;
+    $('open-character').textContent=`الشخصية والإتقان · C${points?' · نقاط '+points:''}`;
     this.active=Boolean(view.combat&&view.combat.status!=='village');
     document.body.dataset.area=this.active?'combat':'village';$('combat-hud').hidden=!this.active;
     if(was&&!this.active){document.querySelector('.location-panel .eyebrow').textContent='قرية عين الصفا';this.clear();this.onReturn();}
@@ -59,7 +62,7 @@ export class CombatUI{
       if(!bag.childElementCount)bag.textContent='الحقيبة فارغة';
     }
     if(!this.active)return;
-    const c=view.combat,s=view.classes[c.class_id],v=view.vitals;
+    const c=view.combat,s=view.development?.effective??view.classes[c.class_id],v=view.vitals;
     const area=c.zone==='ruins'?'أطلال الحارس':'فسحة البرية';
     $('combat-ruins').hidden=c.status!=='active'||c.paused||c.zone==='ruins'||c.player.x<865||Math.abs(c.player.y-320)>55;
     $('map-location').textContent=c.status==='returning'?'العودة إلى القرية':area;
