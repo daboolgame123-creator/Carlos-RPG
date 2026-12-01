@@ -25,7 +25,7 @@ def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('request',lambda r:requests.append((r.method,r.url)) if '/api/' in r.url else None)
             page.goto('http://127.0.0.1:8766/')
-            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
+            page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').wait_for();page.wait_for_timeout(200)
             page.screenshot(path=str(OUT/'03-menu.png'))
             page.locator('#controls').click();assert page.locator('#help').evaluate('(e)=>e.open')

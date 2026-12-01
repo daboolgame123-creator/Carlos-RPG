@@ -17,6 +17,9 @@ from play_physical_supply import WORLD, PLAYER, PEOPLE, seed_physical_supply
 from play_village_ar import NPC_NAMES
 from play_village_career_genesis import prepare_career_bakery_genesis
 from walking import next_road
+from combat_service import CombatService
+from carlos_sim import DomainEvent
+from carlos_sim.pixel_combat import ARENA,ROAD
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -74,7 +77,11 @@ class EngineReadSession:
         try:
             self.store = SQLiteEventStore(Path(self.temporary.name) / 'preview.sqlite')
             def genesis(events):
-                if economic_play:prepare_career_bakery_genesis(events)
+                if economic_play:
+                    prepare_career_bakery_genesis(events)
+                    events.extend([
+                        DomainEvent('LocationCreated',None,'PIXEL-05 declared arena',0,{'id':ARENA,'name':'فسحة البرية'}),
+                        DomainEvent('RouteCreated',None,'PIXEL-05 existing travel contract',0,{'id':ROAD,'a':'farm','b':ARENA,'seconds':20})])
                 market_start(events)
             seed_physical_supply(self.store, personal_food=2, harvest_yield=3,
                                  initial_market_food=2, playable_demo=True,
@@ -90,6 +97,7 @@ class EngineReadSession:
                 economic_enabled=True, agriculture_enabled=True,adaptive_market_enabled=economic_play)
             self.gateway = PlayerGateway(self.store, self.clock,
                                          world_id=WORLD, player_id=PLAYER, engine=self.engine)
+            self.combat=CombatService(self,WORLD,PLAYER)
         except Exception:
             if hasattr(self, 'store'):
                 self.store.close()
@@ -175,9 +183,12 @@ class EngineReadSession:
             self.credit=0
             return
         self.credit += min(elapsed,.5)*self.speed
-        self.lagging=self.credit>300
-        seconds=min(300,int(self.credit))
-        self.credit=min(self.credit,300)-seconds
+        # Keep economic batches small while fighting; nominal high speeds may
+        # throttle, never accelerate combat or freeze an input behind a day jump.
+        limit=30 if self.combat.watching else 300
+        self.lagging=self.credit>limit
+        seconds=min(limit,int(self.credit))
+        self.credit=min(self.credit,limit)-seconds
         if seconds:
             try:
                 self.advance(seconds)
@@ -197,7 +208,12 @@ class EngineReadSession:
             if self.commands[cid]!=signature:
                 raise ValueError('Command ID reused with different payload')
             return self.snapshot()
-        if command.get('action')=='time':
+        combat_state=self.store.load(WORLD).rpg_profiles[PLAYER].get('combat')
+        if combat_state and combat_state['status']!='village' and command.get('action') not in ('time','combat_pause','combat_leave'):
+            raise ValueError('Finish or leave combat before village actions')
+        if command.get('action') in ('combat_class','combat_enter','combat_leave','combat_pause'):
+            self.combat.command(command['action'],{k:v for k,v in command.items() if k not in ('action','command_id')})
+        elif command.get('action')=='time':
             if (set(command)!={'action','command_id','paused','speed'}
                     or type(command['paused']) is not bool or type(command['speed']) is not int
                     or command['speed'] not in (10,60,600,3600)):
@@ -210,11 +226,14 @@ class EngineReadSession:
         elif command.get('action')=='travel':
             if set(command)!={'action','command_id','route_id'} or type(command['route_id']) is not str:
                 raise ValueError('Invalid travel control')
+            if command['route_id']==ROAD:
+                raise ValueError('Use the combat entry gate')
             self.gateway.move(command['route_id'], command_id=cid,
                               expected_revision=self.gateway.inspect().revision)
             self.walk_target=None;self.navigation_mode='auto'
             self.notice='بدأت رحلة فعلية؛ الوصول عند انتهاء زمن الطريق.'
         elif command.get('action')=='walk':
+            if self.store.load(WORLD).entities[PLAYER]['location_id']==ARENA:raise ValueError('Use arena return gate')
             if (set(command)!={'action','command_id','site_id'}
                     or type(command['site_id']) is not str
                     or command['site_id'] not in {s['id'] for s in SITES}):
@@ -262,6 +281,8 @@ class EngineReadSession:
         self.commands[cid]=signature
         while len(self.commands)>256:
             self.commands.popitem(last=False)
+        cv=self.combat.view()
+        if cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
         return self.snapshot()
 
     def snapshot(self):
@@ -283,7 +304,8 @@ class EngineReadSession:
         # Unknown sites are never silently projected into market.
         if view.status == 'present' and not walking_pending:
             for i, person in enumerate(view.details['people']):
-                site=next(s for s in SITES if s['id']==view.details['location_id'])
+                site=next((s for s in SITES if s['id']==view.details['location_id']),None)
+                if site is None:continue
                 x,y=display_position(person['id'],site['id'])
                 people.append({
                     'id':person['id'], 'name':NPC_NAMES.get(person['id'], person['name']),
@@ -319,6 +341,7 @@ class EngineReadSession:
                 'time_seconds':view.time, 'revision':view.revision,
                 'player_hp':dict(hp), 'player_level':profile.get('level'),
                 'economy':economy,'player_activity':scene.details.get('activity'),
+                'combat_view':self.combat.view(),
                 'location_id':view.details['location_id'],
                 'location_name':next((s['name'] for s in SITES
                                       if s['id'] == view.details['location_id']), 'موقع غير معروض'),

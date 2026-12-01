@@ -2,16 +2,16 @@
 export const CLASSES = Object.freeze([
   {id:'warrior', name:'المحارب', role:'ثبات في وجه الخطر', color:'#b86946', hp:140, mana:20, power:8, armor:9, speed:82,
     description:'يتقدم بخطوات ثابتة ودرع ثقيل. يتحمل الضربات، لكن حركته أبطأ ومداه قصير.',
-    abilities:['ضربة السيف','صدّ بالدرع'], advantage:'صحة ودفاع مرتفعان', weakness:'بطء الحركة وقصر المدى'},
+    abilities:['ضربة السيف','ضربة دوارة','صدّ الهجمات'], advantage:'صحة مرتفعة وصد اتجاهي', weakness:'بطء الحركة وقصر المدى'},
   {id:'ranger', name:'الرامي', role:'عين على الأفق', color:'#72a878', hp:95, mana:40, power:7, armor:4, speed:105,
     description:'خفيف الحركة، يختار المسافة المناسبة قبل إطلاق سهمه. يصعب عليه الصمود في الاشتباك القريب.',
-    abilities:['سهم دقيق','خطوة مراوغة'], advantage:'سرعة ومدى بعيد', weakness:'دفاع ضعيف في القرب'},
+    abilities:['سهم دقيق','سهم نافذ','مراوغة'], advantage:'سرعة ومدى بعيد', weakness:'صحة أقل في القرب'},
   {id:'mage', name:'الساحر', role:'قوة تحتاج إلى تدبير', color:'#9c88cf', hp:75, mana:120, power:10, armor:2, speed:90,
     description:'يستعين بالمعرفة والطاقة السحرية. قدراته قوية، لكن صحته قليلة ومخزون طاقته محدود.',
-    abilities:['شرارة سحرية','حاجز طاقة'], advantage:'قوة سحرية وطاقة مرتفعتان', weakness:'صحة ودفاع منخفضان'},
+    abilities:['مقذوف سحري','انفجار النار','تعويذة شفاء'], advantage:'قوة سحرية وطاقة مرتفعتان', weakness:'صحة منخفضة وطاقة محدودة'},
   {id:'goblin', name:'الكوبلن', role:'حيلة وخفة قدم', color:'#a3bb55', hp:85, mana:35, power:5, armor:3, speed:115,
     description:'صغير القامة وسريع الخطوة؛ يعتمد على الحيلة والمرونة. قوته المباشرة وقدرته على التحمل أقل.',
-    abilities:['اندفاع خاطف','ضربة مباغتة'], advantage:'أعلى سرعة حركة', weakness:'قوة وتحمل أقل'},
+    abilities:['طعنة خنجر','اندفاع هجومي','تخفٍ مؤقت'], advantage:'خفة وتخفٍ مؤقت', weakness:'قصر مدى الخنجر'},
 ].map(c => Object.freeze({...c, abilities:Object.freeze(c.abilities)})));
 
 export const WORLD = Object.freeze({width:960, height:640});

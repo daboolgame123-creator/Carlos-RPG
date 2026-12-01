@@ -108,6 +108,7 @@ export function createRenderer(canvas){
   rect(t,872,0,88,640,'#b4ad7d');rect(t,878,0,82,640,'#4d8b91');
   for(let y=0;y<640;y+=14)for(let x=884;x<960;x+=19)rect(t,x+(y%3),y,10,2,'#77afb0');
   rect(t,869,284,91,68,'#705b3f');for(let x=872;x<960;x+=9)rect(t,x,286,7,64,'#ae9261');rect(t,868,282,92,4,'#d2b882');rect(t,868,349,92,4,'#584c35');
+  rect(t,826,280,50,14,'#203e32');t.font='9px Tahoma';t.direction='rtl';t.textAlign='center';t.fillStyle='#ead294';t.fillText('فسحة البرية ←',851,290);
   for(let x=872;x<960;x+=28){rect(t,x,276,4,14,'#8e734b');rect(t,x,341,4,16,'#8e734b');}
   // Fence pieces leave paths open.
   for(const [sx,ex,y]of[[125,321,568],[558,785,592],[130,298,64]]){

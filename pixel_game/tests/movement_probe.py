@@ -20,7 +20,7 @@ def main():
             page=browser.new_page(viewport={'width':1440,'height':900})
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.goto('http://127.0.0.1:8766/')
-            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
+            page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click();page.locator('#selection').wait_for(state='visible')
             page.locator('#enter-village').click()
             page.locator('#clock-toggle').filter(has_text='إيقاف الزمن').wait_for()

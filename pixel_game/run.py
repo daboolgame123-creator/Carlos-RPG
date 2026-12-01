@@ -1,4 +1,4 @@
-"""PIXEL-04B local free walking, existing clock/travel/economy; stdlib only."""
+"""PIXEL-05 local combat and existing living village; stdlib only."""
 from __future__ import annotations
 
 import argparse
@@ -27,11 +27,13 @@ ASSETS = {
     "/path_planner.mjs": ("path_planner.mjs", "text/javascript; charset=utf-8"),
     "/economy.mjs": ("economy.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
+    "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
 }
 
 
 class GameHTTPServer(HTTPServer):
     """Own SQLite, clock pulses and commands in the same single thread."""
+    request_queue_size=32 # Cold ES-module imports may fill Windows' tiny backlog.
     def __init__(self, address, handler= None):
         super().__init__(address, handler or GameHandler)
         self.read_token = secrets.token_urlsafe(32)
@@ -49,6 +51,11 @@ class GameHTTPServer(HTTPServer):
     def service_actions(self):
         if self.bridge is not None:
             self.bridge.pump()
+            try:self.bridge.combat.pump()
+            except Exception as exc:
+                self.bridge.combat.error=str(exc)
+                self.bridge.error=f'Combat: {type(exc).__name__}: {exc}'
+                self.bridge.paused=True
 
     def get_request(self):
         # Chrome can open a speculative idle connection. Bound its header wait
@@ -69,7 +76,7 @@ class GameHandler(BaseHTTPRequestHandler):
                 and self.headers.get('Origin') in (None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'))
 
     def do_POST(self):
-        if self.path!='/api/control':
+        if self.path not in ('/api/control','/api/combat/input'):
             self.send_error(404);return
         if not self.authorized():
             self.send_error(403);return
@@ -84,7 +91,8 @@ class GameHandler(BaseHTTPRequestHandler):
         self.connection.settimeout(3)
         try:
             command=json.loads(self.rfile.read(size))
-            result=self.server.bridge.control(command)
+            result=(self.server.bridge.combat.input(command) if self.path=='/api/combat/input'
+                    else self.server.bridge.control(command))
         except (ValueError,TypeError,UnicodeError) as exc:
             self.send_error(400,'Invalid local control');return
         except Exception:
@@ -146,7 +154,7 @@ class GameHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Carlos PIXEL-04B local game")
+    parser = argparse.ArgumentParser(description="Carlos PIXEL-05 local game")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
@@ -157,7 +165,7 @@ def main():
     except OSError as exc:
         parser.exit(1, f"Cannot start local game on port {args.port}: {exc}. Try --port 8766\n")
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Carlos PIXEL-04B: {url}\nStop: Ctrl+C", flush=True)
+    print(f"Carlos PIXEL-05: {url}\nStop: Ctrl+C", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

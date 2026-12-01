@@ -40,7 +40,7 @@ def main():
             page.on('response',response)
             page.on('request',lambda r:commands.append(r.post_data_json) if r.url.endswith('/api/control') else None)
             page.goto('http://127.0.0.1:8766/')
-            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
+            page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click();page.locator('#enter-village').click()
             def scene():page.wait_for_timeout(20);return latest.copy()
             def until(predicate,seconds=60):
@@ -113,7 +113,7 @@ def main():
             page.locator('#map-location').filter(has_text='البئر').wait_for()
             if '--reload-only' in sys.argv:
                 count=sum(c['action']=='walk' for c in commands)
-                page.reload();page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
+                page.reload();page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
                 page.locator('#new-game').click();page.locator('#enter-village').click()
                 until(lambda s:not s['simulation']['paused'])
                 page.wait_for_timeout(1600);clock(True)

@@ -66,11 +66,11 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(self.s.store.load(WORLD).to_dict(),before)
 
 class LiveHTTPTests(previous_tests.ReadHTTPTests):
-    def post(self,payload,headers=None):
+    def post(self,payload,headers=None,path='/api/control'):
         import http.client
         conn=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=10)
         hdr={'X-Carlos-Read':self.token(),'Content-Type':'application/json',**(headers or {})}
-        conn.request('POST','/api/control',body=json.dumps(payload),headers=hdr)
+        conn.request('POST',path,body=json.dumps(payload),headers=hdr)
         response=conn.getresponse();body=response.read();status=response.status;conn.close();return status,body
     def test_controls_require_authority_strict_schema_and_small_body(self):
         command={'action':'time','paused':True,'speed':60,'command_id':'http-pause'}
@@ -80,6 +80,16 @@ class LiveHTTPTests(previous_tests.ReadHTTPTests):
         self.assertEqual(self.post({'junk':'x'*2200})[0],413)
         status,body=self.post(command);self.assertEqual(status,200)
         self.assertTrue(json.loads(body)['simulation']['paused'])
+
+    def test_combat_inputs_require_same_authority_and_reject_client_damage_or_time(self):
+        from carlos_sim.pixel_combat import IDLE
+        path='/api/combat/input'
+        self.assertEqual(self.post(IDLE,{'X-Carlos-Read':'wrong'},path)[0],403)
+        self.assertEqual(self.post(IDLE,{'Origin':'https://elsewhere.example'},path)[0],403)
+        for extra in ({'hp':999},{'milliseconds':999},{'damage':999},{'player_id':'adel'}):
+            self.assertEqual(self.post({**IDLE,**extra},path=path)[0],400)
+        status,body=self.post(IDLE,path=path);self.assertEqual(status,200)
+        self.assertNotIn('resources',json.loads(body))
 
     def test_clock_runs_without_scene_requests(self):
         status,body=self.post({'action':'time','paused':False,'speed':10,'command_id':'idle-server-start'})

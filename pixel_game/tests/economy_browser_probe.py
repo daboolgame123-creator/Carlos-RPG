@@ -33,7 +33,7 @@ def main():
                     latest.update(data)
             page.on('response',capture)
             page.goto('http://127.0.0.1:8766/')
-            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
+            page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click()
             assert page.locator('.class-card').count()==4
             page.locator('#enter-village').click()

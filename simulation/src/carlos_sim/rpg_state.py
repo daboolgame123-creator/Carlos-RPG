@@ -1,6 +1,6 @@
 """01-Y: opt-in player RPG ledger with unknown-safe values.
 
-This is state/evidence infrastructure, NOT automatic XP, healing, items or combat.
+Base state/evidence infrastructure; PIXEL-05 optionally adds authoritative combat.
 Trusted test-rule vital adjustments demonstrate event replay; NPC algorithms and
 the player's command gateway cannot choose or invoke these adjustments.
 """
@@ -28,7 +28,7 @@ def _maybe_nonnegative(x: Any) -> bool:
 
 
 def validate_rpg_profile(profile: Any) -> None:
-    if not isinstance(profile, Mapping) or set(profile) != PROFILE_FIELDS:
+    if not isinstance(profile, Mapping) or set(profile)-{'combat'} != PROFILE_FIELDS:
         raise ValueError('invalid RPG profile fields')
     vitals = profile['vitals']
     if not isinstance(vitals, Mapping) or set(vitals) != VITALS:
@@ -42,6 +42,11 @@ def validate_rpg_profile(profile: Any) -> None:
             raise ValueError('invalid RPG vital quantity')
         if current is not None and (upper is None or current > upper):
             raise ValueError('RPG vital exceeds maximum or has no known maximum')
+    if 'combat' in profile:
+        from .pixel_combat import CLASSES, validate_record
+        validate_record(profile['combat'])
+        if any(vitals[v]['current'] is None or vitals[v]['max']!=CLASSES[profile['combat']['class_id']][v] for v in VITALS):
+            raise ValueError('Combat class requires known vitals and matching maxima')
     if not _maybe_nonnegative(profile['xp_current']):
         raise ValueError('invalid XP')
     if not _maybe_nonnegative(profile['xp_goal']):
@@ -77,6 +82,8 @@ def project_rpg_event(state: dict[str, Any], event: DomainEvent, *,
                       bootstrap: bool, rpg_authorized: bool) -> None:
     p = event.data
     if event.event_type == 'PlayerRPGInitialized':
+        if isinstance(p.get('profile'),Mapping) and 'combat' in p['profile']:
+            raise ValueError('Combat requires explicit runtime setup')
         if (not bootstrap or state['time'] != 0 or event.actor_id is not None
                 or set(p) != {'player_id', 'profile'}):
             raise ValueError('RPG initialization requires trusted time-zero bootstrap')
