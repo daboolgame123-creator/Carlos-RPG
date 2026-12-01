@@ -63,6 +63,17 @@ function drawStall(ctx){
   rect(ctx,560,230,2,45,'#8f7046');rect(ctx,604,230,2,45,'#8f7046');
   for(let i=0;i<7;i++)rect(ctx,566+i*5,259+(i%2)*3,4,3,i%2?'#d5ac5f':'#ac6441');
 }
+function drawResident(ctx,person,selected){
+  // Clothes are visual accents; facts and presence come only from the server.
+  let hash=0;for(const letter of person.id)hash=(hash*31+letter.charCodeAt(0))>>>0;
+  const coats=['#b58d62','#789a8d','#8a7f9e','#9d865e'];
+  drawCharacter(ctx,person.x,person.y,{id:'resident',color:coats[hash%coats.length]});
+  ctx.font='10px Tahoma';ctx.textAlign='center';ctx.direction='rtl';
+  const width=Math.ceil(ctx.measureText(person.name).width)+12;
+  rect(ctx,person.x-width/2,person.y-44,width,13,selected?'#6d603c':'#16322bee');
+  ctx.fillStyle='#f2e4be';ctx.fillText(person.name,person.x,person.y-34);
+  if(selected){rect(ctx,person.x-9,person.y+5,18,1,'#f3d48f');}
+}
 export function createRenderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
   const terrain=document.createElement('canvas');terrain.width=WORLD.width;terrain.height=WORLD.height;
@@ -104,10 +115,11 @@ export function createRenderer(canvas){
   ];
   // Lamps and benches are small decorative details, not interaction targets.
   for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]])scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
-  return {draw(player,time,menu=false){
+  return {draw(player,time,menu=false,people=[],selectedId=null){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
     const entities=[...scenery];if(!menu)entities.push({y:player.y,draw:()=>drawCharacter(ctx,player.x,player.y,player.characterClass,player.direction,player.distance/5)});
+    if(!menu)for(const person of people)entities.push({y:person.y,draw:()=>drawResident(ctx,person,person.id===selectedId)});
     entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
     if(!menu){rect(ctx,Math.round(player.x)-9,Math.round(player.y)+6,18,1,'#d5c484');}
     // Restrained water sparkle; visual only.

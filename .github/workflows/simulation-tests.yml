@@ -22,7 +22,9 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Owner requested retaining the ongoing pixel-branch run; queue its successor.
+  # All other branches keep the existing automatic cancellation policy.
+  cancel-in-progress: ${{ github.head_ref != 'feature/carlos-pixel-rpg' && github.ref_name != 'feature/carlos-pixel-rpg' }}
 
 permissions:
   contents: read

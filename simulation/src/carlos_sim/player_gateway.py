@@ -117,6 +117,35 @@ class PlayerGateway:
             **({'activity': activity} if activity is not None else {}),
         })
 
+    def local_people(self) -> PlayerCommandResult:
+        """Read local NPC presence, declared civil profession and visible activity.
+
+        Only these civil roles are public professions in the demo contract.
+        Unrecognized internal policy roles remain unknown. Never return goals,
+        needs, inventory, private memories, medical facts or remote residents.
+        Like inspect(), this neither advances time nor records an observation.
+        """
+        public_roles = frozenset(('baker', 'farmer', 'merchant', 'guard',
+                                  'courier', 'explorer', 'resident'))
+        with self.store.read_consistent(self.world_id):
+            scene = self.inspect()
+            state = self._state()
+            activities = {row['actor_id']: row['activity']
+                          for row in scene.details.get('activities', ())}
+            people = tuple(
+                {'id': person['id'], 'name': person['name'],
+                 'profession': (state.npcs[person['id']]['role']
+                                if state.npcs[person['id']]['role'] in public_roles
+                                else None),
+                 'activity': activities.get(person['id'])}
+                for person in scene.details.get('occupants', ())
+                if person['id'] in state.npcs
+            )
+            return PlayerCommandResult(scene.world_id, scene.time, scene.revision,
+                                       scene.status, {
+                'location_id': scene.details.get('location_id'), 'people': people,
+            })
+
     def observe(self, *, command_id: str,
                 expected_revision: int) -> PlayerCommandResult:
         """Record explicitly chosen local sight; inspect stays read-only."""

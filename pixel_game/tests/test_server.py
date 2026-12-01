@@ -53,7 +53,7 @@ class LocalServerTests(unittest.TestCase):
         status, headers, body = self.request('/game.mjs?v=1', method='HEAD')
         self.assertEqual(status, 200)
         self.assertEqual(body, b'')
-        self.assertIn("connect-src 'none'", headers['Content-Security-Policy'])
+        self.assertIn("connect-src 'self'", headers['Content-Security-Policy'])
 
 
 if __name__ == '__main__':
