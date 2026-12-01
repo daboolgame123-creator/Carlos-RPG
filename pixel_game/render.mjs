@@ -127,7 +127,6 @@ export function createRenderer(canvas){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
     if(!menu&&region?.site){
-      const s=region.site;ctx.save();ctx.strokeStyle='#e4d59a66';ctx.lineWidth=1;ctx.setLineDash([2,5]);ctx.beginPath();ctx.arc(s.x,s.y,s.radius,0,Math.PI*2);ctx.stroke();ctx.restore();
       for(const g of region.gates){
         rect(ctx,g.x-9,g.y-5,18,10,g.route_id===region.selected?'#ebc875':'#94b7a0');
         ctx.font='9px Tahoma';ctx.direction='rtl';ctx.textAlign='center';

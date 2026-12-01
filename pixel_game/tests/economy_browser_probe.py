@@ -33,6 +33,7 @@ def main():
                     latest.update(data)
             page.on('response',capture)
             page.goto('http://127.0.0.1:8766/')
+            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click()
             assert page.locator('.class-card').count()==4
             page.locator('#enter-village').click()
@@ -48,10 +49,11 @@ def main():
                 raise AssertionError('Engine/UI condition timed out: '+str(scene()))
             def clock(paused):
                 if scene()['simulation']['paused']!=paused:
-                    page.locator('#clock-toggle').click()
+                    page.locator('#clock-toggle').filter(has_text='إيقاف' if paused else 'استئناف').click()
                 until(lambda s:s['simulation']['paused']==paused)
                 page.locator('#clock-toggle').filter(has_text='استئناف' if paused else 'إيقاف').wait_for()
-            until(lambda s:s.get('location_id')=='market')
+            until(lambda s:s.get('location_id')=='market' and not s['simulation']['paused'])
+            page.locator('#clock-toggle').filter(has_text='إيقاف').wait_for()
             clock(True)
             page.locator('#time-speed').select_option('60')
             until(lambda s:s['simulation']['speed']==60)
@@ -143,10 +145,11 @@ def main():
             assert 'رفض المحرك' in page.locator('#economy-notice').inner_text()
             assert scene()['revision']==before,'Unfunded third job must be atomic'
             close()
-            # Return to the market, then every directed road via visible gates.
+            # Explicit automatic routes remain optional. PIXEL-04B's separate
+            # browser probe walks every route manually without F or these buttons.
             travel('market')
             for d in ['bakery','farm','well','farm','bakery','market','home','market']:
-                travel(d,gate=True)
+                travel(d)
             page.screenshot(path=str(OUT/'04-gates.png'))
             # Pause, privacy information and responsive layout remain usable.
             page.locator('#world').focus();page.keyboard.press('Escape')

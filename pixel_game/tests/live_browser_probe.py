@@ -25,6 +25,7 @@ def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('request',lambda r:requests.append((r.method,r.url)) if '/api/' in r.url else None)
             page.goto('http://127.0.0.1:8766/')
+            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').wait_for();page.wait_for_timeout(200)
             page.screenshot(path=str(OUT/'03-menu.png'))
             page.locator('#controls').click();assert page.locator('#help').evaluate('(e)=>e.open')
@@ -62,13 +63,19 @@ def main():
             page.screenshot(path=str(OUT/'03-person-night.png'))
             page.keyboard.press('Escape');assert scene()['revision']==baseline['revision']
             # Original movement/collision acceptance, with a bounded polling rate.
+            # The inn collision brings the river into view. Suppress ambient
+            # water shimmer while comparing paused collision frames.
+            page.emulate_media(reduced_motion='reduce');page.wait_for_timeout(100)
             request_start=len(requests)
-            before=frame();page.keyboard.down('ArrowUp');page.wait_for_timeout(1800)
+            before=frame();page.keyboard.down('ArrowRight');page.wait_for_timeout(2200)
             blocked=frame();page.wait_for_timeout(350);assert frame()==blocked
-            page.keyboard.up('ArrowUp');assert before!=blocked
+            page.keyboard.up('ArrowRight');assert before!=blocked
             assert sum(method=='POST' for method,_ in requests[request_start:])==0
-            assert len(requests)-request_start<=7,'Rendering must not request every frame'
+            assert len(requests)-request_start<=8,'Rendering must not request every frame'
             assert scene()['revision']==baseline['revision']
+            # Return the camera away from the river before checking NPC pixels.
+            page.keyboard.down('ArrowLeft');page.wait_for_timeout(1700);page.keyboard.up('ArrowLeft')
+            page.emulate_media(reduced_motion='no-preference');page.wait_for_timeout(100);blocked=frame()
             # Real idle NPC arrival/departure: Huda's scheduled delivery round.
             page.locator('#time-speed').select_option('60')
             page.locator('#clock-toggle').filter(has_text='استئناف').click()

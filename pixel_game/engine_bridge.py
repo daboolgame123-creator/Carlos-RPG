@@ -1,4 +1,4 @@
-"""PIXEL-04: bounded clock, local perception and existing economic gateway."""
+"""PIXEL-04B: free-walk intentions through existing travel/perception/economy."""
 from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
@@ -16,6 +16,7 @@ from carlos_sim.movement import player_travel_signal, _in_transit
 from play_physical_supply import WORLD, PLAYER, PEOPLE, seed_physical_supply
 from play_village_ar import NPC_NAMES
 from play_village_career_genesis import prepare_career_bakery_genesis
+from walking import next_road
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -58,6 +59,9 @@ class EngineReadSession:
         if type(economic_play) is not bool:raise ValueError('economic_play must be trusted boolean')
         self.economic_play=economic_play
         self.notice=None
+        self.walk_target=None
+        self.walk_serial=0
+        self.navigation_mode='auto'
         self.temporary = TemporaryDirectory(prefix='carlos-pixel03-')
         self.paused, self.speed = True, 10
         self.last_wall = time.monotonic()
@@ -97,6 +101,15 @@ class EngineReadSession:
         if type(seconds) is not int or not 1 <= seconds <= 300:
             raise ValueError('Clock step must be 1..300 seconds')
         before = self.store.load(WORLD)
+        # Split this SAME bounded pulse at a real due event so accelerated
+        # walking chains add no idle time between legs and no extra world time.
+        trip=player_travel_signal(before,PLAYER) if self.walk_target is not None else None
+        if trip is not None:
+            due=trip[1]['due']
+            if before.time<due<before.time+seconds:
+                first=due-before.time
+                self.advance(first)
+                return self.advance(seconds-first)
         self.serial += 1
         result = self.engine.advance(WORLD, seconds=seconds,
                                      command_id=f'pixel-clock-{self.serial}',
@@ -132,7 +145,24 @@ class EngineReadSession:
                     }
             while len(self.motions)>32:
                 self.motions.popitem(last=False)
+        self.follow_walk()
         return result
+
+    def follow_walk(self):
+        if self.walk_target is None:return
+        state=self.store.load(WORLD)
+        if player_travel_signal(state,PLAYER) is not None:return
+        here=state.entities[PLAYER]['location_id']
+        if here==self.walk_target:return
+        view=self.gateway.inspect()
+        if view.details.get('activity') is not None:return
+        road=next_road(state,here,self.walk_target)
+        self.walk_serial+=1
+        self.gateway.move(road,command_id=f'pixel-walk-{self.walk_serial}',expected_revision=state.revision)
+
+    def walk_pending(self,state):
+        return self.walk_target is not None and (player_travel_signal(state,PLAYER) is not None
+            or state.entities[PLAYER]['location_id']!=self.walk_target)
 
     def pump(self, now=None):
         """Bound wall debt and work, including when no browser sends requests."""
@@ -182,8 +212,26 @@ class EngineReadSession:
                 raise ValueError('Invalid travel control')
             self.gateway.move(command['route_id'], command_id=cid,
                               expected_revision=self.gateway.inspect().revision)
+            self.walk_target=None;self.navigation_mode='auto'
             self.notice='بدأت رحلة فعلية؛ الوصول عند انتهاء زمن الطريق.'
+        elif command.get('action')=='walk':
+            if (set(command)!={'action','command_id','site_id'}
+                    or type(command['site_id']) is not str
+                    or command['site_id'] not in {s['id'] for s in SITES}):
+                raise ValueError('Invalid village walking destination')
+            state=self.store.load(WORLD)
+            next_road(state,state.entities[PLAYER]['location_id'],command['site_id'])
+            # A new intention does not cancel the already committed journey.
+            previous=(self.walk_target,self.navigation_mode)
+            self.walk_target=command['site_id'];self.navigation_mode='manual'
+            try:self.follow_walk()
+            except Exception:
+                self.walk_target,self.navigation_mode=previous
+                raise
+            self.motions.clear()
         elif command.get('action') in ('buy','sell','withdraw','eat','work','rest'):
+            if self.walk_pending(self.store.load(WORLD)):
+                raise ValueError('Walking destination has no confirmed local arrival')
             action=command['action']
             fields={
                 'buy':{'offer_id','quantity','unit_price'},'sell':{'resource','quantity','unit_price'},
@@ -226,13 +274,14 @@ class EngineReadSession:
             bag=self.gateway.supplies().details
             needs=self.gateway.needs().details
             quotes=self.gateway.offers().details['offers']
+            walking_pending=self.walk_pending(state)
         if (view.time,view.revision)!=(status.time,status.revision):
             raise RuntimeError('Incoherent player view')
         profile=status.details.get('profile',{})
         hp=profile.get('vitals',{}).get('hp',{'current':None,'max':None})
         people = []
         # Unknown sites are never silently projected into market.
-        if view.status == 'present':
+        if view.status == 'present' and not walking_pending:
             for i, person in enumerate(view.details['people']):
                 site=next(s for s in SITES if s['id']==view.details['location_id'])
                 x,y=display_position(person['id'],site['id'])
@@ -258,9 +307,9 @@ class EngineReadSession:
                'wage_paid':j.get('work_wage',{}).get('amount'),
                'paid_at':j.get('work_wage',{}).get('paid_at')}
               for key,j in state.production_jobs.items() if j['npc_id']==PLAYER][-20:]
-        economy={'balances':bag['balances'],'needs':needs,'offers':[dict(q) for q in quotes],
+        economy={'balances':bag['balances'],'needs':needs,'offers':[] if walking_pending else [dict(q) for q in quotes],
                  'sales':sales,'sale_receipts':trades,'jobs':jobs,
-                 'contracts':[dict(c) for c in scene.details.get('work_contracts',())],
+                 'contracts':[] if walking_pending else [dict(c) for c in scene.details.get('work_contracts',())],
                  'activity':scene.details.get('activity'),
                  'inventory_configured':False,
                  'equipment_configured':False,
@@ -274,7 +323,8 @@ class EngineReadSession:
                 'location_name':next((s['name'] for s in SITES
                                       if s['id'] == view.details['location_id']), 'موقع غير معروض'),
                 'sites':[dict(s) for s in SITES], 'people':people,
-                'player_travel':journey, 'motions':list(self.motions.values()),
+                'navigation':{'mode':self.navigation_mode,'target_id':self.walk_target,'pending':walking_pending},
+                'player_travel':journey, 'motions':[] if walking_pending else list(self.motions.values()),
                 'exits':[dict(r) for r in scene.details.get('exits',())],
                 'simulation':{'paused':self.paused,'speed':self.speed,
                               'lagging':self.lagging,

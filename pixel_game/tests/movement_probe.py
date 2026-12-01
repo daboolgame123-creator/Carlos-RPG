@@ -18,7 +18,11 @@ def main():
         with sync_playwright() as pw:
             browser=pw.chromium.launch(channel='chrome',headless=True)
             page=browser.new_page(viewport={'width':1440,'height':900})
-            page.goto('http://127.0.0.1:8766/');page.locator('#new-game').click();page.locator('#enter-village').click()
+            errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page.goto('http://127.0.0.1:8766/')
+            page.wait_for_function("typeof document.getElementById('new-game').onclick==='function'")
+            page.locator('#new-game').click();page.locator('#selection').wait_for(state='visible')
+            page.locator('#enter-village').click()
             page.locator('#clock-toggle').filter(has_text='إيقاف الزمن').wait_for()
             page.locator('#clock-toggle').click();page.locator('#bridge-status').filter(has_text='الزمن متوقف').wait_for()
             page.route('**/api/control',lambda route:held.append(route))
@@ -36,6 +40,7 @@ def main():
                   'raf_frames':page.evaluate('window.__probeFrames.length'),
                   'max_raf_gap_ms':round(page.evaluate('Math.max(...window.__probeFrames)'),2)}
             if '--expect-moving' in sys.argv:assert data['moved_while_control_pending'],data
+            assert not errors,errors
             out=ROOT/'artifacts';out.mkdir(exist_ok=True)
             (out/('movement-after.json' if '--expect-moving' in sys.argv else 'movement-before.json')).write_text(json.dumps(data,indent=2),encoding='utf-8')
             print(json.dumps(data),flush=True)

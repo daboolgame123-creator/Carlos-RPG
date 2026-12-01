@@ -43,7 +43,7 @@ export class EconomyPanel{
     const values=new Map([...this.content.querySelectorAll('[data-field]')].map(i=>[i.dataset.field,i.value]));
     const focused=this.content.contains(document.activeElement)?document.activeElement.dataset.field:null;
     const scroll=this.content.scrollTop;
-    const unavailable=scene.player_travel||e.activity?' disabled':'';
+    const unavailable=scene.player_travel||e.activity||e.can_interact===false?' disabled':'';
     let html='';
     if(this.tab==='bag'){
       html=`<div class="economy-stats"><p>الرصيد<strong>${amount(e.balances.coin_copper)} نحاسية</strong></p><p>الصحة<strong>${amount(scene.player_hp.current)} / ${amount(scene.player_hp.max)}</strong></p><p>الجوع<strong>${amount(e.needs.hunger)} / ١٠٠</strong></p><p>التعب<strong>${amount(e.needs.fatigue)} / ١٠٠</strong></p></div><h3>المواد التي تملكها</h3><div class="economy-list">`;

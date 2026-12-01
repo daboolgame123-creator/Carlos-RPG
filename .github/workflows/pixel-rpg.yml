@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Movement and collision acceptance
-        run: node --test pixel_game/tests/core.test.mjs pixel_game/tests/bridge.test.mjs pixel_game/tests/navigation.test.mjs pixel_game/tests/gates.test.mjs
+        run: node --test pixel_game/tests/core.test.mjs pixel_game/tests/bridge.test.mjs pixel_game/tests/navigation.test.mjs pixel_game/tests/gates.test.mjs pixel_game/tests/roaming.test.mjs
       - name: Local server isolation and assets
         run: python -m unittest discover -s pixel_game/tests -p "test_*.py" -v
       - name: Install browser driver and test runner for QA only
@@ -34,6 +34,8 @@ jobs:
       - name: Actual Chrome player flow
         run: |
           python pixel_game/tests/movement_probe.py --expect-moving
+          python pixel_game/tests/roaming_browser_probe.py
+          python pixel_game/tests/roaming_browser_probe.py --reload-only
           python pixel_game/tests/economy_browser_probe.py
           python pixel_game/tests/live_browser_probe.py
       - name: Genuine economic loop and Rules77 sale integrity
