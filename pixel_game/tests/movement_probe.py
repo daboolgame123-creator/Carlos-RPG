@@ -6,6 +6,7 @@ import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
+from browser_clock import set_world_clock
 
 ROOT=Path(__file__).resolve().parents[1]
 def main():
@@ -23,8 +24,8 @@ def main():
             page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click();page.locator('#selection').wait_for(state='visible')
             page.locator('#enter-village').click()
-            page.locator('#clock-toggle').filter(has_text='إيقاف الزمن').wait_for()
-            page.locator('#clock-toggle').click();page.locator('#bridge-status').filter(has_text='الزمن متوقف').wait_for()
+            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for()
+            set_world_clock(page,True)
             page.route('**/api/control',lambda route:held.append(route))
             page.locator('#time-speed').select_option('60')
             for _ in range(40):

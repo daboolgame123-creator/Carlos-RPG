@@ -27,6 +27,9 @@ REWARDS = {'slime': 25, 'wolf': 40, 'stalker': 65, 'warden': 120}
 POWER = {'slime': (75,48,13), 'wolf': (100,68,18),
          'stalker': (145,82,24), 'warden': (240,59,29)}
 
+AGGRO={'detect':260,'boss_detect':295,'chase':245,'boss_chase':310,
+       'retaliate':405,'home_leash':260,'target_x':200}
+
 IDLE={'mx':0,'my':0,'ax':1,'ay':0,'attack':False,'special':False,'utility':False}
 
 def validate_input(value):
@@ -139,6 +142,7 @@ def hurt_enemy(c,e,damage):
     if 'practice' in c:
         c['practice'][e['id']]=max(0,c['practice'][e['id']]-dealt)
     if e['hp']==0:e['mode']='dead';effect(c,'defeat',e['x'],e['y'],duration=600)
+    elif e['mode'] not in ('windup','recover'):e['mode']='alert'
 
 def melee(c,damage,radius,cone=True):
     p=c['player']
@@ -186,7 +190,7 @@ def step(profile,milliseconds,buttons,*,progression=False):
             elif c['class_id']=='mage':
                 healed=min(stats['heal'],v['hp']['max']-v['hp']['current']);v['hp']['current']+=healed;effect(c,'heal',p['x'],p['y'],healed)
             else:c['stealth_until']=t+2500;effect(c,'stealth',p['x'],p['y'])
-    if not safe and not c['guard']:
+    if not safe and p['x']>=AGGRO['target_x'] and not c['guard']:
         if b['special'] and t>=c['cooldowns']['special'] and spend(profile,stats['resource'],stats['special_cost']):
             c['cooldowns']['special']=t+stats['special_cd'];c['stealth_until']=0
             if c['class_id']=='warrior':melee(c,hit(38+weapon,True),85,False);effect(c,'spin',p['x'],p['y'],duration=400)
@@ -233,8 +237,9 @@ def step(profile,milliseconds,buttons,*,progression=False):
         if e['hp']<=0:continue
         boss = e['id']=='warden'
         d=hypot(p['x']-e['x'],p['y']-e['y']);home=hypot(e['x']-e['home_x'],e['y']-e['home_y'])
-        targetable=p['x']>=200 and c['stealth_until']<=t
-        if not targetable or home>260 or (e['mode'] in ('chase','windup','recover') and d>(310 if boss else 245)):
+        alerted=e['mode']=='alert'
+        targetable=p['x']>=AGGRO['target_x'] and c['stealth_until']<=t
+        if not targetable or home>AGGRO['home_leash'] or (alerted and d>AGGRO['retaliate']) or (e['mode'] in ('chase','windup','recover') and d>AGGRO['boss_chase' if boss else 'chase']):
             e['mode']='return'
         if e['mode']=='windup':
             if t>=e['due']:
@@ -252,10 +257,10 @@ def step(profile,milliseconds,buttons,*,progression=False):
         elif e['mode']=='return':
             move(e,e['home_x']-e['x'],e['home_y']-e['y'],e['speed']*1.4*dt,10)
             if home<8:e['hp']=e['max_hp'];e['mode']='patrol'
-        elif targetable and d<(295 if boss else (260 if progression else 225)):
+        elif targetable and (alerted or d<(AGGRO['boss_detect'] if boss else (AGGRO['detect'] if progression else 225))):
             if d<(140 if boss and e['turn']%2==1 else 50) and clear(e,p):
                 e['turn']+=1;e['heavy']=e['turn']%(2 if boss else 3)==0;e['mode']='windup';e['due']=t+(950 if e['heavy'] else 600);e['tx']=p['x'];e['ty']=p['y']
-            else:e['mode']='chase';move(e,p['x']-e['x'],p['y']-e['y'],e['speed']*dt,10)
+            else:e['mode']='alert' if alerted else 'chase';move(e,p['x']-e['x'],p['y']-e['y'],e['speed']*dt,10)
         else:
             e['mode']='patrol';direction=1 if (t//1800+int(e['id']=='wolf'))%2 else -1
             move(e,direction,0,e['speed']*.25*dt,10)
@@ -291,7 +296,7 @@ def validate_record(c):
         ids.add(e['id'])
         expected=POWER[e['id']]
         if (e['max_hp'],e['speed'],e['damage'])!=expected or type(e['hp']) is not int or not 0<=e['hp']<=e['max_hp']:raise ValueError('Invalid fixed monster power')
-        if e['mode'] not in ('patrol','chase','windup','recover','return','dead') or type(e['heavy']) is not bool:raise ValueError('Invalid monster behavior')
+        if e['mode'] not in ('patrol','chase','alert','windup','recover','return','dead') or type(e['heavy']) is not bool:raise ValueError('Invalid monster behavior')
         for k in ('x','y','home_x','home_y','tx','ty'):
             if type(e[k]) not in (int,float) or not isfinite(e[k]):raise ValueError('Invalid monster position')
         if not stand(e['x'],e['y'],10) or any(type(e[k]) is not int or e[k]<0 for k in ('turn','due')):raise ValueError('Invalid monster lifecycle')

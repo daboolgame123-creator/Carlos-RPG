@@ -11,6 +11,7 @@ import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
+from browser_clock import set_world_clock
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts'
@@ -53,10 +54,8 @@ def main():
                 raise AssertionError('Timed out: '+str(latest))
             def pose():return page.evaluate('window.__drawnAvatar')
             def clock(paused):
-                if scene()['simulation']['paused']!=paused:
-                    page.locator('#clock-toggle').filter(has_text='إيقاف' if paused else 'استئناف').click()
+                set_world_clock(page,paused)
                 until(lambda s:s['simulation']['paused']==paused)
-                page.locator('#clock-toggle').filter(has_text='استئناف' if paused else 'إيقاف').wait_for()
             def hold(key,milliseconds):
                 page.locator('#world').focus();page.keyboard.down(key)
                 page.wait_for_timeout(milliseconds);page.keyboard.up(key);page.wait_for_timeout(50)
@@ -101,7 +100,7 @@ def main():
                             hold(key,min(250,max(20,(abs(delta)-1)/82*1000)))
                 assert math.hypot(pose()['x']-target['x'],pose()['y']-target['y'])<=4
             until(lambda s:s.get('location_id')=='market' and not s['simulation']['paused'])
-            page.locator('#clock-toggle').filter(has_text='إيقاف').wait_for();clock(True)
+            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for();clock(True)
             page.locator('#time-speed').select_option('60');until(lambda s:s['simulation']['speed']==60)
             # Walk physically from market to well while the real engine is paused.
             # Then exceed BOTH old well radii (28/76) with no F/button/teleport.

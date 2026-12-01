@@ -38,7 +38,7 @@ export class CombatUI{
     return false;
   }
   consume(view){
-    if(!view)return;
+    if(!view||this.view&&view.revision<this.view.revision)return;
     const was=this.active;this.previous=this.view;this.view=view;this.received=performance.now();
     this.onCharacterView?.(view);
     const points=view.development?.points??0;
@@ -80,12 +80,13 @@ export class CombatUI{
     $('combat-return').textContent=c.status==='dead'?'سقطت · العودة الآمنة':'E · العودة إلى القرية';
     $('combat-note').textContent=view.error??(c.status==='returning'?'العودة عبر طريق المحرك…':c.status==='dead'?'انتهت المواجهة؛ لا خسارة مال أو مخزون.':c.paused?'القتال متوقف':c.player.x<190?'مدخل آمن · تتجدد الصحة هنا. اخرج يمينًا للمواجهة.':c.stealth_until>c.clock?'متخفٍ · الهجوم ينهي التخفي':'راقب الدوائر الحمراء قبل الضربة. التحمل والطاقة يتجددان.');
     $('sim-time').textContent=simulationTime(view.world_time)+' · ساعة القتال مستقلة';
-    if(view.simulation){$('time-speed').value=String(view.simulation.speed);$('clock-toggle').textContent=view.simulation.paused?'استئناف الزمن':'إيقاف الزمن';}
+    if(view.simulation){$('time-speed').value=String(view.simulation.speed);$('world-clock-status').textContent=view.simulation.paused?'زمن العالم متوقف · إيقاف مؤقت':'زمن العالم جارٍ';}
     $('bridge-status').textContent=view.simulation?.lagging?'سرعة العالم محدودة للحفاظ على استجابة القتال':'العالم يتقدم بساعة مستقلة عن القتال';
-    $('combat-enemies').replaceChildren(...c.enemies.map(e=>{const p=document.createElement('span');p.textContent=`${e.name}: ${e.hp}/${e.max_hp}`;return p;}));
+    const enemySignature=JSON.stringify(c.enemies.map(e=>[e.id,e.hp,e.max_hp]));
+    if(enemySignature!==this.enemySignature){this.enemySignature=enemySignature;$('combat-enemies').replaceChildren(...c.enemies.map(e=>{const p=document.createElement('span');p.textContent=`${e.name}: ${e.hp}/${e.max_hp}`;return p;}));}
   }
   async poll(){
-    if(!this.active||this.pending)return;this.pending=true;
+    if(!this.active||this.pending||(!this.enabled&&this.view?.combat?.paused))return;this.pending=true;
     const k=this.keys,has=(...a)=>a.some(x=>k.has(x));
     const target=this.target();
     const body={...target,mx:this.enabled?Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft')):0,

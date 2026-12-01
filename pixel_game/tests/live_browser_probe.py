@@ -1,10 +1,11 @@
-"""Actual Chrome PIXEL-03 acceptance; no engine test hooks or fake NPCs."""
+"""Chrome regression: UI actions plus the historical QA clock fixture; no fake NPCs."""
 from pathlib import Path
 import subprocess
 import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
+from browser_clock import set_world_clock
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts'
@@ -46,9 +47,7 @@ def main():
                     page.wait_for_timeout(interval)
                 raise AssertionError('Engine/UI condition did not become true')
             def pause_clock():
-                if not scene()['simulation']['paused']:
-                    page.locator('#clock-toggle').filter(has_text='إيقاف الزمن').click()
-                page.locator('#bridge-status').filter(has_text='الزمن متوقف').wait_for()
+                set_world_clock(page,True)
                 return until(lambda v:v['simulation']['paused'])
             def frame():return page.locator('#world').evaluate('(e)=>e.toDataURL()')
             pause_clock();baseline=scene()
@@ -78,7 +77,7 @@ def main():
             page.emulate_media(reduced_motion='no-preference');page.wait_for_timeout(100);blocked=frame()
             # Real idle NPC arrival/departure: Huda's scheduled delivery round.
             page.locator('#time-speed').select_option('60')
-            page.locator('#clock-toggle').filter(has_text='استئناف').click()
+            set_world_clock(page,False)
             moving=until(lambda v:any(m['actor_id']=='huda' for m in v['motions']))
             assert moving['time_seconds']>baseline['time_seconds']
             assert moving['location_id']=='market'
@@ -98,7 +97,7 @@ def main():
             trip=travelling['player_travel'];assert trip['origin']=='market'
             assert travelling['location_id'] is None
             page.wait_for_timeout(350);assert scene()['time_seconds']==travelling['time_seconds']
-            page.locator('#clock-toggle').filter(has_text='استئناف').click()
+            set_world_clock(page,False)
             arrived=until(lambda v:v['player_travel'] is None and v['location_id']==trip['destination'])
             page.locator('#engine-location').filter(has_text=arrived['location_name']).wait_for()
             assert arrived['time_seconds']>=trip['due']
@@ -113,7 +112,7 @@ def main():
             # Let the genuine engine reach daylight; never inject a fake clock.
             if '--skip-daylight' not in sys.argv:
                 page.locator('#time-speed').select_option('3600')
-                page.locator('#clock-toggle').filter(has_text='استئناف').click()
+                set_world_clock(page,False)
                 daytime=until(lambda v:v['time_seconds']>=28800,seconds=180,interval=1000)
                 page.locator('#sim-time').filter(has_text='نهار').wait_for()
                 page.screenshot(path=str(OUT/'03-daylight.png'))

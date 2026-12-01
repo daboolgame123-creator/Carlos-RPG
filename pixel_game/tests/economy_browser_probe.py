@@ -10,6 +10,7 @@ import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
+from browser_clock import set_world_clock
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts'
@@ -48,12 +49,10 @@ def main():
                     page.wait_for_timeout(250)
                 raise AssertionError('Engine/UI condition timed out: '+str(scene()))
             def clock(paused):
-                if scene()['simulation']['paused']!=paused:
-                    page.locator('#clock-toggle').filter(has_text='إيقاف' if paused else 'استئناف').click()
+                set_world_clock(page,paused)
                 until(lambda s:s['simulation']['paused']==paused)
-                page.locator('#clock-toggle').filter(has_text='استئناف' if paused else 'إيقاف').wait_for()
             until(lambda s:s.get('location_id')=='market' and not s['simulation']['paused'])
-            page.locator('#clock-toggle').filter(has_text='إيقاف').wait_for()
+            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for()
             clock(True)
             page.locator('#time-speed').select_option('60')
             until(lambda s:s['simulation']['speed']==60)

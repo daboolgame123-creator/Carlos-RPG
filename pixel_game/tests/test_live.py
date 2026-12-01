@@ -91,6 +91,17 @@ class LiveHTTPTests(previous_tests.ReadHTTPTests):
         status,body=self.post(IDLE,path=path);self.assertEqual(status,200)
         self.assertNotIn('resources',json.loads(body))
 
+    def test_character_read_has_same_authority_and_no_remote_world_data(self):
+        headers={'X-Carlos-Read':self.token()}
+        self.assertEqual(self.request('/api/character')[0],403)
+        self.assertEqual(self.request('/api/character',{**headers,'Origin':'https://elsewhere.example'})[0],403)
+        self.assertEqual(self.request('/api/character?player_id=adel',headers)[0],400)
+        status,body=self.request('/api/character',headers)
+        self.assertEqual(status,200)
+        data=json.loads(body)
+        self.assertIn('revision',data)
+        for key in ('resources','people','economy','npcs'):self.assertNotIn(key,data)
+
     def test_clock_runs_without_scene_requests(self):
         status,body=self.post({'action':'time','paused':False,'speed':10,'command_id':'idle-server-start'})
         self.assertEqual(status,200);started=json.loads(body)['time_seconds']

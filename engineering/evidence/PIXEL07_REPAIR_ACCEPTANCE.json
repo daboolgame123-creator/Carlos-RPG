@@ -1,0 +1,408 @@
+{
+  "base_sha": "341d7bebdf56a7ffe53b58297316843d0bee7a58",
+  "branch": "feature/carlos-pixel-rpg",
+  "schema": 50,
+  "rules": 80,
+  "single_agent": true,
+  "python": "3.14",
+  "python_passed": 180,
+  "python_subtests_passed": 12,
+  "javascript_passed": 30,
+  "status": "LOCAL_FIXES_VERIFIED / GITHUB_AUTH_PENDING / CI_NOT_RUN",
+  "profile": {
+    "full_scene_ms": 854.13,
+    "allocation_ms": [
+      74.33,
+      92.93,
+      69.18
+    ],
+    "event_count": 459,
+    "full_replay_matches": true
+  },
+  "browser_runs": {
+    "warrior": {
+      "class": "warrior",
+      "allocation_batch_ms": 660.45,
+      "allocation_service_ms": [
+        118.24,
+        11.43,
+        98.55,
+        238.61
+      ],
+      "lost_ack_retried_once": true,
+      "stable_buttons": true,
+      "stable_button_positions": true,
+      "allocation_pattern": [
+        "strength",
+        "vitality",
+        "endurance"
+      ],
+      "modal_background_frozen": true,
+      "esc_freezes_both_clocks": true,
+      "retaliation": [],
+      "chrome": "152.0.7977.84",
+      "baker_cycles": [
+        {
+          "level": 1,
+          "xp": 20
+        },
+        {
+          "level": 2,
+          "xp": 10
+        }
+      ],
+      "combat_level": 2,
+      "points_spent": 3,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 1,
+          "intelligence": 0,
+          "strength": 1,
+          "vitality": 1
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 1,
+            "xp": 0
+          },
+          "ranger": {
+            "level": 1,
+            "xp": 0
+          },
+          "warrior": {
+            "level": 2,
+            "xp": 75
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 9,
+          "vitality": 9,
+          "agility": 4,
+          "intelligence": 2,
+          "endurance": 8
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 100,
+          "ranger": 100,
+          "warrior": 150
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "المحارب",
+          "hp": 148,
+          "st": 106,
+          "mp": 0,
+          "speed": 110.0,
+          "basic": "ضربة سيف",
+          "damage": 22,
+          "rate": 500,
+          "cost": 5,
+          "resource": "st",
+          "special": "ضربة دوارة",
+          "special_cost": 35,
+          "special_cd": 4500,
+          "utility": "صدّ",
+          "utility_cost": 8,
+          "utility_cd": 800,
+          "heal": 35,
+          "st_regen": 15
+        },
+        "basic_damage": 25,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      },
+      "summary_ar": "المحارب · المستوى القتالي ٢ · نقاط متاحة ٠",
+      "viewports": [
+        1440,
+        1024,
+        390
+      ],
+      "cpu_throttle_4x_sheet": true,
+      "reload_preserved_session": true,
+      "page_errors": []
+    },
+    "ranger": {
+      "class": "ranger",
+      "allocation_batch_ms": 749.03,
+      "allocation_service_ms": [
+        166.48,
+        98.65,
+        106.32,
+        140.46
+      ],
+      "lost_ack_retried_once": true,
+      "stable_buttons": true,
+      "stable_button_positions": true,
+      "allocation_pattern": [
+        "strength",
+        "strength",
+        "strength"
+      ],
+      "modal_background_frozen": true,
+      "esc_freezes_both_clocks": true,
+      "retaliation": [
+        {
+          "class": "ranger",
+          "mode_on_hit": "alert",
+          "distance_before_hit": 302.56001057641436
+        }
+      ],
+      "chrome": "152.0.7977.84",
+      "baker_cycles": [
+        {
+          "level": 1,
+          "xp": 20
+        },
+        {
+          "level": 2,
+          "xp": 10
+        }
+      ],
+      "combat_level": 2,
+      "points_spent": 3,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 0,
+          "intelligence": 0,
+          "strength": 3,
+          "vitality": 0
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 1,
+            "xp": 0
+          },
+          "ranger": {
+            "level": 2,
+            "xp": 75
+          },
+          "warrior": {
+            "level": 1,
+            "xp": 0
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 7,
+          "vitality": 5,
+          "agility": 9,
+          "intelligence": 3,
+          "endurance": 7
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 100,
+          "ranger": 150,
+          "warrior": 100
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "الرامي",
+          "hp": 95,
+          "st": 110,
+          "mp": 0,
+          "speed": 125.0,
+          "basic": "سهم",
+          "damage": 19,
+          "rate": 550,
+          "cost": 4,
+          "resource": "st",
+          "special": "سهم نافذ",
+          "special_cost": 24,
+          "special_cd": 4000,
+          "utility": "مراوغة",
+          "utility_cost": 25,
+          "utility_cd": 2000,
+          "heal": 35,
+          "st_regen": 14
+        },
+        "basic_damage": 26,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      },
+      "summary_ar": "الرامي · المستوى القتالي ٢ · نقاط متاحة ٠",
+      "viewports": [
+        1440,
+        1024,
+        390
+      ],
+      "cpu_throttle_4x_sheet": true,
+      "reload_preserved_session": true,
+      "page_errors": []
+    },
+    "mage": {
+      "class": "mage",
+      "allocation_batch_ms": 537.02,
+      "allocation_service_ms": [
+        146.57,
+        50.5,
+        100.66,
+        95.34
+      ],
+      "lost_ack_retried_once": true,
+      "stable_buttons": true,
+      "stable_button_positions": true,
+      "allocation_pattern": [
+        "intelligence",
+        "intelligence",
+        "intelligence"
+      ],
+      "modal_background_frozen": true,
+      "esc_freezes_both_clocks": true,
+      "retaliation": [
+        {
+          "class": "mage",
+          "mode_on_hit": "alert",
+          "distance_before_hit": 283.2480185279325
+        }
+      ],
+      "chrome": "152.0.7977.84",
+      "baker_cycles": [
+        {
+          "level": 1,
+          "xp": 20
+        },
+        {
+          "level": 2,
+          "xp": 10
+        }
+      ],
+      "combat_level": 2,
+      "points_spent": 3,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 0,
+          "intelligence": 3,
+          "strength": 0,
+          "vitality": 0
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 2,
+            "xp": 75
+          },
+          "ranger": {
+            "level": 1,
+            "xp": 0
+          },
+          "warrior": {
+            "level": 1,
+            "xp": 0
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 2,
+          "vitality": 4,
+          "agility": 4,
+          "intelligence": 13,
+          "endurance": 4
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 150,
+          "ranger": 100,
+          "warrior": 100
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "الساحر",
+          "hp": 75,
+          "st": 80,
+          "mp": 138,
+          "speed": 110.0,
+          "basic": "مقذوف سحري",
+          "damage": 24,
+          "rate": 650,
+          "cost": 4,
+          "resource": "mp",
+          "special": "انفجار النار",
+          "special_cost": 32,
+          "special_cd": 5000,
+          "utility": "شفاء",
+          "utility_cost": 25,
+          "utility_cd": 6500,
+          "heal": 41,
+          "st_regen": 14
+        },
+        "basic_damage": 31,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      },
+      "summary_ar": "الساحر · المستوى القتالي ٢ · نقاط متاحة ٠",
+      "viewports": [
+        1440,
+        1024,
+        390
+      ],
+      "cpu_throttle_4x_sheet": true,
+      "reload_preserved_session": true,
+      "page_errors": []
+    }
+  },
+  "legacy_browser_passed": [
+    "movement_pending_control",
+    "economy_two_cycles_and_all_roads",
+    "live_world_skip_daylight",
+    "roaming_eight_routes",
+    "reload_manual_target"
+  ],
+  "github_git_credentials_available": false,
+  "owner_retest_required": false,
+  "source_sha256": {
+    "pixel_game/character.mjs": "78db257d6f3c61f3b9d85906a7ec32434bc87bfc748e39e5d77ec0d3ddcb0e90",
+    "pixel_game/game.mjs": "0d4cebccfc84dd9f5f9d2fd47eb0cb6bbf970084e74736f2c703fb2b85975872",
+    "pixel_game/combat.mjs": "b6a9e5506aa19aa66e8b0229177255a06e61963f92898aaf8178221fe3368c77",
+    "pixel_game/combat_service.py": "13c3206e7b6d2728b116f0d599565b6c975cbfa8aee574dd4e7e3fc8b9c42a65",
+    "pixel_game/engine_bridge.py": "cdd11d264348fdbc72fbddb123765a5f3bdc3e68deec8e24421920a6a5309a34",
+    "pixel_game/run.py": "d1146d07f61c8894509b4171473d9c7ed5cf178a32d41ca24f532880691d175e",
+    "pixel_game/index.html": "fc1244e936b33c26d3ab1b62ec206761765d68d77e216c533b088a5a1863e598",
+    "pixel_game/style.css": "46c01028d5cd2bf01e836ec23dbea0af24034af25934815cef1649afe8d7cc29",
+    "simulation/src/carlos_sim/pixel_combat.py": "772c71904f37cb1cfbf2e7ae1ce519f41b7b1a1ca0329dd0718356dbe54578bf",
+    "simulation/src/carlos_sim/domain.py": "7a18b1a31fe7792affa9aad846cacf700b57207788b6e7c071dd051f197e2bc5"
+  }
+}

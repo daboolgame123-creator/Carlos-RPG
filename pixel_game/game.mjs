@@ -21,10 +21,10 @@ let autoIntent=0;
 const token=document.querySelector('meta[name="carlos-read-token"]').content;
 const economyPanel=new EconomyPanel(payload=>command(payload));
 const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
-const character=new CharacterPanel(payload=>command(payload));
+const character=new CharacterPanel(payload=>command(payload),()=>readCharacter());
 combat.onCharacterView=view=>character.consume(view);
-$('open-character').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;character.open();};
-$('character-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();});
+$('open-character').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;character.open();readCharacter();};
+$('character-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
 let arenaPending=false;
 $('enter-combat').onclick=()=>{
   keys.clear();travelMode='auto';arenaPending=true;command({action:'combat_enter'}).then(ok=>{if(!ok)arenaPending=false;});
@@ -82,7 +82,7 @@ function applyScene(result,ticket){
   $('hud-health').textContent=knownHp?`صحة المحرك ${hp.current} / ${hp.max}`:'الصحة غير مهيأة في المحرك';
   $('hud-level').textContent=Number.isSafeInteger(scene.player_level)?`المستوى ${scene.player_level}`:'المستوى غير مهيأ في المحرك';
   $('bridge-status').textContent=scene.simulation.error??(scene.simulation.paused?'متصل · الزمن متوقف':scene.simulation.lagging?'متصل · السرعة محدودة بقدرة الجهاز':'متصل · السكان يتصرفون عبر المحرك');
-  $('time-speed').value=String(scene.simulation.speed);$('clock-toggle').textContent=scene.simulation.paused?'استئناف الزمن':'إيقاف الزمن';
+  $('time-speed').value=String(scene.simulation.speed);updateClockStatus(scene.simulation);
   $('engine-location').textContent=scene.player_travel?`في الطريق إلى ${scene.sites.find(s=>s.id===scene.player_travel.destination)?.name??''} · متبقٍ ${Math.max(0,scene.player_travel.due-scene.time_seconds)}ث`:`موضع المحرك: ${scene.location_name}`;
   const signature=JSON.stringify([scene.exits,scene.player_travel?.route_id]);
   if(signature!==routeSignature){
@@ -107,7 +107,7 @@ function connectionFailed(){
   visibleScene=scene;
 }
 async function readScene(){
-  if(reading||pendingControl)return;
+  if(reading||pendingControl||$('character-dialog').open||combat.active)return;
   const ticket=++requestSerial;reading=true;$('refresh-scene').disabled=true;
   try{
     const response=await fetch('/api/scene',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
@@ -117,16 +117,45 @@ async function readScene(){
     if(ticket>=lastApplied)connectionFailed();
   }finally{reading=false;$('refresh-scene').disabled=false;}
 }
+function updateClockStatus(simulation){
+  const stopped=simulation.paused;
+  $('world-clock-status').textContent=stopped?'زمن العالم متوقف · إيقاف مؤقت':'زمن العالم جارٍ';
+  $('pause-confirmation').textContent=stopped?'العالم متوقف. الحركة والقتال متوقفان حتى المتابعة.':'جارٍ تأكيد إيقاف العالم…';
+}
+function applyPlayerView(view,ticket){
+  if(ticket<lastApplied||scene?.combat_view?.revision>view.revision)return;lastApplied=ticket;connected=true;
+  combat.consume(view);updateClockStatus(view.simulation);
+  if(scene){
+    scene={...scene,combat_view:view,player_hp:view.vitals.hp,player_level:view.progress.level,
+      simulation:{...scene.simulation,...view.simulation}};
+    const hp=view.vitals.hp,known=Number.isSafeInteger(hp.current)&&Number.isSafeInteger(hp.max)&&hp.max>0;
+    $('hud-level').textContent=Number.isSafeInteger(view.progress.level)?`المستوى ${view.progress.level}`:'المستوى غير مهيأ في المحرك';
+    document.querySelector('.health-track').hidden=!known;
+    $('hud-health').textContent=known?`صحة المحرك ${hp.current} / ${hp.max}`:'الصحة غير مهيأة في المحرك';
+    if(known)document.querySelector('.health-track i').style.width=`${hp.current/hp.max*100}%`;
+  }
+}
+let readingCharacter=false;
+async function readCharacter(){
+  if(readingCharacter||pendingControl)return;readingCharacter=true;const ticket=++requestSerial;
+  try{
+    const response=await fetch('/api/character',{headers:{'X-Carlos-Read':token},cache:'no-store'});
+    if(!response.ok)throw Error('character read');applyPlayerView(await response.json(),ticket);
+    character.loading=false;if($('character-dialog').open)character.render();
+  }catch{$('character-notice').textContent='تعذر تحديث الشخصية؛ تحقق من الاتصال.';}
+  finally{readingCharacter=false;}
+}
 function command(payload){
   controlQueue=controlQueue.then(async()=>{
     pendingControl=true;const ticket=++requestSerial;
     try{
       const response=await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':token,'Content-Type':'application/json'},
-        body:JSON.stringify({...payload,command_id:crypto.randomUUID()}),cache:'no-store',credentials:'same-origin'});
+        body:JSON.stringify({command_id:crypto.randomUUID(),...payload}),cache:'no-store',credentials:'same-origin'});
       if(!response.ok){const message='رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';$('bridge-status').textContent=message;economyPanel.feedback(message);return false;}
       economyPanel.error=null;
       const data=await response.json();
-      if(data.combat_only){combat.consume(data);lastApplied=ticket;}else applyScene(data,ticket);
+      if(data.player_only)applyPlayerView(data,ticket);
+      else if(data.combat_only){combat.consume(data);lastApplied=ticket;}else applyScene(data,ticket);
       return true;
     }catch{connectionFailed();return false;}finally{pendingControl=false;if(payload.action==='travel')pendingTravel=false;}
   });return controlQueue;
@@ -142,8 +171,7 @@ async function travel(exit){
   keys.clear();travelMode='auto';walkRequested=null;travelOrigin=from;edgeExit=null;command({action:'travel',route_id:exit.route_id});
 }
 $('time-speed').onchange=()=>setTime((combat.active?combat.view.simulation:scene?.simulation)?.paused??true);
-$('clock-toggle').onclick=()=>{if(scene)setTime(!(combat.active?combat.view.simulation:scene.simulation).paused);};
-setInterval(()=>{if(screen==='village'&&!combat.active){syncWalking();readScene();}},500);
+setInterval(()=>{if(screen!=='village'||combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
 function inspectPerson(){
   const person=visibleScene&&nearbyPerson(player,visibleScene.people);
   if(screen!=='village'||!person)return;
@@ -199,7 +227,7 @@ $('enter-village').onclick=async()=>{
   if(!combat.active)await command({action:'combat_class',class_id:selected.id});
   else await command({action:'combat_pause',paused:false});
 };
-function pause(){if(screen==='village'){show('pause','resume');setTime(true);combat.clear();combat.enabled=false;if(combat.active)command({action:'combat_pause',paused:true});}}
+function pause(){if(screen==='village'){show('pause','resume');$('pause-confirmation').textContent='جارٍ تأكيد إيقاف العالم…';setTime(true);combat.clear();combat.enabled=false;if(combat.active)command({action:'combat_pause',paused:true});}}
 $('pause-button').onclick=pause;
 $('resume').onclick=()=>{show('village','world');setTime(false);combat.enabled=true;if(combat.active)command({action:'combat_pause',paused:false});};
 $('change-class').onclick=()=>show('selection','enter-village');
@@ -236,8 +264,9 @@ const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let previousRender=0;
 function frame(now){
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
+  if($('character-dialog').open){requestAnimationFrame(frame);return;}
   const simTime=displayClock(now);
-  if(combat.active){$('enter-combat').hidden=true;if(now-previousRender>=1000/30){combat.draw(now);previousRender=now;}requestAnimationFrame(frame);return;}
+  if(combat.active){$('enter-combat').hidden=true;if(screen==='village'&&now-previousRender>=1000/30){combat.draw(now);previousRender=now;}requestAnimationFrame(frame);return;}
   if(scene?.player_travel&&travelMode==='auto'){
     const pose=journeyPosition(scene.player_travel,scene.sites,simTime,travelOrigin,paths.peek);
     if(pose){player.x=pose.x;player.y=pose.y;player.direction=pose.direction;player.distance=pose.distance;}

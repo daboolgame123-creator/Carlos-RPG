@@ -57,7 +57,7 @@ class CombatService:
         state=self.s.store.load(self.world);p=state.rpg_profiles[self.player]
         from carlos_sim.domain import _thaw
         from carlos_sim.pixel_progression import view as development_view
-        return {'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
+        return {'revision':state.revision,'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
                 'development':_thaw(development_view(p)),
                 'progress':{k:_thaw(p[k]) for k in ('level','xp_current','xp_goal','inventory','equipment')},
                 'items':ITEMS,'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},

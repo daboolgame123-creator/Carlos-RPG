@@ -113,7 +113,7 @@ class GameHandler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         parsed = urlsplit(self.path)
-        if parsed.path == '/api/scene':
+        if parsed.path in ('/api/scene','/api/character'):
             if not self.authorized():
                 self.send_error(403)
                 return
@@ -123,7 +123,8 @@ class GameHandler(BaseHTTPRequestHandler):
             if getattr(self.server, 'bridge', None) is None:
                 self.send_error(503)
                 return
-            payload = json.dumps(self.server.bridge.snapshot(), ensure_ascii=False).encode('utf-8')
+            view=(self.server.bridge.combat.view() if parsed.path=='/api/character' else self.server.bridge.snapshot())
+            payload = json.dumps(view, ensure_ascii=False).encode('utf-8')
             content_type = 'application/json; charset=utf-8'
         else:
             asset = ASSETS.get(parsed.path)

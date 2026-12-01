@@ -11,7 +11,7 @@ from hashlib import sha256
 import json
 
 SCHEMA_VERSION = 50
-RULES_VERSION = 79
+RULES_VERSION = 80
 
 
 def _thaw(value: Any) -> Any:

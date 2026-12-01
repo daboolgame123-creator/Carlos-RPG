@@ -74,7 +74,7 @@ def test_player_explicitly_mines_one_funded_unit_from_finite_reserve(tmp_path):
         _seed(store)
         opening = store.verify(WORLD)
         assert opening.schema_version == SCHEMA_VERSION == 50
-        assert opening.rules_version == RULES_VERSION == 79
+        assert opening.rules_version == RULES_VERSION == 80
         assert opening.entities[PLAYER]["controller"] == "player"
         assert PLAYER not in opening.npcs
         assert opening.production_jobs == {}
