@@ -113,6 +113,15 @@
 
 ## الحدود وحالة التسليم
 
+SHA التنفيذ والاختبارات: `87020ed1f54f9d66fba1f4ce3ae0a13caee526a1`، مرفوع
+على `feature/carlos-pixel-rpg` ضمن [PR213 المسودة](https://github.com/daboolgame123-creator/Carlos-RPG/pull/213)
+فوق فرع مصروفات الورش، دون دمج. قراءة وحيدة للفحوص الجديدة الخاصة بالـPR:
+[الشامل46628527257](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46628527257)
+و[الاحتياجات/العربية46628526942](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46628526942)
+كلاهما `in_progress` عند التسليم. أداة القراءة تعرض تشغيلاتPR فقط؛ نتيجة Workflow
+الواجهة المنطلق منpush لم تُراجع في هذه القراءة. لا نجاح CI نهائي معتمد.
+تحديث التسليم اللاحق توثيق فقط معskip ci، ولا يغير الكود المختبر أو يلغي تشغيلًا.
+
 `LOCAL_ACCEPTANCE_PASS / CI_VERIFICATION_PENDING / OWNER_PLAYTEST_PENDING`.
 لا إعلان إغلاق CI أو اعتماد نشر. تُطلق فحوص الإصدارين على SHA التنفيذ، وتُسجل
 حالتها مرة واحدة دون استعلام دوري أو إلغاء تشغيل سابق. المراجعة المستقلة مؤجلة،

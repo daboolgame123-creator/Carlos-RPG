@@ -1,5 +1,10 @@
 {
   "stage": "PIXEL-04",
+  "code_sha": "87020ed1f54f9d66fba1f4ce3ae0a13caee526a1",
+  "ci_single_observation": [
+    {"id": 46628527257, "name": "Simulation regression suite", "status": "in_progress"},
+    {"id": 46628526942, "name": "Carlos player needs, rest and Arabic play", "status": "in_progress"}
+  ],
   "baseline": "2e35967f4724720a94d57ded3133b11708f1e875",
   "movement": {
     "before": {
