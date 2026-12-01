@@ -57,20 +57,36 @@ export function pathPosition(path,progress){
   return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p,distance,
     direction:Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?(b.x>a.x?'right':'left'):(b.y>a.y?'down':'up')};
 }
-export function journeyPosition(trip,sites,seconds,origin=null){
+export function journeyPosition(trip,sites,seconds,origin=null,resolvePath=visualPath){
   const a=origin??(Number.isFinite(trip.from_x)?{x:trip.from_x,y:trip.from_y}:sites.find(s=>s.id===trip.origin));
   const b=Number.isFinite(trip.to_x)?{x:trip.to_x,y:trip.to_y}:sites.find(s=>s.id===trip.destination);
   if(!a||!b||trip.due<=trip.start)return null;
-  return pathPosition(visualPath(a,b),(seconds-trip.start)/(trip.due-trip.start));
+  return pathPosition(resolvePath(a,b),(seconds-trip.start)/(trip.due-trip.start));
 }
-export function visibleActors(scene,seconds){
+export function visibleActors(scene,seconds,resolvePath=visualPath){
   const actors=new Map(scene.people.map(p=>[p.id,p]));
   for(const motion of scene.motions??[]){
     if(seconds<motion.start||seconds>=motion.due)continue;
-    const p=journeyPosition(motion,scene.sites,seconds);
+    const p=journeyPosition(motion,scene.sites,seconds,null,resolvePath);
     if(p)actors.set(motion.actor_id,{id:motion.actor_id,name:motion.name,...p,walkDistance:p.distance});
   }
   return [...actors.values()];
+}
+export function siteGates(site,exits,sites){
+  if(!site)return [];
+  const gates=[];
+  for(const exit of exits){
+    const dest=sites.find(s=>s.id===exit.destination);if(!dest)continue;
+    const angle=Math.atan2(dest.y-site.y,dest.x-site.x);
+    for(const degrees of[0,25,-25,50,-50,75,-75,100,-100,135,-135,180]){
+      const a=angle+degrees*Math.PI/180,r=site.radius-12;
+      const p={x:Math.round(site.x+Math.cos(a)*r),y:Math.round(site.y+Math.sin(a)*r)};
+      if(canStand(p.x,p.y)&&gates.every(g=>Math.hypot(g.x-p.x,g.y-p.y)>=35)){
+        gates.push({...p,...exit,name:dest.name??dest.id});break;
+      }
+    }
+  }
+  return gates;
 }
 export function daylight(seconds){
   const hour=((seconds%86400)+86400)%86400/3600;

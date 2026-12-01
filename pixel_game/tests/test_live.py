@@ -89,4 +89,10 @@ class LiveHTTPTests(previous_tests.ReadHTTPTests):
         self.assertEqual(status,200);self.assertGreater(json.loads(body)['time_seconds'],started)
         self.post({'action':'time','paused':True,'speed':10,'command_id':'idle-server-stop'})
 
+    def test_speculative_idle_socket_cannot_block_server(self):
+        import socket
+        with socket.create_connection(('127.0.0.1',self.server.server_port),timeout=2):
+            status,_=self.request('/api/scene',{'X-Carlos-Read':self.token()})
+            self.assertEqual(status,200)
+
 if __name__=='__main__': unittest.main()

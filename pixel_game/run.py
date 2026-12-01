@@ -1,4 +1,4 @@
-"""PIXEL-03 loopback game, bounded clock and local player controls; stdlib only."""
+"""PIXEL-04 loopback game, bounded clock and existing economy; stdlib only."""
 from __future__ import annotations
 
 import argparse
@@ -23,6 +23,9 @@ ASSETS = {
     "/render.mjs": ("render.mjs", "text/javascript; charset=utf-8"),
     "/bridge.mjs": ("bridge.mjs", "text/javascript; charset=utf-8"),
     "/navigation.mjs": ("navigation.mjs", "text/javascript; charset=utf-8"),
+    "/path_worker.mjs": ("path_worker.mjs", "text/javascript; charset=utf-8"),
+    "/path_planner.mjs": ("path_planner.mjs", "text/javascript; charset=utf-8"),
+    "/economy.mjs": ("economy.mjs", "text/javascript; charset=utf-8"),
 }
 
 
@@ -35,7 +38,7 @@ class GameHTTPServer(HTTPServer):
 
     def serve_forever(self, poll_interval=.5):
         from engine_bridge import EngineReadSession
-        self.bridge = EngineReadSession()
+        self.bridge = EngineReadSession(economic_play=True)
         try:
             super().serve_forever(.1)
         finally:
@@ -45,6 +48,13 @@ class GameHTTPServer(HTTPServer):
     def service_actions(self):
         if self.bridge is not None:
             self.bridge.pump()
+
+    def get_request(self):
+        # Chrome can open a speculative idle connection. Bound its header wait
+        # without moving SQLite/engine ownership to request worker threads.
+        connection,address=super().get_request()
+        connection.settimeout(.5)
+        return connection,address
 
 
 class GameHandler(BaseHTTPRequestHandler):
@@ -135,7 +145,7 @@ class GameHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Carlos PIXEL-03 local game")
+    parser = argparse.ArgumentParser(description="Carlos PIXEL-04 local game")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
@@ -146,7 +156,7 @@ def main():
     except OSError as exc:
         parser.exit(1, f"Cannot start local game on port {args.port}: {exc}. Try --port 8766\n")
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Carlos PIXEL-03: {url}\nStop: Ctrl+C", flush=True)
+    print(f"Carlos PIXEL-04: {url}\nStop: Ctrl+C", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

@@ -405,7 +405,7 @@ class PlayerGateway:
     def offers(self) -> PlayerCommandResult:
         """Show only physically actionable, posted, local public quotes."""
         state = self._state()
-        from .market import _balance, _present
+        from .market import _balance, _seller_present
         from .movement import _in_transit
         quotes = []
         from .player_foraging import player_forage_signal
@@ -416,8 +416,8 @@ class PlayerGateway:
             site = state.entities[self.player_id]['location_id']
             raw = state.to_dict()
             for ident, o in sorted(state.market_offers.items()):
-                if (o['site_id'] != site or o['status'] != 'open'
-                        or not _present(raw, o['seller_id'], site)):
+                if (o['site_id'] != site or o['status'] != 'open' or o['seller_id']==self.player_id
+                        or not _seller_present(raw, o['seller_id'], site)):
                     continue
                 stock = state.resources.get(o['stock_owner_id'], {}).get(o['resource'])
                 available = min(o['remaining'], stock) if _balance(stock) else 0
@@ -472,6 +472,38 @@ class PlayerGateway:
             'payment_resource': receipt['payment_resource'],
             'total_paid': receipt['total_paid'],
         })
+
+    def sell(self, resource: str, quantity: int, unit_price: int, *,
+             command_id: str, expected_revision: int) -> PlayerCommandResult:
+        """Post a real owned local quote; NPCs choose purchases themselves.
+
+        Posting is not a sale, reservation or guaranteed payment. Existing
+        market reducers validate ownership, availability, units and price.
+        """
+        cid=self._command_id(command_id)
+        state=self._state(expected_revision)
+        self._deny_busy(state)
+        if player_travel_signal(state,self.player_id) is not None:
+            raise ValueError('cannot sell while travelling')
+        offer_id='player-sale-'+sha256((self.player_id+':'+cid).encode()).hexdigest()[:40]
+        committed=self.store.append(self.world_id,'player-sell:'+cid,expected_revision,[
+            DomainEvent('MarketOfferPosted',self.player_id,'human player posted owned local sale',state.time,{
+                'id':offer_id,'seller_id':self.player_id,'stock_owner_id':self.player_id,
+                'site_id':state.entities[self.player_id]['location_id'],'resource':resource,
+                'quantity':quantity,'payment_resource':'coin_copper','unit_price':unit_price})
+        ],market_authorized=True)
+        return PlayerCommandResult(committed.world_id,committed.time,committed.revision,'sale_posted',{
+            'offer_id':offer_id,'resource':resource,'quantity':quantity,'unit_price':unit_price})
+
+    def withdraw_sale(self, offer_id: str, *,command_id: str, expected_revision: int) -> PlayerCommandResult:
+        cid=self._command_id(command_id);state=self._state(expected_revision);self._deny_busy(state)
+        offer=state.market_offers.get(offer_id)
+        if offer is None or offer['seller_id']!=self.player_id:
+            raise PermissionError('only own sale may be withdrawn')
+        committed=self.store.append(self.world_id,'player-withdraw:'+cid,expected_revision,[
+            DomainEvent('MarketOfferClosed',self.player_id,'human player withdrew own local sale',state.time,{'id':offer_id})
+        ],market_authorized=True)
+        return PlayerCommandResult(committed.world_id,committed.time,committed.revision,'sale_withdrawn',{'offer_id':offer_id})
 
     def give(self, recipient_id: str, resource: str, quantity: int, *,
              command_id: str, expected_revision: int) -> PlayerCommandResult:

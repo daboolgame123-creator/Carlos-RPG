@@ -72,7 +72,7 @@ def verify(predecessor: Path) -> dict:
     ).strip()
     if source_changes:
         raise ValueError("predecessor simulation source must be unchanged")
-    if (SCHEMA_VERSION, RULES_VERSION) != (48, 76):
+    if (SCHEMA_VERSION, RULES_VERSION) != (48, 77):
         raise AssertionError("candidate must use the explicit player-work version")
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join((

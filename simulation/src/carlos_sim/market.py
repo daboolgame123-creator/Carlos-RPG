@@ -82,6 +82,24 @@ def _owner_controls(state: dict[str, Any], seller: str, owner: str,
     return owner == site and stall is not None and stall["keeper_id"] == seller
 
 
+def _seller_present(state: dict[str, Any], seller: str, site: str) -> bool:
+    """Rules77: named player may sell owned stock while physically available.
+
+    NPC availability stays unchanged. This is no NPC impersonation, site-stock
+    stewardship or authority to sell another owner's goods.
+    """
+    if seller in state['npcs']:
+        return _present(state,seller,site)
+    if not _buyer_present(state,seller,site):
+        return False
+    from .production import is_producing
+    if is_producing(state,seller):
+        return False
+    return not any(s['payload'].get(kind,{}).get('player_id')==seller
+                   for s in state['scheduled'].values()
+                   for kind in ('__player_forage','__player_rest'))
+
+
 def configure_market_stall(state: dict[str, Any], event: DomainEvent, *,
                            bootstrap: bool) -> None:
     p = event.data
@@ -106,7 +124,7 @@ def post_offer(state: dict[str, Any], event: DomainEvent, *,
     item, pay = p["resource"], p["payment_resource"]
     if (not _id(seller) or not _id(owner) or not _id(site)
             or site not in state["locations"] or event.actor_id != seller
-            or not _present(state, seller, site)
+            or not _seller_present(state, seller, site)
             or not _owner_controls(state, seller, owner, site)
             or not _id(item) or not _id(pay) or item == pay
             or item == MONEY or item in FORBIDDEN or pay in FORBIDDEN
@@ -114,6 +132,8 @@ def post_offer(state: dict[str, Any], event: DomainEvent, *,
             or not _positive(p["unit_price"], MAX_PRICE)
             or p["quantity"] * p["unit_price"] > MAX_AMOUNT):
         raise ValueError("invalid physical seller, owner, commodity or local price")
+    if seller not in state['npcs'] and (owner!=seller or pay!=MONEY):
+        raise ValueError('player seller may offer only own goods for copper')
     # Workshop tools cannot be sold by a steward while connected production
     # rules use them; workers' personal tools are not made by this phase.
     if owner == site and any(rec["site_id"] == site and
@@ -169,7 +189,7 @@ def execute_trade(state: dict[str, Any], event: DomainEvent, *,
             or not _id(buyer) or event.actor_id != buyer
             or buyer == offer["seller_id"] or buyer == offer["stock_owner_id"]
             or not _buyer_present(state, buyer, offer["site_id"])
-            or not _present(state, offer["seller_id"], offer["site_id"])
+            or not _seller_present(state, offer["seller_id"], offer["site_id"])
             or not _positive(p["quantity"], MAX_QUANTITY)
             or p["quantity"] > offer["remaining"]
             or type(p["expected_unit_price"]) is not int
@@ -220,7 +240,7 @@ def close_offer(state: dict[str, Any], event: DomainEvent, *,
     offer = state["market_offers"].get(p["id"])
     if (offer is None or offer["status"] != "open"
             or event.actor_id != offer["seller_id"]
-            or not _present(state, offer["seller_id"], offer["site_id"])):
+            or not _seller_present(state, offer["seller_id"], offer["site_id"])):
         raise ValueError("only the on-site seller can close an open listing")
     offer["status"] = "closed"
     offer["closed_at"] = state["time"]
@@ -248,7 +268,8 @@ def validate_market(state: dict[str, Any]) -> None:
     for ident, o in offers.items():
         if (not _id(ident) or not isinstance(o, dict) or set(o) != OFFER_KEYS
                 or not _id(o["site_id"]) or o["site_id"] not in state["locations"]
-                or not _id(o["seller_id"]) or o["seller_id"] not in state["npcs"]
+                or not _id(o["seller_id"]) or (o["seller_id"] not in state["npcs"]
+                    and state['entities'].get(o['seller_id'],{}).get('controller')!='player')
                 or not _id(o["stock_owner_id"]) or not _owner_controls(
                     state, o["seller_id"], o["stock_owner_id"], o["site_id"])
                 or not _id(o["resource"]) or not _id(o["payment_resource"])
@@ -262,6 +283,8 @@ def validate_market(state: dict[str, Any]) -> None:
                 or type(o["posted_at"]) is not int or not 0 <= o["posted_at"] <= state["time"]
                 or o["status"] not in {"open", "closed", "filled"}):
             raise ValueError("invalid market offer record")
+        if o['seller_id'] not in state['npcs'] and (o['stock_owner_id']!=o['seller_id'] or o['payment_resource']!=MONEY):
+            raise ValueError('invalid player sale ownership or currency')
         if (o["status"] == "open" and
                 (o["remaining"] == 0 or o["closed_at"] is not None)):
             raise ValueError("open offer has no remaining stock")
@@ -352,6 +375,8 @@ class NPCMarketService:
              offer_id: str, resource: str, quantity: int,
              payment_resource: str, unit_price: int, *,
              expected_revision: int) -> MarketResult:
+        if isinstance(seller_id,str) and self.store.load(world_id).entities.get(seller_id,{}).get('controller')=='player':
+            raise PermissionError('human sales require PlayerGateway')
         return self._append(world_id, "offer:" + offer_id, expected_revision,
                             "MarketOfferPosted", seller_id,
                             {"id": offer_id, "seller_id": seller_id,
@@ -377,6 +402,8 @@ class NPCMarketService:
 
     def close(self, world_id: str, seller_id: str, offer_id: str, *,
               expected_revision: int) -> MarketResult:
+        if isinstance(seller_id,str) and self.store.load(world_id).entities.get(seller_id,{}).get('controller')=='player':
+            raise PermissionError('human sale closure requires PlayerGateway')
         return self._append(world_id, "close:" + offer_id, expected_revision,
                             "MarketOfferClosed", seller_id, {"id": offer_id})
 

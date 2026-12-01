@@ -84,10 +84,9 @@ def main():
             assert frame()!=blocked,'Actual scheduled NPC movement must change the rendered world'
             page.screenshot(path=str(OUT/'03-living-village.png'))
             pause_clock()
-            # Walk to site boundary, then F sends ONE actual adjacent trip.
-            page.locator('#world').focus();page.keyboard.down('KeyD');page.wait_for_timeout(2500);page.keyboard.up('KeyD')
-            page.locator('#travel-status').filter(has_text='F').wait_for()
-            start=scene();page.keyboard.press('KeyF')
+            # Explicit route still sends ONE adjacent trip. PIXEL-04's dedicated
+            # gate suite walks through every actual named F gate in both ways.
+            start=scene();page.locator('[data-route="home-market"]').click()
             travelling=until(lambda v:v['player_travel'] is not None)
             trip=travelling['player_travel'];assert trip['origin']=='market'
             assert travelling['location_id'] is None
@@ -134,7 +133,7 @@ def main():
             assert not errors,errors
             browser.close()
         daylight_result='daylight skipped in targeted rerun' if '--skip-daylight' in sys.argv else 'actual daylight after8h'
-        print('PASS Chrome PIXEL-03: menus/classes, source information/E, collisions, <=2Hz reads, real idle Huda trip, F/engine travel and due arrival, speed, pause/resume/focus loss, '+daylight_result+', class switch after travel, reconnect, 3 viewports',flush=True)
+        print('PASS Chrome PIXEL-03 regression: menus/classes, source information/E, collisions, <=2Hz reads, real idle Huda trip, route/engine travel and due arrival, speed, pause/resume/focus loss, '+daylight_result+', class switch after travel, reconnect, 3 viewports',flush=True)
     finally:
         server.terminate();server.wait(timeout=10)
 

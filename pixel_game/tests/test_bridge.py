@@ -29,7 +29,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(view['player_level'], state.rpg_profiles[PLAYER]['level'])
         self.assertEqual(view['location_id'], state.entities[PLAYER]['location_id'])
         self.assertEqual({p['id'] for p in view['people']}, {'salma','adel','omar','layla'})
-        allowed = {'id','name','profession','activity','location_id','x','y'}
+        allowed = {'id','name','profession','activity','activity_code','location_id','x','y'}
         for p in view['people']:
             self.assertEqual(set(p), allowed)
             self.assertEqual(p['profession'], PROFESSIONS[state.npcs[p['id']]['role']])

@@ -1,4 +1,4 @@
-"""PIXEL-03: bounded server clock + existing player/independent NPC engine."""
+"""PIXEL-04: bounded clock, local perception and existing economic gateway."""
 from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
@@ -15,6 +15,7 @@ from carlos_sim import SQLiteEventStore, TimeEngine, PlayerGateway, LivingWorldE
 from carlos_sim.movement import player_travel_signal, _in_transit
 from play_physical_supply import WORLD, PLAYER, PEOPLE, seed_physical_supply
 from play_village_ar import NPC_NAMES
+from play_village_career_genesis import prepare_career_bakery_genesis
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -24,10 +25,10 @@ ACTIVITIES = {'resting':'يستريح', 'working':'يعمل', 'foraging':'يجم
 # These are authored view anchors, NOT physical engine coordinates or routes.
 SITES = (
     {'id':'market', 'name':'ساحة السوق', 'x':480, 'y':410, 'radius':145},
-    {'id':'bakery', 'name':'المخبز', 'x':212, 'y':228, 'radius':62},
-    {'id':'well', 'name':'البئر', 'x':480, 'y':350, 'radius':28},
-    {'id':'farm', 'name':'المزرعة', 'x':700, 'y':546, 'radius':62},
-    {'id':'home', 'name':'المنزل', 'x':223, 'y':482, 'radius':60},
+    {'id':'bakery', 'name':'المخبز', 'x':212, 'y':228, 'radius':86},
+    {'id':'well', 'name':'البئر', 'x':480, 'y':350, 'radius':76},
+    {'id':'farm', 'name':'المزرعة', 'x':700, 'y':546, 'radius':100},
+    {'id':'home', 'name':'المنزل', 'x':223, 'y':482, 'radius':84},
 )
 LOCAL_SLOTS = ((518,432), (400,373), (548,352), (401,456))
 ACTOR_ORDER=sorted(p[0] for p in PEOPLE)
@@ -53,7 +54,10 @@ def market_start(events):
 
 
 class EngineReadSession:
-    def __init__(self):
+    def __init__(self, *, economic_play=False):
+        if type(economic_play) is not bool:raise ValueError('economic_play must be trusted boolean')
+        self.economic_play=economic_play
+        self.notice=None
         self.temporary = TemporaryDirectory(prefix='carlos-pixel03-')
         self.paused, self.speed = True, 10
         self.last_wall = time.monotonic()
@@ -65,9 +69,13 @@ class EngineReadSession:
         self.commands = OrderedDict()
         try:
             self.store = SQLiteEventStore(Path(self.temporary.name) / 'preview.sqlite')
+            def genesis(events):
+                if economic_play:prepare_career_bakery_genesis(events)
+                market_start(events)
             seed_physical_supply(self.store, personal_food=2, harvest_yield=3,
                                  initial_market_food=2, playable_demo=True,
-                                 trusted_genesis_hook=market_start)
+                                 player_needs_enabled=economic_play,
+                                 trusted_genesis_hook=genesis)
             self.clock = TimeEngine(self.store)
             self.clock.open_session(WORLD)
             self.engine = LivingWorldEngine(
@@ -75,7 +83,7 @@ class EngineReadSession:
                 decision_cooldown=3600, navigation_enabled=True,
                 routines_enabled=True, survival_enabled=True,
                 consumption_enabled=True, supply_enabled=True,
-                economic_enabled=True, agriculture_enabled=True)
+                economic_enabled=True, agriculture_enabled=True,adaptive_market_enabled=economic_play)
             self.gateway = PlayerGateway(self.store, self.clock,
                                          world_id=WORLD, player_id=PLAYER, engine=self.engine)
         except Exception:
@@ -174,6 +182,33 @@ class EngineReadSession:
                 raise ValueError('Invalid travel control')
             self.gateway.move(command['route_id'], command_id=cid,
                               expected_revision=self.gateway.inspect().revision)
+            self.notice='بدأت رحلة فعلية؛ الوصول عند انتهاء زمن الطريق.'
+        elif command.get('action') in ('buy','sell','withdraw','eat','work','rest'):
+            action=command['action']
+            fields={
+                'buy':{'offer_id','quantity','unit_price'},'sell':{'resource','quantity','unit_price'},
+                'withdraw':{'offer_id'},'eat':{'resource'},'work':{'recipe_id'},'rest':set(),
+            }[action]
+            if set(command)!=fields|{'action','command_id'}:raise ValueError('Invalid economy command fields')
+            for field in ('quantity','unit_price'):
+                if field in fields and (type(command[field]) is not int or not 1<=command[field]<=1000):raise ValueError('Positive bounded integer required')
+            for field in fields-{'quantity','unit_price'}:
+                if type(command[field]) is not str or not 1<=len(command[field])<=64:raise ValueError('Invalid economy identifier')
+            kw={'command_id':cid,'expected_revision':self.gateway.inspect().revision}
+            if action=='buy':
+                self.gateway.buy(command['offer_id'],command['quantity'],command['unit_price'],**kw)
+                self.notice='تم الشراء ودُفع الثمن من رصيدك الفعلي.'
+            elif action=='sell':
+                self.gateway.sell(command['resource'],command['quantity'],command['unit_price'],**kw)
+                self.notice='نُشر عرض البيع؛ يتحقق الدفع عندما يختار مشترٍ شراءه فعليًا.'
+            elif action=='withdraw':
+                self.gateway.withdraw_sale(command['offer_id'],**kw);self.notice='أُلغي عرضك المحلي.'
+            elif action=='eat':
+                self.gateway.eat(command['resource'],**kw);self.notice='تناولت وحدة من طعامك المملوك؛ حُدثت احتياجاتك في المحرك.'
+            elif action=='work':
+                self.gateway.work(command['recipe_id'],**kw);self.notice='بدأ العمل؛ الأجر يُعرض مدفوعًا بعد تسجيل إيصال فعلي.'
+            else:
+                self.gateway.rest(**kw);self.notice='بدأت الراحة بزمنها الفعلي.'
         else:
             raise ValueError('Unsupported action')
         self.commands[cid]=signature
@@ -188,6 +223,9 @@ class EngineReadSession:
             scene = self.gateway.inspect()
             state = self.store.load(WORLD)
             signal = player_travel_signal(state,PLAYER)
+            bag=self.gateway.supplies().details
+            needs=self.gateway.needs().details
+            quotes=self.gateway.offers().details['offers']
         if (view.time,view.revision)!=(status.time,status.revision):
             raise RuntimeError('Incoherent player view')
         profile=status.details.get('profile',{})
@@ -202,6 +240,7 @@ class EngineReadSession:
                     'id':person['id'], 'name':NPC_NAMES.get(person['id'], person['name']),
                     'profession':PROFESSIONS.get(person['profession'], 'المهنة غير معلومة'),
                     'activity':ACTIVITIES.get(person['activity'], 'حاضر هنا؛ لا نشاط ظاهر مسجل'),
+                    'activity_code':person['activity'],
                     'location_id':site['id'], 'x':x, 'y':y,
                 })
         journey=None
@@ -209,9 +248,28 @@ class EngineReadSession:
             _,schedule,trip=signal
             journey={'route_id':trip['route_id'],'origin':trip['origin'],
                      'destination':trip['destination'],'start':trip['started_at'],'due':schedule['due']}
+        sales=[{'offer_id':key,'site_id':o['site_id'],'resource':o['resource'],
+                'quantity':o['quantity'],'remaining':o['remaining'],'unit_price':o['unit_price'],
+                'status':o['status']} for key,o in state.market_offers.items() if o['seller_id']==PLAYER][-20:]
+        trades=[{'resource':o['resource'],'quantity':o['quantity'],'total_paid':o['total_paid'],
+                 'at':o['executed_at']} for o in state.market_trades.values() if o['seller_id']==PLAYER][-20:]
+        jobs=[{'job_id':key,'site_id':j['site_id'],'recipe_id':j['recipe_id'],'status':j['status'],
+               'start':j['started_at'],'due':j['due'],
+               'wage_paid':j.get('work_wage',{}).get('amount'),
+               'paid_at':j.get('work_wage',{}).get('paid_at')}
+              for key,j in state.production_jobs.items() if j['npc_id']==PLAYER][-20:]
+        economy={'balances':bag['balances'],'needs':needs,'offers':[dict(q) for q in quotes],
+                 'sales':sales,'sale_receipts':trades,'jobs':jobs,
+                 'contracts':[dict(c) for c in scene.details.get('work_contracts',())],
+                 'activity':scene.details.get('activity'),
+                 'inventory_configured':False,
+                 'equipment_configured':False,
+                 'vitals':profile.get('vitals',{}),
+                 'notice':self.notice}
         return {'format':'carlos-pixel-read-v1', 'read_only':True,
                 'time_seconds':view.time, 'revision':view.revision,
                 'player_hp':dict(hp), 'player_level':profile.get('level'),
+                'economy':economy,'player_activity':scene.details.get('activity'),
                 'location_id':view.details['location_id'],
                 'location_name':next((s['name'] for s in SITES
                                       if s['id'] == view.details['location_id']), 'موقع غير معروض'),

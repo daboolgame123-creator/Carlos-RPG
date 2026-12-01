@@ -75,6 +75,13 @@ function drawResident(ctx,person,selected){
   ctx.fillStyle='#f2e4be';ctx.fillText(person.name,person.x,person.y-34);
   if(selected){rect(ctx,person.x-9,person.y+5,18,1,'#f3d48f');}
 }
+function workEffect(ctx,x,y,activity,seconds){
+  if(!['working','producing','resting'].includes(activity))return;
+  if(activity==='resting'){ctx.font='9px Tahoma';ctx.fillStyle='#c7d8c1';ctx.fillText('ز',x+11,y-30);return;}
+  const swing=Math.floor(seconds/3)%2;
+  rect(ctx,x+9,y-17-swing*3,2,12,'#aa8254');rect(ctx,x+5,y-21-swing*3,9,4,'#c6c9a7');
+  if(swing)rect(ctx,x+16,y-9,2,2,'#efd28b');
+}
 export function createRenderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
   const terrain=document.createElement('canvas');terrain.width=WORLD.width;terrain.height=WORLD.height;
@@ -116,11 +123,20 @@ export function createRenderer(canvas){
   ];
   // Lamps and benches are small decorative details, not interaction targets.
   for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]])scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
-  return {draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200){
+  return {draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200,region=null){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
-    const entities=[...scenery];if(!menu)entities.push({y:player.y,draw:()=>drawCharacter(ctx,player.x,player.y,player.characterClass,player.direction,player.distance/5)});
-    if(!menu)for(const person of people)entities.push({y:person.y,draw:()=>drawResident(ctx,person,person.id===selectedId)});
+    if(!menu&&region?.site){
+      const s=region.site;ctx.save();ctx.strokeStyle='#e4d59a66';ctx.lineWidth=1;ctx.setLineDash([2,5]);ctx.beginPath();ctx.arc(s.x,s.y,s.radius,0,Math.PI*2);ctx.stroke();ctx.restore();
+      for(const g of region.gates){
+        rect(ctx,g.x-9,g.y-5,18,10,g.route_id===region.selected?'#ebc875':'#94b7a0');
+        ctx.font='9px Tahoma';ctx.direction='rtl';ctx.textAlign='center';
+        const text=`${g.name} · F`,w=ctx.measureText(text).width+10;
+        rect(ctx,g.x-w/2,g.y-25,w,14,'#132c28ee');ctx.fillStyle='#eddaa4';ctx.fillText(text,g.x,g.y-15);
+      }
+    }
+    const entities=[...scenery];if(!menu)entities.push({y:player.y,draw:()=>{drawCharacter(ctx,player.x,player.y,player.characterClass,player.direction,player.distance/5);workEffect(ctx,player.x,player.y,player.activity,simulationSeconds);}});
+    if(!menu)for(const person of people)entities.push({y:person.y,draw:()=>{drawResident(ctx,person,person.id===selectedId);workEffect(ctx,person.x,person.y,person.activity_code,simulationSeconds);}});
     entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
     if(!menu){rect(ctx,Math.round(player.x)-9,Math.round(player.y)+6,18,1,'#d5c484');}
     // Restrained water sparkle; visual only.

@@ -1,15 +1,21 @@
 import {CLASSES,createPlayer,movePlayer,movementAxes} from './core.mjs';
 import {createRenderer,drawCharacter} from './render.mjs';
 import {nearbyPerson,mappedSite,simulationTime,validateScene} from './bridge.mjs';
-import {journeyPosition,visibleActors,daylight} from './navigation.mjs';
+import {journeyPosition,visibleActors,daylight,siteGates} from './navigation.mjs';
+import {PathPlanner} from './path_planner.mjs';
+import {EconomyPanel} from './economy.mjs';
 
 const $=id=>document.getElementById(id);
 const keys=new Set(),world=$('world'),renderer=createRenderer(world);
+const paths=new PathPlanner();
 let screen='menu',selected=CLASSES[0],player=createPlayer(selected.id),last=0,welcomeTime=0;
 let scene=null,nearest=null,reading=false,requestSerial=0,lastApplied=0;
 let receivedAt=0,previousClock=0,edgeExit=null,travelOrigin=null,inspectedId=null;
-let controlQueue=Promise.resolve(),pendingControl=false,routeSignature='';
+let controlQueue=Promise.resolve(),pendingControl=false,pendingTravel=false,routeSignature='',gates=[],connected=false;
 const token=document.querySelector('meta[name="carlos-read-token"]').content;
+const economyPanel=new EconomyPanel(payload=>command(payload));
+$('open-economy').onclick=()=>{keys.clear();economyPanel.open();};
+$('economy-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
 function displayClock(now=performance.now()){
   if(!scene)return 0;
   if(scene.simulation?.paused||screen==='pause')return scene.time_seconds;
@@ -29,6 +35,8 @@ function applyScene(result,ticket){
   const now=performance.now(),sample=displayClock(now),old=scene;
   previousClock=old?Math.min(sample,result.time_seconds):result.time_seconds;
   receivedAt=now;scene=result;
+  connected=true;paths.prime(scene,travelOrigin);
+  economyPanel.update(scene,true);player.activity=scene.player_activity?.kind??null;
   if(!scene.player_travel&&(!old||old.location_id!==scene.location_id||old.player_travel)){
     const site=scene.sites.find(s=>s.id===scene.location_id);
     if(site){player.x=site.x;player.y=site.y;player.distance=0;}travelOrigin=null;
@@ -43,6 +51,7 @@ function applyScene(result,ticket){
   $('engine-location').textContent=scene.player_travel?'رحلة فعلية في المحرك':`موضع المحرك: ${scene.location_name}`;
   const signature=JSON.stringify([scene.exits,scene.player_travel?.route_id]);
   if(signature!==routeSignature){
+    gates=siteGates(scene.sites.find(s=>s.id===scene.location_id),scene.exits??[],scene.sites);
     routeSignature=signature;$('travel-routes').replaceChildren();
     for(const exit of scene.exits??[]){
       const button=document.createElement('button');button.dataset.route=exit.route_id;
@@ -50,13 +59,15 @@ function applyScene(result,ticket){
       button.onclick=()=>travel(exit);$('travel-routes').append(button);
     }
   }
-  $('travel-status').textContent=scene.player_travel?`مسافر إلى ${scene.sites.find(s=>s.id===scene.player_travel.destination)?.name??''}`:'طرق الموقع · أو F عند الحافة';
+  $('travel-status').textContent=scene.player_travel?`مسافر إلى ${scene.sites.find(s=>s.id===scene.player_travel.destination)?.name??''}`:edgeExit?`F · السفر إلى ${edgeExit.name}`:'طرق الموقع · أو F قرب البوابة';
   updatePerson();
 }
 function connectionFailed(){
-  scene=null;nearest=null;$('inspect-person').hidden=true;$('travel-routes').replaceChildren();routeSignature='';
+  connected=false;nearest=null;if(scene)scene={...scene,people:[],motions:[]};
+  $('inspect-person').hidden=true;$('travel-routes').replaceChildren();routeSignature='';
   $('sim-time').textContent='وقت المحاكاة غير متاح';$('hud-health').textContent='صحة المحرك غير متاحة';
   $('bridge-status').textContent='تعذرت القراءة؛ تحقق من نافذة تشغيل Python ثم جدّد المشهد.';updatePerson();
+  economyPanel.update(scene,false);
 }
 async function readScene(){
   if(reading||pendingControl)return;
@@ -75,17 +86,19 @@ function command(payload){
     try{
       const response=await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':token,'Content-Type':'application/json'},
         body:JSON.stringify({...payload,command_id:crypto.randomUUID()}),cache:'no-store',credentials:'same-origin'});
-      if(!response.ok){$('bridge-status').textContent='رفض المحرك الطلب؛ جدّد المشهد وحاول من الموقع الحالي.';return;}
+      if(!response.ok){const message='رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';$('bridge-status').textContent=message;economyPanel.feedback(message);return;}
+      economyPanel.error=null;
       applyScene(await response.json(),ticket);
-    }catch{connectionFailed();}finally{pendingControl=false;}
+    }catch{connectionFailed();}finally{pendingControl=false;if(payload.action==='travel')pendingTravel=false;}
   });return controlQueue;
 }
 function setTime(paused,speed=Number($('time-speed').value)){return command({action:'time',paused,speed});}
-function travel(exit){
-  if(!scene||scene.player_travel||pendingControl)return;
+async function travel(exit){
+  if(!connected||!scene||scene.player_travel||pendingTravel)return;
   const from={x:player.x,y:player.y};
-  const trip={origin:scene.location_id,destination:exit.destination,start:0,due:1};
-  if(!journeyPosition(trip,scene.sites,0,from)){$('bridge-status').textContent='تعذر رسم طريق آمن؛ اقترب من وسط الموقع.';return;}
+  const dest=scene.sites.find(s=>s.id===exit.destination);if(!dest)return;
+  pendingTravel=true;
+  if(!await paths.ensure(from,dest)){pendingTravel=false;$('bridge-status').textContent='تعذر رسم طريق آمن؛ اقترب من وسط الموقع.';return;}
   keys.clear();travelOrigin=from;edgeExit=null;command({action:'travel',route_id:exit.route_id});
 }
 $('time-speed').onchange=()=>setTime(scene?.simulation.paused??true);
@@ -138,7 +151,7 @@ $('new-game').onclick=()=>show('selection','back');
 $('back').onclick=()=>show('menu','new-game');
 $('enter-village').onclick=async()=>{
   player=createPlayer(selected.id);$('hud-class').textContent=selected.name;$('hud-health').textContent=`الصحة ${selected.hp} / ${selected.hp}`;
-  scene=null;nearest=null;edgeExit=null;travelOrigin=null;routeSignature='';
+  scene=null;nearest=null;edgeExit=null;travelOrigin=null;routeSignature='';gates=[];
   const portrait=$('hud-portrait').getContext('2d');portrait.clearRect(0,0,32,40);drawCharacter(portrait,16,38,selected);
   welcomeTime=performance.now();$('welcome').classList.remove('faded');show('village','world');
   await readScene();await setTime(false);
@@ -151,7 +164,7 @@ $('return-menu').onclick=()=>show('menu','new-game');
 $('controls').onclick=()=>{$('help').showModal();};
 $('close-help').onclick=()=>{$('help').close();};
 window.addEventListener('keydown',event=>{
-  if($('help').open||$('person-dialog').open)return;
+  if($('help').open||$('person-dialog').open||$('economy-dialog').open)return;
   if(event.code==='Escape'&&!event.repeat){
     if(screen==='village')pause();else if(screen==='pause'){show('village','world');setTime(false);}else if(screen==='selection')show('menu','new-game');
     event.preventDefault();return;
@@ -159,6 +172,7 @@ window.addEventListener('keydown',event=>{
   if(screen!=='village'||event.ctrlKey||event.altKey||event.metaKey)return;
   if(event.target instanceof HTMLSelectElement)return;
   if(event.code==='KeyE'&&!event.repeat){event.preventDefault();inspectPerson();return;}
+  if(event.code==='KeyB'&&!event.repeat){event.preventDefault();keys.clear();economyPanel.open();return;}
   if(event.code==='KeyF'&&!event.repeat&&edgeExit){event.preventDefault();travel(edgeExit);return;}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(event.code)){
     event.preventDefault();keys.add(event.code);
@@ -174,21 +188,18 @@ function frame(now){
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
   const simTime=displayClock(now);
   if(scene?.player_travel){
-    const pose=journeyPosition(scene.player_travel,scene.sites,simTime,travelOrigin);
+    const pose=journeyPosition(scene.player_travel,scene.sites,simTime,travelOrigin,paths.peek);
     if(pose){player.x=pose.x;player.y=pose.y;player.direction=pose.direction;player.distance=pose.distance;}
   }
-  if(screen==='village'&&!$('person-dialog').open){
+  if(screen==='village'&&!$('person-dialog').open&&!$('economy-dialog').open){
     const axes=movementAxes(keys),site=scene?.sites.find(s=>s.id===scene.location_id);
-    if(scene&&!scene.player_travel&&!pendingControl&&site){
+    if(scene&&!scene.player_travel&&!pendingTravel&&site){
       const before={x:player.x,y:player.y,distance:player.distance};movePlayer(player,axes.x,axes.y,dt);
       if(Math.hypot(player.x-site.x,player.y-site.y)>site.radius){
         player.x=before.x;player.y=before.y;player.distance=before.distance;
-        edgeExit=[...(scene.exits??[])].sort((a,b)=>{
-          const destA=scene.sites.find(s=>s.id===a.destination),destB=scene.sites.find(s=>s.id===b.destination);
-          return Math.hypot(destA.x-player.x,destA.y-player.y)-Math.hypot(destB.x-player.x,destB.y-player.y);
-        })[0]??null;
-        if(edgeExit)$('travel-status').textContent=`F · السفر إلى ${scene.sites.find(s=>s.id===edgeExit.destination)?.name}`;
-      }else if(Math.hypot(player.x-site.x,player.y-site.y)<site.radius-8){edgeExit=null;}
+      }
+      edgeExit=connected?gates.find(g=>Math.hypot(g.x-player.x,g.y-player.y)<=30)??null:null;
+      $('travel-status').textContent=edgeExit?`F · السفر إلى ${edgeExit.name}`:'طرق الموقع · أو F قرب البوابة';
     }
     if(now-welcomeTime>6500)$('welcome').classList.add('faded');
     nearest=scene?nearbyPerson(player,scene.people):null;
@@ -200,7 +211,7 @@ function frame(now){
     $('map-location').textContent=scene.player_travel?'على الطريق':scene.location_name;
   }
   // Cap scenery drawing at 30 FPS; movement still follows elapsed time.
-  if(now-previousRender>=1000/30){renderer.draw(player,reduceMotion.matches||screen==='pause'?0:now,!['village','pause'].includes(screen),scene?visibleActors(scene,simTime):[],nearest?.id,simTime);previousRender=now;}
+  if(now-previousRender>=1000/30){renderer.draw(player,reduceMotion.matches||screen==='pause'?0:now,!['village','pause'].includes(screen),scene?visibleActors(scene,simTime,paths.peek):[],nearest?.id,simTime,scene&&!scene.player_travel?{site:scene.sites.find(s=>s.id===scene.location_id),gates,selected:edgeExit?.route_id}:null);previousRender=now;}
   requestAnimationFrame(frame);
 }
 show('menu');requestAnimationFrame(frame);
