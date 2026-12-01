@@ -1,4 +1,4 @@
-"""PIXEL-02 loopback assets + read-only player projection; stdlib only."""
+"""PIXEL-03 loopback game, bounded clock and local player controls; stdlib only."""
 from __future__ import annotations
 
 import argparse
@@ -22,11 +22,12 @@ ASSETS = {
     "/core.mjs": ("core.mjs", "text/javascript; charset=utf-8"),
     "/render.mjs": ("render.mjs", "text/javascript; charset=utf-8"),
     "/bridge.mjs": ("bridge.mjs", "text/javascript; charset=utf-8"),
+    "/navigation.mjs": ("navigation.mjs", "text/javascript; charset=utf-8"),
 }
 
 
 class GameHTTPServer(HTTPServer):
-    """Own SQLite in the same single thread that serves read requests."""
+    """Own SQLite, clock pulses and commands in the same single thread."""
     def __init__(self, address, handler= None):
         super().__init__(address, handler or GameHandler)
         self.read_token = secrets.token_urlsafe(32)
@@ -36,13 +37,49 @@ class GameHTTPServer(HTTPServer):
         from engine_bridge import EngineReadSession
         self.bridge = EngineReadSession()
         try:
-            super().serve_forever(poll_interval)
+            super().serve_forever(.1)
         finally:
             self.bridge.close()
             self.bridge = None
 
+    def service_actions(self):
+        if self.bridge is not None:
+            self.bridge.pump()
+
 
 class GameHandler(BaseHTTPRequestHandler):
+    def authorized(self):
+        port=self.server.server_port
+        host=self.headers.get('Host')
+        token=getattr(self.server,'read_token','')
+        return (host in (f'127.0.0.1:{port}',f'localhost:{port}')
+                and bool(token) and hmac.compare_digest(self.headers.get('X-Carlos-Read','').encode(),token.encode())
+                and self.headers.get('Sec-Fetch-Site')!='cross-site'
+                and self.headers.get('Origin') in (None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'))
+
+    def do_POST(self):
+        if self.path!='/api/control':
+            self.send_error(404);return
+        if not self.authorized():
+            self.send_error(403);return
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+        except ValueError:
+            size=0
+        if not 0<size<=2048 or self.headers.get('Transfer-Encoding') is not None:
+            self.send_error(413);return
+        if self.headers.get('Content-Type')!='application/json':
+            self.send_error(415);return
+        self.connection.settimeout(3)
+        try:
+            command=json.loads(self.rfile.read(size))
+            result=self.server.bridge.control(command)
+        except (ValueError,TypeError,UnicodeError) as exc:
+            self.send_error(400,'Invalid local control');return
+        except Exception:
+            self.send_error(409,'Engine rejected command');return
+        self.send_payload(json.dumps(result,ensure_ascii=False).encode(),'application/json; charset=utf-8')
+
     def do_GET(self):
         self._serve()
 
@@ -57,12 +94,7 @@ class GameHandler(BaseHTTPRequestHandler):
             return
         parsed = urlsplit(self.path)
         if parsed.path == '/api/scene':
-            origin = self.headers.get('Origin')
-            valid_origins = (f'http://127.0.0.1:{port}', f'http://localhost:{port}')
-            token = getattr(self.server, 'read_token', '')
-            if (not token or not hmac.compare_digest(self.headers.get('X-Carlos-Read', '').encode(), token.encode())
-                    or self.headers.get('Sec-Fetch-Site') == 'cross-site'
-                    or (origin is not None and origin not in valid_origins)):
+            if not self.authorized():
                 self.send_error(403)
                 return
             if parsed.query:
@@ -82,6 +114,9 @@ class GameHandler(BaseHTTPRequestHandler):
             payload = (ROOT / filename).read_bytes()
             if filename == 'index.html':
                 payload = payload.replace(b'__READ_TOKEN__', getattr(self.server, 'read_token', '').encode())
+        self.send_payload(payload,content_type,head)
+
+    def send_payload(self,payload,content_type,head=False):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
@@ -100,7 +135,7 @@ class GameHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Carlos PIXEL-02 local game")
+    parser = argparse.ArgumentParser(description="Carlos PIXEL-03 local game")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
@@ -111,7 +146,7 @@ def main():
     except OSError as exc:
         parser.exit(1, f"Cannot start local game on port {args.port}: {exc}. Try --port 8766\n")
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Carlos PIXEL-02: {url}\nStop: Ctrl+C", flush=True)
+    print(f"Carlos PIXEL-03: {url}\nStop: Ctrl+C", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

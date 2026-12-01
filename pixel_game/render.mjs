@@ -1,4 +1,5 @@
 import {WORLD, BUILDINGS, TREES, cameraFor} from './core.mjs';
+import {daylight} from './navigation.mjs';
 
 function rect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function noise(x,y){let n=(x*374761393+y*668265263)^0x12fa91;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
@@ -67,7 +68,7 @@ function drawResident(ctx,person,selected){
   // Clothes are visual accents; facts and presence come only from the server.
   let hash=0;for(const letter of person.id)hash=(hash*31+letter.charCodeAt(0))>>>0;
   const coats=['#b58d62','#789a8d','#8a7f9e','#9d865e'];
-  drawCharacter(ctx,person.x,person.y,{id:'resident',color:coats[hash%coats.length]});
+  drawCharacter(ctx,person.x,person.y,{id:'resident',color:coats[hash%coats.length]},person.direction??'down',(person.walkDistance??0)/5);
   ctx.font='10px Tahoma';ctx.textAlign='center';ctx.direction='rtl';
   const width=Math.ceil(ctx.measureText(person.name).width)+12;
   rect(ctx,person.x-width/2,person.y-44,width,13,selected?'#6d603c':'#16322bee');
@@ -115,7 +116,7 @@ export function createRenderer(canvas){
   ];
   // Lamps and benches are small decorative details, not interaction targets.
   for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]])scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
-  return {draw(player,time,menu=false,people=[],selectedId=null){
+  return {draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
     const entities=[...scenery];if(!menu)entities.push({y:player.y,draw:()=>drawCharacter(ctx,player.x,player.y,player.characterClass,player.direction,player.distance/5)});
@@ -124,6 +125,17 @@ export function createRenderer(canvas){
     if(!menu){rect(ctx,Math.round(player.x)-9,Math.round(player.y)+6,18,1,'#d5c484');}
     // Restrained water sparkle; visual only.
     for(let i=0;i<12;i++){const y=(i*51+Math.floor(time/220)%24)%640;rect(ctx,888+i%3*22,y,7,1,'#abc7b1');}
+    if(!menu){
+      const light=daylight(simulationSeconds);
+      ctx.fillStyle=`rgba(13,24,56,${light.darkness})`;ctx.fillRect(camera.x,camera.y,canvas.width,canvas.height);
+      if(light.darkness>.12){
+        for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]]){
+          const glow=ctx.createRadialGradient(x,y-28,2,x,y-28,28);
+          glow.addColorStop(0,'#efd29455');glow.addColorStop(1,'#edc87500');ctx.fillStyle=glow;ctx.fillRect(x-28,y-56,56,56);
+        }
+        for(const b of BUILDINGS)for(const wx of[b.x+20,b.x+b.w-36])rect(ctx,wx+1,b.y+33,5,6,'#e0b968aa');
+      }
+    }
     ctx.restore();
   }};
 }

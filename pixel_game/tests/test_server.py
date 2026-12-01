@@ -47,7 +47,7 @@ class LocalServerTests(unittest.TestCase):
 
     def test_no_remote_host_or_mutations(self):
         self.assertEqual(self.request('/', host='attacker.example')[0], 403)
-        self.assertEqual(self.request('/', method='POST')[0], 501)
+        self.assertEqual(self.request('/', method='POST')[0], 404)
 
     def test_head_query_and_no_network_policy(self):
         status, headers, body = self.request('/game.mjs?v=1', method='HEAD')

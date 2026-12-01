@@ -15,7 +15,7 @@
   <canvas id="world" width="640" height="360" tabindex="0" aria-label="قرية عين الصفا. تحرك بالأسهم أو مفاتيح W A S D، واضغط Escape للإيقاف."></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div class="brand-corner">كارلوس <span>عالم تحيا فيه</span></div>
-  <span class="version">قراءة من العالم · PIXEL-02</span>
+  <span class="version">القرية الحية · PIXEL-03</span>
 
   <section id="menu" class="screen menu-screen" aria-labelledby="menu-title">
     <div class="menu-panel">
@@ -42,15 +42,16 @@
     <div class="character-panel"><canvas id="hud-portrait" width="32" height="40" aria-hidden="true"></canvas><div><strong id="hud-class"></strong><span id="hud-level">المستوى غير معلوم</span><div class="health-track"><i></i></div><small id="hud-health"></small></div></div>
     <div class="location-panel"><span class="eyebrow">قرية عين الصفا</span><strong id="map-location">ساحة السوق</strong><small id="sim-time">جاري قراءة وقت المحاكاة…</small></div>
     <button id="pause-button" class="pause-button">إيقاف مؤقت</button>
-    <div class="bottom-bar"><p>تحرك <kbd>W A S D</kbd> أو <kbd>↑ ↓ ← →</kbd><span>المعلومات <kbd>E</kbd> · الإيقاف <kbd>Esc</kbd></span></p><small>موضع المحرك: السوق · قراءة فقط</small></div>
-    <div class="read-controls"><button id="refresh-scene">تجديد المشهد</button><small id="bridge-status" role="status">جاري الاتصال بالمحرك…</small></div>
+    <div class="bottom-bar"><p>تحرك <kbd>W A S D</kbd> أو <kbd>↑ ↓ ← →</kbd><span>المعلومات <kbd>E</kbd> · السفر <kbd>F</kbd> · الإيقاف <kbd>Esc</kbd></span></p><small id="engine-location">موضع المحرك: السوق</small></div>
+    <div class="read-controls"><button id="refresh-scene">تجديد المشهد</button><label for="time-speed">سرعة الزمن</label><select id="time-speed"><option value="10">١٠× · هادئة</option><option value="60">٦٠× · دقيقة بثانية</option><option value="600">٦٠٠× · سريعة</option><option value="3600">٣٦٠٠× · تجربة يوم</option></select><button id="clock-toggle">إيقاف الزمن</button><small id="bridge-status" role="status">جاري الاتصال بالمحرك…</small></div>
+    <nav id="travel-panel" class="travel-panel" aria-label="طرق الموقع"><strong id="travel-status">طرق الموقع</strong><div id="travel-routes"></div></nav>
     <button id="inspect-person" class="interaction-prompt" hidden></button>
-    <p id="welcome" class="welcome" role="status">سكان السوق من المحرك. اقترب من شخصية واضغط E لعرض معلوماتها.</p>
+    <p id="welcome" class="welcome" role="status">العالم يتحرك بقرارات سكانه. اختر طريقًا للسفر، أو اقترب من شخصية واضغط E.</p>
   </section>
 
   <section id="pause" class="screen shade" hidden aria-labelledby="pause-title"><div class="dialog-panel"><p class="eyebrow">خذ وقتك</p><h2 id="pause-title">استراحة على الطريق</h2><p>توقفت الحركة حتى تعود.</p><button id="resume" class="primary">متابعة الاستكشاف</button><button id="change-class">اختيار فئة أخرى</button><button id="return-menu">القائمة الرئيسية</button><small>هذه تجربة مؤقتة؛ لا تُحفظ الجلسة بعد إغلاق الصفحة.</small></div></section>
-  <dialog id="help"><div class="dialog-panel"><p class="eyebrow">دليلك إلى القرية</p><h2>خطواتك الأولى</h2><p>اختر «لعبة جديدة»، ثم اختر فئتك وادخل القرية.</p><p>تحرك بالأسهم أو <bdi>W A S D</bdi>، حتى مع تخطيط لوحة مفاتيح عربي. اضغط <bdi>Esc</bdi> للإيقاف والمتابعة.</p><p>اقترب من شخصية في السوق واضغط <bdi>E</bdi> لقراءة اسمها ومهنتها ونشاطها المرئي.</p><p>موضع المحرك ثابت في السوق والزمن متوقف في وضع القراءة. الحركة استكشاف بصري، والمباني مغلقة حاليًا.</p><p>القتال والتجارة والحفظ ستأتي تدريجيًا بعد تجربة الواجهة.</p><button id="close-help" class="primary">فهمت</button></div></dialog>
-  <dialog id="person-dialog" aria-labelledby="person-name"><div class="dialog-panel"><p class="eyebrow">معلومات مرئية من المحرك</p><h2 id="person-name"></h2><dl class="person-facts"><dt>المهنة المعلنة</dt><dd id="person-profession"></dd><dt>النشاط المرئي</dt><dd id="person-activity"></dd><dt>الموقع</dt><dd id="person-location"></dd></dl><p>قراءة فقط؛ فتح هذه النافذة لا يبدأ حوارًا أو يسجل حدثًا.</p><button id="close-person" class="primary">العودة إلى القرية</button></div></dialog>
+  <dialog id="help"><div class="dialog-panel"><p class="eyebrow">دليلك إلى القرية</p><h2>خطواتك الأولى</h2><p>اختر فئتك ثم استكشف الموقع بالأسهم أو <bdi>W A S D</bdi>. عند حافة الموقع اضغط <bdi>F</bdi> للسفر، أو اختر أحد طرق الموقع.</p><p>رحلة السفر تستغرق زمنها الفعلي في المحرك. اضغط <bdi>E</bdi> قرب شخصية للمعلومات، و<bdi>Esc</bdi> للإيقاف.</p><p>السرعة وإيقاف الزمن من اللوحة الجانبية. الزمن والسكان يستمران أثناء قراءة معلومات الشخصية؛ القوائم وفقد التركيز يوقفان التجربة.</p><p>المباني مغلقة. القتال والتجارة والحفظ الطويل ليست جزءًا من هذه الشريحة.</p><button id="close-help" class="primary">فهمت</button></div></dialog>
+  <dialog id="person-dialog" aria-labelledby="person-name"><div class="dialog-panel"><p class="eyebrow">معلومات مرئية من المحرك</p><h2 id="person-name"></h2><dl class="person-facts"><dt>المهنة المعلنة</dt><dd id="person-profession"></dd><dt>النشاط المرئي</dt><dd id="person-activity"></dd><dt>الموقع</dt><dd id="person-location"></dd></dl><p id="person-note">العالم مستمر أثناء قراءة المعلومات.</p><button id="close-person" class="primary">العودة إلى القرية</button></div></dialog>
   <noscript>تحتاج اللعبة إلى تفعيل JavaScript في المتصفح.</noscript>
 </main>
 </body>

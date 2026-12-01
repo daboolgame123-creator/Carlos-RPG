@@ -110,7 +110,7 @@ class ReadHTTPTests(unittest.TestCase):
             self.assertEqual(self.request('/api/scene?'+query,headers)[0],400)
         for path in ['/api/state','/api/person/nora','/engine_bridge.py','/preview.sqlite']:
             self.assertEqual(self.request(path,headers)[0],404)
-        self.assertEqual(self.request('/api/scene',headers,method='POST')[0],501)
+        self.assertEqual(self.request('/api/scene',headers,method='POST')[0],404)
 
 
 if __name__=='__main__':
