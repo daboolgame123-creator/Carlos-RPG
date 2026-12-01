@@ -209,9 +209,9 @@ class EngineReadSession:
                 raise ValueError('Command ID reused with different payload')
             return self.snapshot()
         combat_state=self.store.load(WORLD).rpg_profiles[PLAYER].get('combat')
-        if combat_state and combat_state['status']!='village' and command.get('action') not in ('time','combat_pause','combat_leave'):
+        if combat_state and combat_state['status']!='village' and command.get('action') not in ('time','combat_pause','combat_leave','combat_ruins','combat_equip'):
             raise ValueError('Finish or leave combat before village actions')
-        if command.get('action') in ('combat_class','combat_enter','combat_leave','combat_pause'):
+        if command.get('action') in ('combat_class','combat_enter','combat_leave','combat_pause','combat_ruins','combat_equip'):
             self.combat.command(command['action'],{k:v for k,v in command.items() if k not in ('action','command_id')})
         elif command.get('action')=='time':
             if (set(command)!={'action','command_id','paused','speed'}

@@ -1,7 +1,7 @@
 """One authoritative combat clock; same SQLite event store and RPG profile."""
 import time
 from carlos_sim import DomainEvent
-from carlos_sim.pixel_combat import ARENA,ROAD,CLASSES,LAYOUT,IDLE,validate_input
+from carlos_sim.pixel_combat import ARENA,ROAD,CLASSES,LAYOUT,IDLE,ITEMS,validate_input
 from carlos_sim.movement import player_travel_signal
 
 class CombatService:
@@ -19,7 +19,7 @@ class CombatService:
     def record(self,action,**data):
         state=self.s.store.load(self.world);self.serial+=1
         result=self.s.store.append(self.world,f'combat-{state.revision}-{self.serial}',state.revision,[
-            DomainEvent('PlayerCombatAction',self.player,'PIXEL-05 authoritative combat rule',state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True)
+            DomainEvent('PlayerCombatAction',self.player,'Authoritative combat rule',state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True)
         # Existing verified snapshots bound normal load cost. Full verify still
         # replays every combat input in tests/return, no separate save or DB.
         self.s.store.snapshot(self.world)
@@ -42,7 +42,7 @@ class CombatService:
         if c and c['status']=='returning' and not player_travel_signal(state,self.player) and state.entities[self.player]['location_id']=='farm':
             self.record('returned');self.watching=False;return
         if c and c['status']=='village' and state.entities[self.player]['location_id']==ARENA and not player_travel_signal(state,self.player):
-            self.record('enter');self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed};self.credit=0.;return
+            self.record('explore_enter');self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed};self.credit=0.;return
         if not c or c['status']!='active' or c['paused']:
             self.credit=0.;return
         self.credit=min(.25,self.credit+min(.25,max(0.,elapsed)))
@@ -51,13 +51,14 @@ class CombatService:
                      if now-self.input_at<.5 else dict(IDLE))
             current=self.s.store.load(self.world).rpg_profiles[self.player]['combat']
             if current['status']!='active':self.credit=0.;break
-            self.record('step',milliseconds=100,input=buttons);self.credit=max(0.,self.credit-.1)
+            self.record('explore_step',milliseconds=100,input=buttons);self.credit=max(0.,self.credit-.1)
             self.pressed={k:False for k in self.pressed}
     def view(self):
         state=self.s.store.load(self.world);p=state.rpg_profiles[self.player]
         from carlos_sim.domain import _thaw
         return {'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
-                'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
+                'progress':{k:_thaw(p[k]) for k in ('level','xp_current','xp_goal','inventory','equipment')},
+                'items':ITEMS,'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
                 'error':'توقف القتال بسبب خطأ في المحرك؛ أعد تشغيل التجربة.' if self.error else None,
                 'classes':CLASSES,'layout':LAYOUT,'location_id':state.entities[self.player]['location_id'],
                 'traveling':player_travel_signal(state,self.player) is not None}
@@ -67,7 +68,7 @@ class CombatService:
             if set(data)!={'class_id'}:raise ValueError('Invalid class command')
             old=state.rpg_profiles[self.player].get('combat')
             if old and old['class_id']==data['class_id']:return
-            self.record('class',class_id=data['class_id'])
+            self.record('explore_class',class_id=data['class_id'])
         elif action=='combat_enter':
             if data or state.entities[self.player]['location_id']!='farm' or player_travel_signal(state,self.player):raise ValueError('Confirmed farm arrival required')
             c=state.rpg_profiles[self.player].get('combat')
@@ -79,6 +80,11 @@ class CombatService:
             if data:raise ValueError('Invalid return command')
             self.record('leave')
             self.s.gateway.move(ROAD,command_id=f'combat-back-{state.revision}',expected_revision=self.s.store.load(self.world).revision)
+        elif action=='combat_ruins' and not data:
+            self.record('ruins')
+            self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed}
+        elif action=='combat_equip' and set(data)=={'item'}:
+            self.record('equip',item=data['item'])
         elif action=='combat_pause':
             if set(data)!={'paused'} or type(data['paused']) is not bool:raise ValueError('Invalid pause')
             self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed};self.last=time.monotonic();self.credit=0.;self.record('pause',paused=data['paused'])

@@ -63,11 +63,13 @@ def validate_rpg_profile(profile: Any) -> None:
                 or not all(c.isalnum() or c in '_-' for c in k)
                 or not _maybe_nonnegative(value)):
             raise ValueError('invalid RPG attribute')
-    # Inventory/equipment domain transfers are NOT implemented. Do not
-    # insert fabricated item ownership or equipped items at bootstrap.
-    if (not isinstance(profile['inventory'], Mapping) or profile['inventory']
-            or not isinstance(profile['equipment'], Mapping) or profile['equipment']):
-        raise ValueError('inventory and equipment require future ownership rules')
+    from .pixel_combat import ITEMS
+    bag, equipment = profile['inventory'], profile['equipment']
+    if not isinstance(bag, Mapping) or any(k not in ITEMS or type(v) is not int or v != 1 for k,v in bag.items()):
+        raise ValueError('Invalid RPG bag')
+    if not isinstance(equipment, Mapping) or any(not isinstance(v,str) or v not in bag or ITEMS[v]['slot']!=k
+                                                 for k,v in equipment.items()):
+        raise ValueError('Equipment must belong to the RPG bag')
 
 
 def validate_rpg_profiles(state: dict[str, Any]) -> None:
@@ -82,7 +84,7 @@ def project_rpg_event(state: dict[str, Any], event: DomainEvent, *,
                       bootstrap: bool, rpg_authorized: bool) -> None:
     p = event.data
     if event.event_type == 'PlayerRPGInitialized':
-        if isinstance(p.get('profile'),Mapping) and 'combat' in p['profile']:
+        if isinstance(p.get('profile'),Mapping) and any(p['profile'].get(k) for k in ('combat','inventory','equipment')):
             raise ValueError('Combat requires explicit runtime setup')
         if (not bootstrap or state['time'] != 0 or event.actor_id is not None
                 or set(p) != {'player_id', 'profile'}):

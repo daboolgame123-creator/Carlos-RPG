@@ -5,7 +5,8 @@ import time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from engine_bridge import EngineReadSession,WORLD,PLAYER
 from carlos_sim import DomainEvent
-from carlos_sim.pixel_combat import IDLE
+from carlos_sim.pixel_combat import IDLE, POWER, configure, enter, project, ruins_monsters, step
+from carlos_sim.rpg_state import unknown_profile, validate_rpg_profile
 from carlos_sim.store import InvalidEvent
 from combat_service import CombatService
 
@@ -21,6 +22,70 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(self.s.combat.view()['combat']['status'],'village')
         self.s.advance(1);self.s.combat.pump(self.s.combat.last+1)
         self.assertEqual(self.s.combat.view()['combat']['status'],'active')
+    def test_progression_grants_once_uses_equipment_and_keeps_boss_defeated(self):
+        profile=unknown_profile()
+        configure(profile,'warrior')
+        enter(profile)
+        c=profile['combat']
+        c['player'].update(x=665.,y=440.)
+        wolf=c['enemies'][1]
+        wolf['hp']=22
+        attack={**IDLE,'attack':True,'target_x':710,'target_y':440}
+        step(profile,100,attack,progression=True)
+        self.assertEqual(wolf['hp'],0)
+        self.assertEqual(profile['xp_current'],40)
+        self.assertEqual(profile['inventory'],{'fang':1})
+        step(profile,100,attack,progression=True)
+        self.assertEqual(profile['xp_current'],40)
+        state={'rpg_profiles':{PLAYER:profile},'entities':{PLAYER:{'location_id':'glade'}}}
+        def act(action,**data):
+            project(state,DomainEvent('PlayerCombatAction',PLAYER,'test',0,
+                    {'player_id':PLAYER,'action':action,**data}),authorized=True)
+        with self.assertRaises(ValueError):
+            act('equip',item='warden_seal')
+        act('equip',item='fang')
+        self.assertEqual(profile['equipment'],{'weapon':'fang'})
+        c['player'].update(x=900.,y=320.)
+        act('ruins')
+        self.assertEqual(c['zone'],'ruins')
+        boss=c['enemies'][1]
+        self.assertEqual((boss['hp'],boss['speed'],boss['damage']),POWER['warden'])
+        c['player'].update(x=660.,y=440.)
+        step(profile,100,IDLE,progression=True)
+        c['player']['x']=665.
+        step(profile,100,IDLE,progression=True)
+        self.assertEqual(boss['mode'],'windup')
+        self.assertFalse(boss['heavy'])
+        c['player']['x']=610.
+        for _ in range(18):
+            step(profile,100,IDLE,progression=True)
+        self.assertEqual(boss['mode'],'windup')
+        self.assertTrue(boss['heavy'])
+        boss['hp']=25
+        c['player']['x']=665.
+        c['clock']=c['cooldowns']['attack']
+        step(profile,100,attack,progression=True)
+        self.assertEqual(boss['hp'],0)
+        self.assertEqual((profile['level'],profile['xp_current']), (3,10))
+        self.assertEqual(profile['inventory']['warden_seal'],1)
+        self.assertEqual([e['id'] for e in ruins_monsters(profile)],['stalker'])
+        validate_rpg_profile(profile)
+
+    def test_progression_survives_authoritative_event_replay(self):
+        self.enter('ranger')
+        combat=self.s.combat
+        for _ in range(16):
+            combat.record('explore_step',milliseconds=100,input={**IDLE,'mx':1})
+        for _ in range(65):
+            slime=combat.view()['combat']['enemies'][0]
+            if slime['hp']==0:
+                break
+            combat.record('explore_step',milliseconds=100,input={
+                **IDLE,'target_x':slime['x'],'target_y':slime['y'],'attack':True,
+            })
+        self.assertEqual(combat.view()['progress']['xp_current'],25)
+        self.assertEqual(self.s.store.verify(WORLD).to_dict(),self.s.store.load(WORLD).to_dict())
+
     def test_real_travel_and_safe_return_keep_cash_inventory_and_replay(self):
         self.enter('mage');s=self.s;before=dict(s.store.load(WORLD).resources[PLAYER])
         for _ in range(12):s.combat.record('step',milliseconds=100,input={**IDLE,'mx':1})

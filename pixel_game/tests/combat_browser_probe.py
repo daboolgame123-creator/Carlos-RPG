@@ -89,9 +89,9 @@ def main():
                 until(lambda:any(e['mode']=='windup' for e in view['combat']['enemies']),seconds=8)
                 if kind=='mage':until(lambda:view['vitals']['hp']['current']<view['vitals']['hp']['max'],seconds=8)
                 hp=view['vitals']['hp']['current'];before=view['vitals']['mp' if kind=='mage' else 'st']['current']
-                hold('KeyR',250)
+                hold('Space',250)
                 if kind=='warrior':
-                    page.keyboard.down('KeyR');until(lambda:view['combat']['guard']);page.wait_for_timeout(700);page.keyboard.up('KeyR')
+                    page.keyboard.down('Space');until(lambda:view['combat']['guard']);page.wait_for_timeout(700);page.keyboard.up('Space')
                 else:until(lambda:view['combat']['cooldowns']['utility']>view['combat']['clock'])
                 if kind=='mage':assert view['vitals']['hp']['current']>hp and view['vitals']['mp']['current']<before
                 if kind=='goblin':assert view['combat']['stealth_until']>view['combat']['clock']
@@ -110,7 +110,7 @@ def main():
                         for key in keys:page.keyboard.up(key)
                         page.wait_for_timeout(100)
                 enemy_hp=sum(e['hp'] for e in view['combat']['enemies'])
-                aim_enemy();hold('Space',700)
+                aim_enemy();page.mouse.down();page.wait_for_timeout(700);page.mouse.up()
                 until(lambda:sum(e['hp'] for e in view['combat']['enemies'])<enemy_hp,seconds=6)
                 if kind=='goblin':assert view['combat']['stealth_until']==0
                 aim_enemy();hold('KeyQ',250)

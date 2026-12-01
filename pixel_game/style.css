@@ -16,3 +16,9 @@
 @media(max-width:600px){.economy-panel{padding:18px}.economy-stats{grid-template-columns:repeat(2,1fr)}.economy-tabs button{font-size:.8rem;padding:8px}.economy-panel h2{font-size:1.25rem}.economy-list article{padding:11px}.sale-form button{width:100%}}
 
 #combat-hud{position:absolute;right:18px;top:18px;width:250px;background:#142e29ed;border:1px solid #b5a267;padding:14px;pointer-events:auto;font-size:.85rem;line-height:1.7}#combat-hud h2{font-size:1.1rem;color:#ead092}#combat-hud progress{display:block;width:100%;height:12px;accent-color:#d78461}#combat-st{accent-color:#adbc7c!important}#combat-mp{accent-color:#a39bd4!important}#combat-enemies{display:flex;gap:10px;flex-wrap:wrap}.combat-abilities{display:grid;gap:6px;margin-top:10px}.combat-abilities span{border-top:1px solid #4b6653;padding-top:5px}body[data-area=combat] .character-panel,body[data-area=combat] .travel-panel,body[data-area=combat] .welcome,body[data-area=combat] .bottom-bar,body[data-area=combat] #change-class,body[data-area=combat] .interaction-prompt{display:none}body[data-area=combat] .location-panel{bottom:16px;top:auto}body[data-area=combat] .pause-button{top:auto;bottom:18px}body[data-area=combat] .read-controls{top:80px}@media(max-width:600px){#combat-hud{width:190px;right:8px;font-size:.7rem;padding:8px}body[data-area=combat] .read-controls{width:130px;max-width:130px;left:6px}.combat-abilities{gap:3px}}
+
+#exploration-bag{position:absolute;top:18px;left:18px;max-width:235px;pointer-events:auto;background:#142e29ed;border:1px solid #b5a267;padding:8px 12px;z-index:3}
+#exploration-bag summary{cursor:pointer;color:#f2d28b}
+#combat-bag{display:grid;gap:6px;padding-top:6px}
+body[data-area=village] #exploration-bag{top:73px}
+#enter-combat{border-width:2px;box-shadow:0 0 0 3px #231e15,0 0 18px #d0b5737a}

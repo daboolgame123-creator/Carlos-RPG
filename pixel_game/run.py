@@ -1,4 +1,4 @@
-"""PIXEL-05 local combat and existing living village; stdlib only."""
+"""PIXEL-06 local combat and existing living village; stdlib only."""
 from __future__ import annotations
 
 import argparse
@@ -154,7 +154,7 @@ class GameHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Carlos PIXEL-05 local game")
+    parser = argparse.ArgumentParser(description="Carlos PIXEL-06 local game")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
@@ -165,7 +165,7 @@ def main():
     except OSError as exc:
         parser.exit(1, f"Cannot start local game on port {args.port}: {exc}. Try --port 8766\n")
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Carlos PIXEL-05: {url}\nStop: Ctrl+C", flush=True)
+    print(f"Carlos PIXEL-06: {url}\nStop: Ctrl+C", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:
