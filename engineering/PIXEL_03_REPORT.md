@@ -1,5 +1,8 @@
 # PIXEL-03 — القرية الحية
 
+SHA التنفيذ: `e442abce21a6d16a5d21295ade608d1eecfb7312`، على الفرع
+`feature/carlos-pixel-rpg`؛ [PR213 مسودة دون دمج](https://github.com/daboolgame123-creator/Carlos-RPG/pull/213).
+
 ## التحليل والعقد قبل التنفيذ
 
 قبول المالك PIXEL-02 وإذن PIXEL-03، على `feature/carlos-pixel-rpg` من `e5d3fa27`،
@@ -70,6 +73,12 @@
   كشف سكان بعيدين لم يمروا بموقع اللاعب. لا يشترط انتقال جميع NPCs لنجاح اليوم.
 
 ## حدود التسليم
+
+قراءة واحدة للفحوص الجديدة على SHA التنفيذ: [الواجهة46617050522](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46617050522)،
+[الشامل46617066333](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46617066333)،
+و[الاحتياجات/العربية46617066417](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46617066417)
+كلها `in_progress` عند التسليم. لا نتيجة نجاح سحابية نهائية معتمدة، ولا متابعة
+دورية أو إلغاء للتشغيلات. تحديث التسليم اللاحق توثيق فقط مع skip ci، ولا يغير الكود.
 
 `LOCAL_ACCEPTANCE_PASS / CI_VERIFICATION_PENDING / OWNER_PLAYTEST_PENDING`.
 هذه قرية تجريبية حية محدودة، وليست عالمًا كاملًا أو اقتصادًا مستدامًا مثبتًا.
