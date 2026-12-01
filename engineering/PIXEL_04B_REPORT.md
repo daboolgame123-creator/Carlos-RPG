@@ -109,6 +109,12 @@
 ## القيود وحالة التسليم
 
 `LOCAL_ACCEPTANCE_PASS / CI_VERIFICATION_PENDING / OWNER_PLAYTEST_PENDING`.
+SHA التنفيذ والاختبارات `794d92cbc86436b53b2e8ea8d53376868a9685e4` مرفوع على
+`feature/carlos-pixel-rpg`. القراءة الوحيدة للفحوص الجديدة: [الواجهة46654444233](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46654444233)،
+[الشامل46654458224](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46654458224)،
+و[الاحتياجات46654458404](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46654458404)
+كلها `in_progress` عند التسليم. ليست نجاحًا نهائيًا معتمدًا. تحديث التسليم اللاحق
+توثيق فقط معskip ci ولا يغير الكود المختبر؛ لا استطلاع أو إلغاء للتشغيلات.
 لا اعتماد نجاح سحابي جديد دون نتيجةSHA النهائي، ولا متابعة متكررة أو إلغاء
 اختبارات. الأدلة JSON في المستودع، والصور في مجلدartifacts المحلي المستثنى منGit؛
 يرفعها Workflow عند التشغيل السحابي.

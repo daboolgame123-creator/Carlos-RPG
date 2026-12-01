@@ -1,5 +1,11 @@
 {
   "chrome": "158.0.8127.37",
+  "code_sha": "794d92cbc86436b53b2e8ea8d53376868a9685e4",
+  "new_ci_single_observation": [
+    {"id":46654444233,"status":"in_progress"},
+    {"id":46654458224,"status":"in_progress"},
+    {"id":46654458404,"status":"in_progress"}
+  ],
   "manual_roads": [
     [
       "well",
