@@ -3,7 +3,7 @@
   "local_date": "2026-12-01",
   "branch": "feature/carlos-pixel-rpg",
   "baseline": "4328e28a03541d61674014ede74f2b7cf21c6025",
-  "code_sha": "PENDING_COMMIT",
+  "code_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
   "status": "LOCAL_ACCEPTANCE_PASS / CI_VERIFICATION_PENDING / OWNER_PLAYTEST_PENDING",
   "schema": 49,
   "rules": 78,
@@ -29,7 +29,35 @@
       "conclusion": "success"
     }
   ],
-  "new_ci_single_observation": null,
+  "new_ci_single_observation": [
+    {
+      "id": 46673673766,
+      "name": "Simulation regression suite",
+      "event": "pull_request",
+      "head_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673673766"
+    },
+    {
+      "id": 46673674805,
+      "name": "Carlos player needs, rest and Arabic play",
+      "event": "pull_request",
+      "head_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673674805"
+    },
+    {
+      "id": 46673661237,
+      "name": "Carlos pixel RPG local interface",
+      "event": "push",
+      "head_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673661237"
+    }
+  ],
   "local_checks": {
     "combat_pure_python310": 22,
     "combat_pure_python314": 22,

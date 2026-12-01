@@ -31,6 +31,9 @@
 
 ## التنفيذ والأدلة المحلية — 1 ديسمبر 2026
 
+SHA الكود والاختبارات: `a1377ace7db63168bd2731162f485d5d2c1ad32d`، مرفوع على
+`feature/carlos-pixel-rpg`. التحديث التالي للتسليم توثيق فقط مع `[skip ci]`.
+
 الحالة `LOCAL_ACCEPTANCE_PASS / READY_FOR_OWNER_PLAYTEST / CI_VERIFICATION_PENDING`.
 المرحلة جاهزة للتجربة المحلية، وليست إغلاقًا هندسيًا معتمدًا قبل مشاهدة فحوص SHA
 النهائي. المراجعة المستقلة `EXTERNAL_REVIEW_DEFERRED_BY_OWNER` و`P0_PRODUCTION_NOT_APPROVED`.
@@ -135,3 +138,11 @@
 [الشامل46654458224](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46654458224)،
 [الاحتياجات46654458404](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46654458404).
 CI الجديد غير معتمد قبل مشاهدة نتيجته علىSHA الكود؛ لا استطلاع متكرر أو إلغاء تشغيلات.
+
+القراءة الوحيدة لـCI الجديد على `a1377ace` عند التسليم: **الثلاثة `in_progress`**،
+دون نتيجة نجاح نهائية:
+[الواجهة46673661237](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673661237)،
+[الشامل46673673766](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673673766)،
+[الاحتياجات46673674805](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673674805).
+تستمر هذه التشغيلات دون إلغاء؛ لا متابعة دورية. التوقف لتجربة المالك، والحالة
+`CI_VERIFICATION_PENDING` قائمة.
