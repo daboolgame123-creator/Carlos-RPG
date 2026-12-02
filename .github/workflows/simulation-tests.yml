@@ -17,6 +17,7 @@ on:
       - "integration/pixel-equipment"
       - "integration/pixel-durability"
       - "integration/pixel-skills"
+      - "integration/world-reputation"
   pull_request:
     paths:
       - "simulation/**"

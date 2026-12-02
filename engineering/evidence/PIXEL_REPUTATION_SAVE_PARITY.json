@@ -1,0 +1,11 @@
+{
+  "base_sha": "306a03870c99f0d3f6a7b3d5828610182d1ce047",
+  "schema": 53,
+  "rules": 83,
+  "state_sha256": "d027e8b44e910b66e9002356dc7308becf48427ae99b65aa61b6f424a4680afa",
+  "revision": 81,
+  "genuine_base_and_adapter_writes_equal": true,
+  "base_reads_candidate_unchanged": true,
+  "candidate_reads_base_unchanged": true,
+  "events": "explicit sight, offer_help speech, owned copper gift"
+}

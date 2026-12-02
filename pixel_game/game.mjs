@@ -13,6 +13,7 @@ import {ClockControls} from './clock.mjs';
 import {AtlasPanel} from './atlas.mjs';
 import {EquipmentPanel} from './equipment.mjs';
 import {SkillsPanel} from './skills.mjs';
+import {ReputationPanel} from './reputation.mjs';
 import {nearbyStable,nearArenaGate} from './interaction.mjs';
 
 const $=id=>document.getElementById(id);
@@ -33,6 +34,11 @@ const newsPanel=new NewsPanel();
 const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
 const character=new CharacterPanel(payload=>command(payload),()=>readCharacter());
 const skills=new SkillsPanel(payload=>command(payload),()=>readCharacter());
+const reputation=new ReputationPanel(payload=>command(payload),()=>readRelationships(),()=>$('open-economy').click());
+$('open-reputation').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;reputation.open();};
+$('person-social').onclick=()=>{const id=inspectedId;$('person-dialog').close();keys.clear();combat.clear();combat.enabled=false;reputation.open(id);};
+reputation.dialog.addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
+reputation.dialog.addEventListener('cancel',event=>{event.preventDefault();reputation.dialog.close();pause();});
 $('open-skills').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;skills.open();readCharacter();};
 $('skills-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
 const equipment=new EquipmentPanel(payload=>command(payload),()=>readCharacter());
@@ -74,6 +80,7 @@ function updatePerson(){
   $('person-activity').textContent=person?.activity??'غادر نطاق الإدراك المحلي';
   $('person-location').textContent=person?scene.location_name:'لا موقع حالي معلوم';
   $('person-note').textContent=person?'العالم مستمر أثناء قراءة المعلومات.':'المعلومات الحالية محجوبة حتى تلتقي الشخصية مجددًا.';
+  $('person-social').disabled=!person;
 }
 function updateLocalView(){
   if(!scene)return;
@@ -81,6 +88,8 @@ function updateLocalView(){
   visibleScene=present?scene:{...scene,people:[],motions:[],economy:{...scene.economy,
     offers:[],unavailable_offers:[],contracts:[],can_interact:false,notice:'الوصول المحلي غير مؤكد بعد؛ استأنف الزمن وانتظر انتهاء الطريق.'}};
   economyPanel.update(visibleScene,connected);updatePerson();
+  reputation.local({connected,present:present&&!combat.active,
+    nearbyId:present?nearbyPerson(player,visibleScene.people,nearest?.id)?.id:null});
   newsPanel.update(connected&&present?scene.news_board:null,scene.sites);
   for(const b of $('travel-routes').querySelectorAll('button'))b.disabled=!present;
   $('arrival-status').hidden=present;
@@ -182,6 +191,17 @@ async function readScene(){
     if(ticket>=lastApplied)connectionFailed();
   }finally{reading=false;$('refresh-scene').disabled=false;}
 }
+let readingRelationships=false;
+async function readRelationships(){
+  if(readingRelationships||pendingControl||!reputation.dialog.open)return;
+  readingRelationships=true;
+  try{
+    const response=await fetch('/api/relationships',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
+    if(!response.ok)throw Error('relationships read');
+    reputation.consume(await response.json());updateLocalView();
+  }catch{reputation.unavailable();}
+  finally{readingRelationships=false;}
+}
 function updateClockStatus(simulation){
   clockControls.observe(simulation);
   const stopped=simulation.paused;
@@ -226,6 +246,7 @@ function command(payload){
       const data=await response.json();
       if(data.player_only)applyPlayerView(data,ticket);
       else if(data.combat_only){combat.consume(data);lastApplied=ticket;updateClockStatus(data.simulation);}else applyScene(data,ticket);
+      if(data.relationships)reputation.consume(data.relationships);
       return true;
     }catch{connectionFailed();return false;}finally{pendingControl=false;if(['travel','map_travel'].includes(payload.action)){pendingTravel=false;updateLocalView();}}
   });return controlQueue;
@@ -241,7 +262,7 @@ async function travel(exit){
   keys.clear();travelMode='auto';walkRequested=null;travelOrigin=from;edgeExit=null;command({action:'travel',route_id:exit.route_id});
 }
 $('time-speed').onchange=()=>setTime(clockControls.value.paused,Number($('time-speed').value));
-setInterval(()=>{if(screen!=='village')return;if(atlas.dialog.open){readAtlas();return;}if(equipment.dialog.open||skills.dialog.open){readCharacter();return;}if(combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
+setInterval(()=>{if(screen!=='village')return;if(reputation.dialog.open){readScene();readRelationships();return;}if(atlas.dialog.open){readAtlas();return;}if(equipment.dialog.open||skills.dialog.open){readCharacter();return;}if(combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
 function inspectPerson(){
   const person=visibleScene&&nearbyPerson(player,visibleScene.people,nearest?.id);
   if(screen!=='village'||!connected||pendingTravel||!locallyPresent(scene,regionId,travelMode)||!person)return;
@@ -306,6 +327,7 @@ $('return-menu').onclick=()=>show('menu','new-game');
 $('controls').onclick=()=>{$('help').showModal();};
 $('close-help').onclick=()=>{$('help').close();};
 window.addEventListener('keydown',event=>{
+  if(reputation.dialog.open){if(event.code==='KeyR'&&!event.repeat&&!(event.target instanceof HTMLTextAreaElement)&&!(event.target instanceof HTMLInputElement)){event.preventDefault();reputation.dialog.close();}return;}
   if(skills.dialog.open){if(event.code==='KeyK'&&!event.repeat){event.preventDefault();skills.dialog.close();}return;}
   if(equipment.dialog.open){if(event.code==='KeyI'&&!event.repeat){event.preventDefault();equipment.dialog.close();}return;}
   if(atlas.dialog.open){if(event.code==='KeyM'&&!event.repeat){event.preventDefault();atlas.dialog.close();}return;}
@@ -317,6 +339,7 @@ window.addEventListener('keydown',event=>{
   if(screen!=='village'||event.ctrlKey||event.altKey||event.metaKey)return;
   if(event.target instanceof HTMLSelectElement)return;
   if(event.code==='KeyK'&&!event.repeat){event.preventDefault();$('open-skills').click();return;}
+  if(event.code==='KeyR'&&!event.repeat){event.preventDefault();$('open-reputation').click();return;}
   if(event.code==='KeyI'&&!event.repeat){event.preventDefault();$('open-equipment').click();return;}
   if(event.code==='KeyM'&&!event.repeat){event.preventDefault();$('open-atlas').click();return;}
   if(event.code==='KeyC'&&!event.repeat){event.preventDefault();$('open-character').click();return;}
@@ -349,7 +372,7 @@ function frame(now){
     const pose=journeyPosition(scene.player_travel,scene.sites,simTime,travelOrigin,paths.peek);
     if(pose){player.x=pose.x;player.y=pose.y;player.direction=pose.direction;player.distance=pose.distance;}
   }
-  if(screen==='village'&&!$('person-dialog').open&&!$('economy-dialog').open){
+  if(screen==='village'&&!reputation.dialog.open&&!$('person-dialog').open&&!$('economy-dialog').open){
     const axes=movementAxes(keys);
     if(scene&&!scene.player_activity&&!arenaPending){
       if(axes.x||axes.y)movePlayer(player,axes.x,axes.y,dt);

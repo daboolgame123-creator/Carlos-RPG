@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-03",
+  "branch": "integration/world-reputation",
+  "base_sha": "306a03870c99f0d3f6a7b3d5828610182d1ce047",
+  "scope": "Existing social engine and firsthand player memory; single agent; no new engine/save/reputation system",
+  "local_environment": {
+    "python": "3.14.1",
+    "node": "26.13.1",
+    "chrome": "152.0.7977.84",
+    "platform": "Windows"
+  },
+  "engine_regression": {
+    "passed": 349,
+    "seconds": 247.62,
+    "exit_code": 0,
+    "command": "python -m pytest -q <targeted modules> --basetemp=<isolated directory> -p no:cacheprovider",
+    "modules": [
+      "test_pixel_reputation_boundary",
+      "test_social",
+      "test_social_review",
+      "test_player_gifts_batch_07",
+      "test_player_gift_history_batch_08",
+      "test_player_conversations_batch_09",
+      "test_player_local_social_witness_batch_18",
+      "test_player_perception",
+      "test_pixel02_local_people",
+      "test_player_gateway",
+      "test_player_needs_compatibility_probe",
+      "test_play48_frozen_save_contract",
+      "test_play48x_version_transition_gate",
+      "test_pixel05_combat",
+      "test_pixel08b_equipment",
+      "test_pixel08c_durability",
+      "test_pixel09b_skills",
+      "test_pixel04_player_sale",
+      "test_player_market_batch_05",
+      "test_career_ui01b_work",
+      "test_player_needs_gateway"
+    ]
+  },
+  "interface_regression": {
+    "passed": 95,
+    "seconds": 530.175,
+    "exit_code": 0,
+    "command": "python -m unittest discover -s pixel_game/tests -p test_*.py -v"
+  },
+  "javascript": {
+    "passed": 116,
+    "failed": 0,
+    "exit_code": 0,
+    "groups": [
+      "pixel_game",
+      "pixel08_equipment",
+      "pixel09_skills",
+      "pixel11_crafting",
+      "pixel11_trade",
+      "pixel_world_map",
+      "pixel_world_news",
+      "pixel_world_reputation"
+    ]
+  },
+  "social_chrome": {
+    "chrome": "152.0.7977.84",
+    "world": "existing village; actual delivery at170; real paid food",
+    "nearby_UI_speech_gift_food_and_look": true,
+    "different_observed_responses": true,
+    "gift_exact_retry_and_changed_rejection": true,
+    "history_survives_reload": true,
+    "remote_current_facts_hidden": true,
+    "arrival_and_proximity_gates": true,
+    "player_HTML_rendered_as_text": true,
+    "Esc_stops_world": true,
+    "mobile_width": 390,
+    "gift_receipt": {
+      "id": 140,
+      "at": 188,
+      "type": "gift",
+      "person_id": "salma",
+      "resource": "food",
+      "quantity": 1
+    },
+    "page_errors": []
+  },
+  "clock_chrome": {
+    "chrome": "152.0.7977.84",
+    "old_scene_speed": 60,
+    "pending_selection_preserved": true,
+    "acknowledged_speed": 3600,
+    "esc_freezes_both_clocks": true,
+    "refreshes_keep_3600": 3,
+    "queued_commands": [
+      {
+        "paused": false,
+        "speed": 600
+      },
+      {
+        "paused": false,
+        "speed": 3600
+      },
+      {
+        "paused": true,
+        "speed": 3600
+      },
+      {
+        "paused": false,
+        "speed": 3600
+      }
+    ],
+    "rejected_speed_reconciled": true,
+    "commands": [
+      {
+        "paused": false,
+        "speed": 3600
+      }
+    ],
+    "page_errors": []
+  },
+  "save_parity": {
+    "base_sha": "306a03870c99f0d3f6a7b3d5828610182d1ce047",
+    "schema": 53,
+    "rules": 83,
+    "state_sha256": "d027e8b44e910b66e9002356dc7308becf48427ae99b65aa61b6f424a4680afa",
+    "revision": 81,
+    "genuine_base_and_adapter_writes_equal": true,
+    "base_reads_candidate_unchanged": true,
+    "candidate_reads_base_unchanged": true,
+    "events": "explicit sight, offer_help speech, owned copper gift"
+  },
+  "source_sha256": {
+    "pixel_game/reputation_view.py": "5fe9885708a05c9d1f8af41de59536c1fa2c63463dcd3eea713eb53ff165b1e9",
+    "pixel_game/reputation.mjs": "ef9b1601c2edd6d016cb2c28dc1e89d75b5a86a040b0a26d77cb1c4b4b6054cf",
+    "pixel_game/reputation.css": "b1d5b12fda82d88cd3a1693f30eb3bac40b1a8627493487d0ea36479e3fa456f",
+    "pixel_game/engine_bridge.py": "17c109d4e3957003c22ae29e82b4e931be5267e29208feda7ec9e830455e5aa8",
+    "pixel_game/game.mjs": "b40112a93fccba536e8e90ba14a84133db3e1592f61173050ffc969ef7d9e83f",
+    "pixel_game/run.py": "8992cd9b95ac0e432d93952a886e7164b345652d3cf305f696fa8134b51992e4",
+    "pixel_game/index.html": "8af686f1da43962827de9c4b440566eda5cdd3c1dd0b9095b08e50f8ad6141d1"
+  },
+  "ci": {
+    "final_status": "NOT_VERIFIED; read final SHA links once after push",
+    "matrix": [
+      "3.10",
+      "3.13"
+    ],
+    "base_interface_run": 46989235487,
+    "base_regression_run": 46989235627,
+    "base_status_at_single_read": "in_progress; no repeated monitoring or rerun"
+  },
+  "review": "READY_FOR_OWNER_REVIEW / EXTERNAL_REVIEW_DEFERRED_BY_OWNER / P0_PRODUCTION_NOT_APPROVED",
+  "boundaries": {
+    "schema": 53,
+    "rules": 83,
+    "engine_source_changed": false,
+    "prototype_data_imported": false,
+    "worldwide_reputation_added": false,
+    "cross_city_news_or_crime_added": false,
+    "relationship_prices_fabricated": false,
+    "main_or_story_files_changed": false,
+    "branches_merged": false,
+    "force_push": false
+  },
+  "source_hash_format": "UTF-8 source with LF line endings; identical to staged Git blobs"
+}

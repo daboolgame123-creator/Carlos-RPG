@@ -44,11 +44,15 @@ ASSETS = {
     "/interaction.mjs": ("interaction.mjs", "text/javascript; charset=utf-8"),
     "/skills.mjs": ("skills.mjs", "text/javascript; charset=utf-8"),
     "/skills.css": ("skills.css", "text/css; charset=utf-8"),
+    "/reputation.mjs": ("reputation.mjs", "text/javascript; charset=utf-8"),
+    "/reputation.css": ("reputation.css", "text/css; charset=utf-8"),
     "/equipment.mjs": ("equipment.mjs", "text/javascript; charset=utf-8"),
     "/equipment.css": ("equipment.css", "text/css; charset=utf-8"),
 }
 ASSETS.update({f'/skill-art/{name}.png':(f'assets/skills/{name}.png','image/png')
                for name in ('arms','combo','dodge','rune','guard','tools','forge','trade','repair','deal','gather','hunt','traces','rations','treasure')})
+ASSETS.update({f'/people-art/{name}.png':(f'assets/people/{name}.png','image/png')
+               for name in ('salma','adel','help','trade','market')})
 ASSETS.update({
     f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
     for name in ("salma", "shop", "bread", "wheat", "wood", "iron", "herbs", "leather", "kit")
@@ -147,7 +151,7 @@ class GameHandler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         parsed = urlsplit(self.path)
-        if parsed.path in ('/api/scene','/api/character','/api/atlas'):
+        if parsed.path in ('/api/scene','/api/character','/api/atlas','/api/relationships'):
             if not self.authorized():
                 self.send_error(403)
                 return
@@ -157,7 +161,8 @@ class GameHandler(BaseHTTPRequestHandler):
             if getattr(self.server, 'bridge', None) is None:
                 self.send_error(503)
                 return
-            view=(self.server.bridge.atlas_view() if parsed.path=='/api/atlas' else
+            view=(self.server.bridge.relationships_view() if parsed.path=='/api/relationships' else
+                  self.server.bridge.atlas_view() if parsed.path=='/api/atlas' else
                   self.server.bridge.combat.view() if parsed.path=='/api/character' else self.server.bridge.snapshot())
             payload = json.dumps(view, ensure_ascii=False).encode('utf-8')
             content_type = 'application/json; charset=utf-8'

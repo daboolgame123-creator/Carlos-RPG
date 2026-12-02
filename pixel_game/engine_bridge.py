@@ -25,6 +25,7 @@ from market_view import MarketCommandError, rejection_code, unavailable_offers
 from workshop_view import configure_village_shifts, local_contracts, own_jobs
 from news_view import BOARD_SITE, MarketBoard
 from atlas_view import RoadAtlas
+from reputation_view import RoadFaces, FIELDS as SOCIAL_FIELDS
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -106,6 +107,7 @@ class EngineReadSession:
             self.gateway = PlayerGateway(self.store, self.clock,
                                          world_id=WORLD, player_id=PLAYER, engine=self.engine)
             self.combat=CombatService(self,WORLD,PLAYER)
+            self.faces=RoadFaces(self,WORLD,PLAYER,names=NPC_NAMES)
             self.atlas.observe(self.gateway.inspect())
         except Exception:
             if hasattr(self, 'store'):
@@ -219,6 +221,9 @@ class EngineReadSession:
             if self.commands[cid]!=signature:
                 raise ValueError('Command ID reused with different payload')
             return self.control_view(command)
+        if command.get('action') in SOCIAL_FIELDS:
+            self.faces.command(command['action'],cid,{k:v for k,v in command.items() if k not in ('action','command_id')})
+            return {**self.snapshot(),'relationships':self.relationships_view()}
         if command.get('action')=='skill_acquire':
             self.combat.acquire_skill(cid,{k:v for k,v in command.items() if k not in ('action','command_id')})
             return self.control_view(command)
@@ -403,6 +408,9 @@ class EngineReadSession:
             view=self.atlas.project(state,PLAYER,target=self.walk_target,paused=self.paused,speed=self.speed)
             view['activity']=scene.details.get('activity')
             return view
+
+    def relationships_view(self):
+        return self.faces.view()
 
     def close(self):
         self.store.close()
