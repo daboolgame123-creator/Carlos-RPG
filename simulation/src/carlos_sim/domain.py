@@ -10,8 +10,8 @@ from collections.abc import Mapping
 from hashlib import sha256
 import json
 
-SCHEMA_VERSION = 48
-RULES_VERSION = 76
+SCHEMA_VERSION = 50
+RULES_VERSION = 80
 
 
 def _thaw(value: Any) -> Any:
@@ -634,6 +634,9 @@ def apply_event(state: WorldState, event: DomainEvent, *, bootstrap: bool = Fals
     elif kind in ("PlayerQuestAccepted", "PlayerQuestRewardClaimed"):
         from .player_quests import project_quest_event
         project_quest_event(d, e, rpg_authorized=rpg_authorized)
+    elif kind == 'PlayerCombatAction':
+        from .pixel_combat import project
+        project(d,e,authorized=rpg_authorized)
     elif kind in ("PlayerRPGInitialized", "PlayerVitalChanged"):
         from .rpg_state import project_rpg_event
         project_rpg_event(d, e, bootstrap=bootstrap, rpg_authorized=rpg_authorized)

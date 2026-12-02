@@ -496,7 +496,7 @@ class SQLiteEventStore:
                 raise InvalidEvent(
                     "workshop deposit needs active trusted production and market capabilities"
                 )
-        if any(e.event_type == 'PlayerVitalChanged' for e in events):
+        if any(e.event_type in ('PlayerVitalChanged','PlayerCombatAction') for e in events):
             if not rpg_authorized:
                 raise InvalidEvent('RPG vital changes require trusted RPG capability')
             if world_id not in self._active_worlds:

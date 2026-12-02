@@ -1,0 +1,299 @@
+import {CLASSES,createPlayer,movePlayer,movementAxes} from './core.mjs';
+import {createRenderer,drawCharacter} from './render.mjs';
+import {nearbyPerson,mappedSite,simulationTime,validateScene} from './bridge.mjs';
+import {journeyPosition,visibleActors,daylight,siteGates} from './navigation.mjs';
+import {PathPlanner} from './path_planner.mjs';
+import {EconomyPanel} from './economy.mjs';
+import {villageRegion,locallyPresent} from './roaming.mjs';
+import {CombatUI} from './combat.mjs';
+import {CharacterPanel} from './character.mjs';
+
+const $=id=>document.getElementById(id);
+const keys=new Set(),world=$('world'),renderer=createRenderer(world);
+const paths=new PathPlanner();
+let screen='menu',selected=CLASSES[0],player=createPlayer(selected.id),last=0,welcomeTime=0;
+let scene=null,nearest=null,reading=false,requestSerial=0,lastApplied=0;
+let receivedAt=0,previousClock=0,edgeExit=null,travelOrigin=null,inspectedId=null;
+let controlQueue=Promise.resolve(),pendingControl=false,pendingTravel=false,routeSignature='',gates=[],connected=false;
+let travelMode='auto',regionId=null,walkRequested=null,walkSending=false,visibleScene=null;
+let walkRetryAt=0;
+let autoIntent=0;
+const token=document.querySelector('meta[name="carlos-read-token"]').content;
+const economyPanel=new EconomyPanel(payload=>command(payload));
+const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
+const character=new CharacterPanel(payload=>command(payload),()=>readCharacter());
+combat.onCharacterView=view=>character.consume(view);
+$('open-character').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;character.open();readCharacter();};
+$('character-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
+let arenaPending=false;
+$('enter-combat').onclick=()=>{
+  keys.clear();travelMode='auto';arenaPending=true;command({action:'combat_enter'}).then(ok=>{if(!ok)arenaPending=false;});
+};
+$('open-economy').onclick=()=>{keys.clear();updateLocalView();economyPanel.open();};
+$('economy-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
+function displayClock(now=performance.now()){
+  if(!scene)return 0;
+  if(scene.simulation?.paused||screen==='pause')return scene.time_seconds;
+  return previousClock+(scene.time_seconds-previousClock)*Math.max(0,Math.min(1,(now-receivedAt)/500));
+}
+function updatePerson(){
+  if(!$('person-dialog').open)return;
+  const person=visibleScene?.people.find(p=>p.id===inspectedId);
+  $('person-profession').textContent=person?.profession??'غير متاحة الآن';
+  $('person-activity').textContent=person?.activity??'غادر نطاق الإدراك المحلي';
+  $('person-location').textContent=person?scene.location_name:'لا موقع حالي معلوم';
+  $('person-note').textContent=person?'العالم مستمر أثناء قراءة المعلومات.':'المعلومات الحالية محجوبة حتى تلتقي الشخصية مجددًا.';
+}
+function updateLocalView(){
+  if(!scene)return;
+  const present=locallyPresent(scene,regionId,travelMode);
+  visibleScene=present?scene:{...scene,people:[],motions:[],economy:{...scene.economy,
+    offers:[],contracts:[],can_interact:false,notice:'الوصول المحلي غير مؤكد بعد؛ استأنف الزمن وانتظر انتهاء الطريق.'}};
+  economyPanel.update(visibleScene,connected);updatePerson();
+  for(const b of $('travel-routes').querySelectorAll('button'))b.disabled=!present;
+}
+function syncWalking(){
+  if(combat.active||arenaPending)return;
+  if(!connected||!scene||travelMode!=='manual'||!regionId||walkSending||regionId===walkRequested||performance.now()<walkRetryAt)return;
+  walkSending=true;const target=regionId;walkRequested=target;
+  command({action:'walk',site_id:target}).then(ok=>{if(!ok){walkRequested=null;walkRetryAt=performance.now()+2000;}}).finally(()=>{walkSending=false;});
+}
+function applyScene(result,ticket){
+  validateScene(result);if(ticket<lastApplied)return;
+  lastApplied=ticket;
+  const now=performance.now(),sample=displayClock(now),old=scene;
+  previousClock=old?Math.min(sample,result.time_seconds):result.time_seconds;
+  receivedAt=now;scene=result;
+  connected=true;paths.prime(scene,travelOrigin);
+  combat.consume(scene.combat_view);
+  if(combat.active)arenaPending=false;
+  // A new view follows confirmed engine travel until actual keyboard input.
+  // Reloading must not reinterpret a default avatar pose as a new destination.
+  if(!old){travelMode='auto';regionId=scene.location_id;walkRequested=scene.navigation?.target_id??null;}
+  player.activity=scene.player_activity?.kind??null;
+  if(!scene.player_travel&&(!old||(travelMode==='auto'&&(old.location_id!==scene.location_id||old.player_travel)))){
+    const site=scene.sites.find(s=>s.id===scene.location_id);
+    if(site){player.x=site.x;player.y=site.y;player.distance=0;regionId=site.id;}travelOrigin=null;
+  }
+  if(!regionId)regionId=villageRegion(player,scene.sites)?.id??null;
+  const hp=scene.player_hp,knownHp=Number.isSafeInteger(hp?.current)&&Number.isSafeInteger(hp?.max)&&hp.max>0;
+  document.querySelector('.health-track').hidden=!knownHp;
+  if(knownHp)document.querySelector('.health-track i').style.width=`${Math.max(0,Math.min(100,hp.current/hp.max*100))}%`;
+  $('hud-health').textContent=knownHp?`صحة المحرك ${hp.current} / ${hp.max}`:'الصحة غير مهيأة في المحرك';
+  $('hud-level').textContent=Number.isSafeInteger(scene.player_level)?`المستوى ${scene.player_level}`:'المستوى غير مهيأ في المحرك';
+  $('bridge-status').textContent=scene.simulation.error??(scene.simulation.paused?'متصل · الزمن متوقف':scene.simulation.lagging?'متصل · السرعة محدودة بقدرة الجهاز':'متصل · السكان يتصرفون عبر المحرك');
+  $('time-speed').value=String(scene.simulation.speed);updateClockStatus(scene.simulation);
+  $('engine-location').textContent=scene.player_travel?`في الطريق إلى ${scene.sites.find(s=>s.id===scene.player_travel.destination)?.name??''} · متبقٍ ${Math.max(0,scene.player_travel.due-scene.time_seconds)}ث`:`موضع المحرك: ${scene.location_name}`;
+  const signature=JSON.stringify([scene.exits,scene.player_travel?.route_id]);
+  if(signature!==routeSignature){
+    gates=siteGates(scene.sites.find(s=>s.id===scene.location_id),scene.exits??[],scene.sites);
+    routeSignature=signature;$('travel-routes').replaceChildren();
+    for(const exit of scene.exits??[]){
+      if(exit.destination==='glade')continue; // Enter through the visible bridge gate.
+      const button=document.createElement('button');button.dataset.route=exit.route_id;
+      button.textContent=`${scene.sites.find(s=>s.id===exit.destination)?.name??exit.destination} · ${exit.seconds}ث`;
+      button.onclick=()=>travel(exit);$('travel-routes').append(button);
+    }
+  }
+  $('travel-status').textContent='تجول حر · الطرق للتنقل التلقائي';
+  updateLocalView();
+}
+function connectionFailed(){
+  connected=false;nearest=null;if(scene)scene={...scene,people:[],motions:[]};
+  $('inspect-person').hidden=true;$('travel-routes').replaceChildren();routeSignature='';
+  $('sim-time').textContent='وقت المحاكاة غير متاح';$('hud-health').textContent='صحة المحرك غير متاحة';
+  $('bridge-status').textContent='تعذرت القراءة؛ تحقق من نافذة تشغيل Python ثم جدّد المشهد.';updatePerson();
+  economyPanel.update(scene,false);
+  visibleScene=scene;
+}
+async function readScene(){
+  if(reading||pendingControl||$('character-dialog').open||combat.active)return;
+  const ticket=++requestSerial;reading=true;$('refresh-scene').disabled=true;
+  try{
+    const response=await fetch('/api/scene',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
+    if(!response.ok)throw new Error('read failed');
+    applyScene(await response.json(),ticket);
+  }catch{
+    if(ticket>=lastApplied)connectionFailed();
+  }finally{reading=false;$('refresh-scene').disabled=false;}
+}
+function updateClockStatus(simulation){
+  const stopped=simulation.paused;
+  $('world-clock-status').textContent=stopped?'زمن العالم متوقف · إيقاف مؤقت':'زمن العالم جارٍ';
+  $('pause-confirmation').textContent=stopped?'العالم متوقف. الحركة والقتال متوقفان حتى المتابعة.':'جارٍ تأكيد إيقاف العالم…';
+}
+function applyPlayerView(view,ticket){
+  if(ticket<lastApplied||scene?.combat_view?.revision>view.revision)return;lastApplied=ticket;connected=true;
+  combat.consume(view);updateClockStatus(view.simulation);
+  if(scene){
+    scene={...scene,combat_view:view,player_hp:view.vitals.hp,player_level:view.progress.level,
+      simulation:{...scene.simulation,...view.simulation}};
+    const hp=view.vitals.hp,known=Number.isSafeInteger(hp.current)&&Number.isSafeInteger(hp.max)&&hp.max>0;
+    $('hud-level').textContent=Number.isSafeInteger(view.progress.level)?`المستوى ${view.progress.level}`:'المستوى غير مهيأ في المحرك';
+    document.querySelector('.health-track').hidden=!known;
+    $('hud-health').textContent=known?`صحة المحرك ${hp.current} / ${hp.max}`:'الصحة غير مهيأة في المحرك';
+    if(known)document.querySelector('.health-track i').style.width=`${hp.current/hp.max*100}%`;
+  }
+}
+let readingCharacter=false;
+async function readCharacter(){
+  if(readingCharacter||pendingControl)return;readingCharacter=true;const ticket=++requestSerial;
+  try{
+    const response=await fetch('/api/character',{headers:{'X-Carlos-Read':token},cache:'no-store'});
+    if(!response.ok)throw Error('character read');applyPlayerView(await response.json(),ticket);
+    character.loading=false;if($('character-dialog').open)character.render();
+  }catch{$('character-notice').textContent='تعذر تحديث الشخصية؛ تحقق من الاتصال.';}
+  finally{readingCharacter=false;}
+}
+function command(payload){
+  controlQueue=controlQueue.then(async()=>{
+    pendingControl=true;const ticket=++requestSerial;
+    try{
+      const response=await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':token,'Content-Type':'application/json'},
+        body:JSON.stringify({command_id:crypto.randomUUID(),...payload}),cache:'no-store',credentials:'same-origin'});
+      if(!response.ok){const message='رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';$('bridge-status').textContent=message;economyPanel.feedback(message);return false;}
+      economyPanel.error=null;
+      const data=await response.json();
+      if(data.player_only)applyPlayerView(data,ticket);
+      else if(data.combat_only){combat.consume(data);lastApplied=ticket;}else applyScene(data,ticket);
+      return true;
+    }catch{connectionFailed();return false;}finally{pendingControl=false;if(payload.action==='travel')pendingTravel=false;}
+  });return controlQueue;
+}
+function setTime(paused,speed=Number($('time-speed').value)){return command({action:'time',paused,speed});}
+async function travel(exit){
+  if(!connected||!scene||scene.player_travel||pendingTravel||!locallyPresent(scene,regionId,travelMode))return;
+  const from={x:player.x,y:player.y};
+  const dest=scene.sites.find(s=>s.id===exit.destination);if(!dest)return;
+  pendingTravel=true;keys.clear();const intent=++autoIntent;
+  if(!await paths.ensure(from,dest)){pendingTravel=false;$('bridge-status').textContent='تعذر رسم طريق آمن؛ اقترب من وسط الموقع.';return;}
+  if(intent!==autoIntent){pendingTravel=false;return;}
+  keys.clear();travelMode='auto';walkRequested=null;travelOrigin=from;edgeExit=null;command({action:'travel',route_id:exit.route_id});
+}
+$('time-speed').onchange=()=>setTime((combat.active?combat.view.simulation:scene?.simulation)?.paused??true);
+setInterval(()=>{if(screen!=='village'||combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
+function inspectPerson(){
+  const person=visibleScene&&nearbyPerson(player,visibleScene.people);
+  if(screen!=='village'||!person)return;
+  keys.clear();inspectedId=person.id;$('person-name').textContent=person.name;
+  $('person-profession').textContent=person.profession;$('person-activity').textContent=person.activity;
+  $('person-location').textContent=scene.location_name;
+  $('person-dialog').showModal();
+  updatePerson();
+}
+$('refresh-scene').onclick=()=>combat.active?combat.poll():readScene();
+$('inspect-person').onclick=inspectPerson;
+$('close-person').onclick=()=>$('person-dialog').close();
+$('person-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
+const logo=$('logo').getContext('2d');
+logo.font='bold 65px Tahoma';logo.textAlign='center';logo.direction='rtl';
+logo.fillStyle='#6b5939';logo.fillText('كارلوس',120,65);logo.fillStyle='#e8c97d';logo.fillText('كارلوس',120,60);
+// Low-resolution canvas preserves joined Arabic letterforms with a pixel edge.
+for(let x=20;x<220;x+=20){logo.fillStyle='#fff0b933';logo.fillRect(x,22,3,2);}
+
+function show(next,focusId){
+  keys.clear();screen=next;document.body.dataset.screen=next;
+  $('menu').hidden=next!=='menu';$('selection').hidden=next!=='selection';
+  $('hud').hidden=!['village','pause'].includes(next);$('pause').hidden=next!=='pause';
+  if(focusId)$(focusId).focus({preventScroll:true});
+}
+const statLabels=[['hp','صحة الفئة الأولية'],['speed','سرعة التجول']];
+for(const c of CLASSES){
+  const card=document.createElement('article');card.className='class-card';card.dataset.class=c.id;
+  // All interpolated data is authored locally in core.mjs; no external content.
+  card.innerHTML=`<div class="portrait-scene"><canvas width="32" height="40" aria-label="شخصية ${c.name} بالبكسل" role="img"></canvas></div><h3>${c.name}</h3><p class="role">${c.role}</p><p class="description">${c.description}</p><div class="stats">${statLabels.map(([key,label])=>`<div><span>${label}</span><b>${c[key]}</b></div>`).join('')}<div><span>المستوى</span><b>١</b></div></div><div class="abilities">${c.abilities.map(a=>`<span>${a}</span>`).join('')}</div><p class="tradeoff">ميزة: ${c.advantage}<br>تحدٍّ: ${c.weakness}</p><button type="button" aria-pressed="false">اختيار ${c.name}</button>`;
+  drawCharacter(card.querySelector('canvas').getContext('2d'),16,38,c);
+  card.querySelector('button').addEventListener('click',()=>selectClass(c));$('class-list').append(card);
+}
+function selectClass(c){
+  selected=c;
+  for(const card of document.querySelectorAll('.class-card')){
+    const active=card.dataset.class===c.id;card.classList.toggle('selected',active);
+    card.querySelector('button').setAttribute('aria-pressed',String(active));
+    card.querySelector('button').textContent=active?'تم الاختيار':`اختيار ${CLASSES.find(c=>c.id===card.dataset.class).name}`;
+  }
+  $('enter-village').textContent=`ابدأ بـ${c.name}`;
+}
+selectClass(selected);
+$('new-game').onclick=()=>show('selection','back');
+$('back').onclick=()=>show('menu','new-game');
+$('enter-village').onclick=async()=>{
+  player=createPlayer(selected.id);$('hud-class').textContent=selected.name;$('hud-health').textContent=`الصحة ${selected.hp} / ${selected.hp}`;
+  scene=null;visibleScene=null;nearest=null;edgeExit=null;travelOrigin=null;routeSignature='';gates=[];regionId=null;travelMode='auto';walkRequested=null;
+  const portrait=$('hud-portrait').getContext('2d');portrait.clearRect(0,0,32,40);drawCharacter(portrait,16,38,selected);
+  welcomeTime=performance.now();$('welcome').classList.remove('faded');show('village','world');
+  await readScene();await setTime(false);
+  combat.enabled=true;
+  if(!combat.active)await command({action:'combat_class',class_id:selected.id});
+  else await command({action:'combat_pause',paused:false});
+};
+function pause(){if(screen==='village'){show('pause','resume');$('pause-confirmation').textContent='جارٍ تأكيد إيقاف العالم…';setTime(true);combat.clear();combat.enabled=false;if(combat.active)command({action:'combat_pause',paused:true});}}
+$('pause-button').onclick=pause;
+$('resume').onclick=()=>{show('village','world');setTime(false);combat.enabled=true;if(combat.active)command({action:'combat_pause',paused:false});};
+$('change-class').onclick=()=>show('selection','enter-village');
+$('return-menu').onclick=()=>show('menu','new-game');
+$('controls').onclick=()=>{$('help').showModal();};
+$('close-help').onclick=()=>{$('help').close();};
+window.addEventListener('keydown',event=>{
+  if($('help').open||$('person-dialog').open||$('economy-dialog').open||$('character-dialog').open)return;
+  if(event.code==='Escape'&&!event.repeat){
+    if(screen==='village')pause();else if(screen==='pause'){$('resume').click();}else if(screen==='selection')show('menu','new-game');
+    event.preventDefault();return;
+  }
+  if(screen!=='village'||event.ctrlKey||event.altKey||event.metaKey)return;
+  if(event.target instanceof HTMLSelectElement)return;
+  if(event.code==='KeyC'&&!event.repeat){event.preventDefault();$('open-character').click();return;}
+  if(combat.active){combat.key(event);return;}
+  if(arenaPending)return;
+  if(event.code==='KeyE'&&!event.repeat&&!$('enter-combat').hidden){$('enter-combat').click();event.preventDefault();return;}
+  if(event.code==='KeyE'&&!event.repeat){event.preventDefault();inspectPerson();return;}
+  if(event.code==='KeyB'&&!event.repeat){event.preventDefault();keys.clear();updateLocalView();economyPanel.open();return;}
+  if(event.code==='KeyF'&&!event.repeat&&edgeExit){event.preventDefault();travel(edgeExit);return;}
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(event.code)){
+    event.preventDefault();
+    autoIntent++;
+    if(travelMode!=='manual'){travelMode='manual';walkRequested=null;updateLocalView();}
+    keys.add(event.code);
+  }
+});
+window.addEventListener('keyup',event=>keys.delete(event.code));
+window.addEventListener('blur',()=>{keys.clear();pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();pause();}});
+world.addEventListener('pointerdown',()=>{if(screen==='village')world.focus();});
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let previousRender=0;
+function frame(now){
+  const dt=last?Math.min((now-last)/1000,.05):0;last=now;
+  if($('character-dialog').open){requestAnimationFrame(frame);return;}
+  const simTime=displayClock(now);
+  if(combat.active){$('enter-combat').hidden=true;if(screen==='village'&&now-previousRender>=1000/30){combat.draw(now);previousRender=now;}requestAnimationFrame(frame);return;}
+  if(scene?.player_travel&&travelMode==='auto'){
+    const pose=journeyPosition(scene.player_travel,scene.sites,simTime,travelOrigin,paths.peek);
+    if(pose){player.x=pose.x;player.y=pose.y;player.direction=pose.direction;player.distance=pose.distance;}
+  }
+  if(screen==='village'&&!$('person-dialog').open&&!$('economy-dialog').open){
+    const axes=movementAxes(keys);
+    if(scene&&!scene.player_activity&&!arenaPending){
+      if(axes.x||axes.y)movePlayer(player,axes.x,axes.y,dt);
+      const next=villageRegion(player,scene.sites,regionId)?.id??null;
+      if(next!==regionId){regionId=next;nearest=null;$('inspect-person').hidden=true;updateLocalView();}
+      edgeExit=connected&&locallyPresent(scene,regionId,travelMode)?gates.find(g=>Math.hypot(g.x-player.x,g.y-player.y)<=30)??null:null;
+      $('travel-status').textContent=edgeExit?`F · السفر إلى ${edgeExit.name}`:scene.player_travel||scene.navigation?.pending?'تجول حر · الوصول المعتمد قيد التنفيذ':'تجول حر · الطرق للتنقل التلقائي';
+    }
+    if(scene?.player_activity)$('travel-status').textContent=scene.player_activity.kind==='working'?'تعمل الآن · الحركة بعد انتهاء العمل':'تستريح الآن · الحركة بعد انتهاء الراحة';
+    $('enter-combat').hidden=!(connected&&scene&&player.x>912&&player.y>290&&player.y<345&&locallyPresent(scene,regionId,travelMode));
+    if(arenaPending)$('travel-status').textContent='طريق فسحة البرية · انتظر الوصول الفعلي';
+    if(now-welcomeTime>6500)$('welcome').classList.add('faded');
+    nearest=visibleScene?nearbyPerson(player,visibleScene.people):null;
+    $('inspect-person').hidden=!nearest;
+    if(nearest)$('inspect-person').textContent=`E · معلومات ${nearest.name}`;
+  }
+  if(scene){
+    $('sim-time').textContent=simulationTime(scene.time_seconds)+` · ${daylight(simTime).label}`;
+    $('map-location').textContent=travelMode==='manual'?scene.sites.find(s=>s.id===regionId)?.name??'داخل القرية':scene.player_travel?'على الطريق':scene.location_name;
+  }
+  // Cap scenery drawing at 30 FPS; movement still follows elapsed time.
+  if(now-previousRender>=1000/30){renderer.draw(player,reduceMotion.matches||screen==='pause'?0:now,!['village','pause'].includes(screen),visibleScene?visibleActors(visibleScene,simTime,paths.peek):[],nearest?.id,simTime,scene&&!scene.player_travel?{site:scene.sites.find(s=>s.id===scene.location_id),gates,selected:edgeExit?.route_id}:null);previousRender=now;}
+  requestAnimationFrame(frame);
+}
+show('menu');requestAnimationFrame(frame);

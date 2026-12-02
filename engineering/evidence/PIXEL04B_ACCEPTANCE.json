@@ -1,0 +1,176 @@
+{
+  "chrome": "158.0.8127.37",
+  "code_sha": "794d92cbc86436b53b2e8ea8d53376868a9685e4",
+  "new_ci_single_observation": [
+    {"id":46654444233,"status":"in_progress"},
+    {"id":46654458224,"status":"in_progress"},
+    {"id":46654458404,"status":"in_progress"}
+  ],
+  "manual_roads": [
+    [
+      "well",
+      "farm"
+    ],
+    [
+      "farm",
+      "bakery"
+    ],
+    [
+      "bakery",
+      "market"
+    ],
+    [
+      "market",
+      "home"
+    ],
+    [
+      "home",
+      "market"
+    ],
+    [
+      "market",
+      "bakery"
+    ],
+    [
+      "bakery",
+      "farm"
+    ],
+    [
+      "farm",
+      "well"
+    ]
+  ],
+  "manual_walk_requests": 16,
+  "manual_auto_travel_requests": 0,
+  "paused_free_movement": true,
+  "no_arrival_snap": true,
+  "remote_work_rejected": 400,
+  "real_building_water_collisions": true,
+  "automatic_travel_and_manual_takeover": true,
+  "page_errors": [],
+  "baseline": "51cac6d029a4e898104c21f61343ec518cbbc1f4",
+  "schema": 48,
+  "rules": 77,
+  "node_tests": 25,
+  "adapter_tests_python313": 29,
+  "adapter_tests_python310": 29,
+  "previous_ci": [
+    {
+      "id": 46628527257,
+      "conclusion": "success"
+    },
+    {
+      "id": 46628526942,
+      "conclusion": "success"
+    },
+    {
+      "id": 46628512487,
+      "conclusion": "success"
+    }
+  ],
+  "reload": {
+    "reload_preserved_manual_target": true,
+    "new_walk_requests_after_reload": 0
+  },
+  "movement_pending_control": {
+    "moved_while_control_pending": true,
+    "raf_frames": 33,
+    "max_raf_gap_ms": 16.9
+  },
+  "economic_browser_regression": {
+    "chrome": "158.0.8127.37",
+    "roads": [
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "farm",
+        "button"
+      ],
+      [
+        "farm",
+        "well",
+        "button"
+      ],
+      [
+        "well",
+        "farm",
+        "button"
+      ],
+      [
+        "farm",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "home",
+        "button"
+      ],
+      [
+        "home",
+        "market",
+        "button"
+      ]
+    ],
+    "cycles": [
+      {
+        "paid": 2,
+        "bought": 2,
+        "price": 2,
+        "hunger_before": 21,
+        "hunger_after": 0
+      },
+      {
+        "paid": 2,
+        "bought": 1,
+        "price": 3,
+        "hunger_before": 1,
+        "hunger_after": 0
+      }
+    ],
+    "sale_post_no_payment": true,
+    "unfunded_job_rejected": true,
+    "page_errors": [],
+    "viewports": 3
+  },
+  "legacy_chrome_regression": "PASS; local focused rerun skipped daylight only; full workflow retains daylight and full day"
+}

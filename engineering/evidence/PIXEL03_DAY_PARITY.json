@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-01",
+  "command": "python pixel_game/tests/day_probe.py",
+  "fixture": "play27-real-four-site-supply; market player genesis; existing autonomy flags",
+  "step_seconds": 300,
+  "steps": 288,
+  "time_seconds": 86400,
+  "idle_player_location": "market",
+  "copper_initial": 12,
+  "copper_final": 12,
+  "npc_trips": 18,
+  "travelled_npcs": ["huda"],
+  "npc_actions": 168,
+  "production_jobs": 1,
+  "meals": 15,
+  "revision": 1201,
+  "state_hash": "5195122435e27d9011db9a57279f889a25729e14ea898335294bc5450237e3d2",
+  "runs": [
+    {"python": "3.13.18", "wall_seconds": 130.25, "full_replay_equal": true},
+    {"python": "3.10.22", "wall_seconds": 188.94, "full_replay_equal": true}
+  ],
+  "note": "Measured local durations, not a hardware performance guarantee. No player travel or wait command; only the server clock advances the existing engine."
+}

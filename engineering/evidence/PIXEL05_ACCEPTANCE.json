@@ -1,0 +1,280 @@
+{
+  "stage": "PIXEL-05",
+  "local_date": "2026-12-01",
+  "branch": "feature/carlos-pixel-rpg",
+  "baseline": "4328e28a03541d61674014ede74f2b7cf21c6025",
+  "code_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+  "status": "LOCAL_ACCEPTANCE_PASS / CI_VERIFICATION_PENDING / OWNER_PLAYTEST_PENDING",
+  "schema": 49,
+  "rules": 78,
+  "agent_count": 1,
+  "main_merged": false,
+  "previous_ci_single_observation": [
+    {
+      "id": 46654444233,
+      "head_sha": "794d92cbc86436b53b2e8ea8d53376868a9685e4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46654458224,
+      "head_sha": "794d92cbc86436b53b2e8ea8d53376868a9685e4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 46654458404,
+      "head_sha": "794d92cbc86436b53b2e8ea8d53376868a9685e4",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "new_ci_single_observation": [
+    {
+      "id": 46673673766,
+      "name": "Simulation regression suite",
+      "event": "pull_request",
+      "head_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673673766"
+    },
+    {
+      "id": 46673674805,
+      "name": "Carlos player needs, rest and Arabic play",
+      "event": "pull_request",
+      "head_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673674805"
+    },
+    {
+      "id": 46673661237,
+      "name": "Carlos pixel RPG local interface",
+      "event": "push",
+      "head_sha": "a1377ace7db63168bd2731162f485d5d2c1ad32d",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46673661237"
+    }
+  ],
+  "local_checks": {
+    "combat_pure_python310": 22,
+    "combat_pure_python314": 22,
+    "adapter_unittest_python310": {
+      "passed": 36,
+      "wall_seconds": 246.905
+    },
+    "adapter_unittest_python313_before_last_service_resume_case": {
+      "passed": 35,
+      "wall_seconds": 109.876
+    },
+    "combat_integration_python313_final": {
+      "passed": 6,
+      "wall_seconds": 32.289
+    },
+    "targeted_engine_regression_python314": 87,
+    "combat_plus_authentic_48_77_writer_python314": {
+      "passed": 23,
+      "deselected": 8
+    },
+    "node_movement_navigation_roaming": 25,
+    "full_engine_python313": "INTERRUPTED_LOCAL_TO_LIMIT_RESOURCE_USE; no complete pass claimed; full suite retained in CI for both supported Pythons",
+    "living_village_chrome": "PASS with --skip-daylight; 3 viewports, source E information, idle Huda travel, pause/resume/focus, reconnect",
+    "combat_travel_and_authority_final_python310": {
+      "passed": 1,
+      "wall_seconds": 5.91
+    },
+    "rpg_and_combat_final_python314": 34
+  },
+  "combat_chrome": {
+    "chrome": "158.0.8127.37",
+    "classes": [
+      {
+        "class": "mage",
+        "primary_damage": true,
+        "special_cooldown": true,
+        "utility": true
+      },
+      {
+        "class": "ranger",
+        "primary_damage": true,
+        "special_cooldown": true,
+        "utility": true
+      },
+      {
+        "class": "goblin",
+        "primary_damage": true,
+        "special_cooldown": true,
+        "utility": true
+      },
+      {
+        "class": "warrior",
+        "primary_damage": true,
+        "special_cooldown": true,
+        "utility": true
+      }
+    ],
+    "speed_independent": true,
+    "pause_resume": true,
+    "heavy_warning_seen": true,
+    "death_and_actual_return": true,
+    "player_cash_preserved": 6,
+    "page_errors": []
+  },
+  "roaming_chrome_on_pixel05": {
+    "chrome": "158.0.8127.37",
+    "manual_roads": [
+      [
+        "well",
+        "farm"
+      ],
+      [
+        "farm",
+        "bakery"
+      ],
+      [
+        "bakery",
+        "market"
+      ],
+      [
+        "market",
+        "home"
+      ],
+      [
+        "home",
+        "market"
+      ],
+      [
+        "market",
+        "bakery"
+      ],
+      [
+        "bakery",
+        "farm"
+      ],
+      [
+        "farm",
+        "well"
+      ]
+    ],
+    "manual_walk_requests": 16,
+    "manual_auto_travel_requests": 0,
+    "paused_free_movement": true,
+    "no_arrival_snap": true,
+    "remote_work_rejected": 400,
+    "real_building_water_collisions": true,
+    "automatic_travel_and_manual_takeover": true,
+    "page_errors": []
+  },
+  "economy_chrome_on_pixel05": {
+    "chrome": "158.0.8127.37",
+    "roads": [
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "farm",
+        "button"
+      ],
+      [
+        "farm",
+        "well",
+        "button"
+      ],
+      [
+        "well",
+        "farm",
+        "button"
+      ],
+      [
+        "farm",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "home",
+        "button"
+      ],
+      [
+        "home",
+        "market",
+        "button"
+      ]
+    ],
+    "cycles": [
+      {
+        "paid": 2,
+        "bought": 2,
+        "price": 2,
+        "hunger_before": 21,
+        "hunger_after": 0
+      },
+      {
+        "paid": 2,
+        "bought": 1,
+        "price": 3,
+        "hunger_before": 1,
+        "hunger_after": 0
+      }
+    ],
+    "sale_post_no_payment": true,
+    "unfunded_job_rejected": true,
+    "page_errors": [],
+    "viewports": 3
+  },
+  "save_contract": "optional combat in existing RPG profile/event store; authentic schema48/rules77 refused unchanged; no migration",
+  "limits": [
+    "one encounter; fixed slime/wolf",
+    "no economic loot, money, XP or persistent rewards",
+    "temporary isolated localhost world",
+    "no long-duration or touch-device acceptance",
+    "high economic speeds can be throttled; never multiply combat time",
+    "external review deferred; P0 not approved",
+    "combat clock/cooldowns freeze outside an encounter"
+  ],
+  "final_hud_chrome": {
+    "chrome": "158.0.8127.37",
+    "final_hud_ready_costs_cooldown_periods_hp_arabic": true,
+    "page_errors": []
+  }
+}

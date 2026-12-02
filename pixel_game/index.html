@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111d22">
+  <meta name="carlos-read-token" content="__READ_TOKEN__">
+  <title>كارلوس — عالم تحيا فيه</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.mjs"></script>
+</head>
+<body>
+<main id="game-shell">
+  <canvas id="world" width="640" height="360" tabindex="0" aria-label="قرية عين الصفا. تحرك بالأسهم أو مفاتيح W A S D، واضغط Escape للإيقاف."></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="brand-corner">كارلوس <span>عالم تحيا فيه</span></div>
+  <span class="version">الشخصية والإتقان · PIXEL-07</span>
+
+  <section id="menu" class="screen menu-screen" aria-labelledby="menu-title">
+    <div class="menu-panel">
+      <p class="eyebrow">أهلًا بك في عالم لا ينتظرك</p>
+      <h1 id="menu-title"><canvas id="logo" width="240" height="76" role="img" aria-label="كارلوس">كارلوس</canvas></h1>
+      <div class="title-rule"><span></span><i></i><span></span></div>
+      <p class="tagline">العالم لا يتمحور حولك.<br>لكنك تستطيع أن تجد مكانك فيه.</p>
+      <div class="menu-buttons">
+        <button id="new-game" class="primary">لعبة جديدة <span aria-hidden="true">✦</span></button>
+        <button id="controls">كيفية اللعب</button>
+      </div>
+      <p class="menu-note">خطوتك الأولى تبدأ في قرية عين الصفا</p>
+    </div>
+    <div class="scene-caption"><span class="small-diamond"></span> عين الصفا <small>بين الحقول والطريق القديم</small></div>
+  </section>
+
+  <section id="selection" class="screen selection-screen" hidden aria-labelledby="selection-title">
+    <header class="selection-header"><div><p class="eyebrow">بداية الطريق</p><h2 id="selection-title">اختر مَن تكون</h2><p>هذه فئتك الأولى. أمّا طريقك في العالم، فأنت تختاره.</p></div><button id="back">القائمة الرئيسية</button></header>
+    <div id="class-list" class="class-list" role="group" aria-label="الفئات المتاحة"></div>
+    <div class="selection-bottom"><p>قدرات القتال جاهزة للتجربة؛ الأرقام أولية للموازنة، والحالة الفعلية من المحرك.</p><button id="enter-village" class="primary">ابدأ بالمحارب</button></div>
+  </section>
+
+  <section id="hud" hidden aria-label="حالة الشخصية">
+    <div class="character-panel"><canvas id="hud-portrait" width="32" height="40" aria-hidden="true"></canvas><div><strong id="hud-class"></strong><span id="hud-level">المستوى غير معلوم</span><div class="health-track"><i></i></div><small id="hud-health"></small></div></div>
+    <div class="location-panel"><span class="eyebrow">قرية عين الصفا</span><strong id="map-location">ساحة السوق</strong><small id="sim-time">جاري قراءة وقت المحاكاة…</small></div>
+    <button id="pause-button" class="pause-button">إيقاف مؤقت</button>
+    <button id="open-character">الشخصية والإتقان · C</button>
+    <div class="bottom-bar"><p>تحرك <kbd>W A S D</kbd> أو <kbd>↑ ↓ ← →</kbd><span>المعلومات <kbd>E</kbd> · البوابة <kbd>F</kbd> · الحقيبة <kbd>B</kbd> · الإيقاف <kbd>Esc</kbd></span></p><small id="engine-location">موضع المحرك: السوق</small></div>
+    <div class="read-controls"><button id="refresh-scene">تجديد المشهد</button><label for="time-speed">سرعة الزمن</label><select id="time-speed"><option value="10">١٠× · هادئة</option><option value="60">٦٠× · دقيقة بثانية</option><option value="600">٦٠٠× · سريعة</option><option value="3600">٣٦٠٠× · تجربة يوم</option></select><small id="world-clock-status" role="status">زمن العالم متوقف · إيقاف مؤقت</small><small id="bridge-status" role="status">جاري الاتصال بالمحرك…</small></div>
+    <nav id="travel-panel" class="travel-panel" aria-label="طرق الموقع"><strong id="travel-status">طرق الموقع</strong><div id="travel-routes"></div><button id="open-economy">الحقيبة والحياة · B</button><small id="wallet-summary">جاري قراءة الحقيبة…</small></nav>
+    <button id="inspect-person" class="interaction-prompt" hidden></button>
+    <button id="enter-combat" class="interaction-prompt" hidden>E · عبور بوابة الاستكشاف · فسحة البرية</button>
+    <details id="exploration-bag"><summary id="combat-progress">المستوى والخبرة</summary><div id="combat-bag" aria-label="الحقيبة والمعدات"></div></details><section id="combat-hud" hidden aria-label="حالة القتال"><h2 id="combat-title"></h2><p><span id="combat-hp-text"></span><progress id="combat-hp" value="0" max="1"></progress></p><p><span id="combat-st-text"></span><progress id="combat-st" value="0" max="1"></progress></p><p><span id="combat-mp-text"></span><progress id="combat-mp" value="0" max="1"></progress></p><div id="combat-enemies"></div><p id="combat-note" role="status"></p><button id="combat-ruins" hidden>دخول أطلال الحارس</button><button id="combat-return">العودة الآمنة</button><div class="combat-abilities"><span id="combat-attack"></span><span id="combat-special"></span><span id="combat-utility"></span></div><small>الحركة WASD/الأسهم · التصويب بالفأرة · Esc للإيقاف</small></section>
+    <p id="welcome" class="welcome" role="status">تجول بحرية داخل القرية. الطرق للتنقل التلقائي، وE للمعلومات بعد الوصول، وB للحقيبة والحياة.</p>
+  </section>
+
+  <section id="pause" class="screen shade" hidden aria-labelledby="pause-title"><div class="dialog-panel"><p class="eyebrow">خذ وقتك</p><h2 id="pause-title">استراحة على الطريق</h2><p id="pause-confirmation" role="status">العالم متوقف. الحركة والقتال متوقفان حتى المتابعة.</p><button id="resume" class="primary">متابعة الاستكشاف</button><button id="change-class">اختيار فئة أخرى</button><button id="return-menu">القائمة الرئيسية</button><small>هذه تجربة مؤقتة؛ لا تُحفظ الجلسة بعد إيقاف البرنامج.</small></div></section>
+  <dialog id="help"><div class="dialog-panel"><p class="eyebrow">دليلك إلى القرية</p><h2>خطواتك الأولى</h2><p>اختر فئتك ثم تجول في القرية كاملة بالأسهم أو <bdi>W A S D</bdi>. تعيقك المباني والأشجار والماء؛ لا جدران بين المواقع. قائمة الطرق خيار للتنقل التلقائي.</p><p>الانتقال يستغرق زمن الطريق الفعلي. يمكنك مواصلة المشي، وتتاح المعاملات والمعلومات المحلية بعد تأكيد الوصول. الإيقاف المؤقت عبر Esc يوقف العالم والحركة حتى المتابعة. يظهر الطريق والوقت المتبقي أسفل الشاشة.</p><p>اضغط <bdi>E</bdi> قرب شخصية للمعلومات، و<bdi>B</bdi> للحقيبة والشراء والبيع والعمل، و<bdi>Esc</bdi> للإيقاف. العمل والراحة يتطلبان إتمام نشاطك قبل التحرك.</p><p>ابدأ بعقد الخباز في المخبز، ثم اشتر الطعام في السوق وتناوله من حقيبتك. الأجور والمخزون محدودان. عرض البيع ينتظر مشتريًا حقيقيًا.</p><p>سرعة الزمن من اللوحة الجانبية، وحالة الزمن ظاهرة أسفلها. Esc يوقف التجربة كاملة. يستمر العالم أثناء نافذتي المعلومات والحقيبة. القوائم وفقد التركيز يوقفان التجربة.</p><p>تجد بوابة الاستكشاف عند جسر المزرعة، وتظهر المعدات المكتسبة في لوحة المستوى والخبرة.</p><button id="close-help" class="primary">فهمت</button></div></dialog>
+  <dialog id="character-dialog" aria-labelledby="character-title"><div class="dialog-panel character-sheet"><header><div><p class="eyebrow">لكل ممارسة أثر</p><h2 id="character-title">الشخصية والإتقان</h2></div><button id="close-character">العودة</button></header><p id="character-summary"></p><label id="character-xp-label" for="character-xp">خبرة المستوى</label><progress id="character-xp" value="0" max="60"></progress><p id="character-notice" role="status"></p><div class="character-columns"><section><h3>إحصائيات الشخصية</h3><div id="character-attributes"></div><p id="character-derived"></p><p id="character-rules"></p></section><section><h3>الإتقان القتالي</h3><p id="combat-mastery-hint" class="mastery-hint">تزداد خبرة فئتك بالضرر الفعلي على عدو حي، حتى حد صحته لكل مواجهة. كل مستوى إتقان يزيد الضرر ٢٪.</p><div id="character-mastery"></div><h3>الإتقان المهني</h3><div id="character-baker"></div><p id="baker-mastery-hint" class="mastery-hint">اكتمال عقد الخباز يمنح ٢٠ خبرة مهنية فقط. البداية والعمل المرفوض واستلام الأجر لا تمنح خبرة إضافية. رتبة مهنية تجريبية؛ الأجر والمواد وزمن الخَبز كما هي.</p></section></div><small>العالم مستمر أثناء هذه النافذة. التقدم مؤقت طوال تشغيل اللعبة.</small></div></dialog>
+  <dialog id="person-dialog" aria-labelledby="person-name"><div class="dialog-panel"><p class="eyebrow">معلومات مرئية من المحرك</p><h2 id="person-name"></h2><dl class="person-facts"><dt>المهنة المعلنة</dt><dd id="person-profession"></dd><dt>النشاط المرئي</dt><dd id="person-activity"></dd><dt>الموقع</dt><dd id="person-location"></dd></dl><p id="person-note">العالم مستمر أثناء قراءة المعلومات.</p><button id="close-person" class="primary">العودة إلى القرية</button></div></dialog>
+  <dialog id="economy-dialog" aria-labelledby="economy-title"><div class="dialog-panel economy-panel"><header><div><p class="eyebrow">مكانك في القرية</p><h2 id="economy-title">الحقيبة والحياة</h2></div><button id="close-economy">العودة</button></header><nav class="economy-tabs" aria-label="أقسام الحياة"><button data-economy-tab="bag">الحقيبة والاحتياجات</button><button data-economy-tab="buy">شراء</button><button data-economy-tab="sell">بيع</button><button data-economy-tab="work">عمل وأجور</button></nav><p id="economy-notice" role="status"></p><section id="economy-content"></section></div></dialog>
+  <noscript>تحتاج اللعبة إلى تفعيل JavaScript في المتصفح.</noscript>
+</main>
+</body>
+</html>

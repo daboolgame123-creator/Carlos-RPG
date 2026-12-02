@@ -1,0 +1,191 @@
+{
+  "stage": "PIXEL-04",
+  "code_sha": "87020ed1f54f9d66fba1f4ce3ae0a13caee526a1",
+  "ci_single_observation": [
+    {"id": 46628527257, "name": "Simulation regression suite", "status": "in_progress"},
+    {"id": 46628526942, "name": "Carlos player needs, rest and Arabic play", "status": "in_progress"}
+  ],
+  "baseline": "2e35967f4724720a94d57ded3133b11708f1e875",
+  "movement": {
+    "before": {
+      "moved_while_control_pending": false,
+      "raf_frames": 29,
+      "max_raf_gap_ms": 16.8
+    },
+    "after": {
+      "moved_while_control_pending": true,
+      "raf_frames": 32,
+      "max_raf_gap_ms": 16.9
+    }
+  },
+  "economic_loops": [
+    {
+      "python": "3.10.22",
+      "schema": 48,
+      "rules": 77,
+      "cycles": [
+        {
+          "paid": 2,
+          "food_bought": 1,
+          "unit_price": 2,
+          "hunger_before": 20,
+          "hunger_after": 0
+        },
+        {
+          "paid": 2,
+          "food_bought": 1,
+          "unit_price": 2,
+          "hunger_before": 1,
+          "hunger_after": 0
+        }
+      ],
+      "player_site": "bakery",
+      "copper_initial": 12,
+      "copper_final": 12,
+      "player_cash": 6,
+      "bakery_cash": 0,
+      "paid_jobs": 2,
+      "food_grain_plus_eaten": 20,
+      "replay_equal": true
+    },
+    {
+      "python": "3.13.18",
+      "schema": 48,
+      "rules": 77,
+      "cycles": [
+        {
+          "paid": 2,
+          "food_bought": 1,
+          "unit_price": 2,
+          "hunger_before": 20,
+          "hunger_after": 0
+        },
+        {
+          "paid": 2,
+          "food_bought": 1,
+          "unit_price": 2,
+          "hunger_before": 1,
+          "hunger_after": 0
+        }
+      ],
+      "player_site": "bakery",
+      "copper_initial": 12,
+      "copper_final": 12,
+      "player_cash": 6,
+      "bakery_cash": 0,
+      "paid_jobs": 2,
+      "food_grain_plus_eaten": 20,
+      "replay_equal": true
+    }
+  ],
+  "chrome": {
+    "chrome": "158.0.8127.37",
+    "roads": [
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "button"
+      ],
+      [
+        "bakery",
+        "market",
+        "button"
+      ],
+      [
+        "market",
+        "bakery",
+        "F"
+      ],
+      [
+        "bakery",
+        "farm",
+        "F"
+      ],
+      [
+        "farm",
+        "well",
+        "F"
+      ],
+      [
+        "well",
+        "farm",
+        "F"
+      ],
+      [
+        "farm",
+        "bakery",
+        "F"
+      ],
+      [
+        "bakery",
+        "market",
+        "F"
+      ],
+      [
+        "market",
+        "home",
+        "F"
+      ],
+      [
+        "home",
+        "market",
+        "F"
+      ]
+    ],
+    "cycles": [
+      {
+        "paid": 2,
+        "bought": 2,
+        "price": 2,
+        "hunger_before": 21,
+        "hunger_after": 0
+      },
+      {
+        "paid": 2,
+        "bought": 1,
+        "price": 3,
+        "hunger_before": 1,
+        "hunger_after": 0
+      }
+    ],
+    "sale_post_no_payment": true,
+    "unfunded_job_rejected": true,
+    "page_errors": [],
+    "viewports": 3
+  },
+  "local_tests": {
+    "node": 22,
+    "adapter_python313": 24,
+    "core_sales_needs_wages_python314": 44,
+    "core_sales_needs_wages_python310": 44,
+    "core_sales_needs_wages_python313": 44,
+    "market_privacy_payroll_regression_python314": 106,
+    "authentic_old_save_selected": 2
+  },
+  "limits": [
+    "Full cloud CI not observed complete",
+    "Finite bakery payroll: two player jobs",
+    "Browser: sale quote and cancellation; voluntary NPC payment verified in five-NPC real-engine test",
+    "No persistent player save or combat"
+  ]
+}

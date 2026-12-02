@@ -1,0 +1,122 @@
+{
+  "chrome": "152.0.7977.84",
+  "baker_cycles": [
+    {
+      "level": 1,
+      "xp": 20
+    },
+    {
+      "level": 2,
+      "xp": 10
+    }
+  ],
+  "combat_level": 2,
+  "points_spent": 3,
+  "development": {
+    "allocated": {
+      "agility": 0,
+      "endurance": 1,
+      "intelligence": 0,
+      "strength": 1,
+      "vitality": 1
+    },
+    "baker": {
+      "level": 2,
+      "xp": 10
+    },
+    "combat": {
+      "goblin": {
+        "level": 1,
+        "xp": 0
+      },
+      "mage": {
+        "level": 1,
+        "xp": 0
+      },
+      "ranger": {
+        "level": 1,
+        "xp": 0
+      },
+      "warrior": {
+        "level": 2,
+        "xp": 75
+      }
+    },
+    "points": 0,
+    "attributes": {
+      "strength": 9,
+      "vitality": 9,
+      "agility": 4,
+      "intelligence": 2,
+      "endurance": 8
+    },
+    "combat_goals": {
+      "goblin": 100,
+      "mage": 100,
+      "ranger": 100,
+      "warrior": 150
+    },
+    "baker_goal": 45,
+    "effective": {
+      "name": "المحارب",
+      "hp": 148,
+      "st": 106,
+      "mp": 0,
+      "speed": 110.0,
+      "basic": "ضربة سيف",
+      "damage": 22,
+      "rate": 500,
+      "cost": 5,
+      "resource": "st",
+      "special": "ضربة دوارة",
+      "special_cost": 35,
+      "special_cd": 4500,
+      "utility": "صدّ",
+      "utility_cost": 8,
+      "utility_cd": 800,
+      "heal": 35,
+      "st_regen": 15
+    },
+    "basic_damage": 25,
+    "attribute_cap": 30,
+    "mastery_cap": 10,
+    "rules": {
+      "points_per_level": 3,
+      "mastery_damage_percent": 2,
+      "baker_xp_per_job": 20
+    }
+  },
+  "summary_ar": "المحارب · المستوى القتالي ٢ · نقاط متاحة ٠",
+  "viewports": [
+    1440,
+    1024,
+    390
+  ],
+  "cpu_throttle_4x_sheet": true,
+  "reload_preserved_session": true,
+  "page_errors": [],
+  "base_sha": "9a46870e0db46dfa42418ee078c5f7713a29f0bc",
+  "branch": "feature/carlos-pixel-rpg",
+  "schema": 50,
+  "rules_version": 79,
+  "python": "3.14",
+  "single_agent": true,
+  "final_python_suite_passed": 67,
+  "node_tests_passed": 25,
+  "status": "LOCAL_ACCEPTANCE_PASS / READY_FOR_OWNER_PLAYTEST / FINAL_CI_PENDING",
+  "source_sha256": {
+    "pixel_game/character.mjs": "8b40579b8a1f14fbf21d82c1d1390118ad3156b058050fa9277a16ecda0b093f",
+    "pixel_game/game.mjs": "ca5947a8deefc4ecbec8219a23d54cbf3c44e7672dfe0d3e41810600965dde45",
+    "pixel_game/combat.mjs": "a21dc65cc49e6538a8b574ceec8c550d69220b71175cb1fff3882a37b643ea12",
+    "pixel_game/combat_service.py": "4eacea82e37da2f619f2cdcb267d99b732894ce1527c1b36efba653c688fccb8",
+    "pixel_game/engine_bridge.py": "52d56940355a063a0dd89ead6dc6278643c2b1bc02e270eb8c7748b9c3dcad7f",
+    "pixel_game/run.py": "2ab095c08f03bf5ff1255caa78f1490916ffec8c5207b2969585e3d1262a217c",
+    "pixel_game/index.html": "dc78d1cb77de48bc86d3d2d1255c7b3be90f14a3d4a3c2859983f39044cb8548",
+    "pixel_game/style.css": "5d79ab675c63af1bac173d9c0626bb3f1d235a0230b566d4ca144035d09b261f",
+    "simulation/src/carlos_sim/pixel_progression.py": "be756b84b97b2e57d10ecf780ebb53b5f4321488d43c5258aff979b743191162",
+    "simulation/src/carlos_sim/pixel_combat.py": "f29f97aaf28a896268bfbbc4a6dd0f7102db40bedafc746dabd12f97ba5f1541",
+    "simulation/src/carlos_sim/rpg_state.py": "0ef00fcf66a64a9f5191b54b7403de1c032e368415f213f8a2486d6dcd2d4894",
+    "simulation/src/carlos_sim/production.py": "16d1b6d5c9e83a740c113026cb8fe7e214344a0edef0ea7cded8ba39ecfa09d2",
+    "simulation/src/carlos_sim/domain.py": "1da57e23fd597bc2bd834c58666fea7314af678e832a5a3102881b376ba4ab84"
+  }
+}
