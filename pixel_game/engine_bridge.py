@@ -20,6 +20,8 @@ from walking import next_road
 from combat_service import CombatService
 from carlos_sim import DomainEvent
 from carlos_sim.pixel_combat import ARENA,ROAD
+from carlos_sim.store import InvalidEvent
+from market_view import MarketCommandError, rejection_code, unavailable_offers
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -249,9 +251,12 @@ class EngineReadSession:
                 raise
             self.motions.clear()
         elif command.get('action') in ('buy','sell','withdraw','eat','work','rest'):
-            if self.walk_pending(self.store.load(WORLD)):
-                raise ValueError('Walking destination has no confirmed local arrival')
             action=command['action']
+            state=self.store.load(WORLD)
+            if self.walk_pending(state):
+                if action in ('buy','sell','withdraw'):
+                    raise MarketCommandError('not_local', 400)
+                raise ValueError('Walking destination has no confirmed local arrival')
             fields={
                 'buy':{'offer_id','quantity','unit_price'},'sell':{'resource','quantity','unit_price'},
                 'withdraw':{'offer_id'},'eat':{'resource'},'work':{'recipe_id'},'rest':set(),
@@ -262,14 +267,19 @@ class EngineReadSession:
             for field in fields-{'quantity','unit_price'}:
                 if type(command[field]) is not str or not 1<=len(command[field])<=64:raise ValueError('Invalid economy identifier')
             kw={'command_id':cid,'expected_revision':self.gateway.inspect().revision}
-            if action=='buy':
-                self.gateway.buy(command['offer_id'],command['quantity'],command['unit_price'],**kw)
-                self.notice='تم الشراء ودُفع الثمن من رصيدك الفعلي.'
-            elif action=='sell':
-                self.gateway.sell(command['resource'],command['quantity'],command['unit_price'],**kw)
-                self.notice='نُشر عرض البيع؛ يتحقق الدفع عندما يختار مشترٍ شراءه فعليًا.'
-            elif action=='withdraw':
-                self.gateway.withdraw_sale(command['offer_id'],**kw);self.notice='أُلغي عرضك المحلي.'
+            if action in ('buy','sell','withdraw'):
+                try:
+                    if action=='buy':
+                        self.gateway.buy(command['offer_id'],command['quantity'],command['unit_price'],**kw)
+                        self.notice='تم الشراء ودُفع الثمن من رصيدك الفعلي.'
+                    elif action=='sell':
+                        self.gateway.sell(command['resource'],command['quantity'],command['unit_price'],**kw)
+                        self.notice='نُشر عرض البيع؛ يتحقق الدفع عندما يختار مشترٍ شراءه فعليًا.'
+                    else:
+                        self.gateway.withdraw_sale(command['offer_id'],**kw)
+                        self.notice='أُلغي عرضك المحلي.'
+                except (ValueError, PermissionError, InvalidEvent) as exc:
+                    raise MarketCommandError(rejection_code(state, PLAYER, command)) from exc
             elif action=='eat':
                 self.gateway.eat(command['resource'],**kw);self.notice='تناولت وحدة من طعامك المملوك؛ حُدثت احتياجاتك في المحرك.'
             elif action=='work':
@@ -329,7 +339,10 @@ class EngineReadSession:
                'wage_paid':j.get('work_wage',{}).get('amount'),
                'paid_at':j.get('work_wage',{}).get('paid_at')}
               for key,j in state.production_jobs.items() if j['npc_id']==PLAYER][-20:]
+        unavailable = (unavailable_offers(state, view.details['location_id'], people, quotes)
+                       if not (walking_pending or journey or scene.details.get('activity')) else [])
         economy={'balances':bag['balances'],'needs':needs,'offers':[] if walking_pending else [dict(q) for q in quotes],
+                 'unavailable_offers':unavailable,
                  'sales':sales,'sale_receipts':trades,'jobs':jobs,
                  'contracts':[] if walking_pending else [dict(c) for c in scene.details.get('work_contracts',())],
                  'activity':scene.details.get('activity'),

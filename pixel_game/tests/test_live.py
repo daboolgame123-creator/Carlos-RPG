@@ -81,6 +81,14 @@ class LiveHTTPTests(previous_tests.ReadHTTPTests):
         status,body=self.post(command);self.assertEqual(status,200)
         self.assertTrue(json.loads(body)['simulation']['paused'])
 
+    def test_market_rejections_export_a_bounded_code(self):
+        command={'action':'buy','offer_id':'not-a-local-quote','quantity':1,'unit_price':2,
+                 'command_id':'market-missing'}
+        self.assertEqual(self.post(command,{'X-Carlos-Read':'wrong'})[0],403)
+        status,body=self.post(command)
+        self.assertEqual(status,409)
+        self.assertEqual(json.loads(body),{'market_error':'offer_unavailable'})
+
     def test_combat_inputs_require_same_authority_and_reject_client_damage_or_time(self):
         from carlos_sim.pixel_combat import IDLE
         path='/api/combat/input'

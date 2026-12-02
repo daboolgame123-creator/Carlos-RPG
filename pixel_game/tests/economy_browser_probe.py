@@ -98,7 +98,7 @@ def main():
                 page.locator(f'[data-economy-tab="{tab}"]').click()
             def close():page.locator('#close-economy').click()
             baseline=scene();assert baseline['economy']['balances']['coin_copper']==6
-            cycles=[]
+            cycles=[];stable_draft=False
             for i in range(2):
                 travel('bakery')
                 before=scene()['economy']['balances']['coin_copper']
@@ -115,9 +115,24 @@ def main():
                 quantity=2 if i==0 else 1
                 offer=next(o for o in scene()['economy']['offers'] if o['resource']=='food')
                 form=page.locator('form[data-action="buy"]').filter(has=page.locator(f'input[value="{offer["offer_id"]}"]'))
-                form.locator('[name="quantity"]').fill(str(quantity))
+                field=form.locator('[name="quantity"]')
+                assert page.locator('.market-vendor').filter(has_text='سلمى').count()==1
+                assert 'salma.png' in page.locator('.market-vendor img').get_attribute('src')
+                assert page.locator('.market-coins').inner_text()
+                if i==0:
+                    form.locator('[data-market-step="1"]').click()
+                    assert field.input_value()=='2'
+                    field.focus()
+                    field.evaluate('(node)=>{window.marketDraft=node;}')
+                    for _ in range(2):
+                        page.wait_for_event('response',predicate=lambda r:r.url.endswith('/api/scene') and r.status==200)
+                    assert field.evaluate('(node)=>node===window.marketDraft && document.activeElement===node')
+                    stable_draft=True
+                    page.screenshot(path=str(OUT/'trade-buy.png'))
+                field.fill(str(quantity))
+                assert f'{quantity*offer["unit_price"]} نحاسية' in form.locator('output').inner_text()
                 cash=scene()['economy']['balances']['coin_copper']
-                form.locator('button').click()
+                form.locator('[type="submit"]').click()
                 bought=until(lambda s:s['economy']['balances']['coin_copper']==cash-quantity*offer['unit_price'])
                 page.locator('#economy-notice').filter(has_text='تم الشراء').wait_for()
                 panel('bag');hunger=bought['economy']['needs']['hunger'];food=bought['economy']['balances']['food']
@@ -131,7 +146,8 @@ def main():
             cash=scene()['economy']['balances']['coin_copper']
             panel('sell');page.locator('[name="resource"]').select_option('food')
             page.locator('[aria-label="كمية البيع"]').fill('1');page.locator('[aria-label="سعر البيع"]').fill('1')
-            page.locator('form[data-action="sell"] button').click()
+            assert 'قيمة العرض 1 نحاسية' in page.locator('form[data-action="sell"] output').inner_text()
+            page.locator('form[data-action="sell"] [type="submit"]').click()
             listed=until(lambda s:any(o['status']=='open' for o in s['economy']['sales']))
             assert listed['economy']['balances']['coin_copper']==cash
             page.locator('#economy-content').filter(has_text='معروض 1').wait_for()
@@ -159,9 +175,12 @@ def main():
             for size in [{'width':1024,'height':768},{'width':390,'height':844}]:
                 page.set_viewport_size(size);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.screenshot(path=str(OUT/'04-narrow.png'))
+            panel('buy')
+            assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
+            page.screenshot(path=str(OUT/'trade-narrow.png'))
             assert not errors,errors
             summary={'chrome':browser.version,'roads':roads,'cycles':cycles,'sale_post_no_payment':True,
-                     'unfunded_job_rejected':True,'page_errors':errors,'viewports':3}
+                     'unfunded_job_rejected':True,'stable_market_draft':stable_draft,'page_errors':errors,'viewports':3}
             (OUT/'04-chrome.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
             print(json.dumps(summary,ensure_ascii=False),flush=True)
             page.remove_listener('response',capture)

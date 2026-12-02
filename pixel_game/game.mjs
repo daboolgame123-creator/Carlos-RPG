@@ -4,6 +4,7 @@ import {nearbyPerson,mappedSite,simulationTime,validateScene} from './bridge.mjs
 import {journeyPosition,visibleActors,daylight,siteGates} from './navigation.mjs';
 import {PathPlanner} from './path_planner.mjs';
 import {EconomyPanel} from './economy.mjs';
+import {marketError} from './market.mjs';
 import {villageRegion,locallyPresent} from './roaming.mjs';
 import {CombatUI} from './combat.mjs';
 
@@ -43,7 +44,7 @@ function updateLocalView(){
   if(!scene)return;
   const present=locallyPresent(scene,regionId,travelMode);
   visibleScene=present?scene:{...scene,people:[],motions:[],economy:{...scene.economy,
-    offers:[],contracts:[],can_interact:false,notice:'الوصول المحلي غير مؤكد بعد؛ استأنف الزمن وانتظر انتهاء الطريق.'}};
+    offers:[],unavailable_offers:[],contracts:[],can_interact:false,notice:'الوصول المحلي غير مؤكد بعد؛ استأنف الزمن وانتظر انتهاء الطريق.'}};
   economyPanel.update(visibleScene,connected);updatePerson();
   for(const b of $('travel-routes').querySelectorAll('button'))b.disabled=!present;
 }
@@ -118,7 +119,11 @@ function command(payload){
     try{
       const response=await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':token,'Content-Type':'application/json'},
         body:JSON.stringify({...payload,command_id:crypto.randomUUID()}),cache:'no-store',credentials:'same-origin'});
-      if(!response.ok){const message='رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';$('bridge-status').textContent=message;economyPanel.feedback(message);return false;}
+      if(!response.ok){
+        const rejection=await response.json().catch(()=>null);
+        const message=marketError(rejection?.market_error)??'رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';
+        $('bridge-status').textContent=message;economyPanel.feedback(message);return false;
+      }
       economyPanel.error=null;
       const data=await response.json();
       if(data.combat_only){combat.consume(data);lastApplied=ticket;}else applyScene(data,ticket);
