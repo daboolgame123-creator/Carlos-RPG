@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · ورشة عين الصفا</title>
+  <link rel="icon" href="assets/anvil.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/anvil.png" alt="" width="32" height="32"><div>كارلوس<small>نموذج تفاعلي للصناعة</small></div></div>
+      <button type="button" id="reset">إعادة التجربة</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>ورشة عين الصفا</h1>
+      <p>اختر وصفة ودرجة المادة لمعاينة القطعة قبل صناعتها.</p>
+    </div>
+    <section class="panel workbench" aria-label="الحداد وأدوات الورشة والإتقان">
+      <div class="smith">
+        <img src="assets/smith.png" width="80" height="80" alt="">
+        <div><h2>عادل</h2><small>حدّاد عين الصفا</small></div>
+      </div>
+      <ul class="tools" aria-label="أدوات الورشة">
+        <li><img src="assets/anvil.png" width="32" height="32" alt="">سندان</li>
+        <li><img src="assets/hammer.png" width="32" height="32" alt="">مطرقة</li>
+        <li><img src="assets/tongs.png" width="32" height="32" alt="">عدة صيانة</li>
+      </ul>
+      <div class="mastery">
+        <p>إتقان الصناعة <b id="mastery"></b></p>
+        <button type="button" id="practice">رفع الإتقان تجريبيًا</button>
+      </div>
+    </section>
+    <section class="panel activity" id="activity" aria-label="تقدم الصناعة" hidden>
+      <div class="spread"><strong id="job-name"></strong><span id="job-time"></span></div>
+      <progress id="progress" aria-label="تقدم الصناعة" max="100" value="0"></progress>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="recipes-title">
+        <h2 id="recipes-title">وصفات الورشة</h2>
+        <div id="recipes" class="recipes"></div>
+      </section>
+
+      <section id="details" class="panel details" aria-labelledby="item-title" tabindex="-1">
+        <div id="output"></div>
+        <fieldset class="grades">
+          <legend>درجة المادة الأساسية</legend>
+          <div class="grade-options">
+            <label><input type="radio" name="grade" value="standard" checked><span id="standard-name"></span></label>
+            <label><input type="radio" name="grade" value="refined"><span id="refined-name"></span></label>
+          </div>
+          <p id="quality-hint" class="hint"></p>
+        </fieldset>
+        <div class="spread material-heading">
+          <h3>مواد الوصفة</h3>
+          <span id="requirement"></span>
+        </div>
+        <table class="ingredients">
+          <thead><tr><th scope="col">المادة</th><th scope="col">المطلوب</th><th scope="col">المتوفر</th><th scope="col">الناقص</th></tr></thead>
+          <tbody id="ingredients"></tbody>
+        </table>
+        <button type="button" id="craft" class="primary" aria-describedby="hint"></button>
+        <p id="hint" class="hint"></p>
+        <button type="button" id="back">العودة إلى الوصفات</button>
+      </section>
+
+      <section class="panel supplies" aria-labelledby="stock-title">
+        <h2 id="stock-title">مخزونك</h2>
+        <ul id="stock" class="stock"></ul>
+        <h3 id="owned-title" class="owned-title" tabindex="-1">معداتك وأدواتك</h3>
+        <ul id="inventory" class="inventory"></ul>
+      </section>
+    </div>
+    <p id="feedback" role="status"></p>
+  </main>
+
+  <dialog id="salvage" aria-labelledby="salvage-title">
+    <form method="dialog" class="spread">
+      <h2 id="salvage-title">تفكيك القطعة</h2>
+      <button type="submit" autofocus>إغلاق</button>
+    </form>
+    <p id="salvage-item"></p>
+    <h3>المواد المستعادة</h3>
+    <ul id="recovered"></ul>
+    <p class="hint">تُزال القطعة من مخزونك عند تأكيد التفكيك.</p>
+    <button type="button" id="confirm-salvage" class="primary">تأكيد التفكيك</button>
+  </dialog>
+</body>
+</html>
