@@ -1,3 +1,11 @@
+## PIXEL-08B — 2 ديسمبر 2026
+
+`integration/pixel-equipment` من `49fede9` للمراجعة، Schema51/Rules81.
+الحقيبة والمقارنة والتجهيز والأسلحة والدروع والندرات من سجل RPG والغنائم
+الفعلية، مع حفظ القدرات والإتقان والعالم القائم. فشل توقع زر الاتصال القديم
+في CI الأطلس موثق ومعالج بفحص أشد لحجب المعلومات. [الأدلة](../../engineering/PIXEL08B_REPORT.md).
+`READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED`؛ لا متانة أو إصلاح أو بداية08C أو دمج.
+
 ## PIXEL-MAP-INTEGRATION — 2 ديسمبر 2026
 
 أطلس الطرق مربوط باللعبة على `integration/world-map` من `10c92f4`، فوق

@@ -1,3 +1,12 @@
+## PIXEL-08B — 2 ديسمبر 2026
+
+`CHAT_EXECUTABLE / READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED`؛ الاعتماد
+`49fede9`، الفرع `integration/pixel-equipment`، وكيل واحد. معدات فعلية
+من الملكية والقتال القائمين، ست عائلات وثلاث دروع وخمس ندرات ومقارنة وإزالة.
+Schema51/Rules81 ورفض الحفظ السابق دون ترحيل، مع بقاء النماذج السبعة والأطلس
+والساعة. [النتائج والعقد وفشل CI الأطلس](../../engineering/PIXEL08B_REPORT.md).
+التالي مراجعة المالك وCI على SHA النهائي؛ لا بدء PIXEL-08C أو دمج أو تطوير آخر.
+
 ## PIXEL-MAP-INTEGRATION — 2 ديسمبر 2026
 
 `CHAT_EXECUTABLE / READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED`؛ فرع مستقل

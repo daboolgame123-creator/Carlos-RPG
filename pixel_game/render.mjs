@@ -38,10 +38,19 @@ export function drawCharacter(ctx,x,y,characterClass,direction='down',step=0,sca
     rect(ctx,-2,-18,4,1,'#b17e5b');
   }else rect(ctx,-5,-26,10,7,goblin?'#77934b':'#503e30');
   if(goblin){rect(ctx,-9,-25,4,4,skin);rect(ctx,5,-25,4,4,skin);rect(ctx,-3,-30,6,3,'#689049');}
-  if(mage){rect(ctx,-8,-28,16,3,'#6f609c');rect(ctx,-5,-33,10,5,'#9c88cf');rect(ctx,-2,-37,4,5,'#b4a0e4');rect(ctx,9,-28,2,29,'#9a7951');rect(ctx,7,-31,6,5,'#b8d8e6');}
-  if(warrior){rect(ctx,-6,-29,12,5,'#9eaaa1');rect(ctx,-5,-29,10,2,'#d4d9c5');rect(ctx,9,-21,2,20,'#b8c6bd');rect(ctx,7,-5,6,2,'#cfac60');rect(ctx,-11,-17,6,11,'#657b78');rect(ctx,-10,-16,4,2,'#b2bba1');}
-  if(characterClass.id==='ranger'){rect(ctx,-7,-28,14,4,'#496c4c');rect(ctx,-5,-31,10,4,'#6a955e');rect(ctx,7,-20,2,16,'#bd9861');rect(ctx,9,-17,2,10,'#bd9861');rect(ctx,7,-20,1,16,'#dfd5b1');}
-  if(goblin){rect(ctx,9,-15,2,11,'#c6d3c1');rect(ctx,8,-5,4,2,'#97784f');}
+  if(mage){rect(ctx,-8,-28,16,3,'#6f609c');rect(ctx,-5,-33,10,5,'#9c88cf');rect(ctx,-2,-37,4,5,'#b4a0e4');}
+  if(warrior){rect(ctx,-6,-29,12,5,'#9eaaa1');rect(ctx,-5,-29,10,2,'#d4d9c5');rect(ctx,-11,-17,6,11,'#657b78');rect(ctx,-10,-16,4,2,'#b2bba1');}
+  if(characterClass.id==='ranger'){rect(ctx,-7,-28,14,4,'#496c4c');rect(ctx,-5,-31,10,4,'#6a955e');}
+  if(characterClass.armorFamily==='medium'||characterClass.armorFamily==='heavy'){
+    rect(ctx,-5,-17,10,9,characterClass.armorFamily==='heavy'?'#8e9e98':'#687c73');rect(ctx,-4,-16,8,2,'#bcc8b0');
+  }
+  const weapon=characterClass.weaponFamily??({warrior:'sword',ranger:'bow',mage:'staff',goblin:'dagger'}[characterClass.id]);
+  if(weapon==='staff'){rect(ctx,9,-28,2,29,'#9a7951');rect(ctx,7,-31,6,5,'#b8d8e6');}
+  if(weapon==='sword'){rect(ctx,9,-21,2,20,'#b8c6bd');rect(ctx,7,-5,6,2,'#cfac60');}
+  if(weapon==='bow'){rect(ctx,7,-20,2,16,'#bd9861');rect(ctx,9,-17,2,10,'#bd9861');rect(ctx,7,-20,1,16,'#dfd5b1');}
+  if(weapon==='dagger'){rect(ctx,9,-15,2,11,'#c6d3c1');rect(ctx,8,-5,4,2,'#97784f');}
+  if(weapon==='axe'){rect(ctx,9,-23,2,24,'#9c784b');rect(ctx,10,-23,7,8,'#bdc7ba');rect(ctx,12,-22,5,2,'#e2e4cb');}
+  if(weapon==='spear'){rect(ctx,9,-29,2,30,'#9c784b');rect(ctx,8,-34,4,7,'#c7d3c4');}
   ctx.restore();
 }
 function drawTree(ctx,t){
@@ -163,7 +172,7 @@ export function createRenderer(canvas){
         rect(ctx,g.x-w/2,g.y-25,w,14,'#132c28ee');ctx.fillStyle='#eddaa4';ctx.fillText(text,g.x,g.y-15);
       }
     }
-    const entities=[...scenery];if(!menu)entities.push({y:player.y,draw:()=>{drawCharacter(ctx,player.x,player.y,player.characterClass,player.direction,player.distance/5);workEffect(ctx,player.x,player.y,player.activity,simulationSeconds);}});
+    const entities=[...scenery];if(!menu)entities.push({y:player.y,draw:()=>{drawCharacter(ctx,player.x,player.y,{...player.characterClass,weaponFamily:player.weaponFamily,armorFamily:player.armorFamily},player.direction,player.distance/5);workEffect(ctx,player.x,player.y,player.activity,simulationSeconds);}});
     if(!menu)for(const person of people)entities.push({y:person.y,draw:()=>{drawResident(ctx,person,person.id===selectedId);workEffect(ctx,person.x,person.y,person.activity_code,simulationSeconds);}});
     entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
     if(!menu){rect(ctx,Math.round(player.x)-9,Math.round(player.y)+6,18,1,'#d5c484');}

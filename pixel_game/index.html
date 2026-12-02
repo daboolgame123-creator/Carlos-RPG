@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="workshop.css">
   <link rel="stylesheet" href="news.css">
   <link rel="stylesheet" href="atlas.css">
+  <link rel="stylesheet" href="equipment.css">
   <script type="module" src="game.mjs"></script>
 </head>
 <body>
@@ -48,6 +49,7 @@
     <button id="pause-button" class="pause-button">إيقاف مؤقت</button>
     <button id="open-character">الشخصية والإتقان · C</button>
     <button id="open-atlas">أطلس الطرق · M</button>
+    <button id="open-equipment">الحقيبة والمعدات · I</button>
     <div class="bottom-bar"><p>تحرك <kbd>W A S D</kbd> أو <kbd>↑ ↓ ← →</kbd><span>المعلومات <kbd>E</kbd> · البوابة <kbd>F</kbd> · الحقيبة <kbd>B</kbd> · الإيقاف <kbd>Esc</kbd></span></p><small id="engine-location">موضع المحرك: السوق</small></div>
     <div class="read-controls"><button id="refresh-scene">تجديد المشهد</button><label for="time-speed">سرعة الزمن</label><select id="time-speed"><option value="10">١٠× · هادئة</option><option value="60">٦٠× · دقيقة بثانية</option><option value="600">٦٠٠× · سريعة</option><option value="3600">٣٦٠٠× · تجربة يوم</option></select><small id="world-clock-status" role="status">زمن العالم متوقف · إيقاف مؤقت</small><small id="bridge-status" role="status">جاري الاتصال بالمحرك…</small></div>
     <nav id="travel-panel" class="travel-panel" aria-label="طرق الموقع"><strong id="travel-status">طرق الموقع</strong><div id="travel-routes"></div><p id="arrival-status" role="status" hidden></p><button id="open-economy">الحقيبة والسوق · B</button><small id="wallet-summary">جاري قراءة الحقيبة…</small></nav>
@@ -78,6 +80,15 @@
         <div id="atlas-markers"></div><span id="atlas-player" aria-label="موضع اللاعب المؤكد">◆</span>
       </div><p class="atlas-legend">◆ موقعك المؤكد · ؟ طريق معلوم إلى موقع غير مستكشف · اسحب أو استخدم العجلة للتكبير</p>
     </section><aside class="atlas-details"><h3>معاينة الطريق</h3><p id="atlas-duration"></p><ol id="atlas-legs"></ol><p id="atlas-target"></p><button id="atlas-go" disabled>جارٍ تأكيد الطرق</button><p id="atlas-notice" role="status"></p><small>الأزمنة من المحرك. اختيار الوجهة لا يمنح وصولًا مبكرًا، والبوابة الحالية مطلوبة لدخول البرية.</small></aside></div>
+  </section></dialog>
+  <dialog id="equipment-dialog" aria-labelledby="gear-title"><section class="gear-panel">
+    <header><div><p class="eyebrow">كل قطعة لها مصدر وأثر</p><h2 id="gear-title">الحقيبة والمعدات</h2></div><button id="close-equipment">العودة إلى اللعب · I</button></header>
+    <p id="gear-summary"></p><p id="gear-presence" role="status"></p>
+    <div class="gear-workspace">
+      <section class="gear-section gear-loadout"><h3>معداتك الحالية</h3><div class="gear-portrait"><img src="/equipment-art/avatar.png" width="96" height="96" alt="شخصية بالبكسل"></div><p id="gear-mastery"></p><div id="gear-slots"></div><button id="gear-open-resources">الطعام والموارد · B</button></section>
+      <section class="gear-section"><h3>القطع المملوكة</h3><nav class="gear-filters" aria-label="تصفية المعدات"><button data-gear-filter="all" aria-pressed="true">الكل</button><button data-gear-filter="weapon" aria-pressed="false">الأسلحة</button><button data-gear-filter="armor" aria-pressed="false">الدروع</button><button data-gear-filter="ward" aria-pressed="false">الوقاية</button></nav><div id="gear-bag"></div></section>
+      <section id="gear-details" class="gear-section"><div><div id="gear-item-art"></div><div><h3 id="gear-item-title"></h3><p id="gear-rarity"></p></div></div><p id="gear-source"></p><p id="gear-style"></p><table class="gear-comparison"><caption id="gear-comparison-caption"></caption><thead><tr><th>الخاصية</th><th>الحالي</th><th>بعد التغيير</th><th>الفرق</th></tr></thead><tbody id="gear-comparison-body"></tbody></table><button id="gear-action" class="primary" disabled>تجهيز القطعة</button><p id="gear-notice" role="status"></p></section>
+    </div><small class="gear-note">كل الفئات تستعمل الأسلحة. تقارن القيم بعد الإحصائيات وإتقان فئتك ومعداتك الحالية؛ الندرة الأعلى ليست أفضل في كل شيء. القدرات الخاصة تبقى لفئتك. تبقى حقيبتك طوال جلسة تشغيل اللعبة.</small>
   </section></dialog>
   <noscript>تحتاج اللعبة إلى تفعيل JavaScript في المتصفح.</noscript>
 </main>

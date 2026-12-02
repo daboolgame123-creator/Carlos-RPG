@@ -57,12 +57,14 @@ class CombatService:
         state=self.s.store.load(self.world);p=state.rpg_profiles[self.player]
         from carlos_sim.domain import _thaw
         from carlos_sim.pixel_progression import view as development_view
+        from carlos_sim.pixel_equipment import view as equipment_view
         return {'revision':state.revision,'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
                 'development':_thaw(development_view(p)),
+                'gear':equipment_view(p,traveling=player_travel_signal(state,self.player) is not None),
                 'progress':{k:_thaw(p[k]) for k in ('level','xp_current','xp_goal','inventory','equipment')},
-                'items':ITEMS,'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
+                'items':_thaw(ITEMS),'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
                 'error':'توقف القتال بسبب خطأ في المحرك؛ أعد تشغيل التجربة.' if self.error else None,
-                'classes':CLASSES,'layout':LAYOUT,'location_id':state.entities[self.player]['location_id'],
+                'classes':_thaw(CLASSES),'layout':_thaw(LAYOUT),'location_id':state.entities[self.player]['location_id'],
                 'traveling':player_travel_signal(state,self.player) is not None}
     def command(self,action,data):
         state=self.s.store.load(self.world)
@@ -87,6 +89,12 @@ class CombatService:
             self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed}
         elif action=='combat_equip' and set(data)=={'item'}:
             self.record('equip',item=data['item'])
+        elif action=='equipment_setup' and not data:
+            if 'armory' not in state.rpg_profiles[self.player]:self.record('gear_setup')
+        elif action=='equipment_equip' and set(data)=={'item'}:
+            self.record('gear_equip',item=data['item'])
+        elif action=='equipment_remove' and set(data)=={'slot'}:
+            self.record('gear_remove',slot=data['slot'])
         elif action=='character_allocate' and set(data)=={'attribute','expected_spent'}:
             self.record('allocate',**data)
         elif action=='combat_pause':

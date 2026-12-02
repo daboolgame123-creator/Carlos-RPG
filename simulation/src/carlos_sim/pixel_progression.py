@@ -69,6 +69,9 @@ def stats(profile, class_id):
     result['rate'] = max(100, round(result['rate']*(100-min(BALANCE['max_haste_percent'], a['agility']*BALANCE['agility_rate_percent']))/100))
     result['st_regen'] += a['endurance']*BALANCE['st_regen_per_endurance']
     result['heal'] += a['intelligence']*BALANCE['heal_per_intelligence']
+    if 'armory' in profile:
+        from .pixel_equipment import apply_stats
+        apply_stats(profile,class_id,result)
     return result
 
 
@@ -126,7 +129,7 @@ def view(profile):
                                 for i, key in enumerate(ATTRIBUTES)},
             'combat_goals': {k: goal(v, 'combat') for k, v in dev['combat'].items()},
             'baker_goal': goal(dev['baker'], 'baker'), 'effective': stats(profile, kind),
-            'basic_damage': damage(profile, stats(profile, kind)['damage']+weapon),
+            'basic_damage': stats(profile,kind)['damage'] if 'armory' in profile else damage(profile, stats(profile, kind)['damage']+weapon),
             'attribute_cap': BALANCE['attribute_cap'], 'mastery_cap': BALANCE['mastery_cap'],
             'rules':{k:BALANCE[k] for k in ('points_per_level','mastery_damage_percent','baker_xp_per_job')}}
 

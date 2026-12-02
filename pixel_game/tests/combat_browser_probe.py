@@ -23,8 +23,10 @@ def main():
                 if r.url.endswith('/api/scene') or r.url.endswith('/api/control'):
                     data=r.json()
                     if 'combat_view' in data:world.update(data);view.update(data['combat_view'])
-                    elif data.get('combat_only'):view.update(data)
-                elif r.url.endswith('/api/combat/input'):view.update(r.json())
+                    elif data.get('combat_only') or data.get('player_only'):
+                        view.update(data)
+                        if data.get('player_only'):world['simulation']=data['simulation']
+                elif r.url.endswith('/api/combat/input') or r.url.endswith('/api/character'):view.update(r.json())
                 if view.get('combat'):
                     for e in view['combat']['enemies']:
                         if e['mode']=='windup':windup.append(e['heavy'])
@@ -60,6 +62,15 @@ def main():
                     page.locator('#world').focus();page.keyboard.press('Escape');page.locator('#change-class').click()
                 page.locator(f'[data-class="{kind}"] button').click();page.locator('#enter-village').click()
                 until(lambda:(world.get('combat_view',{}).get('combat') or {}).get('class_id')==kind and not world['simulation']['paused'])
+                # Weapons now remain owned/equipped across class changes.
+                # Select each class's starting weapon explicitly for this probe.
+                wanted={'warrior':'training-sword','ranger':'practice-bow','mage':'ash-staff','goblin':'trail-dagger'}[kind]
+                until(lambda:bool(view.get('gear')))
+                page.locator('#open-equipment').click();page.locator(f'[data-gear-item="{wanted}"]').click()
+                until(lambda:page.locator('#gear-action').is_enabled())
+                if view['gear']['equipped'].get('weapon')!=wanted:
+                    page.locator('#gear-action').click();until(lambda:view['gear']['equipped'].get('weapon')==wanted)
+                page.locator('#close-equipment').click()
                 page.locator('#time-speed').select_option('60');until(lambda:world['simulation']['speed']==60)
                 if world['location_id']=='market':
                     for route,dest in [('bakery-market','bakery'),('farm-bakery','farm')]:

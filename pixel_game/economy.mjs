@@ -33,6 +33,7 @@ export class EconomyPanel{
       }
       const b=event.target.closest('[data-economy-action]');if(!b)return;
       const action=b.dataset.economyAction;
+      if(action==='equipment'){this.dialog.close();document.getElementById('open-equipment').click();return;}
       if(action==='eat')this.onAction({action,resource:b.dataset.resource});
       if(action==='work'&&!b.disabled)this.startWork(b);
       if(action==='withdraw')this.marketAction({action,offer_id:b.dataset.offer});
@@ -90,7 +91,7 @@ export class EconomyPanel{
     const market=this.tab==='buy'||this.tab==='sell';
     const signature=market?marketSignature(this.tab,scene):JSON.stringify(this.tab==='work'?
       [this.tab,scene.location_id,e.contracts,e.jobs,tradeBlocked(scene),this.submitting,scene.simulation.paused]:
-      [this.tab,e.balances,e.needs,e.vitals?.st,scene.player_hp,tradeBlocked(scene)]);
+      [this.tab,e.balances,e.needs,e.vitals?.st,scene.player_hp,e.equipment_configured,tradeBlocked(scene)]);
     if(signature===this.signature){
       if(this.tab==='work')this.updateWorkProgress(scene.time_seconds);
       return;
@@ -107,7 +108,7 @@ export class EconomyPanel{
         html+=`<article><div class="market-item-title">${itemIcon(resource)}<div><strong>${esc(item(resource))}</strong><span>الكمية: ${quantity}</span></div></div>${['food','bread'].includes(resource)?`<button data-economy-action="eat" data-resource="${esc(resource)}"${unavailable}>تناول وحدة</button>`:''}</article>`;
       }
       if(!Object.entries(e.balances).some(([r,q])=>r!=='coin_copper'&&q>0))html+='<p class="empty-state">الحقيبة خالية من المواد حاليًا.</p>';
-      html+=`</div><p class="economy-hint">المعدات والعقارات ليست مسجلة في هذه التجربة. التحمل المسجل: ${amount(e.vitals?.st?.current)} / ${amount(e.vitals?.st?.max)}؛ وهو منفصل عن التعب البدني.</p><button data-economy-action="rest"${unavailable}>استرح بزمن الراحة الفعلي</button>`;
+      html+=`</div>${e.equipment_configured?'<button data-economy-action="equipment">الحقيبة والمعدات · I</button>':''}<p class="economy-hint">${e.equipment_configured?'المعدات مسجلة في حقيبة المعدات.':'المعدات غير مهيأة بعد.'} التحمل المسجل: ${amount(e.vitals?.st?.current)} / ${amount(e.vitals?.st?.max)}؛ وهو منفصل عن التعب البدني.</p><button data-economy-action="rest"${unavailable}>استرح بزمن الراحة الفعلي</button>`;
     }
     if(market)html=marketMarkup(this.tab,scene);
     if(this.tab==='work')html=workshopMarkup(scene,tradeBlocked(scene),this.submitting);

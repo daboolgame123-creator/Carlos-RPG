@@ -42,12 +42,16 @@ ASSETS = {
     "/atlas_geometry.mjs": ("atlas_geometry.mjs", "text/javascript; charset=utf-8"),
     "/atlas.css": ("atlas.css", "text/css; charset=utf-8"),
     "/interaction.mjs": ("interaction.mjs", "text/javascript; charset=utf-8"),
+    "/equipment.mjs": ("equipment.mjs", "text/javascript; charset=utf-8"),
+    "/equipment.css": ("equipment.css", "text/css; charset=utf-8"),
 }
 ASSETS.update({
     f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
     for name in ("salma", "shop", "bread", "wheat", "wood", "iron", "herbs", "leather", "kit")
 })
 ASSETS["/workshop-art/anvil.png"] = ("assets/workshop/anvil.png", "image/png")
+ASSETS.update({f'/equipment-art/{name}.png':(f'assets/equipment/{name}.png','image/png')
+               for name in ('avatar','sword','axe','dagger','spear','bow','staff','dawn-sword','light-armor','medium-armor','heavy-armor')})
 ASSETS.update({
     f"/news-art/{name}.png": (f"assets/news/{name}.png", "image/png")
     for name in ("shop", "supply", "trade", "work")

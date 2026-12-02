@@ -28,8 +28,9 @@ def _maybe_nonnegative(x: Any) -> bool:
 
 
 def validate_rpg_profile(profile: Any) -> None:
-    if not isinstance(profile, Mapping) or set(profile)-{'combat','development'} != PROFILE_FIELDS:
+    if not isinstance(profile, Mapping) or set(profile)-{'combat','development','armory'} != PROFILE_FIELDS:
         raise ValueError('invalid RPG profile fields')
+    if 'armory' in profile and not {'combat','development'}<=set(profile):raise ValueError('Equipment requires character development')
     if 'development' in profile:
         from .pixel_progression import validate
         validate(profile)
@@ -45,6 +46,16 @@ def validate_rpg_profile(profile: Any) -> None:
             raise ValueError('invalid RPG vital quantity')
         if current is not None and (upper is None or current > upper):
             raise ValueError('RPG vital exceeds maximum or has no known maximum')
+    # Validate ownership/slots before deriving weapon statistics from a save.
+    from .pixel_combat import ITEMS
+    bag, equipment = profile['inventory'], profile['equipment']
+    if not isinstance(bag, Mapping) or any(k not in ITEMS or type(v) is not int or v != 1 for k,v in bag.items()):
+        raise ValueError('Invalid RPG bag')
+    if not isinstance(equipment, Mapping) or any(not isinstance(v,str) or v not in bag or ITEMS[v]['slot']!=k
+                                                 for k,v in equipment.items()):
+        raise ValueError('Equipment must belong to the RPG bag')
+    from .pixel_equipment import validate
+    validate(profile)
     if 'combat' in profile:
         from .pixel_combat import validate_record
         from .pixel_progression import stats
@@ -68,13 +79,6 @@ def validate_rpg_profile(profile: Any) -> None:
                 or not all(c.isalnum() or c in '_-' for c in k)
                 or not _maybe_nonnegative(value)):
             raise ValueError('invalid RPG attribute')
-    from .pixel_combat import ITEMS
-    bag, equipment = profile['inventory'], profile['equipment']
-    if not isinstance(bag, Mapping) or any(k not in ITEMS or type(v) is not int or v != 1 for k,v in bag.items()):
-        raise ValueError('Invalid RPG bag')
-    if not isinstance(equipment, Mapping) or any(not isinstance(v,str) or v not in bag or ITEMS[v]['slot']!=k
-                                                 for k,v in equipment.items()):
-        raise ValueError('Equipment must belong to the RPG bag')
 
 
 def validate_rpg_profiles(state: dict[str, Any]) -> None:
@@ -89,7 +93,7 @@ def project_rpg_event(state: dict[str, Any], event: DomainEvent, *,
                       bootstrap: bool, rpg_authorized: bool) -> None:
     p = event.data
     if event.event_type == 'PlayerRPGInitialized':
-        if isinstance(p.get('profile'),Mapping) and any(p['profile'].get(k) for k in ('combat','inventory','equipment','development')):
+        if isinstance(p.get('profile'),Mapping) and any(p['profile'].get(k) for k in ('combat','inventory','equipment','development','armory')):
             raise ValueError('Combat requires explicit runtime setup')
         if (not bootstrap or state['time'] != 0 or event.actor_id is not None
                 or set(p) != {'player_id', 'profile'}):

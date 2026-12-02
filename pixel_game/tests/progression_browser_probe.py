@@ -87,6 +87,17 @@ def main():
                 from unified_browser_steps import UnifiedChecks
                 unified=UnifiedChecks(page,world,view,until,OUT)
                 unified.classes_and_board(KIND)
+            # Class choice no longer silently replaces an owned weapon. Select
+            # the class's starting weapon through the real equipment interface.
+            wanted={'warrior':'training-sword','ranger':'practice-bow','mage':'ash-staff'}[KIND]
+            until(lambda:bool(view.get('gear')))
+            page.locator('#open-equipment').click()
+            page.locator(f'[data-gear-item="{wanted}"]').click()
+            until(lambda:not page.locator('#gear-action').is_disabled())
+            if view['gear']['equipped'].get('weapon')!=wanted:
+                page.locator('#gear-action').click()
+                until(lambda:view['gear']['equipped'].get('weapon')==wanted)
+            page.locator('#close-equipment').click()
             page.keyboard.press('KeyC');page.locator('#character-dialog').wait_for(state='visible')
             assert page.locator('#character-attributes button:disabled').count()==5
             assert page.locator('#character-mastery article').count()==4

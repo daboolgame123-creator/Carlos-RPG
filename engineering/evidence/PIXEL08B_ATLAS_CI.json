@@ -1,0 +1,28 @@
+{
+  "head_sha": "49fede9d44477a3a29b1c31489d960e123d32982",
+  "run_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46934791942",
+  "initial_check": {
+    "3.10": "in_progress",
+    "3.13": "in_progress"
+  },
+  "delivery_check": {
+    "3.10": "failure",
+    "3.13": "failure"
+  },
+  "jobs": {
+    "3.10": 143653347264,
+    "3.13": 143653347474
+  },
+  "failure_file": "pixel_game/tests/live_browser_probe.py",
+  "failure_line": 133,
+  "failure_expression": "assert page.locator('#inspect-person').is_hidden()",
+  "condition": "scene read failure after aborting /api/scene",
+  "root_cause": "Old hidden-button expectation conflicts with the atlas explanatory disabled-button contract.",
+  "documented_before_followup_changes": true,
+  "github_run_rerun_or_cancelled": false,
+  "followup_acceptance": "Visible disabled generic reconnect message; no private names; E cannot open information; successful refresh recovers.",
+  "local_reproduction_same_assertion": true,
+  "local_followup_passed": true,
+  "full_daylight_test_retained": true,
+  "timeout_increased": false
+}

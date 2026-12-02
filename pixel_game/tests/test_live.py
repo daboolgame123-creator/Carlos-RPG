@@ -142,4 +142,20 @@ class LiveHTTPTests(previous_tests.ReadHTTPTests):
             status,_=self.request('/api/scene',{'X-Carlos-Read':self.token()})
             self.assertEqual(status,200)
 
+    def test_equipment_commands_keep_same_authority_and_reject_forged_ownership(self):
+        setup={'action':'equipment_setup','command_id':'http-gear-setup'}
+        self.assertEqual(self.post(setup,{'X-Carlos-Read':'wrong'})[0],403)
+        self.assertEqual(self.post(setup,{'Origin':'https://elsewhere.example'})[0],403)
+        self.assertEqual(self.post({'action':'combat_class','class_id':'warrior','command_id':'http-gear-class'})[0],200)
+        status,body=self.post(setup);self.assertEqual(status,200)
+        view=json.loads(body);self.assertEqual(len(view['gear']['items']),7)
+        self.assertTrue(view['player_only'])
+        for payload,status in (({'action':'equipment_equip','item':'gate-plate'},409),
+                               ({'action':'equipment_equip','item':'woodland-axe','damage':999},400),
+                               ({'action':'equipment_remove','slot':'weapon','player_id':'adel'},400),
+                               ({'action':'equipment_repair','item':'training-sword'},400)):
+            self.assertEqual(self.post({'command_id':'invalid-gear',**payload})[0],status)
+        for asset in ('sword','axe','dagger','spear','bow','staff','light-armor','medium-armor','heavy-armor','dawn-sword','avatar'):
+            self.assertEqual(self.request('/equipment-art/'+asset+'.png')[0],200)
+
 if __name__=='__main__': unittest.main()

@@ -1,0 +1,573 @@
+{
+  "task": "PIXEL-08B",
+  "date_local": "2026-12-02",
+  "branch": "integration/pixel-equipment",
+  "single_agent": true,
+  "base_sha": "49fede9d44477a3a29b1c31489d960e123d32982",
+  "schema": 51,
+  "rules": 81,
+  "status": "LOCAL_ACCEPTANCE_PASS / READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED",
+  "environment": {
+    "os": "Windows",
+    "python": "3.14.1",
+    "node": "26.13.1",
+    "chrome": "152.0.7977.84"
+  },
+  "tests": {
+    "unittest": {
+      "passed": 77,
+      "seconds": 307.426
+    },
+    "pytest": {
+      "passed": 242,
+      "seconds": 220.13
+    },
+    "javascript": {
+      "passed": 99,
+      "failed": 0,
+      "skipped": 0
+    },
+    "class_weapon_combinations": 24,
+    "genuine_frozen_save_sources": 12
+  },
+  "chrome": {
+    "equipment": {
+      "chrome": "152.0.7977.84",
+      "families_equipped": [
+        "sword",
+        "axe",
+        "dagger",
+        "spear",
+        "bow",
+        "staff"
+      ],
+      "remove_preserves_ownership": true,
+      "comparison_engine_values": true,
+      "stable_bag_nodes": true,
+      "mobile_width": 390,
+      "esc_freezes_both_clocks": true,
+      "forged_and_unsafe_commands_rejected": true,
+      "warrior_fired_bow": true,
+      "genuine_loot": {
+        "item": "iron-sword",
+        "source": "loot:slime",
+        "xp": 25
+      },
+      "reload_kept_equipment": {
+        "armor": "scout-vest",
+        "weapon": "iron-sword"
+      },
+      "page_errors": []
+    },
+    "clock": {
+      "chrome": "152.0.7977.84",
+      "old_scene_speed": 60,
+      "pending_selection_preserved": true,
+      "acknowledged_speed": 3600,
+      "esc_freezes_both_clocks": true,
+      "refreshes_keep_3600": 3,
+      "queued_commands": [
+        {
+          "paused": false,
+          "speed": 600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        },
+        {
+          "paused": true,
+          "speed": 3600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "rejected_speed_reconciled": true,
+      "commands": [
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "page_errors": []
+    },
+    "atlas": {
+      "chrome": "152.0.7977.84",
+      "real_road_seconds": {
+        "market_bakery": 40,
+        "bakery_home": 130,
+        "home_farm": 190,
+        "farm_glade": 20
+      },
+      "no_early_arrival": true,
+      "confirmed_fog": true,
+      "read_only_atlas": true,
+      "session_reload_discovery": true,
+      "m_and_button": true,
+      "zoom_wheel_drag_keys_touch": true,
+      "mobile_width": 390,
+      "arrival_options_visible_disabled": true,
+      "existing_combat_gate_retained": true,
+      "keyboard_information_boundary_stable": true,
+      "second_leg_avatar_uses_confirmed_origin": true,
+      "map_commands": [
+        {
+          "command_id": "6f277c41-6260-47ce-a84e-b89264801895",
+          "action": "map_travel",
+          "site_id": "bakery"
+        },
+        {
+          "command_id": "b166df4c-0446-48f2-b2b2-53b751f2c57c",
+          "action": "map_travel",
+          "site_id": "home"
+        },
+        {
+          "command_id": "038d4c89-debc-421b-beb8-a585060dba2f",
+          "action": "map_travel",
+          "site_id": "farm"
+        }
+      ],
+      "page_errors": []
+    },
+    "four_classes": {
+      "chrome": "152.0.7977.84",
+      "classes": [
+        {
+          "class": "mage",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        },
+        {
+          "class": "ranger",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        },
+        {
+          "class": "goblin",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        },
+        {
+          "class": "warrior",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        }
+      ],
+      "speed_independent": true,
+      "pause_resume": true,
+      "heavy_warning_seen": true,
+      "death_and_actual_return": true,
+      "player_cash_preserved": 6,
+      "page_errors": []
+    },
+    "unified": {
+      "class": "ranger",
+      "allocation_batch_ms": 652.99,
+      "allocation_service_ms": [
+        195.6,
+        57.33,
+        127.64,
+        115.68
+      ],
+      "lost_ack_retried_once": true,
+      "stable_buttons": true,
+      "stable_button_positions": true,
+      "allocation_pattern": [
+        "strength",
+        "strength",
+        "strength"
+      ],
+      "modal_background_frozen": true,
+      "esc_freezes_both_clocks": true,
+      "retaliation": [
+        {
+          "class": "ranger",
+          "mode_on_hit": "alert",
+          "distance_before_hit": 307.29503738264305
+        }
+      ],
+      "chrome": "152.0.7977.84",
+      "baker_cycles": [
+        {
+          "level": 1,
+          "xp": 20
+        },
+        {
+          "level": 2,
+          "xp": 10
+        }
+      ],
+      "combat_level": 2,
+      "points_spent": 3,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 0,
+          "intelligence": 0,
+          "strength": 3,
+          "vitality": 0
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 1,
+            "xp": 0
+          },
+          "ranger": {
+            "level": 2,
+            "xp": 75
+          },
+          "warrior": {
+            "level": 1,
+            "xp": 0
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 7,
+          "vitality": 5,
+          "agility": 9,
+          "intelligence": 3,
+          "endurance": 7
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 100,
+          "ranger": 150,
+          "warrior": 100
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "الرامي",
+          "hp": 95,
+          "st": 110,
+          "mp": 0,
+          "speed": 125.0,
+          "basic": "سهم بعيد سريع",
+          "damage": 20,
+          "rate": 550,
+          "cost": 4,
+          "resource": "st",
+          "special": "سهم نافذ",
+          "special_cost": 24,
+          "special_cd": 4000,
+          "utility": "مراوغة",
+          "utility_cost": 25,
+          "utility_cd": 2000,
+          "heal": 35,
+          "st_regen": 14,
+          "defense": 2,
+          "reach": 380,
+          "dodge_ms": 340,
+          "weapon_family": "bow",
+          "basic_cost": 5,
+          "basic_resource": "st"
+        },
+        "basic_damage": 20,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      },
+      "summary_ar": "الرامي · المستوى القتالي ٢ · نقاط متاحة ٠",
+      "viewports": [
+        1440,
+        1024,
+        390
+      ],
+      "cpu_throttle_4x_sheet": true,
+      "reload_preserved_session": true,
+      "page_errors": [],
+      "unified": {
+        "single_engine_session": true,
+        "classes_selected": [
+          "warrior",
+          "mage",
+          "goblin",
+          "ranger"
+        ],
+        "night_seconds": 84,
+        "news_modal_keeps_character_and_pause_keys_isolated": true,
+        "market_buy_sell_cancel_eat": true,
+        "stable_market_draft": true,
+        "workshop_receipts_match_news": true,
+        "expired_work_removed": true,
+        "news_hidden_outside_market": true,
+        "baker_after_market": {
+          "level": 2,
+          "xp": 10
+        },
+        "dawn_seconds": 14412,
+        "day_seconds": 21612,
+        "development_survived_world_day": true,
+        "combat_level": 2,
+        "development": {
+          "allocated": {
+            "agility": 0,
+            "endurance": 0,
+            "intelligence": 0,
+            "strength": 3,
+            "vitality": 0
+          },
+          "baker": {
+            "level": 2,
+            "xp": 10
+          },
+          "combat": {
+            "goblin": {
+              "level": 1,
+              "xp": 0
+            },
+            "mage": {
+              "level": 1,
+              "xp": 0
+            },
+            "ranger": {
+              "level": 2,
+              "xp": 75
+            },
+            "warrior": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "points": 0,
+          "attributes": {
+            "strength": 7,
+            "vitality": 5,
+            "agility": 9,
+            "intelligence": 3,
+            "endurance": 7
+          },
+          "combat_goals": {
+            "goblin": 100,
+            "mage": 100,
+            "ranger": 150,
+            "warrior": 100
+          },
+          "baker_goal": 45,
+          "effective": {
+            "name": "الرامي",
+            "hp": 95,
+            "st": 110,
+            "mp": 0,
+            "speed": 125.0,
+            "basic": "سهم بعيد سريع",
+            "damage": 20,
+            "rate": 550,
+            "cost": 4,
+            "resource": "st",
+            "special": "سهم نافذ",
+            "special_cost": 24,
+            "special_cd": 4000,
+            "utility": "مراوغة",
+            "utility_cost": 25,
+            "utility_cd": 2000,
+            "heal": 35,
+            "st_regen": 14,
+            "defense": 2,
+            "reach": 380,
+            "dodge_ms": 340,
+            "weapon_family": "bow",
+            "basic_cost": 5,
+            "basic_resource": "st"
+          },
+          "basic_damage": 20,
+          "attribute_cap": 30,
+          "mastery_cap": 10,
+          "rules": {
+            "points_per_level": 3,
+            "mastery_damage_percent": 2,
+            "baker_xp_per_job": 20
+          }
+        }
+      }
+    }
+  },
+  "live_reconnect": {
+    "passed": true,
+    "daylight_seconds_at_least": 28800,
+    "visible_disabled_reconnect_prompt": true,
+    "no_person_names_or_E_information": true,
+    "routes_disabled": true,
+    "successful_refresh_recovers": true,
+    "viewports": [
+      1440,
+      1024,
+      390
+    ]
+  },
+  "all_monster_loot": {
+    "schema": 51,
+    "rules": 81,
+    "monsters_defeated": [
+      "slime",
+      "wolf",
+      "stalker",
+      "warden"
+    ],
+    "owned_items": {
+      "amethyst-staff": 1,
+      "ash-staff": 1,
+      "dawn-blade": 1,
+      "fang": 1,
+      "gate-plate": 1,
+      "iron-sword": 1,
+      "practice-bow": 1,
+      "reed-spear": 1,
+      "ring-mail": 1,
+      "scout-vest": 1,
+      "trail-dagger": 1,
+      "training-sword": 1,
+      "warden_seal": 1,
+      "watch-spear": 1,
+      "woodland-axe": 1
+    },
+    "sources": {
+      "amethyst-staff": "loot:stalker",
+      "ash-staff": "beginning",
+      "dawn-blade": "loot:warden",
+      "fang": "loot:wolf",
+      "gate-plate": "loot:warden",
+      "iron-sword": "loot:slime",
+      "practice-bow": "beginning",
+      "reed-spear": "beginning",
+      "ring-mail": "loot:wolf",
+      "scout-vest": "beginning",
+      "trail-dagger": "beginning",
+      "training-sword": "beginning",
+      "warden_seal": "loot:warden",
+      "watch-spear": "loot:stalker",
+      "woodland-axe": "beginning"
+    },
+    "level": 3,
+    "xp_current": 100,
+    "mastery": {
+      "level": 4,
+      "xp": 110
+    },
+    "legacy_loot_kept": true,
+    "boss_does_not_respawn": true,
+    "all_three_armor_types_obtained": true,
+    "money_unchanged": {
+      "coin_copper": 6,
+      "food": 0
+    },
+    "replay_matches": true,
+    "revision": 716
+  },
+  "original_prototypes_atlas_clock_walking_and_story_unchanged": true,
+  "protected_paths": [
+    "pixel08_equipment",
+    "pixel09_skills",
+    "pixel11_crafting",
+    "pixel11_trade",
+    "pixel_world_map",
+    "pixel_world_news",
+    "pixel_world_reputation",
+    "pixel_game/clock.mjs",
+    "pixel_game/atlas.mjs",
+    "pixel_game/atlas_geometry.mjs",
+    "pixel_game/walking.py",
+    "00_START_HERE.md",
+    "01_AGENT_RULES.md",
+    "02_STORY_STATE.md",
+    "03_WORLD_AND_SYSTEM.md",
+    "04_HANDOFF_PROMPT.txt",
+    "05_INTERACTIVE_PLAY_PROTOCOL.md",
+    "06_LIVING_WORLD_ENGINE.md",
+    "07_LATEST_SCENE.md"
+  ],
+  "prototype_asset_sha256": {
+    "avatar.png": "adf80b3406758ce88f00b0d624615dfaf79bdffb1ea8479e7a077209321f2061",
+    "axe.png": "9994305aebd843ac289ff55bc7a4291bf960bf56214eeac6a9d43afa2efda6e2",
+    "bow.png": "2ce6e98b5bbf9be92f1e4222034a3a523168faf25572119c4450fe2db94a4cc8",
+    "dagger.png": "76ce3aa7d6da37407dcd7cb1e721d75e634351f7955a657291cccf52c0f9a5f9",
+    "dawn-sword.png": "0db52b7bc3d8f6907868e2f959105b01e23a899e52c6a5f9a8031d5c84ae8d27",
+    "heavy-armor.png": "4b854c63e834e2372fc740edf1db83f0cd467af0f5b74e347f85f31521f6641e",
+    "light-armor.png": "7cd96429ba5489fb4ff6db6108350a3950adea60a1459c16b111c1a18660c17c",
+    "medium-armor.png": "527f2b07f018a91ad90b2cd64e7aa30f6c6fcf7629626a398402eb29dbc208a4",
+    "spear.png": "dc0a17169839757e76f0f52a2ebf7612d1bbd30949066d77e7993e88435475fd",
+    "staff.png": "45348549748eaa3daf1a3d5295eeb4c538e9f2edac535c833da3c757de666b3e",
+    "sword.png": "ed21f48690059b6900458779d03deb5111e930f9213d2a20cb6af393bb6c51c3"
+  },
+  "atlas_ci_failure": {
+    "head_sha": "49fede9d44477a3a29b1c31489d960e123d32982",
+    "run_url": "https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/46934791942",
+    "initial_check": {
+      "3.10": "in_progress",
+      "3.13": "in_progress"
+    },
+    "delivery_check": {
+      "3.10": "failure",
+      "3.13": "failure"
+    },
+    "jobs": {
+      "3.10": 143653347264,
+      "3.13": 143653347474
+    },
+    "failure_file": "pixel_game/tests/live_browser_probe.py",
+    "failure_line": 133,
+    "failure_expression": "assert page.locator('#inspect-person').is_hidden()",
+    "condition": "scene read failure after aborting /api/scene",
+    "root_cause": "Old hidden-button expectation conflicts with the atlas explanatory disabled-button contract.",
+    "documented_before_followup_changes": true,
+    "github_run_rerun_or_cancelled": false,
+    "followup_acceptance": "Visible disabled generic reconnect message; no private names; E cannot open information; successful refresh recovers.",
+    "local_reproduction_same_assertion": true,
+    "local_followup_passed": true,
+    "full_daylight_test_retained": true,
+    "timeout_increased": false
+  },
+  "save_contract": {
+    "current": [
+      51,
+      81
+    ],
+    "previous": [
+      50,
+      80
+    ],
+    "previous_writer": "49fede9d44477a3a29b1c31489d960e123d32982",
+    "web03_source": [
+      45,
+      71
+    ],
+    "web03_sha": "985977b42fb41e4f56e751c70ef8cd3495c7f503",
+    "fail_closed_and_original_reader_reopens": true,
+    "migration": false
+  },
+  "mastery": "existing class combat mastery; no new weapon skill tree",
+  "durability_or_repair": false,
+  "new_regions_or_equipment_commerce": false,
+  "screenshots": [
+    "PIXEL08B_DESKTOP.png",
+    "PIXEL08B_MOBILE.png",
+    "PIXEL08B_REAL_LOOT.png"
+  ],
+  "ci_python": [
+    "3.10",
+    "3.13"
+  ],
+  "ci_status": "NOT_VERIFIED",
+  "ci_policy": "run links once, no repeated monitoring",
+  "owner_review": "PENDING",
+  "external_review": "EXTERNAL_REVIEW_DEFERRED_BY_OWNER",
+  "production": "P0_PRODUCTION_NOT_APPROVED"
+}

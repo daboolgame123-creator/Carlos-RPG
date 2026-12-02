@@ -48,10 +48,14 @@ export class CombatUI{
     if(was&&!this.active){document.querySelector('.location-panel .eyebrow').textContent='قرية عين الصفا';this.clear();this.onReturn();}
     const progress=view.progress;
     $('combat-progress').textContent='المستوى '+(progress.level??1)+' · الخبرة '+(progress.xp_current??0)+' / '+(progress.xp_goal??60);
-    const bag=$('combat-bag'), signature=JSON.stringify([progress.inventory,progress.equipment]);
+    const bag=$('combat-bag'), signature=JSON.stringify([progress.inventory,progress.equipment,view.gear?.can_change]);
     if(this.bagSignature!==signature){
       this.bagSignature=signature;
-      bag.replaceChildren(...Object.keys(progress.inventory).map(id=>{
+      if(view.gear){
+        const summary=document.createElement('p');summary.textContent=Object.values(progress.equipment).map(id=>view.items[id].name).join(' · ')||'دون تجهيزات';
+        const open=document.createElement('button');open.textContent='الحقيبة والمقارنة · I';open.onclick=()=>$('open-equipment').click();
+        bag.replaceChildren(summary,open);
+      }else bag.replaceChildren(...Object.keys(progress.inventory).map(id=>{
         const item=view.items[id], equipped=progress.equipment[item.slot]===id;
         const button=document.createElement('button');
         button.dataset.item=id;
@@ -73,7 +77,7 @@ export class CombatUI{
       $(id+'-text').textContent=`${label} ${v[key].current} من ${v[key].max}`;
     }
     const cooldown=(key,period)=>c.cooldowns[key]>c.clock?`متبقٍ ${((c.cooldowns[key]-c.clock)/1000).toFixed(1)}ث`:`جاهز · إعادة ${period/1000}ث`;
-    $('combat-attack').textContent=`نقر أيسر · ${s.basic} · ${s.cost} ${s.resource==='mp'?'طاقة':'تحمل'} · ${cooldown('attack',s.rate)}`;
+    $('combat-attack').textContent=`نقر أيسر · ${s.basic} · ${s.basic_cost??s.cost} ${(s.basic_resource??s.resource)==='mp'?'طاقة':'تحمل'} · ${cooldown('attack',s.rate)}`;
     $('combat-special').textContent=`Q · ${s.special} · ${s.special_cost} ${s.resource==='mp'?'طاقة':'تحمل'} · ${cooldown('special',s.special_cd)}`;
     $('combat-utility').textContent=`Space / زر أيمن · ${s.utility} · ${s.utility_cost} ${c.class_id==='mage'?'طاقة':'تحمل'}${c.class_id==='warrior'?' +14 لكل صد':''} · ${c.guard?'صد مستمر':cooldown('utility',s.utility_cd)}`;
     $('combat-return').disabled=view.traveling||(c.status!=='dead'&&c.player.x>=150);
@@ -147,22 +151,32 @@ export class CombatUI{
       ctx.fillStyle='#f1d1a0';ctx.fillRect(x-6,y-14,3,3);ctx.fillRect(x+3,y-14,3,3);
       ctx.fillStyle='#26332c';ctx.fillRect(x-20,y-33,40,4);ctx.fillStyle='#d77e5b';ctx.fillRect(x-20,y-33,40*e.hp/e.max_hp,4);
     }
-    const cls=CLASSES.find(n=>n.id===c.class_id),direction=Math.abs(p.ax)>Math.abs(p.ay)?(p.ax>0?'right':'left'):(p.ay>0?'down':'up');
+    const cls={...CLASSES.find(n=>n.id===c.class_id),weaponFamily:view.gear?.effective.family,
+      armorFamily:view.gear?.items.find(row=>row.id===view.gear.equipped.armor)?.family},direction=Math.abs(p.ax)>Math.abs(p.ay)?(p.ax>0?'right':'left'):(p.ay>0?'down':'up');
     ctx.globalAlpha=c.stealth_until>c.clock?0.4:1;
     if(c.status==='dead'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-Math.PI/2);drawCharacter(ctx,0,0,cls,'up',0);ctx.restore();}
     else drawCharacter(ctx,p.x,p.y,cls,direction,c.clock/100);
     ctx.globalAlpha=1;
     if(c.guard){ctx.strokeStyle='#c4e1d5';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y-10,20,Math.atan2(p.ay,p.ax)-1,Math.atan2(p.ay,p.ax)+1);ctx.stroke();}
     for(const shot of c.shots){
-      ctx.strokeStyle=c.class_id==='mage'?'#b9a4e9':'#f5d583';ctx.lineWidth=shot.pierce?4:2;
+      const magical=shot.family?shot.family==='staff':c.class_id==='mage';
+      ctx.strokeStyle=magical?'#b9a4e9':'#f5d583';ctx.lineWidth=shot.pierce?4:2;
       ctx.beginPath();ctx.moveTo(shot.x,shot.y);ctx.lineTo(shot.x-shot.ax*17,shot.y-shot.ay*17);ctx.stroke();
-      ctx.fillStyle=c.class_id==='mage'?'#b9a4e9':'#e8cb7c';ctx.fillRect(shot.x-3,shot.y-3,7,5);}
+      ctx.fillStyle=magical?'#b9a4e9':'#e8cb7c';ctx.fillRect(shot.x-3,shot.y-3,magical?7:9,magical?7:3);}
     for(const e of c.effects){
       ctx.fillStyle=['damage','fire'].includes(e.kind)?'#f59a63':e.kind==='heal'?'#a6e7a5':'#f4d792';
       if(e.kind==='fire'||e.kind==='spin'){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=4;ctx.beginPath();ctx.arc(e.x,e.y,e.kind==='fire'?75:70,0,Math.PI*2);ctx.stroke();}
       else if(e.kind==='quake'||e.kind==='claw'){
         ctx.strokeStyle='#ff8b6b';ctx.lineWidth=5;
         ctx.beginPath();ctx.arc(e.x,e.y,e.kind==='quake'?100:45,0,Math.PI*2);ctx.stroke();
+      }
+      else if(e.kind==='thrust'||e.kind==='jab'){
+        ctx.strokeStyle='#f4e7b8';ctx.lineWidth=e.kind==='thrust'?3:2;const reach=e.kind==='thrust'?85:25;
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.ax*reach,p.y+p.ay*reach);ctx.stroke();
+      }
+      else if(e.kind==='heavy'||e.kind==='orb'){
+        ctx.strokeStyle=e.kind==='orb'?'#c3a4ed':'#ecb46d';ctx.lineWidth=5;ctx.beginPath();
+        const angle=Math.atan2(p.ay,p.ax);ctx.arc(e.x,e.y,e.kind==='orb'?38:32,e.kind==='orb'?0:angle-1.8,e.kind==='orb'?Math.PI*2:angle+1.8);ctx.stroke();
       }
       else if(e.kind==='slash'){
         ctx.strokeStyle='#fff0b4';ctx.lineWidth=3;const angle=Math.atan2(p.ay,p.ax);

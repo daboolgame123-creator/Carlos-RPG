@@ -31,7 +31,7 @@ class AtlasTests(unittest.TestCase):
         for private in ('people','resources','npcs','market_offers','profile','inventory'):
             self.assertNotIn(private,view)
         self.assertFalse(any(p in json.dumps(view) for p in ('saru','caravan','horse','nora','salma')))
-        self.assertEqual((before['schema_version'],before['rules_version']),(50,80))
+        self.assertEqual((before['schema_version'],before['rules_version']),(51,81))
         self.assertEqual(s.store.verify(WORLD).to_dict(),before)
 
     def test_discovery_waits_for_real_arrival_and_reveals_only_adjacent_roads(self):

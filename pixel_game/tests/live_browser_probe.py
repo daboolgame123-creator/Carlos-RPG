@@ -50,6 +50,7 @@ def main():
                 set_world_clock(page,True)
                 return until(lambda v:v['simulation']['paused'])
             def frame():return page.locator('#world').evaluate('(e)=>e.toDataURL()')
+            until(lambda v:bool(v['combat_view'].get('gear')) and v['combat_view']['combat']['class_id']=='warrior')
             pause_clock();baseline=scene()
             assert {p['id'] for p in baseline['people']}=={'adel','salma','omar','layla'}
             page.locator('#world').focus();page.keyboard.press('KeyE')
@@ -108,10 +109,16 @@ def main():
             page.locator('#resume').click();until(lambda v:not v['simulation']['paused'] and v['time_seconds']>stopped['time_seconds'])
             page.evaluate("window.dispatchEvent(new Event('blur'))")
             assert page.locator('#pause').is_visible();until(lambda v:v['simulation']['paused'])
-            page.locator('#resume').click();pause_clock()
+            with page.expect_response(lambda r:r.url.endswith('/api/control') and r.request.method=='POST'
+                                      and r.request.post_data_json.get('action')=='time'
+                                      and r.request.post_data_json.get('paused') is False) as resumed:
+                page.locator('#resume').click()
+            assert not resumed.value.json()['simulation']['paused']
+            pause_clock()
             # Let the genuine engine reach daylight; never inject a fake clock.
             if '--skip-daylight' not in sys.argv:
                 page.locator('#time-speed').select_option('3600')
+                until(lambda v:v['simulation']['speed']==3600)
                 set_world_clock(page,False)
                 daytime=until(lambda v:v['time_seconds']>=28800,seconds=180,interval=1000)
                 page.locator('#sim-time').filter(has_text='نهار').wait_for()
@@ -123,14 +130,21 @@ def main():
             page.keyboard.press('Escape');page.locator('#change-class').click()
             page.locator('[data-class="goblin"] button').click();page.locator('#enter-village').click()
             page.locator('#hud-class').filter(has_text='الكوبلن').wait_for()
-            until(lambda v:v['location_id']==site_before and not v['simulation']['paused'])
+            until(lambda v:v['location_id']==site_before and not v['simulation']['paused']
+                  and v['combat_view']['combat']['class_id']=='goblin')
             pause_clock();page.locator('#world').focus();class_frame=frame()
             page.keyboard.down('KeyD');page.wait_for_timeout(200);page.keyboard.up('KeyD');page.wait_for_timeout(100)
             assert frame()!=class_frame,'Changed class must remain mobile at the actual engine site'
             # Failure clears current information; successful refresh recovers.
             page.route('**/api/scene',lambda r:r.abort());page.locator('#refresh-scene').click()
             page.locator('#bridge-status').filter(has_text='تعذرت').wait_for()
-            assert page.locator('#inspect-person').is_hidden()
+            prompt=page.locator('#inspect-person')
+            assert prompt.is_visible() and prompt.is_disabled()
+            assert prompt.inner_text()=='المعلومات · بانتظار تأكيد الاتصال'
+            assert all(person['name'] not in prompt.inner_text() for person in baseline['people'])
+            routes=page.locator('#travel-routes button')
+            assert routes.count()>0 and page.locator('#travel-routes button:disabled').count()==routes.count()
+            page.keyboard.press('KeyE');assert not page.locator('#person-dialog').evaluate('(e)=>e.open')
             page.unroute('**/api/scene');page.locator('#refresh-scene').click()
             page.locator('#bridge-status').filter(has_text='متصل').wait_for()
             for size in [{'width':1024,'height':768},{'width':390,'height':844}]:

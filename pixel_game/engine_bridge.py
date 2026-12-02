@@ -220,9 +220,9 @@ class EngineReadSession:
                 raise ValueError('Command ID reused with different payload')
             return self.control_view(command)
         combat_state=self.store.load(WORLD).rpg_profiles[PLAYER].get('combat')
-        if combat_state and combat_state['status']!='village' and command.get('action') not in ('time','combat_pause','combat_leave','combat_ruins','combat_equip'):
+        if combat_state and combat_state['status']!='village' and command.get('action') not in ('time','combat_pause','combat_leave','combat_ruins','combat_equip','equipment_equip','equipment_remove'):
             raise ValueError('Finish or leave combat before village actions')
-        if command.get('action') in ('combat_class','combat_enter','combat_leave','combat_pause','combat_ruins','combat_equip','character_allocate'):
+        if command.get('action') in ('combat_class','combat_enter','combat_leave','combat_pause','combat_ruins','combat_equip','character_allocate','equipment_setup','equipment_equip','equipment_remove'):
             self.combat.command(command['action'],{k:v for k,v in command.items() if k not in ('action','command_id')})
         elif command.get('action')=='time':
             if (set(command)!={'action','command_id','paused','speed'}
@@ -312,7 +312,7 @@ class EngineReadSession:
 
     def control_view(self, command):
         cv=self.combat.view()
-        if command.get('action') in ('character_allocate','time'):
+        if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove'):
             return {'player_only':True,'time_seconds':cv['world_time'],**cv}
         if cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
         return self.snapshot()
@@ -365,8 +365,8 @@ class EngineReadSession:
                  'sales':sales,'sale_receipts':trades,'jobs':own_jobs(state, PLAYER),
                  'contracts':local_contracts(state, contracts),
                  'activity':scene.details.get('activity'),
-                 'inventory_configured':False,
-                 'equipment_configured':False,
+                 'inventory_configured':'armory' in state.rpg_profiles[PLAYER],
+                 'equipment_configured':'armory' in state.rpg_profiles[PLAYER],
                  'vitals':profile.get('vitals',{}),
                  'notice':self.notice}
         board = (self.news_board.read(state, economy, people, PLAYER)
