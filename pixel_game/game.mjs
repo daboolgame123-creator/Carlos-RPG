@@ -9,6 +9,7 @@ import {villageRegion,locallyPresent} from './roaming.mjs';
 import {CombatUI} from './combat.mjs';
 import {CharacterPanel} from './character.mjs';
 import {canReadBoard,NewsPanel} from './news.mjs';
+import {ClockControls} from './clock.mjs';
 
 const $=id=>document.getElementById(id);
 const keys=new Set(),world=$('world'),renderer=createRenderer(world);
@@ -21,6 +22,7 @@ let travelMode='auto',regionId=null,walkRequested=null,walkSending=false,visible
 let walkRetryAt=0;
 let autoIntent=0;
 const token=document.querySelector('meta[name="carlos-read-token"]').content;
+const clockControls=new ClockControls(payload=>command(payload),value=>{$('time-speed').value=String(value.speed);});
 const economyPanel=new EconomyPanel(payload=>command(payload));
 const newsPanel=new NewsPanel();
 const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
@@ -91,7 +93,7 @@ function applyScene(result,ticket){
   $('hud-health').textContent=knownHp?`صحة المحرك ${hp.current} / ${hp.max}`:'الصحة غير مهيأة في المحرك';
   $('hud-level').textContent=Number.isSafeInteger(scene.player_level)?`المستوى ${scene.player_level}`:'المستوى غير مهيأ في المحرك';
   $('bridge-status').textContent=scene.simulation.error??(scene.simulation.paused?'متصل · الزمن متوقف':scene.simulation.lagging?'متصل · السرعة محدودة بقدرة الجهاز':'متصل · السكان يتصرفون عبر المحرك');
-  $('time-speed').value=String(scene.simulation.speed);updateClockStatus(scene.simulation);
+  updateClockStatus(scene.simulation);
   $('engine-location').textContent=scene.player_travel?`في الطريق إلى ${scene.sites.find(s=>s.id===scene.player_travel.destination)?.name??''} · متبقٍ ${Math.max(0,scene.player_travel.due-scene.time_seconds)}ث`:`موضع المحرك: ${scene.location_name}`;
   const signature=JSON.stringify([scene.exits,scene.player_travel?.route_id]);
   if(signature!==routeSignature){
@@ -128,6 +130,7 @@ async function readScene(){
   }finally{reading=false;$('refresh-scene').disabled=false;}
 }
 function updateClockStatus(simulation){
+  clockControls.observe(simulation);
   const stopped=simulation.paused;
   $('world-clock-status').textContent=stopped?'زمن العالم متوقف · إيقاف مؤقت':'زمن العالم جارٍ';
   $('pause-confirmation').textContent=stopped?'العالم متوقف. الحركة والقتال متوقفان حتى المتابعة.':'جارٍ تأكيد إيقاف العالم…';
@@ -169,12 +172,12 @@ function command(payload){
       economyPanel.error=null;
       const data=await response.json();
       if(data.player_only)applyPlayerView(data,ticket);
-      else if(data.combat_only){combat.consume(data);lastApplied=ticket;}else applyScene(data,ticket);
+      else if(data.combat_only){combat.consume(data);lastApplied=ticket;updateClockStatus(data.simulation);}else applyScene(data,ticket);
       return true;
     }catch{connectionFailed();return false;}finally{pendingControl=false;if(payload.action==='travel')pendingTravel=false;}
   });return controlQueue;
 }
-function setTime(paused,speed=Number($('time-speed').value)){return command({action:'time',paused,speed});}
+function setTime(paused,speed=clockControls.value.speed){return clockControls.set(paused,speed);}
 async function travel(exit){
   if(!connected||!scene||scene.player_travel||pendingTravel||!locallyPresent(scene,regionId,travelMode))return;
   const from={x:player.x,y:player.y};
@@ -184,7 +187,7 @@ async function travel(exit){
   if(intent!==autoIntent){pendingTravel=false;return;}
   keys.clear();travelMode='auto';walkRequested=null;travelOrigin=from;edgeExit=null;command({action:'travel',route_id:exit.route_id});
 }
-$('time-speed').onchange=()=>setTime((combat.active?combat.view.simulation:scene?.simulation)?.paused??true);
+$('time-speed').onchange=()=>setTime(clockControls.value.paused,Number($('time-speed').value));
 setInterval(()=>{if(screen!=='village'||combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
 function inspectPerson(){
   const person=visibleScene&&nearbyPerson(player,visibleScene.people);

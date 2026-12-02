@@ -49,8 +49,9 @@ def main():
                     page.wait_for_timeout(250)
                 raise AssertionError('Engine/UI condition timed out: '+str(scene()))
             def clock(paused):
-                set_world_clock(page,paused)
+                result=set_world_clock(page,paused)
                 until(lambda s:s['simulation']['paused']==paused)
+                return result
             until(lambda s:s.get('location_id')=='market' and not s['simulation']['paused'])
             page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for()
             clock(True)
@@ -210,17 +211,22 @@ def main():
             page.screenshot(path=str(OUT/'crafting-night.png'))
             page.locator('#time-speed').select_option('3600')
             until(lambda s:s['simulation']['speed']==3600)
-            clock(False)
+            resumed=clock(False)
+            assert resumed['simulation']['speed']==3600,'Resume must preserve the selected speed'
+            assert page.locator('#time-speed').input_value()=='3600'
             dawn=until(lambda s:14400<=s['time_seconds']<21600,seconds=180)
+            assert dawn['simulation']['speed']==3600
             page.locator('#sim-time').filter(has_text='فجر').wait_for()
             page.screenshot(path=str(OUT/'crafting-dawn.png'))
             day=until(lambda s:21600<=s['time_seconds']<72000,seconds=180)
+            assert day['simulation']['speed']==3600
             page.locator('#sim-time').filter(has_text='نهار').wait_for()
             page.screenshot(path=str(OUT/'crafting-day.png'))
             assert not errors,errors
             summary={'chrome':browser.version,'roads':roads,'cycles':cycles,'sale_post_no_payment':True,
                      'unfunded_job_disabled':True,'stable_market_draft':stable_draft,'stable_work_progress':stable_progress,
                      'dawn_seconds':dawn['time_seconds'],'day_seconds':day['time_seconds'],
+                     'resume_speed':resumed['simulation']['speed'],'dawn_speed':dawn['simulation']['speed'],'day_speed':day['simulation']['speed'],
                      'page_errors':errors,'viewports':3}
             (OUT/'04-chrome.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
             print(json.dumps(summary,ensure_ascii=False),flush=True)

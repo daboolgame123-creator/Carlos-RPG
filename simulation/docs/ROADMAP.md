@@ -1,3 +1,11 @@
+## PIXEL-UNIFY-FIX — 2 ديسمبر2026
+
+أُصلح تزامن اختيارالسرعة معالمشاهد وإقرارات الساعة علىفرعالتكامل من`98b63db`.
+نجح سيناريوالاقتصاد الذي فشل فيCI، بسرعة3600 بعدالاستئناف وعندالفجر والنهار
+ومهلة180ث نفسها؛48JavaScript و62unittest وثلاثةفحوصChrome ناجحة.
+[التقرير](../../engineering/PIXEL_UNIFY_FIX_REPORT.md).
+`LOCAL_FIX_VERIFIED / CI_NOT_VERIFIED`؛Schema50/Rules80 وEsc محفوظة، ولا دمجPR#215.
+
 ## PIXEL-UNIFY — 2 ديسمبر 2026
 
 المسار الموحد للمراجعة`integration/pixel-unified`: الشخصية والإتقان والقتال

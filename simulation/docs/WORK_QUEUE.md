@@ -1,3 +1,12 @@
+## PIXEL-UNIFY-FIX — 2 ديسمبر2026
+
+`CHAT_EXECUTABLE / LOCAL_FIX_VERIFIED / CI_NOT_VERIFIED / READY_FOR_OWNER_REVIEW`.
+تصحيح تزامن سرعةالساعة على`integration/pixel-unified` من`98b63db`، إلىPR#215.
+48JavaScript و62unittest، وChrome للتداخل المضبوط والاقتصاد والجلسة الموحدة
+ناجحة.3600 ثابتة بعدالمشهد والاستئناف، والمهلة180ث وEsc الكامل محفوظان.
+[السبب والأدلة](../../engineering/PIXEL_UNIFY_FIX_REPORT.md). يبقىCIعلىSHAالجديد
+ومراجعةالمالك؛ لا دمج أو تطويرجديد، ووكيل واحد.
+
 ## PIXEL-UNIFY — 2 ديسمبر 2026
 
 `CHAT_EXECUTABLE / LOCAL_UNIFIED_PASS / CI_NOT_VERIFIED / READY_FOR_OWNER_REVIEW`.

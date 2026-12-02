@@ -38,6 +38,7 @@ jobs:
         run: python -m pytest -q tests/test_pixel02_local_people.py tests/test_player_gateway.py tests/test_player_perception.py tests/test_injury_local_activity_scene_03a7c.py
       - name: Actual Chrome player flow
         run: |
+          python pixel_game/tests/clock_browser_probe.py
           python pixel_game/tests/movement_probe.py --expect-moving
           python pixel_game/tests/roaming_browser_probe.py
           python pixel_game/tests/roaming_browser_probe.py --reload-only

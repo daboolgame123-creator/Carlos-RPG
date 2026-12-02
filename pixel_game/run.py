@@ -37,6 +37,7 @@ ASSETS = {
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
     "/character.mjs": ("character.mjs", "text/javascript; charset=utf-8"),
+    "/clock.mjs": ("clock.mjs", "text/javascript; charset=utf-8"),
 }
 ASSETS.update({
     f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
