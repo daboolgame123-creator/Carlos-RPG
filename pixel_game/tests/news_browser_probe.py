@@ -1,31 +1,48 @@
 """Exercise the real board, market and bakery in installed Chrome."""
 import json
+from concurrent.futures import Future
 from pathlib import Path
-import subprocess
+from queue import Empty, Queue
 import sys
+from threading import Thread
 import time
-import urllib.request
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'artifacts'
-ADDRESS = 'http://127.0.0.1:8774/'
+sys.path.insert(0, str(ROOT))
+from run import GameHTTPServer
+
+
+class ProbeServer(GameHTTPServer):
+    """Advance in bounded, deterministic pulses on the real server thread."""
+    def __init__(self):
+        super().__init__(('127.0.0.1',0))
+        self.pulses = Queue()
+
+    def service_actions(self):
+        try:
+            seconds, done = self.pulses.get_nowait()
+        except Empty:
+            return
+        try:
+            done.set_result(self.bridge.advance(seconds))
+        except Exception as error:
+            done.set_exception(error)
+
+    def step(self, seconds):
+        done = Future()
+        self.pulses.put((seconds,done))
+        done.result(timeout=40)
 
 
 def main():
     OUT.mkdir(exist_ok=True)
-    server = subprocess.Popen([sys.executable,str(ROOT/'run.py'),'--no-browser','--port','8774'],
-                              stdout=subprocess.DEVNULL)
+    server = ProbeServer()
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
     try:
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(ADDRESS,timeout=1).close()
-                break
-            except OSError:
-                time.sleep(.1)
-        else:
-            raise RuntimeError('Local server did not start')
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel='chrome',headless=True)
             page = browser.new_page(viewport={'width':1440,'height':900})
@@ -37,7 +54,7 @@ def main():
 
             page.on('response',capture)
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(ADDRESS)
+            page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click()
             page.locator('#enter-village').click()
@@ -50,17 +67,11 @@ def main():
                         return latest.copy()
                 raise AssertionError(f'Condition timed out at engine time {latest.get("time_seconds")}')
 
-            def clock(paused):
-                if latest['simulation']['paused'] != paused:
-                    page.locator('#clock-toggle').click()
-                until(lambda s:s['simulation']['paused']==paused)
-
-            def speed(multiplier):
-                page.locator('#time-speed').select_option(str(multiplier))
-                until(lambda s:s['simulation']['speed']==multiplier)
-
             def travel(destination):
                 page.locator('[data-route="bakery-market"]').click()
+                trip = until(lambda s:bool(s.get('player_travel')))['player_travel']
+                assert trip['destination']==destination
+                server.step(trip['due']-trip['start'])
                 until(lambda s:s['location_id']==destination and not s['player_travel'])
 
             def read_board():
@@ -81,15 +92,14 @@ def main():
             assert page.locator('#open-news').is_hidden()
             page.keyboard.press('KeyE')
             assert page.locator('#news-dialog').is_hidden()
-            page.locator('#close-person').click() if page.locator('#person-dialog').is_visible() else None
+            if page.locator('#person-dialog').is_visible():
+                page.locator('#close-person').click()
             read_board()
             news('work').filter(has_text='فرصة عمل').wait_for()
-            page.locator('#close-news').click()
-            speed(60)
+            assert news('available').count()==0
+            server.step(170)
             quoted = until(lambda s:bool(s['economy']['offers']))
             first = quoted['economy']['offers'][0]
-            clock(True)
-            page.locator('#open-news').click()
             news('available').wait_for()
             page.screenshot(path=str(OUT/'news-board.png'))
             page.locator('#close-news').click()
@@ -109,20 +119,22 @@ def main():
             assert depleted.count()==1 and depleted.evaluate('(node)=>node===window.stockNotice')
             page.screenshot(path=str(OUT/'news-depleted.png'))
             page.locator('#close-news').click()
-            clock(False)
             travel('bakery')
             assert latest['news_board'] is None
             for _ in range(2):
                 page.locator('#open-economy').click()
                 page.locator('[data-economy-tab="work"]').click()
                 page.locator('[data-recipe="carlos-baker-contract"]').click()
-                until(lambda s:bool(s['economy']['activity']))
+                doing = until(lambda s:bool(s['economy']['activity']))
+                server.step(doing['economy']['activity']['remaining_seconds'])
                 until(lambda s:not s['economy']['activity'])
                 page.locator('#close-economy').click()
             travel('market')
             read_board()
             news('work').filter(has=page.get_by_text('انتهت فرصة العمل في المخبز')).wait_for()
             news('production').get_by_text('أُضيف إلى مخزون الورشة 1 خبز.').wait_for()
+            news('depleted').wait_for()
+            server.step(90)
             stock = until(lambda s:any(row['kind']=='restocked' for row in s['news_board'] or []))
             replacement = stock['economy']['offers'][0]
             quote = news('price')
@@ -144,8 +156,9 @@ def main():
             print(json.dumps(output,ensure_ascii=False),flush=True)
             browser.close()
     finally:
-        server.terminate()
-        server.wait(timeout=10)
+        server.shutdown()
+        thread.join(timeout=10)
+        server.server_close()
 
 
 if __name__ == '__main__':
