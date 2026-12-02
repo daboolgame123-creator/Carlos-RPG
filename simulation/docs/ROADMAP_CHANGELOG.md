@@ -1,3 +1,12 @@
+## PIXEL-UNIFY — 2 ديسمبر 2026
+
+دمج`af023262` فيفرع`integration/pixel-unified` من`dd8ce24` معحفظالتاريخ،
+وتسوية واجهتيالشخصية والأخبار ومعرّف طلب التخصيص والإيقاف ورسائل السوق.
+62unittest و164pytest و79JavaScript وجلسةChrome موحدة ويوم مستقل ناجحة.
+[التقرير](../../engineering/PIXEL_UNIFIED_ACCEPTANCE.md) و
+[مرجع الحاسوبين علىGitHub](../../engineering/PIXEL_UNIFIED_DEVELOPMENT.md).
+Schema50/Rules80 والنماذج السبعة محفوظة؛CIغيرمتحقق، ولا دمجmain أوفرعPixel.
+
 ## PIXEL-07C — توافق الاختبارات، 2 ديسمبر 2026
 
 إصلاح توقع50/80 في سكربتWEB-03 وتقريرJSON، وإضافة9حالات انحدار مع إبقاء

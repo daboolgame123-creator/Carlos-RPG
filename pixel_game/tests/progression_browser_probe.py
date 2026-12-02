@@ -82,6 +82,11 @@ def main():
             assert page.locator('#clock-toggle').count()==0
             assert page.get_by_role('button',name='إيقاف الزمن',exact=True).count()==0
             page.locator('#time-speed').select_option('60');until(lambda:world['simulation']['speed']==60)
+            unified=None
+            if '--unified' in sys.argv:
+                from unified_browser_steps import UnifiedChecks
+                unified=UnifiedChecks(page,world,view,until,OUT)
+                unified.classes_and_board(KIND)
             page.keyboard.press('KeyC');page.locator('#character-dialog').wait_for(state='visible')
             assert page.locator('#character-attributes button:disabled').count()==5
             assert page.locator('#character-mastery article').count()==4
@@ -92,6 +97,7 @@ def main():
             baker=[]
             for i in range(2):
                 clock(True);page.locator('#open-economy').click();page.locator('[data-economy-tab="work"]').click()
+                if unified:unified.workshop()
                 page.locator('[data-recipe="carlos-baker-contract"]').click()
                 until(lambda:world['economy']['activity'] is not None)
                 page.locator('#close-economy').click();clock(False)
@@ -100,6 +106,7 @@ def main():
             assert baker==[{'level':1,'xp':20},{'level':2,'xp':10}],baker
             assert view['progress']['level']==1 and view['progress']['xp_current']==0
             page.keyboard.press('KeyC');page.screenshot(path=str(OUT/'07-baker.png'));page.locator('#close-character').click()
+            if unified:unified.market_and_news()
             page.locator('[data-route="farm-bakery"]').click()
             until(lambda:world.get('location_id')=='farm' and not world['player_travel'] and not world['navigation']['pending'])
             speed=page.evaluate("async k=>(await import('/core.mjs')).CLASSES.find(x=>x.id===k).speed",KIND)
@@ -204,13 +211,15 @@ def main():
             expected=json.loads(json.dumps(view['development']));view.clear();page.reload()
             page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
             page.locator('#new-game').click();page.locator(f'[data-class="{KIND}"] button').click();page.locator('#enter-village').click()
-            until(lambda:view.get('development')==expected)
+            until(lambda:view.get('development')==expected and not world['simulation']['paused'])
+            unified_result=unified.daylight_and_finish(expected) if unified else None
             assert not errors,errors
             summary={'class':KIND,'allocation_batch_ms':allocation_batch_ms,'allocation_service_ms':allocation_service_ms,
                      'lost_ack_retried_once':True,'stable_buttons':True,'stable_button_positions':True,'allocation_pattern':ALLOCATIONS,'modal_background_frozen':True,
                      'esc_freezes_both_clocks':True,'retaliation':retaliation,'chrome':browser.version,'baker_cycles':baker,'combat_level':view['progress']['level'],
                      'points_spent':3,'development':view['development'],'summary_ar':after,
                      'viewports':[1440,1024,390],'cpu_throttle_4x_sheet':True,'reload_preserved_session':True,'page_errors':errors}
+            if unified:summary['unified']=unified_result
             (OUT/f'07-repair-{KIND}.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
             print(json.dumps(summary,ensure_ascii=True),flush=True)
             page.remove_listener('response',capture);browser.close()

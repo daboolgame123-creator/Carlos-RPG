@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · سوق عين الصفا</title>
+  <link rel="icon" href="assets/kit.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/kit.png" alt="" width="32" height="32"><div>كارلوس<small>نموذج تفاعلي للتجارة</small></div></div>
+      <button type="button" id="reset">إعادة التجربة</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>سوق عين الصفا</h1>
+        <p>قارن بين الدكّانين، واختر سلعة من المتجر للشراء أو من حقيبتك للبيع.</p>
+      </div>
+      <div class="wallet"><span class="coin" aria-hidden="true"></span><div><small>رصيدك بالنحاس</small><strong id="wallet"></strong></div></div>
+    </div>
+    <nav id="merchants" class="merchants" aria-label="اختيار التاجر"></nav>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="store-title">
+        <div class="panel-heading"><h2 id="store-title"></h2><span id="stock-count"></span></div>
+        <table class="stall">
+          <thead><tr><th scope="col">السلعة</th><th scope="col">سعر الشراء</th><th scope="col">المخزون</th></tr></thead>
+          <tbody id="goods"></tbody>
+        </table>
+        <p class="hint">الأسعار بالنحاس لكل وحدة. اختر سلعة لعرض السعر لدى التاجرين.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="bag-title">
+        <div class="panel-heading"><h2 id="bag-title">حقيبتك</h2><span id="bag-count"></span></div>
+        <p class="hint bag-hint">اختر ما تريد بيعه للتاجر الحالي.</p>
+        <ul id="bag" class="bag"></ul>
+        <div class="merchant-funds"><small>نحاس التاجر المتاح للشراء منك</small><b id="merchant-funds"></b></div>
+      </section>
+
+      <section class="panel details" id="details" aria-labelledby="product-title" tabindex="-1">
+        <div class="product-heading">
+          <img id="product-icon" alt="" width="48" height="48">
+          <div><p id="mode"></p><h2 id="product-title"></h2></div>
+        </div>
+        <p id="description"></p>
+        <p id="reason" class="reason" hidden></p>
+        <dl id="preview" class="preview" aria-label="معاينة المعدات" hidden></dl>
+
+        <div class="comparison">
+          <h3 id="comparison-title"></h3>
+          <div id="comparison" class="prices"></div>
+        </div>
+
+        <form id="order">
+          <label for="quantity">الكمية</label>
+          <div class="quantity">
+            <button type="button" id="less" aria-label="تقليل الكمية">−</button>
+            <input id="quantity" inputmode="numeric" value="1" autocomplete="off" maxlength="6" dir="ltr">
+            <button type="button" id="more" aria-label="زيادة الكمية">+</button>
+            <button type="button" id="max">الأقصى</button>
+          </div>
+          <p class="hint" id="limit"></p>
+          <div class="total"><span>الإجمالي</span><output id="total" for="quantity"></output></div>
+          <button type="submit" id="confirm" class="primary"></button>
+        </form>
+        <p id="feedback" role="status"></p>
+        <button type="button" id="back">العودة إلى العرض</button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

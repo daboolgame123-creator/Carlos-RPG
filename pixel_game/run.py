@@ -14,10 +14,15 @@ import sys
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from market_view import MarketCommandError
+
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/market.css": ("market.css", "text/css; charset=utf-8"),
+    "/workshop.css": ("workshop.css", "text/css; charset=utf-8"),
+    "/news.css": ("news.css", "text/css; charset=utf-8"),
     "/game.mjs": ("game.mjs", "text/javascript; charset=utf-8"),
     "/core.mjs": ("core.mjs", "text/javascript; charset=utf-8"),
     "/render.mjs": ("render.mjs", "text/javascript; charset=utf-8"),
@@ -26,10 +31,22 @@ ASSETS = {
     "/path_worker.mjs": ("path_worker.mjs", "text/javascript; charset=utf-8"),
     "/path_planner.mjs": ("path_planner.mjs", "text/javascript; charset=utf-8"),
     "/economy.mjs": ("economy.mjs", "text/javascript; charset=utf-8"),
+    "/market.mjs": ("market.mjs", "text/javascript; charset=utf-8"),
+    "/workshop.mjs": ("workshop.mjs", "text/javascript; charset=utf-8"),
+    "/news.mjs": ("news.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
     "/character.mjs": ("character.mjs", "text/javascript; charset=utf-8"),
 }
+ASSETS.update({
+    f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
+    for name in ("salma", "shop", "bread", "wheat", "wood", "iron", "herbs", "leather", "kit")
+})
+ASSETS["/workshop-art/anvil.png"] = ("assets/workshop/anvil.png", "image/png")
+ASSETS.update({
+    f"/news-art/{name}.png": (f"assets/news/{name}.png", "image/png")
+    for name in ("shop", "supply", "trade", "work")
+})
 
 
 class GameHTTPServer(HTTPServer):
@@ -94,6 +111,10 @@ class GameHandler(BaseHTTPRequestHandler):
             command=json.loads(self.rfile.read(size))
             result=(self.server.bridge.combat.input(command) if self.path=='/api/combat/input'
                     else self.server.bridge.control(command))
+        except MarketCommandError as exc:
+            self.send_payload(json.dumps({'market_error':exc.code}).encode(),
+                              'application/json; charset=utf-8',status=exc.status)
+            return
         except (ValueError,TypeError,UnicodeError) as exc:
             self.send_error(400,'Invalid local control');return
         except Exception:
@@ -137,8 +158,8 @@ class GameHandler(BaseHTTPRequestHandler):
                 payload = payload.replace(b'__READ_TOKEN__', getattr(self.server, 'read_token', '').encode())
         self.send_payload(payload,content_type,head)
 
-    def send_payload(self,payload,content_type,head=False):
-        self.send_response(200)
+    def send_payload(self,payload,content_type,head=False,*,status=200):
+        self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")

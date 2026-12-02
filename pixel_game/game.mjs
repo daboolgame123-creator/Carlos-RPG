@@ -1,12 +1,14 @@
-import {CLASSES,createPlayer,movePlayer,movementAxes} from './core.mjs';
+import {CLASSES,createPlayer,movePlayer,movementAxes,NEWS_BOARD} from './core.mjs';
 import {createRenderer,drawCharacter} from './render.mjs';
 import {nearbyPerson,mappedSite,simulationTime,validateScene} from './bridge.mjs';
 import {journeyPosition,visibleActors,daylight,siteGates} from './navigation.mjs';
 import {PathPlanner} from './path_planner.mjs';
 import {EconomyPanel} from './economy.mjs';
+import {marketError} from './market.mjs';
 import {villageRegion,locallyPresent} from './roaming.mjs';
 import {CombatUI} from './combat.mjs';
 import {CharacterPanel} from './character.mjs';
+import {canReadBoard,NewsPanel} from './news.mjs';
 
 const $=id=>document.getElementById(id);
 const keys=new Set(),world=$('world'),renderer=createRenderer(world);
@@ -20,6 +22,7 @@ let walkRetryAt=0;
 let autoIntent=0;
 const token=document.querySelector('meta[name="carlos-read-token"]').content;
 const economyPanel=new EconomyPanel(payload=>command(payload));
+const newsPanel=new NewsPanel();
 const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
 const character=new CharacterPanel(payload=>command(payload),()=>readCharacter());
 combat.onCharacterView=view=>character.consume(view);
@@ -31,6 +34,11 @@ $('enter-combat').onclick=()=>{
 };
 $('open-economy').onclick=()=>{keys.clear();updateLocalView();economyPanel.open();};
 $('economy-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
+$('open-news').onclick=()=>{
+  if(screen!=='village'||!canReadBoard(player,NEWS_BOARD,newsPanel.rows))return;
+  keys.clear();newsPanel.open();
+};
+$('news-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
 function displayClock(now=performance.now()){
   if(!scene)return 0;
   if(scene.simulation?.paused||screen==='pause')return scene.time_seconds;
@@ -48,8 +56,9 @@ function updateLocalView(){
   if(!scene)return;
   const present=locallyPresent(scene,regionId,travelMode);
   visibleScene=present?scene:{...scene,people:[],motions:[],economy:{...scene.economy,
-    offers:[],contracts:[],can_interact:false,notice:'الوصول المحلي غير مؤكد بعد؛ استأنف الزمن وانتظر انتهاء الطريق.'}};
+    offers:[],unavailable_offers:[],contracts:[],can_interact:false,notice:'الوصول المحلي غير مؤكد بعد؛ استأنف الزمن وانتظر انتهاء الطريق.'}};
   economyPanel.update(visibleScene,connected);updatePerson();
+  newsPanel.update(connected&&present?scene.news_board:null,scene.sites);
   for(const b of $('travel-routes').querySelectorAll('button'))b.disabled=!present;
 }
 function syncWalking(){
@@ -100,10 +109,11 @@ function applyScene(result,ticket){
 }
 function connectionFailed(){
   connected=false;nearest=null;if(scene)scene={...scene,people:[],motions:[]};
-  $('inspect-person').hidden=true;$('travel-routes').replaceChildren();routeSignature='';
+  $('inspect-person').hidden=true;$('open-news').hidden=true;$('travel-routes').replaceChildren();routeSignature='';
   $('sim-time').textContent='وقت المحاكاة غير متاح';$('hud-health').textContent='صحة المحرك غير متاحة';
   $('bridge-status').textContent='تعذرت القراءة؛ تحقق من نافذة تشغيل Python ثم جدّد المشهد.';updatePerson();
   economyPanel.update(scene,false);
+  newsPanel.update(null,[]);
   visibleScene=scene;
 }
 async function readScene(){
@@ -151,7 +161,11 @@ function command(payload){
     try{
       const response=await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':token,'Content-Type':'application/json'},
         body:JSON.stringify({command_id:crypto.randomUUID(),...payload}),cache:'no-store',credentials:'same-origin'});
-      if(!response.ok){const message='رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';$('bridge-status').textContent=message;economyPanel.feedback(message);return false;}
+      if(!response.ok){
+        const rejection=await response.json().catch(()=>null);
+        const message=marketError(rejection?.market_error)??'رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';
+        $('bridge-status').textContent=message;economyPanel.feedback(message);return false;
+      }
       economyPanel.error=null;
       const data=await response.json();
       if(data.player_only)applyPlayerView(data,ticket);
@@ -193,6 +207,7 @@ for(let x=20;x<220;x+=20){logo.fillStyle='#fff0b933';logo.fillRect(x,22,3,2);}
 
 function show(next,focusId){
   keys.clear();screen=next;document.body.dataset.screen=next;
+  if(next!=='village'&&$('news-dialog').open)$('news-dialog').close();
   $('menu').hidden=next!=='menu';$('selection').hidden=next!=='selection';
   $('hud').hidden=!['village','pause'].includes(next);$('pause').hidden=next!=='pause';
   if(focusId)$(focusId).focus({preventScroll:true});
@@ -235,7 +250,7 @@ $('return-menu').onclick=()=>show('menu','new-game');
 $('controls').onclick=()=>{$('help').showModal();};
 $('close-help').onclick=()=>{$('help').close();};
 window.addEventListener('keydown',event=>{
-  if($('help').open||$('person-dialog').open||$('economy-dialog').open||$('character-dialog').open)return;
+  if($('help').open||$('person-dialog').open||$('economy-dialog').open||$('character-dialog').open||$('news-dialog').open)return;
   if(event.code==='Escape'&&!event.repeat){
     if(screen==='village')pause();else if(screen==='pause'){$('resume').click();}else if(screen==='selection')show('menu','new-game');
     event.preventDefault();return;
@@ -246,6 +261,7 @@ window.addEventListener('keydown',event=>{
   if(combat.active){combat.key(event);return;}
   if(arenaPending)return;
   if(event.code==='KeyE'&&!event.repeat&&!$('enter-combat').hidden){$('enter-combat').click();event.preventDefault();return;}
+  if(event.code==='KeyE'&&!event.repeat&&!$('open-news').hidden){$('open-news').click();event.preventDefault();return;}
   if(event.code==='KeyE'&&!event.repeat){event.preventDefault();inspectPerson();return;}
   if(event.code==='KeyB'&&!event.repeat){event.preventDefault();keys.clear();updateLocalView();economyPanel.open();return;}
   if(event.code==='KeyF'&&!event.repeat&&edgeExit){event.preventDefault();travel(edgeExit);return;}
@@ -285,11 +301,14 @@ function frame(now){
     if(arenaPending)$('travel-status').textContent='طريق فسحة البرية · انتظر الوصول الفعلي';
     if(now-welcomeTime>6500)$('welcome').classList.add('faded');
     nearest=visibleScene?nearbyPerson(player,visibleScene.people):null;
-    $('inspect-person').hidden=!nearest;
-    if(nearest)$('inspect-person').textContent=`E · معلومات ${nearest.name}`;
+    const boardNear=canReadBoard(player,NEWS_BOARD,newsPanel.rows)&&(!nearest||
+      Math.hypot(player.x-NEWS_BOARD.x,player.y-NEWS_BOARD.y)<=Math.hypot(player.x-nearest.x,player.y-nearest.y));
+    $('open-news').hidden=!boardNear;
+    $('inspect-person').hidden=boardNear||!nearest;
+    if(nearest&&!boardNear)$('inspect-person').textContent=`E · معلومات ${nearest.name}`;
   }
   if(scene){
-    $('sim-time').textContent=simulationTime(scene.time_seconds)+` · ${daylight(simTime).label}`;
+    $('sim-time').textContent=simulationTime(scene.time_seconds)+` · ${daylight(scene.time_seconds).label}`;
     $('map-location').textContent=travelMode==='manual'?scene.sites.find(s=>s.id===regionId)?.name??'داخل القرية':scene.player_travel?'على الطريق':scene.location_name;
   }
   // Cap scenery drawing at 30 FPS; movement still follows elapsed time.

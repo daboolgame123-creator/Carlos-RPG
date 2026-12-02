@@ -1,0 +1,47 @@
+name: Pixel crafting integration
+on:
+  push:
+    branches: [integration/pixel-crafting]
+permissions:
+  contents: read
+jobs:
+  pixel-crafting:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Village JavaScript
+        run: node --test pixel_game/tests/*.test.mjs
+      - name: Adapter and local HTTP regression
+        run: python -m unittest discover -s pixel_game/tests -p "test_*.py" -v
+      - name: Test tools
+        run: python -m pip install pytest playwright
+      - name: Production, routines, market, needs, combat and privacy
+        working-directory: simulation
+        run: >
+          python -m pytest -q tests/test_routines_02f.py tests/test_production_02b.py
+          tests/test_production_02b_integrity.py tests/test_career_ui01b_work.py
+          tests/test_pixel04_player_sale.py tests/test_player_market_batch_05.py
+          tests/test_player_needs_gateway.py tests/test_player_perception.py tests/test_pixel05_combat.py
+      - name: Real engine resource and copper accounting
+        run: python pixel_game/tests/economy_probe.py
+      - name: Real engine day with no player activity
+        run: python pixel_game/tests/day_probe.py --workshop
+      - name: Chrome workshop, market and manual traversal
+        run: |
+          python pixel_game/tests/economy_browser_probe.py
+          python pixel_game/tests/roaming_browser_probe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pixel-crafting-evidence-${{ matrix.python-version }}
+          path: pixel_game/artifacts/

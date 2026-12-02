@@ -1,3 +1,12 @@
+## PIXEL-UNIFY — 2 ديسمبر 2026
+
+`CHAT_EXECUTABLE / LOCAL_UNIFIED_PASS / CI_NOT_VERIFIED / READY_FOR_OWNER_REVIEW`.
+فرع`integration/pixel-unified` من`dd8ce24` بدمج تاريخ`af023262`، بوكيل واحد.
+62unittest و164pytest و79JavaScript وجلسةChrome موحدة ويوم مستقل ناجحة.
+[العقد والمرجع للحاسوبين](../../engineering/PIXEL_UNIFIED_DEVELOPMENT.md) و
+[الأدلة](../../engineering/PIXEL_UNIFIED_ACCEPTANCE.md). Schema50/Rules80 ثابتان.
+المتبقي مراجعة المالك وCIعلىSHAالنهائي؛ لا دمج للفرع الأساسي أو بدءمعدات/خريطة.
+
 ## PIXEL-07C — توافق الاختبارات، 2 ديسمبر 2026
 
 `CHAT_EXECUTABLE / LOCAL_TARGETED_PASS / CI_NOT_VERIFIED`؛ فرع

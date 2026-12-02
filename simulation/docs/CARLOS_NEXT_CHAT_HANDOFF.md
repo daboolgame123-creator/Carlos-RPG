@@ -1,3 +1,12 @@
+## PIXEL-UNIFY — 2 ديسمبر 2026
+
+مرجع الحاسوبين هوGitHub وفرع`integration/pixel-unified` للمراجعة؛ من`dd8ce24`
+بدمج تاريخ`af023262`. [وثيقة التطوير](../../engineering/PIXEL_UNIFIED_DEVELOPMENT.md)
+و[القبول المحلي](../../engineering/PIXEL_UNIFIED_ACCEPTANCE.md):62unittest
+و164pytest و79JavaScript، وجلسةChrome موحدة ويوم مستقل ناجحة. Schema50/Rules80
+وفحوص الحفظ ثابتة، والنماذج السبعة محفوظة. `LOCAL_UNIFIED_PASS / CI_NOT_VERIFIED`.
+PRمسودة إلىفرعPixel فقط؛ تسليم روابطCI دون مراقبة متكررة. لا معدات أو خريطة جديدة.
+
 ## PIXEL-07C — توافق الاختبارات، 2 ديسمبر 2026
 
 فرع `fix/pixel07-compatibility` من `9e9b8e2`، بوكيل واحد. تحديث توقع مرشح

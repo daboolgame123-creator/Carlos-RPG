@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · وجوه الطريق</title>
+  <link rel="icon" href="assets/shop.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/shop.png" alt="" width="32" height="32"><div>كارلوس<small>العلاقات والسمعة المحلية</small></div></div>
+      <button type="button" id="reset">إعادة المشهد</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>وجوه الطريق</h1>
+        <p>جرّب موقفًا، وتحدّث إلى أهل المنطقة لترى ما تغيّر. تنتقل الأخبار مع المسافرين عند تقدّم اليوم.</p>
+      </div>
+      <div class="calendar"><div><small>زمن المشهد</small><strong id="day"></strong></div>
+        <button type="button" id="next-day" class="primary">اليوم التالي</button>
+      </div>
+    </div>
+    <nav id="regions" aria-label="زيارة منطقة"></nav>
+
+    <div class="stage">
+      <section class="panel" aria-labelledby="people-title">
+        <h2 id="people-title">أهل المنطقة</h2>
+        <div id="people"></div>
+        <div id="wanted"></div>
+      </section>
+      <section class="panel conversation" id="conversation" tabindex="-1" aria-labelledby="person-name">
+        <div id="person"></div>
+        <button type="button" id="back">العودة إلى أهل المنطقة</button>
+      </section>
+      <section class="panel" aria-labelledby="actions-title">
+        <h2 id="actions-title">مواقف في الطريق</h2>
+        <p class="hint">يمكن تجربة كل موقف مرة في هذا المشهد.</p>
+        <div id="actions"></div>
+      </section>
+    </div>
+
+    <section class="board" aria-labelledby="board-title">
+      <header><h2 id="board-title">ما يقوله أهل المنطقة</h2><span id="board-place"></span></header>
+      <div class="board-body">
+        <div id="reports"></div>
+        <section id="responses" tabindex="-1" aria-labelledby="responses-title"></section>
+      </div>
+    </section>
+    <p id="announcement" role="status"></p>
+  </main>
+</body>
+</html>

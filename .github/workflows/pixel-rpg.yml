@@ -1,7 +1,7 @@
 name: Carlos pixel RPG local interface
 on:
   push:
-    branches: [feature/carlos-pixel-rpg]
+    branches: [feature/carlos-pixel-rpg, integration/pixel-unified]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Movement and collision acceptance
-        run: node --test pixel_game/tests/core.test.mjs pixel_game/tests/bridge.test.mjs pixel_game/tests/navigation.test.mjs pixel_game/tests/gates.test.mjs pixel_game/tests/roaming.test.mjs pixel_game/tests/character.test.mjs
+        run: >
+          node --test pixel_game/tests/*.test.mjs
+          pixel08_equipment/tests/*.test.mjs pixel09_skills/tests/*.test.mjs
+          pixel11_crafting/tests/*.test.mjs pixel11_trade/tests/*.test.mjs
+          pixel_world_map/tests/*.test.mjs pixel_world_news/tests/*.test.mjs
+          pixel_world_reputation/tests/*.test.mjs
       - name: Local server isolation and assets
         run: python -m unittest discover -s pixel_game/tests -p "test_*.py" -v
       - name: Install browser driver and test runner for QA only
@@ -38,9 +43,10 @@ jobs:
           python pixel_game/tests/roaming_browser_probe.py --reload-only
           python pixel_game/tests/combat_browser_probe.py
           python pixel_game/tests/progression_browser_probe.py
-          python pixel_game/tests/progression_browser_probe.py --class ranger
+          python pixel_game/tests/progression_browser_probe.py --class ranger --unified
           python pixel_game/tests/progression_browser_probe.py --class mage
           python pixel_game/tests/economy_browser_probe.py
+          python pixel_game/tests/news_browser_probe.py
           python pixel_game/tests/live_browser_probe.py
       - name: Genuine economic loop and Rules77 sale integrity
         run: |
@@ -48,7 +54,9 @@ jobs:
           cd simulation
           python -m pytest -q tests/test_pixel05_combat.py tests/test_pixel04_player_sale.py tests/test_player_market_batch_05.py tests/test_career_ui01b_work.py tests/test_player_needs_gateway.py tests/test_play48_frozen_save_contract.py
       - name: Genuine isolated full day without player input
-        run: python pixel_game/tests/day_probe.py
+        run: |
+          python pixel_game/tests/day_probe.py
+          python pixel_game/tests/day_probe.py --workshop
       - uses: actions/upload-artifact@v4
         if: always()
         with:
