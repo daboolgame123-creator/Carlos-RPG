@@ -1,3 +1,30 @@
+## PIXEL-UNIFY-FIX — 2 ديسمبر2026
+
+على`integration/pixel-unified` من`98b63db`، بوكيل واحد. عولج رجوع السرعة
+إلى60 بسبب مشهد متأخر وقائمةغيرمزامنة معالإقرارالمختصر. الطلبات المعلقة
+والحالة المؤكدة منفصلتان الآن، والإيقاف/الاستئناف يحفظ أحدثسرعة مطلوبة.
+[التقرير والأدلة](../../engineering/PIXEL_UNIFY_FIX_REPORT.md):48JavaScript
+و62unittest وثلاثةفحوصChrome ناجحة؛3600 عندالاستئناف والفجر والنهار بمهلة180ث
+نفسها، وEsc الكامل وتطورالشخصية محفوظان. `LOCAL_FIX_VERIFIED / CI_NOT_VERIFIED`.
+المتبقي مراجعةPR#215 وCIعلىSHAالجديد؛ لا دمج أو ميزات جديدة أو مراقبةCIمتكررة.
+
+## PIXEL-UNIFY — 2 ديسمبر 2026
+
+مرجع الحاسوبين هوGitHub وفرع`integration/pixel-unified` للمراجعة؛ من`dd8ce24`
+بدمج تاريخ`af023262`. [وثيقة التطوير](../../engineering/PIXEL_UNIFIED_DEVELOPMENT.md)
+و[القبول المحلي](../../engineering/PIXEL_UNIFIED_ACCEPTANCE.md):62unittest
+و164pytest و79JavaScript، وجلسةChrome موحدة ويوم مستقل ناجحة. Schema50/Rules80
+وفحوص الحفظ ثابتة، والنماذج السبعة محفوظة. `LOCAL_UNIFIED_PASS / CI_NOT_VERIFIED`.
+PRمسودة إلىفرعPixel فقط؛ تسليم روابطCI دون مراقبة متكررة. لا معدات أو خريطة جديدة.
+
+## PIXEL-07C — توافق الاختبارات، 2 ديسمبر 2026
+
+فرع `fix/pixel07-compatibility` من `9e9b8e2`، بوكيل واحد. تحديث توقع مرشح
+WEB-03 إلىSchema50/Rules80 مع إبقاء مصدر45/71 ورفض الحفظ وسلامته وإعادة فتحه.
+[التقرير](../../engineering/PIXEL_07C_COMPATIBILITY_REPORT.md):44اختبارًا موجهًا
+وتشغيلCLI ناجحان محليًا؛ `LOCAL_TARGETED_PASS / CI_NOT_VERIFIED`.
+لا حفظ جديد أو دمج؛ تسليم روابطCI دون مراقبة متكررة وفق طلب المالك.
+
 ## إصلاح ملاحظات PIXEL-07 — 1 ديسمبر 2026
 
 نُفذت الإصلاحات فوق `341d7be` في `C:\Users\ameer\Desktop\Carlos-RPG-Dev`

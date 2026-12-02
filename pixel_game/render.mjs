@@ -1,8 +1,25 @@
-import {WORLD, BUILDINGS, TREES, cameraFor} from './core.mjs';
+import {WORLD, BUILDINGS, TREES, cameraFor, NEWS_BOARD} from './core.mjs';
 import {daylight} from './navigation.mjs';
 
 function rect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function noise(x,y){let n=(x*374761393+y*668265263)^0x12fa91;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
+function drawNewsBoard(ctx){
+  const {x,y}=NEWS_BOARD;
+  rect(ctx,x-17,y+1,34,5,'#344736');
+  for(const post of [x-14,x+10]){
+    rect(ctx,post,y-23,4,28,'#503828');
+    rect(ctx,post,y-23,1,24,'#946842');
+  }
+  rect(ctx,x-19,y-27,38,21,'#493221');
+  rect(ctx,x-17,y-25,34,17,'#8f633d');
+  rect(ctx,x-17,y-20,34,1,'#785234');
+  rect(ctx,x-21,y-28,42,3,'#b6844d');
+  for(const [dx,dy,w,h] of [[-13,-23,9,12],[-1,-21,7,10],[9,-23,5,8]]){
+    rect(ctx,x+dx,y+dy,w,h,'#e6d19d');
+    rect(ctx,x+dx+2,y+dy,2,2,'#a76244');
+    rect(ctx,x+dx+1,y+dy+4,w-2,1,'#a48a56');
+  }
+}
 export function drawCharacter(ctx,x,y,characterClass,direction='down',step=0,scale=1){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(scale,scale);
   const goblin=characterClass.id==='goblin',mage=characterClass.id==='mage',warrior=characterClass.id==='warrior';
@@ -84,6 +101,12 @@ function workEffect(ctx,x,y,activity,seconds){
 }
 export function createRenderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
+  const lamps=[[390,258],[542,386],[325,325],[794,322]];
+  const lampGlow=document.createElement('canvas');lampGlow.width=lampGlow.height=56;
+  const lampCtx=lampGlow.getContext('2d');
+  const glow=lampCtx.createRadialGradient(28,28,2,28,28,28);
+  glow.addColorStop(0,'#efd29455');glow.addColorStop(1,'#edc87500');
+  lampCtx.fillStyle=glow;lampCtx.fillRect(0,0,56,56);
   const terrain=document.createElement('canvas');terrain.width=WORLD.width;terrain.height=WORLD.height;
   const t=terrain.getContext('2d');
   rect(t,0,0,960,640,'#597b4a');
@@ -125,9 +148,10 @@ export function createRenderer(canvas){
   const scenery=[...BUILDINGS.map(b=>({y:b.y+b.h,draw:()=>drawBuilding(ctx,b)})),...TREES.map(t=>({y:t.y,draw:()=>drawTree(ctx,t)})),{y:336,draw:()=>drawWell(ctx)},{y:286,draw:()=>drawStall(ctx)},
     {y:373,draw:()=>{rect(ctx,326,354,24,19,'#92774b');rect(ctx,328,356,20,15,'#b0935e');rect(ctx,337,355,3,17,'#735d3f');rect(ctx,327,362,22,2,'#735d3f');}},
     {y:358,draw:()=>{rect(ctx,760,340,28,18,'#737d6c');rect(ctx,764,336,18,15,'#a5aa91');rect(ctx,767,338,9,3,'#c0c1a2');}},
+    {y:NEWS_BOARD.y+5,draw:()=>drawNewsBoard(ctx)},
   ];
   // Lamps and benches are small decorative details, not interaction targets.
-  for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]])scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
+  for(const [x,y]of lamps)scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
   return {draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200,region=null){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
@@ -147,12 +171,11 @@ export function createRenderer(canvas){
     for(let i=0;i<12;i++){const y=(i*51+Math.floor(time/220)%24)%640;rect(ctx,888+i%3*22,y,7,1,'#abc7b1');}
     if(!menu){
       const light=daylight(simulationSeconds);
-      ctx.fillStyle=`rgba(13,24,56,${light.darkness})`;ctx.fillRect(camera.x,camera.y,canvas.width,canvas.height);
-      if(light.darkness>.12){
-        for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]]){
-          const glow=ctx.createRadialGradient(x,y-28,2,x,y-28,28);
-          glow.addColorStop(0,'#efd29455');glow.addColorStop(1,'#edc87500');ctx.fillStyle=glow;ctx.fillRect(x-28,y-56,56,56);
-        }
+      if(light.darkness>0){
+        rect(ctx,camera.x,camera.y,canvas.width,canvas.height,`rgba(13,24,56,${light.darkness})`);
+        if(light.warmth>0)rect(ctx,camera.x,camera.y,canvas.width,canvas.height,`rgba(238,153,83,${light.warmth})`);
+        ctx.globalAlpha=light.darkness/.42;
+        for(const [x,y]of lamps)ctx.drawImage(lampGlow,x-28,y-56);
         for(const b of BUILDINGS)for(const wx of[b.x+20,b.x+b.w-36])rect(ctx,wx+1,b.y+33,5,6,'#e0b968aa');
       }
     }

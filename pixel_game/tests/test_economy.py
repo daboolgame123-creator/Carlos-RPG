@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from engine_bridge import EngineReadSession,WORLD,PLAYER
 from carlos_sim.store import InvalidEvent
+from market_view import MarketCommandError
 
 class EconomyTests(unittest.TestCase):
     def setUp(self):
@@ -56,5 +57,39 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(eaten['economy']['needs']['hunger'],0)
         self.assertEqual(eaten['player_hp'],bought['player_hp'])
         self.assertEqual(s.store.verify(WORLD).to_dict(),s.store.load(WORLD).to_dict())
+
+    def test_market_displays_only_known_depletion_and_conserves_all_resource_totals(self):
+        s=self.s
+        opening=s.store.load(WORLD)
+        first=s.snapshot()['economy']
+        self.assertEqual(first['unavailable_offers'],[])
+        offer=first['offers'][0]
+        command=dict(action='buy',offer_id=offer['offer_id'],quantity=offer['available'],
+                     unit_price=offer['unit_price'])
+        with self.assertRaises(MarketCommandError) as stale:
+            s.control({**command,'unit_price':99,'command_id':'stale-price'})
+        self.assertEqual(stale.exception.code,'price_changed')
+        self.assertEqual(s.store.load(WORLD).to_dict(),opening.to_dict())
+
+        bought=s.control({**command,'command_id':'buy-out'})
+        after=s.store.load(WORLD)
+        def totals(state):
+            keys={key for bag in state.resources.values() for key in bag}
+            return {key:sum(bag.get(key,0) or 0 for bag in state.resources.values()) for key in keys}
+        self.assertEqual(totals(opening),totals(after))
+        expected={'seller_id':offer['seller_id'],'resource':offer['resource'],'reason':'sold_out'}
+        self.assertIn(expected,bought['economy']['unavailable_offers'])
+        self.assertNotIn(offer['offer_id'],[quote['offer_id'] for quote in bought['economy']['offers']])
+        with self.assertRaises(MarketCommandError) as depleted:
+            s.control({**command,'quantity':1,'command_id':'buy-out-retry'})
+        self.assertEqual(depleted.exception.code,'sold_out')
+        self.assertEqual(s.store.load(WORLD).to_dict(),after.to_dict())
+        self.assertEqual(s.store.verify(WORLD).to_dict(),after.to_dict())
+
+        travelling=s.control({'action':'travel','route_id':'bakery-market','command_id':'leave-market'})
+        self.assertEqual(travelling['economy']['unavailable_offers'],[])
+        with self.assertRaises(MarketCommandError) as unavailable:
+            s.control({**command,'quantity':1,'command_id':'no-remote'})
+        self.assertEqual(unavailable.exception.code,'not_local')
 
 if __name__=='__main__':unittest.main()

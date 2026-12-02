@@ -15,6 +15,7 @@ export const CLASSES = Object.freeze([
 ].map(c => Object.freeze({...c, abilities:Object.freeze(c.abilities)})));
 
 export const WORLD = Object.freeze({width:960, height:640});
+export const NEWS_BOARD = Object.freeze({x:546,y:388});
 export const BUILDINGS = Object.freeze([
   {x:156,y:132,w:112,h:78,roof:'#a35e45',name:'المخبز'},
   {x:378,y:96,w:130,h:90,roof:'#596e83',name:'دار القرية'},
@@ -31,6 +32,7 @@ export const OBSTACLES = Object.freeze([
   ...TREES.map(t=>({x:t.x-6,y:t.y-7,w:12,h:11,kind:'tree'})),
   {x:460,y:304,w:40,h:32,kind:'well'},
   {x:560,y:262,w:46,h:24,kind:'stall'},
+  {x:NEWS_BOARD.x-17,y:NEWS_BOARD.y-5,w:34,h:10,kind:'board'},
   {x:326,y:354,w:24,h:19,kind:'crate'},
   {x:760,y:340,w:28,h:18,kind:'rock'},
   // Water banks leave the bridge (y=284..352) open.

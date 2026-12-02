@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · أطلس الطرق</title>
+  <link rel="icon" href="assets/shop.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/shop.png" width="32" height="32" alt=""><div>كارلوس<small>خريطة العالم</small></div></div>
+      <button type="button" id="reset">إعادة المعاينة</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>أطلس الطرق</h1><p>من حقول عين الصفا إلى رصيف السرو. اختر وجهة لترى ما ينتظرك على الطريق.</p></div>
+      <div class="current"><i aria-hidden="true"></i><div><small>موقعك الحالي</small><strong>عين الصفا</strong></div></div>
+    </div>
+    <div class="layout">
+      <section class="frame" aria-label="أطلس العالم">
+        <div class="map-bar">
+          <label for="destination">الوجهة<select id="destination"></select></label>
+          <div class="tools" role="group" aria-label="تحكم بالخريطة">
+            <button type="button" id="zoom-in" aria-label="تكبير الخريطة">+</button>
+            <button type="button" id="zoom-out" aria-label="تصغير الخريطة">−</button>
+            <button type="button" id="fit">عرض كامل</button>
+          </div>
+        </div>
+        <div id="viewport" class="viewport" tabindex="0" aria-label="خريطة تفاعلية. اسحب للتحريك أو استخدم الأسهم بعد التكبير">
+          <div id="world" class="world" aria-hidden="true">
+            <img class="atlas" src="assets/atlas.png" width="560" height="368" alt="">
+            <canvas id="routes" width="560" height="368"></canvas>
+            <img class="fog" src="assets/fog.png" width="560" height="368" alt="">
+            <span class="landmark mountains">جبال الشمال</span>
+            <span class="landmark woods">غابة السنديان</span>
+            <span class="landmark plains">سهول الصفا</span>
+            <span class="landmark gulf">خليج السرو</span>
+          </div>
+          <div id="markers" class="markers"></div>
+          <div class="compass" aria-hidden="true"><span>ش</span><i></i></div>
+        </div>
+        <div class="map-legend" aria-label="مفتاح الخريطة">
+          <span><i class="you"></i>موقعك</span><span><i class="route"></i>الطريق المختار</span>
+          <span><i class="risk"></i>طريق خطر</span><span><i class="unknown"></i>ضباب الاستكشاف</span>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="الوجهة والسفر">
+        <section class="panel" id="details" aria-labelledby="place-title">
+          <div id="place"></div>
+        </section>
+        <section class="panel travel" aria-labelledby="travel-title">
+          <h2 id="travel-title">معاينة السفر</h2>
+          <div id="mode" class="modes" role="group" aria-label="وسيلة السفر"></div>
+          <label class="avoid"><input type="checkbox" id="avoid" checked> تجنّب الطرق الخطرة</label>
+          <div id="summary" aria-live="polite"></div>
+        </section>
+        <section id="event" class="panel" aria-labelledby="event-title" hidden></section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

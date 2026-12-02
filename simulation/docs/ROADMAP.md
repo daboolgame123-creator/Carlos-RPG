@@ -1,3 +1,28 @@
+## PIXEL-UNIFY-FIX — 2 ديسمبر2026
+
+أُصلح تزامن اختيارالسرعة معالمشاهد وإقرارات الساعة علىفرعالتكامل من`98b63db`.
+نجح سيناريوالاقتصاد الذي فشل فيCI، بسرعة3600 بعدالاستئناف وعندالفجر والنهار
+ومهلة180ث نفسها؛48JavaScript و62unittest وثلاثةفحوصChrome ناجحة.
+[التقرير](../../engineering/PIXEL_UNIFY_FIX_REPORT.md).
+`LOCAL_FIX_VERIFIED / CI_NOT_VERIFIED`؛Schema50/Rules80 وEsc محفوظة، ولا دمجPR#215.
+
+## PIXEL-UNIFY — 2 ديسمبر 2026
+
+المسار الموحد للمراجعة`integration/pixel-unified`: الشخصية والإتقان والقتال
+من`dd8ce24` مع السوق والورشة والأخبار ودورةاليوم وتاريخ`af023262`.
+[مرجع التطوير للحاسوبين](../../engineering/PIXEL_UNIFIED_DEVELOPMENT.md)،
+و[نتائج القبول](../../engineering/PIXEL_UNIFIED_ACCEPTANCE.md):62/164Python
+و79JavaScript وجلسةChrome موحدة ويوم مستقل ناجحة، معSchema50/Rules80 ثابتين.
+`LOCAL_UNIFIED_PASS / CI_NOT_VERIFIED`، لا إغلاق مرحلة أو دمجفرعPixel أوmain.
+
+## PIXEL-07C — توافق الاختبارات، 2 ديسمبر 2026
+
+فرع `fix/pixel07-compatibility` من `9e9b8e2`: إصلاح توقع إصدار سكربتWEB-03
+إلى50/80 دون تغيير المحرك أو رفض الحفظ التاريخي45/71.44اختبارًا موجهًا
+وتشغيلCLI ناجحان محليًا؛ [التقرير](../../engineering/PIXEL_07C_COMPATIBILITY_REPORT.md).
+`LOCAL_TARGETED_PASS / CI_NOT_VERIFIED`؛ لا إغلاق مرحلة أو حفظ جديد أو دمج.
+تسليم روابطCI دون مراقبة متكررة بقرار المالك، ووكيل واحد.
+
 ## إصلاح ملاحظات PIXEL-07 — 1 ديسمبر 2026
 
 نُفذت الإصلاحات فوق `341d7be` في `C:\Users\ameer\Desktop\Carlos-RPG-Dev`

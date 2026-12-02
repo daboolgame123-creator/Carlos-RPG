@@ -20,6 +20,10 @@ from walking import next_road
 from combat_service import CombatService
 from carlos_sim import DomainEvent
 from carlos_sim.pixel_combat import ARENA,ROAD
+from carlos_sim.store import InvalidEvent
+from market_view import MarketCommandError, rejection_code, unavailable_offers
+from workshop_view import configure_village_shifts, local_contracts, own_jobs
+from news_view import BOARD_SITE, MarketBoard
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -62,6 +66,7 @@ class EngineReadSession:
         if type(economic_play) is not bool:raise ValueError('economic_play must be trusted boolean')
         self.economic_play=economic_play
         self.notice=None
+        self.news_board=MarketBoard()
         self.walk_target=None
         self.walk_serial=0
         self.navigation_mode='auto'
@@ -79,6 +84,7 @@ class EngineReadSession:
             def genesis(events):
                 if economic_play:
                     prepare_career_bakery_genesis(events)
+                    configure_village_shifts(events)
                     events.extend([
                         DomainEvent('LocationCreated',None,'PIXEL-05 declared arena',0,{'id':ARENA,'name':'فسحة البرية'}),
                         DomainEvent('RouteCreated',None,'PIXEL-05 existing travel contract',0,{'id':ROAD,'a':'farm','b':ARENA,'seconds':20})])
@@ -249,9 +255,13 @@ class EngineReadSession:
                 raise
             self.motions.clear()
         elif command.get('action') in ('buy','sell','withdraw','eat','work','rest'):
-            if self.walk_pending(self.store.load(WORLD)):
-                raise ValueError('Walking destination has no confirmed local arrival')
             action=command['action']
+            state=self.store.load(WORLD)
+            if self.walk_pending(state):
+                if action in ('buy','sell','withdraw'):
+                    raise MarketCommandError('not_local', 400,
+                                             message='Walking destination has no confirmed local arrival')
+                raise ValueError('Walking destination has no confirmed local arrival')
             fields={
                 'buy':{'offer_id','quantity','unit_price'},'sell':{'resource','quantity','unit_price'},
                 'withdraw':{'offer_id'},'eat':{'resource'},'work':{'recipe_id'},'rest':set(),
@@ -262,14 +272,19 @@ class EngineReadSession:
             for field in fields-{'quantity','unit_price'}:
                 if type(command[field]) is not str or not 1<=len(command[field])<=64:raise ValueError('Invalid economy identifier')
             kw={'command_id':cid,'expected_revision':self.gateway.inspect().revision}
-            if action=='buy':
-                self.gateway.buy(command['offer_id'],command['quantity'],command['unit_price'],**kw)
-                self.notice='تم الشراء ودُفع الثمن من رصيدك الفعلي.'
-            elif action=='sell':
-                self.gateway.sell(command['resource'],command['quantity'],command['unit_price'],**kw)
-                self.notice='نُشر عرض البيع؛ يتحقق الدفع عندما يختار مشترٍ شراءه فعليًا.'
-            elif action=='withdraw':
-                self.gateway.withdraw_sale(command['offer_id'],**kw);self.notice='أُلغي عرضك المحلي.'
+            if action in ('buy','sell','withdraw'):
+                try:
+                    if action=='buy':
+                        self.gateway.buy(command['offer_id'],command['quantity'],command['unit_price'],**kw)
+                        self.notice='تم الشراء ودُفع الثمن من رصيدك الفعلي.'
+                    elif action=='sell':
+                        self.gateway.sell(command['resource'],command['quantity'],command['unit_price'],**kw)
+                        self.notice='نُشر عرض البيع؛ يتحقق الدفع عندما يختار مشترٍ شراءه فعليًا.'
+                    else:
+                        self.gateway.withdraw_sale(command['offer_id'],**kw)
+                        self.notice='أُلغي عرضك المحلي.'
+                except (ValueError, PermissionError, InvalidEvent) as exc:
+                    raise MarketCommandError(rejection_code(state, PLAYER, command)) from exc
             elif action=='eat':
                 self.gateway.eat(command['resource'],**kw);self.notice='تناولت وحدة من طعامك المملوك؛ حُدثت احتياجاتك في المحرك.'
             elif action=='work':
@@ -329,23 +344,26 @@ class EngineReadSession:
                 'status':o['status']} for key,o in state.market_offers.items() if o['seller_id']==PLAYER][-20:]
         trades=[{'resource':o['resource'],'quantity':o['quantity'],'total_paid':o['total_paid'],
                  'at':o['executed_at']} for o in state.market_trades.values() if o['seller_id']==PLAYER][-20:]
-        jobs=[{'job_id':key,'site_id':j['site_id'],'recipe_id':j['recipe_id'],'status':j['status'],
-               'start':j['started_at'],'due':j['due'],
-               'wage_paid':j.get('work_wage',{}).get('amount'),
-               'paid_at':j.get('work_wage',{}).get('paid_at')}
-              for key,j in state.production_jobs.items() if j['npc_id']==PLAYER][-20:]
+        contracts=() if walking_pending or journey else scene.details.get('work_contracts',())
+        unavailable = (unavailable_offers(state, view.details['location_id'], people, quotes)
+                       if not (walking_pending or journey or scene.details.get('activity')) else [])
         economy={'balances':bag['balances'],'needs':needs,'offers':[] if walking_pending else [dict(q) for q in quotes],
-                 'sales':sales,'sale_receipts':trades,'jobs':jobs,
-                 'contracts':[] if walking_pending else [dict(c) for c in scene.details.get('work_contracts',())],
+                 'unavailable_offers':unavailable,
+                 'sales':sales,'sale_receipts':trades,'jobs':own_jobs(state, PLAYER),
+                 'contracts':local_contracts(state, contracts),
                  'activity':scene.details.get('activity'),
                  'inventory_configured':False,
                  'equipment_configured':False,
                  'vitals':profile.get('vitals',{}),
                  'notice':self.notice}
+        board = (self.news_board.read(state, economy, people, PLAYER)
+                 if view.status == 'present' and view.details['location_id'] == BOARD_SITE
+                 and not (walking_pending or journey or economy['activity']) else None)
         return {'format':'carlos-pixel-read-v1', 'read_only':True,
                 'time_seconds':view.time, 'revision':view.revision,
                 'player_hp':dict(hp), 'player_level':profile.get('level'),
                 'economy':economy,'player_activity':scene.details.get('activity'),
+                'news_board':board,
                 'combat_view':self.combat.view(),
                 'location_id':view.details['location_id'],
                 'location_name':next((s['name'] for s in SITES

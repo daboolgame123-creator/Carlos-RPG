@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · شجرة المهارات</title>
+  <link rel="icon" href="assets/arms.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/arms.png" width="32" height="32" alt=""><div>كارلوس<small>نموذج تفاعلي للتخصصات</small></div></div>
+      <button type="button" id="reset">إعادة التجربة</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>شجرة المهارات</h1>
+        <p>وزّع نقاطك بين القتال والمهن والاستكشاف، وارفع الإتقان لتجربة المهارات المتقدمة.</p>
+      </div>
+      <div class="points"><span class="point-icon" aria-hidden="true"></span><div><small>نقاط المهارات المتاحة</small><strong id="points"></strong></div></div>
+    </div>
+    <div class="workspace">
+      <section class="panel tree" aria-labelledby="tree-title">
+        <div class="tree-header">
+          <h2 id="tree-title">مسارات التخصص</h2>
+          <ul class="legend" aria-label="حالات المهارات">
+            <li class="acquired"><i></i>مكتسبة</li>
+            <li class="available"><i></i>متاحة</li>
+            <li class="locked"><i></i>مقفلة</li>
+          </ul>
+        </div>
+        <div id="branches-nav" class="branches-nav" role="group" aria-label="اختيار فرع المهارات"></div>
+        <div id="branches" class="branches"></div>
+        <p class="tree-note">زر «رفع الإتقان» يحاكي التدرّب في الفرع. تُصرف النقاط عند اكتساب المهارة.</p>
+      </section>
+      <section class="panel details" id="details" aria-labelledby="skill-name" tabindex="-1">
+        <div class="skill-heading">
+          <img id="skill-icon" alt="" width="48" height="48">
+          <div><p id="skill-domain"></p><h2 id="skill-name"></h2></div>
+        </div>
+        <span id="skill-state" class="skill-state"></span>
+        <div class="detail-block">
+          <h3>الفائدة عند الربط</h3>
+          <p id="benefit"></p>
+        </div>
+        <div class="detail-block">
+          <h3>متطلبات الاكتساب</h3>
+          <ul id="requirements"></ul>
+        </div>
+        <button type="button" class="primary" id="acquire"></button>
+        <button type="button" id="back-to-tree">العودة إلى الشجرة</button>
+        <p id="feedback" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
