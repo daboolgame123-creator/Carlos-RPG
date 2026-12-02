@@ -194,7 +194,14 @@ def main():
             # Pause, privacy information and responsive layout remain usable.
             page.locator('#world').focus();page.keyboard.press('Escape')
             page.locator('#resume').wait_for(state='visible');assert scene()['simulation']['paused']
-            page.locator('#resume').click();clock(True)
+            # Await the UI resume acknowledgement before the separate QA
+            # fixture issues its pause; otherwise those two requests can race.
+            with page.expect_response(lambda r:r.url.endswith('/api/control') and r.request.method=='POST'
+                                      and r.request.post_data_json.get('action')=='time'
+                                      and r.request.post_data_json.get('paused') is False) as resumed_ui:
+                page.locator('#resume').click()
+            assert not resumed_ui.value.json()['simulation']['paused']
+            clock(True)
             panel('bag')
             for size in [{'width':1024,'height':768},{'width':390,'height':844}]:
                 page.set_viewport_size(size);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

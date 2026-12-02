@@ -1,8 +1,8 @@
 // Presentation helpers only: engine decides presence and public facts.
+import {nearbyStable} from './interaction.mjs';
 export const INTERACTION_DISTANCE=34;
-export function nearbyPerson(player,people){
-  return people.filter(p=>Math.hypot(p.x-player.x,p.y-player.y)<=INTERACTION_DISTANCE)
-    .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]??null;
+export function nearbyPerson(player,people,previousId=null){
+  return nearbyStable(player,people,previousId,INTERACTION_DISTANCE,46);
 }
 export function mappedSite(player,sites){
   return sites.filter(s=>Math.hypot(s.x-player.x,s.y-player.y)<=s.radius)

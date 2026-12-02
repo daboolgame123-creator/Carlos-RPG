@@ -24,6 +24,7 @@ from carlos_sim.store import InvalidEvent
 from market_view import MarketCommandError, rejection_code, unavailable_offers
 from workshop_view import configure_village_shifts, local_contracts, own_jobs
 from news_view import BOARD_SITE, MarketBoard
+from atlas_view import RoadAtlas
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -67,6 +68,7 @@ class EngineReadSession:
         self.economic_play=economic_play
         self.notice=None
         self.news_board=MarketBoard()
+        self.atlas=RoadAtlas()
         self.walk_target=None
         self.walk_serial=0
         self.navigation_mode='auto'
@@ -104,6 +106,7 @@ class EngineReadSession:
             self.gateway = PlayerGateway(self.store, self.clock,
                                          world_id=WORLD, player_id=PLAYER, engine=self.engine)
             self.combat=CombatService(self,WORLD,PLAYER)
+            self.atlas.observe(self.gateway.inspect())
         except Exception:
             if hasattr(self, 'store'):
                 self.store.close()
@@ -133,6 +136,8 @@ class EngineReadSession:
         if self.serial%12==0:
             self.store.snapshot(WORLD)
         after = result.state
+        if player_travel_signal(after,PLAYER) is None and after.entities[PLAYER]['location_id'] not in self.atlas.visited:
+            self.atlas.observe(self.gateway.inspect())
         # A stationary observer can witness the start of a local departure.
         # No remote location/activity lookup is exported after that sighting.
         if player_travel_signal(before, PLAYER) is None:
@@ -170,7 +175,7 @@ class EngineReadSession:
         if here==self.walk_target:return
         view=self.gateway.inspect()
         if view.details.get('activity') is not None:return
-        road=next_road(state,here,self.walk_target)
+        road=next_road(state,here,self.walk_target,self.atlas.roads if self.navigation_mode=='map' else None)
         self.walk_serial+=1
         self.gateway.move(road,command_id=f'pixel-walk-{self.walk_serial}',expected_revision=state.revision)
 
@@ -238,17 +243,24 @@ class EngineReadSession:
                               expected_revision=self.gateway.inspect().revision)
             self.walk_target=None;self.navigation_mode='auto'
             self.notice='بدأت رحلة فعلية؛ الوصول عند انتهاء زمن الطريق.'
-        elif command.get('action')=='walk':
+        elif command.get('action') in ('walk','map_travel'):
             if self.store.load(WORLD).entities[PLAYER]['location_id']==ARENA:raise ValueError('Use arena return gate')
             if (set(command)!={'action','command_id','site_id'}
                     or type(command['site_id']) is not str
                     or command['site_id'] not in {s['id'] for s in SITES}):
                 raise ValueError('Invalid village walking destination')
             state=self.store.load(WORLD)
+            if command['action']=='map_travel':
+                if self.gateway.inspect().details.get('activity') is not None:
+                    raise ValueError('Finish the current activity before atlas travel')
+                signal=player_travel_signal(state,PLAYER)
+                origin=signal[2]['destination'] if signal else state.entities[PLAYER]['location_id']
+                path=self.atlas.path(state,origin,command['site_id'])
+                if ROAD in path:raise ValueError('Use the existing combat entry gate')
             next_road(state,state.entities[PLAYER]['location_id'],command['site_id'])
             # A new intention does not cancel the already committed journey.
             previous=(self.walk_target,self.navigation_mode)
-            self.walk_target=command['site_id'];self.navigation_mode='manual'
+            self.walk_target=command['site_id'];self.navigation_mode='map' if command['action']=='map_travel' else 'manual'
             try:self.follow_walk()
             except Exception:
                 self.walk_target,self.navigation_mode=previous
@@ -310,6 +322,7 @@ class EngineReadSession:
             view = self.gateway.local_people()
             status = self.gateway.status()
             scene = self.gateway.inspect()
+            self.atlas.observe(scene)
             state = self.store.load(WORLD)
             signal = player_travel_signal(state,PLAYER)
             bag=self.gateway.supplies().details
@@ -375,6 +388,15 @@ class EngineReadSession:
                 'simulation':{'paused':self.paused,'speed':self.speed,
                               'lagging':self.lagging,
                               'error':'توقفت نبضة المحرك؛ أعد تشغيل الجلسة المؤقتة.' if self.error else None}}
+
+    def atlas_view(self):
+        with self.store.read_consistent(WORLD):
+            scene=self.gateway.inspect()
+            self.atlas.observe(scene)
+            state=self.store.load(WORLD)
+            view=self.atlas.project(state,PLAYER,target=self.walk_target,paused=self.paused,speed=self.speed)
+            view['activity']=scene.details.get('activity')
+            return view
 
     def close(self):
         self.store.close()

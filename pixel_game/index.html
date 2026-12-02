@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="market.css">
   <link rel="stylesheet" href="workshop.css">
   <link rel="stylesheet" href="news.css">
+  <link rel="stylesheet" href="atlas.css">
   <script type="module" src="game.mjs"></script>
 </head>
 <body>
@@ -46,9 +47,10 @@
     <div class="location-panel"><span class="eyebrow">قرية عين الصفا</span><strong id="map-location">ساحة السوق</strong><small id="sim-time">جاري قراءة وقت المحاكاة…</small></div>
     <button id="pause-button" class="pause-button">إيقاف مؤقت</button>
     <button id="open-character">الشخصية والإتقان · C</button>
+    <button id="open-atlas">أطلس الطرق · M</button>
     <div class="bottom-bar"><p>تحرك <kbd>W A S D</kbd> أو <kbd>↑ ↓ ← →</kbd><span>المعلومات <kbd>E</kbd> · البوابة <kbd>F</kbd> · الحقيبة <kbd>B</kbd> · الإيقاف <kbd>Esc</kbd></span></p><small id="engine-location">موضع المحرك: السوق</small></div>
     <div class="read-controls"><button id="refresh-scene">تجديد المشهد</button><label for="time-speed">سرعة الزمن</label><select id="time-speed"><option value="10">١٠× · هادئة</option><option value="60">٦٠× · دقيقة بثانية</option><option value="600">٦٠٠× · سريعة</option><option value="3600">٣٦٠٠× · تجربة يوم</option></select><small id="world-clock-status" role="status">زمن العالم متوقف · إيقاف مؤقت</small><small id="bridge-status" role="status">جاري الاتصال بالمحرك…</small></div>
-    <nav id="travel-panel" class="travel-panel" aria-label="طرق الموقع"><strong id="travel-status">طرق الموقع</strong><div id="travel-routes"></div><button id="open-economy">الحقيبة والسوق · B</button><small id="wallet-summary">جاري قراءة الحقيبة…</small></nav>
+    <nav id="travel-panel" class="travel-panel" aria-label="طرق الموقع"><strong id="travel-status">طرق الموقع</strong><div id="travel-routes"></div><p id="arrival-status" role="status" hidden></p><button id="open-economy">الحقيبة والسوق · B</button><small id="wallet-summary">جاري قراءة الحقيبة…</small></nav>
     <button id="inspect-person" class="interaction-prompt" hidden></button>
     <button id="open-news" class="interaction-prompt" hidden>E · اقرأ لوحة عين الصفا</button>
     <button id="enter-combat" class="interaction-prompt" hidden>E · عبور بوابة الاستكشاف · فسحة البرية</button>
@@ -66,6 +68,17 @@
     <nav aria-label="تصفية الإعلانات"><button data-news-tab="all" aria-pressed="true">كل الإعلانات</button><button data-news-tab="active" aria-pressed="false">الفرص المتاحة</button></nav>
     <section id="news-letters" aria-label="أوراق اللوحة"></section>
   </div></dialog>
+  <dialog id="atlas-dialog" aria-labelledby="atlas-title"><section class="atlas-panel">
+    <header><div><p class="eyebrow">من الطرق التي عرفتها ووصولك الفعلي</p><h2 id="atlas-title">أطلس طرق كارلوس</h2></div><button id="close-atlas">العودة إلى اللعب · M</button></header>
+    <p id="atlas-location"></p><p id="atlas-status" role="status">جارٍ قراءة الخريطة…</p>
+    <div class="atlas-layout"><section class="atlas-frame">
+      <div class="atlas-tools"><label>الوجهة <select id="atlas-destination"></select></label><div><button id="atlas-zoom-in" aria-label="تكبير الخريطة">+</button><button id="atlas-zoom-out" aria-label="تصغير الخريطة">−</button><button id="atlas-fit">عرض كامل</button></div></div>
+      <div id="atlas-viewport" tabindex="0" aria-label="خريطة قابلة للتكبير والسحب؛ الأسهم لتحريك العرض">
+        <div id="atlas-world"><canvas id="atlas-ground" width="720" height="480"></canvas><canvas id="atlas-fog" width="720" height="480"></canvas><canvas id="atlas-roads" width="720" height="480"></canvas></div>
+        <div id="atlas-markers"></div><span id="atlas-player" aria-label="موضع اللاعب المؤكد">◆</span>
+      </div><p class="atlas-legend">◆ موقعك المؤكد · ؟ طريق معلوم إلى موقع غير مستكشف · اسحب أو استخدم العجلة للتكبير</p>
+    </section><aside class="atlas-details"><h3>معاينة الطريق</h3><p id="atlas-duration"></p><ol id="atlas-legs"></ol><p id="atlas-target"></p><button id="atlas-go" disabled>جارٍ تأكيد الطرق</button><p id="atlas-notice" role="status"></p><small>الأزمنة من المحرك. اختيار الوجهة لا يمنح وصولًا مبكرًا، والبوابة الحالية مطلوبة لدخول البرية.</small></aside></div>
+  </section></dialog>
   <noscript>تحتاج اللعبة إلى تفعيل JavaScript في المتصفح.</noscript>
 </main>
 </body>

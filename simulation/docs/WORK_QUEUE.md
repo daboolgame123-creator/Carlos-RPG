@@ -1,3 +1,12 @@
+## PIXEL-MAP-INTEGRATION — 2 ديسمبر 2026
+
+`CHAT_EXECUTABLE / READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED`؛ فرع مستقل
+`integration/world-map` من `10c92f4`. أطلس داخل اللعبة بطرق المحرك ومواعيده
+وحدود المعرفة، دون تنقل موازٍ؛ تثبيت تفاعلات الحدود وحالة انتظار الوصول.
+التبعيات: النسخة الموحدة وإصلاح الساعة محفوظان. Schema50/Rules80 وشواهد
+الحفظ والنماذج السبعة دون تعديل. [العقد والأدلة](../../engineering/PIXEL_MAP_INTEGRATION.md).
+يتوقف العمل عند المراجعة؛ لا دمج PR #215 أو main، ولا مناطق أو معدات جديدة.
+
 ## PIXEL-UNIFY-FIX — 2 ديسمبر2026
 
 `CHAT_EXECUTABLE / LOCAL_FIX_VERIFIED / CI_NOT_VERIFIED / READY_FOR_OWNER_REVIEW`.

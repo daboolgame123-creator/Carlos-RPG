@@ -38,6 +38,10 @@ ASSETS = {
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
     "/character.mjs": ("character.mjs", "text/javascript; charset=utf-8"),
     "/clock.mjs": ("clock.mjs", "text/javascript; charset=utf-8"),
+    "/atlas.mjs": ("atlas.mjs", "text/javascript; charset=utf-8"),
+    "/atlas_geometry.mjs": ("atlas_geometry.mjs", "text/javascript; charset=utf-8"),
+    "/atlas.css": ("atlas.css", "text/css; charset=utf-8"),
+    "/interaction.mjs": ("interaction.mjs", "text/javascript; charset=utf-8"),
 }
 ASSETS.update({
     f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
@@ -135,7 +139,7 @@ class GameHandler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         parsed = urlsplit(self.path)
-        if parsed.path in ('/api/scene','/api/character'):
+        if parsed.path in ('/api/scene','/api/character','/api/atlas'):
             if not self.authorized():
                 self.send_error(403)
                 return
@@ -145,7 +149,8 @@ class GameHandler(BaseHTTPRequestHandler):
             if getattr(self.server, 'bridge', None) is None:
                 self.send_error(503)
                 return
-            view=(self.server.bridge.combat.view() if parsed.path=='/api/character' else self.server.bridge.snapshot())
+            view=(self.server.bridge.atlas_view() if parsed.path=='/api/atlas' else
+                  self.server.bridge.combat.view() if parsed.path=='/api/character' else self.server.bridge.snapshot())
             payload = json.dumps(view, ensure_ascii=False).encode('utf-8')
             content_type = 'application/json; charset=utf-8'
         else:

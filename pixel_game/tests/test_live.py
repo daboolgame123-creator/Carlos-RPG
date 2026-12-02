@@ -118,6 +118,24 @@ class LiveHTTPTests(previous_tests.ReadHTTPTests):
         self.assertEqual(status,200);self.assertGreater(json.loads(body)['time_seconds'],started)
         self.post({'action':'time','paused':True,'speed':10,'command_id':'idle-server-stop'})
 
+    def test_atlas_has_same_authority_and_cannot_select_an_actor_or_time(self):
+        headers={'X-Carlos-Read':self.token()}
+        self.assertEqual(self.request('/api/atlas')[0],403)
+        for extra in ({'Origin':'https://elsewhere.example'},{'Sec-Fetch-Site':'cross-site'}):
+            self.assertEqual(self.request('/api/atlas',{**headers,**extra})[0],403)
+        for query in ('player=nora','time=3600','location=well'):
+            self.assertEqual(self.request('/api/atlas?'+query,headers)[0],400)
+        status,body=self.request('/api/atlas',headers)
+        self.assertEqual(status,200);view=json.loads(body)
+        self.assertEqual(view['format'],'carlos-atlas-v1')
+        self.assertNotIn('people',view)
+        command={'action':'map_travel','site_id':'bakery','command_id':'map-http'}
+        self.assertEqual(self.post(command,{'X-Carlos-Read':'wrong'})[0],403)
+        self.assertEqual(self.post({**command,'seconds':0})[0],400)
+        self.assertEqual(self.post({**command,'site_id':'saru'})[0],400)
+        for asset in ('atlas.mjs','atlas_geometry.mjs','atlas.css','interaction.mjs'):
+            self.assertEqual(self.request('/'+asset)[0],200)
+
     def test_speculative_idle_socket_cannot_block_server(self):
         import socket
         with socket.create_connection(('127.0.0.1',self.server.server_port),timeout=2):

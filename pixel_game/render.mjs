@@ -152,7 +152,7 @@ export function createRenderer(canvas){
   ];
   // Lamps and benches are small decorative details, not interaction targets.
   for(const [x,y]of lamps)scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
-  return {draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200,region=null){
+  return {terrain,draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200,region=null){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
     if(!menu&&region?.site){

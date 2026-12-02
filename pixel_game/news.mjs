@@ -1,8 +1,8 @@
 import {simulationTime} from './bridge.mjs';
 import {htmlText as esc, itemName} from './market.mjs';
 
-export const canReadBoard = (player, board, notices) =>
-  Array.isArray(notices) && Math.hypot(player.x-board.x,player.y-board.y)<=34;
+export const canReadBoard = (player, board, notices,previous=false) =>
+  Array.isArray(notices) && Math.hypot(player.x-board.x,player.y-board.y)<=(previous?46:34);
 
 export function activeNotices(rows){
   return rows.filter(row=>row.kind==='available'||row.kind==='restocked'||(row.kind==='work'&&row.active));

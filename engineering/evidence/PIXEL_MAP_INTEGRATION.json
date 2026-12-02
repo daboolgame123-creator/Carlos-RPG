@@ -1,0 +1,477 @@
+{
+  "task": "PIXEL-MAP-INTEGRATION",
+  "date_local": "2026-12-02",
+  "branch": "integration/world-map",
+  "base_sha": "10c92f488a8bcf4447e471c5af0d8d3477ffc8e4",
+  "single_agent": true,
+  "status": "LOCAL_ACCEPTANCE_PASS / CI_NOT_VERIFIED / READY_FOR_OWNER_REVIEW",
+  "schema": 50,
+  "rules": 80,
+  "engine_save_contracts_prototypes_clock_and_story_unchanged": true,
+  "protected_paths": [
+    "simulation/src",
+    "simulation/scenarios/test_village/verify_player_needs_compatibility.py",
+    "simulation/tests/test_player_needs_compatibility_probe.py",
+    "simulation/tests/test_play48_frozen_save_contract.py",
+    "pixel08_equipment",
+    "pixel09_skills",
+    "pixel11_crafting",
+    "pixel11_trade",
+    "pixel_world_map",
+    "pixel_world_news",
+    "pixel_world_reputation",
+    "pixel_game/clock.mjs",
+    "00_START_HERE.md",
+    "01_AGENT_RULES.md",
+    "02_STORY_STATE.md",
+    "03_WORLD_AND_SYSTEM.md",
+    "04_HANDOFF_PROMPT.txt",
+    "05_INTERACTIVE_PLAY_PROTOCOL.md",
+    "06_LIVING_WORLD_ENGINE.md",
+    "07_LATEST_SCENE.md"
+  ],
+  "environment": {
+    "os": "Windows",
+    "python": "3.14.1",
+    "node": "26.13.1",
+    "chrome": "152.0.7977.84"
+  },
+  "tests": {
+    "unittest": {
+      "passed": 72,
+      "seconds": 261.819,
+      "command": "python -m unittest discover -s pixel_game/tests -p test_*.py -v"
+    },
+    "engine_pytest": {
+      "passed": 164,
+      "seconds": 210.43,
+      "log_tail": "164 passed in 210.43s (0:03:30)"
+    },
+    "javascript": {
+      "passed": 95,
+      "failed": 0,
+      "skipped": 0,
+      "includes_all_seven_prototypes": true
+    }
+  },
+  "chrome": {
+    "atlas": {
+      "chrome": "152.0.7977.84",
+      "real_road_seconds": {
+        "market_bakery": 40,
+        "bakery_home": 130,
+        "home_farm": 190,
+        "farm_glade": 20
+      },
+      "no_early_arrival": true,
+      "confirmed_fog": true,
+      "read_only_atlas": true,
+      "session_reload_discovery": true,
+      "m_and_button": true,
+      "zoom_wheel_drag_keys_touch": true,
+      "mobile_width": 390,
+      "arrival_options_visible_disabled": true,
+      "existing_combat_gate_retained": true,
+      "keyboard_information_boundary_stable": true,
+      "second_leg_avatar_uses_confirmed_origin": true,
+      "map_commands": [
+        {
+          "command_id": "9dd5117a-ee25-41d9-b24e-2463ef197d05",
+          "action": "map_travel",
+          "site_id": "bakery"
+        },
+        {
+          "command_id": "e81f41a6-80a7-4cf4-9069-5b8f838308c0",
+          "action": "map_travel",
+          "site_id": "home"
+        },
+        {
+          "command_id": "8f7d3e30-8d96-4bd8-bd46-62b818c40c11",
+          "action": "map_travel",
+          "site_id": "farm"
+        }
+      ],
+      "page_errors": []
+    },
+    "clock": {
+      "chrome": "152.0.7977.84",
+      "old_scene_speed": 60,
+      "pending_selection_preserved": true,
+      "acknowledged_speed": 3600,
+      "esc_freezes_both_clocks": true,
+      "refreshes_keep_3600": 3,
+      "queued_commands": [
+        {
+          "paused": false,
+          "speed": 600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        },
+        {
+          "paused": true,
+          "speed": 3600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "rejected_speed_reconciled": true,
+      "commands": [
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "page_errors": []
+    },
+    "economy": {
+      "chrome": "152.0.7977.84",
+      "roads": [
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "farm",
+          "button"
+        ],
+        [
+          "farm",
+          "well",
+          "button"
+        ],
+        [
+          "well",
+          "farm",
+          "button"
+        ],
+        [
+          "farm",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "home",
+          "button"
+        ],
+        [
+          "home",
+          "market",
+          "button"
+        ]
+      ],
+      "cycles": [
+        {
+          "paid": 2,
+          "bought": 2,
+          "price": 2,
+          "hunger_before": 21,
+          "hunger_after": 0
+        },
+        {
+          "paid": 2,
+          "bought": 1,
+          "price": 3,
+          "hunger_before": 1,
+          "hunger_after": 0
+        }
+      ],
+      "sale_post_no_payment": true,
+      "unfunded_job_disabled": true,
+      "stable_market_draft": true,
+      "stable_work_progress": true,
+      "dawn_seconds": 14473,
+      "day_seconds": 21673,
+      "resume_speed": 3600,
+      "dawn_speed": 3600,
+      "day_speed": 3600,
+      "page_errors": [],
+      "viewports": 3
+    },
+    "unified_ranger": {
+      "class": "ranger",
+      "allocation_batch_ms": 1155.84,
+      "allocation_service_ms": [
+        326.78,
+        168.01,
+        237.1,
+        190.41
+      ],
+      "lost_ack_retried_once": true,
+      "stable_buttons": true,
+      "stable_button_positions": true,
+      "allocation_pattern": [
+        "strength",
+        "strength",
+        "strength"
+      ],
+      "modal_background_frozen": true,
+      "esc_freezes_both_clocks": true,
+      "retaliation": [
+        {
+          "class": "ranger",
+          "mode_on_hit": "alert",
+          "distance_before_hit": 281.2796473262863
+        }
+      ],
+      "chrome": "152.0.7977.84",
+      "baker_cycles": [
+        {
+          "level": 1,
+          "xp": 20
+        },
+        {
+          "level": 2,
+          "xp": 10
+        }
+      ],
+      "combat_level": 2,
+      "points_spent": 3,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 0,
+          "intelligence": 0,
+          "strength": 3,
+          "vitality": 0
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 1,
+            "xp": 0
+          },
+          "ranger": {
+            "level": 2,
+            "xp": 75
+          },
+          "warrior": {
+            "level": 1,
+            "xp": 0
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 7,
+          "vitality": 5,
+          "agility": 9,
+          "intelligence": 3,
+          "endurance": 7
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 100,
+          "ranger": 150,
+          "warrior": 100
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "الرامي",
+          "hp": 95,
+          "st": 110,
+          "mp": 0,
+          "speed": 125.0,
+          "basic": "سهم",
+          "damage": 19,
+          "rate": 550,
+          "cost": 4,
+          "resource": "st",
+          "special": "سهم نافذ",
+          "special_cost": 24,
+          "special_cd": 4000,
+          "utility": "مراوغة",
+          "utility_cost": 25,
+          "utility_cd": 2000,
+          "heal": 35,
+          "st_regen": 14
+        },
+        "basic_damage": 26,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      },
+      "summary_ar": "الرامي · المستوى القتالي ٢ · نقاط متاحة ٠",
+      "viewports": [
+        1440,
+        1024,
+        390
+      ],
+      "cpu_throttle_4x_sheet": true,
+      "reload_preserved_session": true,
+      "page_errors": [],
+      "unified": {
+        "single_engine_session": true,
+        "classes_selected": [
+          "warrior",
+          "mage",
+          "goblin",
+          "ranger"
+        ],
+        "night_seconds": 147,
+        "news_modal_keeps_character_and_pause_keys_isolated": true,
+        "market_buy_sell_cancel_eat": true,
+        "stable_market_draft": true,
+        "workshop_receipts_match_news": true,
+        "expired_work_removed": true,
+        "news_hidden_outside_market": true,
+        "baker_after_market": {
+          "level": 2,
+          "xp": 10
+        },
+        "dawn_seconds": 14477,
+        "day_seconds": 21677,
+        "development_survived_world_day": true,
+        "combat_level": 2,
+        "development": {
+          "allocated": {
+            "agility": 0,
+            "endurance": 0,
+            "intelligence": 0,
+            "strength": 3,
+            "vitality": 0
+          },
+          "baker": {
+            "level": 2,
+            "xp": 10
+          },
+          "combat": {
+            "goblin": {
+              "level": 1,
+              "xp": 0
+            },
+            "mage": {
+              "level": 1,
+              "xp": 0
+            },
+            "ranger": {
+              "level": 2,
+              "xp": 75
+            },
+            "warrior": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "points": 0,
+          "attributes": {
+            "strength": 7,
+            "vitality": 5,
+            "agility": 9,
+            "intelligence": 3,
+            "endurance": 7
+          },
+          "combat_goals": {
+            "goblin": 100,
+            "mage": 100,
+            "ranger": 150,
+            "warrior": 100
+          },
+          "baker_goal": 45,
+          "effective": {
+            "name": "الرامي",
+            "hp": 95,
+            "st": 110,
+            "mp": 0,
+            "speed": 125.0,
+            "basic": "سهم",
+            "damage": 19,
+            "rate": 550,
+            "cost": 4,
+            "resource": "st",
+            "special": "سهم نافذ",
+            "special_cost": 24,
+            "special_cd": 4000,
+            "utility": "مراوغة",
+            "utility_cost": 25,
+            "utility_cd": 2000,
+            "heal": 35,
+            "st_regen": 14
+          },
+          "basic_damage": 26,
+          "attribute_cap": 30,
+          "mastery_cap": 10,
+          "rules": {
+            "points_per_level": 3,
+            "mastery_damage_percent": 2,
+            "baker_xp_per_job": 20
+          }
+        }
+      }
+    },
+    "atlas_during_combat": {
+      "passed": true,
+      "travel_disabled": true,
+      "screenshot": "PIXEL_MAP_COMBAT.png"
+    }
+  },
+  "discovery_scope": "temporary session projection, retained on browser reload, no save schema",
+  "travel_authority": "existing walking coordinator and PlayerGateway.move, original due times",
+  "qa_economy_fix": "await actual UI resume acknowledgement before the independent protected QA pause; unchanged timeouts",
+  "screenshots": [
+    "PIXEL_MAP_INITIAL.png",
+    "PIXEL_MAP_ARRIVAL.png",
+    "PIXEL_MAP_MOBILE.png",
+    "PIXEL_MAP_COMBAT.png"
+  ],
+  "ci_python": [
+    "3.10",
+    "3.13"
+  ],
+  "ci_status": "NOT_VERIFIED",
+  "ci_policy": "send run links once; no repeated monitoring",
+  "owner_review": "PENDING",
+  "external_review": "EXTERNAL_REVIEW_DEFERRED_BY_OWNER",
+  "production": "P0_PRODUCTION_NOT_APPROVED"
+}

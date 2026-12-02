@@ -156,6 +156,14 @@ def main():
             page.locator('#pause-confirmation').filter(has_text='العالم متوقف').wait_for()
             page.locator('#resume').click();until(lambda:not view['combat']['paused'] and not view['simulation']['paused'])
             assert view['development']['baker']=={'level':2,'xp':10}
+            # The atlas reads confirmed exploration location during combat,
+            # without enabling village travel or requesting a village scene.
+            page.keyboard.press('KeyM')
+            page.locator('#atlas-dialog').wait_for()
+            until(lambda:'أنت في الاستكشاف' in page.locator('#atlas-status').inner_text())
+            assert page.locator('#atlas-go').is_disabled()
+            page.screenshot(path=str(OUT/'atlas-combat.png'))
+            page.keyboard.press('KeyM');assert page.locator('#atlas-dialog').is_hidden()
             scene_count=len(scene_requests)
             page.keyboard.press('KeyC');assert page.locator('#character-attributes button:disabled').count()==5
             page.screenshot(path=str(OUT/'07-earned-points.png'));page.locator('#close-character').click()
