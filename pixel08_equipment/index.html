@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · الحقيبة والمعدات</title>
+  <link rel="icon" href="assets/sword.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/dawn-sword.png" alt=""> <span>كارلوس<small>نموذج تفاعلي للمعدات</small></span></div>
+      <button id="reset" type="button">إعادة الحالة التجريبية</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>الحقيبة والمعدات</h1>
+        <p>اختر قطعة من الحقيبة وقارنها بمعداتك الحالية.</p>
+      </div>
+      <div id="resources" class="resources" aria-label="الموارد التجريبية"></div>
+    </div>
+
+    <div class="workspace">
+      <section class="panel loadout" aria-labelledby="loadout-title">
+        <h2 id="loadout-title">معداتك الحالية</h2>
+        <div class="portrait">
+          <img src="assets/avatar.png" alt="" width="96" height="96">
+        </div>
+        <label for="class">فئة الشخصية</label>
+        <select id="class"></select>
+        <div id="slots" class="slots"></div>
+      </section>
+
+      <section class="panel bag" aria-labelledby="bag-title">
+        <div class="panel-heading">
+          <h2 id="bag-title">الحقيبة</h2>
+          <span id="item-count"></span>
+        </div>
+        <div id="filters" class="filters" role="group" aria-label="تصفية الحقيبة">
+          <button type="button" data-filter="all" aria-pressed="true">الكل</button>
+          <button type="button" data-filter="weapon" aria-pressed="false">الأسلحة</button>
+          <button type="button" data-filter="armor" aria-pressed="false">الدروع</button>
+        </div>
+        <div id="bag" class="bag-grid"></div>
+      </section>
+
+      <section class="panel details" id="details" aria-labelledby="item-title" tabindex="-1">
+        <div id="item-summary"></div>
+        <div id="durability"></div>
+        <div id="comparison"></div>
+        <div class="actions">
+          <button id="equip" class="primary" type="button">تجهيز</button>
+          <button id="open-repair" type="button">إصلاح</button>
+        </div>
+        <p id="action-hint" class="hint"></p>
+      </section>
+    </div>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog id="repair-dialog" aria-labelledby="repair-title">
+    <form method="dialog">
+      <div class="panel-heading">
+        <h2 id="repair-title">إصلاح المعدات</h2>
+        <button type="submit" aria-label="إغلاق" autofocus>إغلاق</button>
+      </div>
+    </form>
+    <p id="repair-item"></p>
+    <div class="repair-grid">
+      <section aria-labelledby="self-title">
+        <h3 id="self-title">إصلاح ذاتي</h3>
+        <p id="self-quote"></p>
+        <small>تُستهلك المواد عند المحاولة.</small>
+        <button id="repair-self" type="button">استخدم المواد</button>
+      </section>
+      <section aria-labelledby="smith-title">
+        <h3 id="smith-title">إصلاح عند الحدّاد</h3>
+        <p id="smith-quote"></p>
+        <small>النتيجة مضمونة.</small>
+        <button id="repair-smith" class="primary" type="button">ادفع النحاس</button>
+      </section>
+    </div>
+    <p id="repair-status" role="status" aria-live="polite"></p>
+  </dialog>
+</body>
+</html>
