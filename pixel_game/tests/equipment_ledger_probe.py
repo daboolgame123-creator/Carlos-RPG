@@ -80,12 +80,17 @@ def main():
         final=s.store.load(WORLD)
         assert dict(final.resources[PLAYER])==money
         assert dict(profile()['inventory'])==bag and dict(profile()['armory']['sources'])==sources
+        condition=dict(profile()['durability']['items'])
+        assert set(condition)==set(bag)-{'warden_seal'}
+        assert 0<condition['practice-bow']<1000
+        assert condition['fang']==condition['dawn-blade']==1000
         assert s.store.verify(WORLD).to_dict()==final.to_dict()
         summary={'schema':final.schema_version,'rules':final.rules_version,'monsters_defeated':['slime','wolf','stalker','warden'],
                  'owned_items':bag,'sources':sources,'level':p['level'],'xp_current':p['xp_current'],
                  'mastery':dict(p['development']['combat']['ranger']),'legacy_loot_kept':True,
                  'boss_does_not_respawn':True,'all_three_armor_types_obtained':True,
-                 'money_unchanged':money,'replay_matches':True,'revision':final.revision}
+                 'money_unchanged':money,'replay_matches':True,'revision':final.revision,
+                 'condition':condition,'all_loot_condition_registered':True}
         (out/'08b-ledger.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
         print(json.dumps(summary))
     finally:with_session.close()

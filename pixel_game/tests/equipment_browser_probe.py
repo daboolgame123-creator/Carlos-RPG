@@ -140,6 +140,9 @@ def main():
             page.mouse.up()
             until(lambda:any(row['id']=='iron-sword' for row in view['gear']['items']))
             assert 'bow' in shots and view['progress']['xp_current']==25
+            bow_condition=next(row['condition'] for row in view['gear']['items'] if row['id']=='practice-bow')
+            assert 0<bow_condition<1000, 'Actual Chrome bow hits must wear the equipped bow'
+            assert view['gear']['durability_enabled']
             loot=next(row for row in view['gear']['items'] if row['id']=='iron-sword')
             assert loot['source']=='loot:slime'
             page.locator('#world').focus();page.keyboard.down('KeyA')
@@ -156,7 +159,7 @@ def main():
             summary={'chrome':browser.version,'families_equipped':families,'remove_preserves_ownership':True,
                      'comparison_engine_values':True,'stable_bag_nodes':True,'mobile_width':390,
                      'esc_freezes_both_clocks':True,'forged_and_unsafe_commands_rejected':True,
-                     'warrior_fired_bow':True,'genuine_loot':{'item':'iron-sword','source':loot['source'],'xp':25},
+                     'warrior_fired_bow':True,'bow_condition_after_real_hits':bow_condition,'genuine_loot':{'item':'iron-sword','source':loot['source'],'xp':25},
                      'reload_kept_equipment':equipped,'page_errors':errors}
             (OUT/'08b-chrome.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
             print(json.dumps(summary,ensure_ascii=True));page.remove_listener('response',capture);browser.close()

@@ -219,6 +219,9 @@ class EngineReadSession:
             if self.commands[cid]!=signature:
                 raise ValueError('Command ID reused with different payload')
             return self.control_view(command)
+        if command.get('action')=='equipment_repair':
+            self.combat.repair(cid,{k:v for k,v in command.items() if k not in ('action','command_id')})
+            return self.control_view(command)
         combat_state=self.store.load(WORLD).rpg_profiles[PLAYER].get('combat')
         if combat_state and combat_state['status']!='village' and command.get('action') not in ('time','combat_pause','combat_leave','combat_ruins','combat_equip','equipment_equip','equipment_remove'):
             raise ValueError('Finish or leave combat before village actions')
@@ -312,7 +315,7 @@ class EngineReadSession:
 
     def control_view(self, command):
         cv=self.combat.view()
-        if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove'):
+        if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove','equipment_repair'):
             return {'player_only':True,'time_seconds':cv['world_time'],**cv}
         if cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
         return self.snapshot()

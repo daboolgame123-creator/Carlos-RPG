@@ -1,6 +1,6 @@
 """PIXEL-08B: authoritative gear, bounded ownership and derived comparisons.
 
-No durability, repair, commerce, random grants or client-authored statistics.
+Durability is an opt-in engine rule; no commerce or client-authored statistics.
 Class mastery remains the existing capped, real-damage progression track.
 """
 from collections.abc import Mapping
@@ -61,6 +61,8 @@ def enable(profile):
 def loot(profile,enemy):
     if 'armory' not in profile:return
     for item in LOOT[enemy]:
+        if 'durability' in profile and item not in profile['inventory'] and ITEMS[item]['slot'] in ('weapon','armor'):
+            profile['durability']['items'][item]=1000
         profile['inventory'].setdefault(item,1)
         profile['armory']['sources'].setdefault(item,'loot:'+enemy)
 
@@ -90,6 +92,9 @@ def effective(profile,class_id):
     dev=profile['development'];a={k:BASE_ATTRIBUTES[class_id][i]+dev['allocated'][k]
                                   for i,k in enumerate(ATTRIBUTES)}
     item=ITEMS.get(profile['equipment'].get('weapon'))
+    from .pixel_durability import factor
+    weapon_factor=factor(profile,profile['equipment'].get('weapon'))
+    if weapon_factor==0:item=None
     family=item['family'] if item else 'unarmed'
     base=item['damage'] if item else 6
     bonus={'sword':a['strength']//2,'axe':a['strength'],'dagger':a['agility']//2+a['strength']//4,
@@ -100,12 +105,12 @@ def effective(profile,class_id):
     haste=min(30,dev['allocated']['agility'])
     coat=ITEMS.get(profile['equipment'].get('armor'),{})
     ward=ITEMS.get(profile['equipment'].get('ward'),{}).get('bonus',0)
-    return {'family':family,'style':STYLES[family],'damage':((base+bonus)*(100+percent)+99)//100,
+    return {'family':family,'style':STYLES[family],'damage':max(1,((base+bonus)*(100+percent)*(weapon_factor if item else 1000)+99999)//100000),
             'reach':item['reach'] if item else 28,'interval':max(100,round(interval*(100-haste)/100)),
             'cost':{'axe':10,'spear':6,'staff':6,'unarmed':2}.get(family,3 if family=='dagger' else 5),
             'resource':'mp' if family=='staff' and class_id=='mage' else 'st',
-            'defense':coat.get('defense',0)+ward,'movement':coat.get('movement',0),
-            'dodge_ms':max(100,300+coat.get('dodge',0)) if class_id=='ranger' else 0,
+            'defense':(coat.get('defense',0)*factor(profile,profile['equipment'].get('armor'))+999)//1000+ward,'movement':coat.get('movement',0),
+            'dodge_ms':max(100,300+(coat.get('dodge',0)*factor(profile,profile['equipment'].get('armor'))//1000 if coat.get('dodge',0)>0 else coat.get('dodge',0))) if class_id=='ranger' else 0,
             'mastery_level':dev['combat'][class_id]['level']}
 
 
@@ -136,9 +141,12 @@ def view(profile,*,traveling=False):
                               ('damage','reach','interval','defense','speed','dodge_ms')},
                      'remove_delta':{k:without[k]-current[k] for k in
                                      ('damage','reach','interval','defense','speed','dodge_ms')}})
+        if 'durability' in profile and item['slot'] in ('weapon','armor'):
+            from .pixel_durability import condition,factor
+            rows[-1].update(condition=condition(profile,ident),effectiveness=factor(profile,ident))
     return {'format':'carlos-equipment-v1','items':rows,'equipped':dict(profile['equipment']),
             'effective':current,'can_change':can_change(profile,traveling),'rarities':dict(RARITIES),
-            'families':dict(FAMILIES),'mastery_source':'class_combat','durability_enabled':False}
+            'families':dict(FAMILIES),'mastery_source':'class_combat','durability_enabled':'durability' in profile}
 
 
 def validate(profile):
@@ -176,6 +184,8 @@ def basic_attack(profile,stats):
     if family in ('dagger','unarmed'):targets=targets[:1]
     for _,e in targets:
         hurt_enemy(c,e,damage)
+        from .pixel_durability import wear
+        wear(profile,'weapon',2)
         if family=='axe' and e['hp']>0:move(e,e['x']-p['x'],e['y']-p['y'],20,10)
     kind={'spear':'thrust','axe':'heavy','dagger':'jab'}.get(family,'slash')
     effect(c,kind,p['x']+p['ax']*22,p['y']+p['ay']*22,duration=250)

@@ -65,8 +65,11 @@ def main():
 
             page.route('**/api/scene', scene_route)
             page.route('**/api/control', control_route)
-            page.locator('#refresh-scene').click()
+            # The real 500ms poll may start before a manual click. Waiting for
+            # that request avoids clicking a refresh button disabled by our own
+            # held response. All stale-response/acknowledgement checks remain.
             until(lambda: 'scene' in held)
+            assert page.locator('#refresh-scene').is_disabled()
             assert held['scene'][1].json()['simulation']['speed'] == 60
             page.locator('#time-speed').select_option('3600')
             until(lambda: 'control' in held)

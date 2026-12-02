@@ -28,6 +28,21 @@ function icon(item){
   const mark=document.createElement('span');mark.className='gear-glyph';mark.textContent='◇';return mark;
 }
 
+export function conditionLabel(item){
+  if(item?.condition===undefined)return 'هذه القطعة لا تخضع للتلف.';
+  return 'المتانة '+n(item.condition/10)+'% · الفعالية '+n(item.effectiveness/10)+'%'+
+    (item.condition===0?' · مكسورة؛ تبقى مملوكة وقابلة للإصلاح.':'');
+}
+export function repairPayload(quote){
+  return {action:'equipment_repair',item:quote.item,method:quote.method,
+    service_id:quote.service_id,expected_condition:quote.expected_condition,expected_nonce:quote.expected_nonce};
+}
+export function repairLabel(quote){
+  const material=quote.material==='wood'?'خشب':'قطع تثبيت حديدية';
+  return (quote.method==='self'?'إصلاح ذاتي':'إصلاح حداد')+' · '+n(quote.material_cost)+' '+material+
+    (quote.method==='smith'?' من مخزون الحداد · '+n(quote.fee)+' نحاس':'')+
+    ' · نجاح '+n(quote.chance)+'% · استعادة '+n(quote.restore/10)+'%';
+}
 export class EquipmentPanel{
   constructor(send,refresh){
     this.send=send;this.refresh=refresh;this.dialog=$('equipment-dialog');this.selected=null;
@@ -56,12 +71,22 @@ export class EquipmentPanel{
       $('gear-notice').textContent=ok?'أكد المحرك تغيير المعدات.':'رفض المحرك الطلب؛ تحقق من الملكية والوصول إلى موضع آمن.';
     }finally{this.sending=false;this.render();this.refresh();}
   }
+  async repair(quote){
+    if(this.loading||this.sending||!quote.allowed)return;
+    const payload=this.pendingRepair??{command_id:crypto.randomUUID(),...repairPayload(quote)};
+    this.pendingRepair=payload;this.sending=true;this.render();
+    try{
+      const ok=await this.send(payload);
+      if(ok)this.pendingRepair=null;
+      $('gear-notice').textContent=ok?'سجل المحرك نتيجة الإصلاح أدناه.':'لم يتأكد الطلب؛ حدّث البيانات قبل إعادة المحاولة بنفس هوية الطلب.';
+    }finally{this.sending=false;this.render();this.refresh();}
+  }
   render(){
     const view=this.view,gear=view?.gear;
     $('gear-action').disabled=true;
     if(!gear){$('gear-summary').textContent='جارٍ تأكيد حقيبتك من المحرك…';return;}
     if(!gear.items.some(row=>row.id===this.selected))this.selected=gear.equipped.weapon??gear.items[0]?.id;
-    const signature=JSON.stringify([gear,view.combat?.class_id,this.selected,this.filter,this.loading,this.sending]);
+    const signature=JSON.stringify([gear,view.combat?.class_id,this.selected,this.filter,this.loading,this.sending,this.pendingRepair]);
     if(signature===this.signature){
       $('gear-action').disabled=this.loading||this.sending||!gear.can_change;return;
     }
@@ -99,6 +124,23 @@ export class EquipmentPanel{
     $('gear-item-art').replaceChildren(icon(item));$('gear-rarity').dataset.rarity=item.rarity;
     $('gear-rarity').textContent=gear.rarities[item.rarity]+' · '+(gear.families[item.family]??slotNames[item.slot]);
     $('gear-source').textContent=sourceLabel(item.source);
+    $('gear-condition').hidden=!gear.durability_enabled;
+    $('gear-durability').textContent=conditionLabel(item);
+    $('gear-condition-meter').hidden=item.condition===undefined;
+    $('gear-condition-meter').value=item.condition??1000;
+    $('gear-repair-options').replaceChildren(...(item.repairs??[]).map(quote=>{
+      const box=document.createElement('div'),button=document.createElement('button'),reason=document.createElement('p');
+      button.type='button';button.dataset.repairMethod=quote.method;
+      button.textContent=repairLabel(quote);button.disabled=this.loading||this.sending||!quote.allowed||
+        !!(this.pendingRepair&&(this.pendingRepair.item!==quote.item||this.pendingRepair.method!==quote.method||this.pendingRepair.service_id!==quote.service_id));
+      button.onclick=()=>this.repair(quote);reason.textContent=quote.reason;
+      box.append(button,reason);return box;
+    }));
+    const receipt=gear.repair_receipt;
+    $('gear-repair-receipt').textContent=receipt?((receipt.success?'نجح الإصلاح':'فشلت المحاولة')+' · '+
+      (gear.items.find(row=>row.id===receipt.item)?.name??receipt.item)+' · المتانة '+n(receipt.after/10)+'% · استهلك '+
+      n(receipt.material_cost)+' مادة · الأجرة '+n(receipt.fee)+' نحاس'):'لا توجد محاولة إصلاح مسجلة.';
+    if(this.pendingRepair&&receipt?.nonce>this.pendingRepair.expected_nonce)this.pendingRepair=null;
     $('gear-style').textContent=item.slot==='weapon'?item.effective.style+' · '+
       n(item.effective.cost)+' '+(item.effective.resource==='mp'?'طاقة سحرية':'تحمل'):'الحماية والحركة محسوبتان مع بقية معداتك.';
     $('gear-comparison-caption').textContent=item.equipped?'التأثير بعد إزالة هذه القطعة':'التأثير بعد تجهيز هذه القطعة';

@@ -93,9 +93,8 @@ def reward_kills(profile, living):
             if 'development' in profile:
                 profile['development']['points'] += growth.BALANCE['points_per_level']
         item = {'wolf': 'fang', 'warden': 'warden_seal'}.get(ident)
-        if item:
-            profile['inventory'].setdefault(item, 1)
         if 'armory' in profile:gear.loot(profile,ident)
+        elif item:profile['inventory'].setdefault(item, 1)
         effect(c, 'xp', e['x'], e['y'], REWARDS[ident], 1100)
 
 def configure(profile,class_id):
@@ -173,6 +172,9 @@ def step(profile,milliseconds,buttons,*,progression=False):
     if aim>.01:p['ax']=round(ax/aim,5);p['ay']=round(ay/aim,5)
     living = {e['id'] for e in c['enemies'] if e['hp']}
     weapon = ITEMS.get(profile.get('equipment', {}).get('weapon'), {}).get('bonus', 0) if progression else 0
+    if 'durability' in profile:
+        from .pixel_durability import factor
+        weapon=weapon*factor(profile,profile['equipment'].get('weapon'))//1000
     ward = ITEMS.get(profile.get('equipment', {}).get('ward'), {}).get('bonus', 0) if progression else 0
     if 'armory' in profile:ward=stats['defense']
     safe=p['x']<LAYOUT['safe_x'];v=profile['vitals']
@@ -231,10 +233,15 @@ def step(profile,milliseconds,buttons,*,progression=False):
             for e in c['enemies']:
                 if e['hp']>0 and e['id'] not in shot['hits'] and hypot(e['x']-shot['x'],e['y']-shot['y'])<15:
                     hurt_enemy(c,e,shot['damage']);shot['hits'].append(e['id'])
+                    if 'family' in shot:
+                        from .pixel_durability import wear
+                        wear(profile,'weapon',2)
                     if shot.get('family')=='staff':
                         for other in c['enemies']:
                             if other['hp']>0 and other['id'] not in shot['hits'] and hypot(other['x']-e['x'],other['y']-e['y'])<=38 and clear(e,other):
                                 hurt_enemy(c,other,shot['damage']);shot['hits'].append(other['id'])
+                                from .pixel_durability import wear
+                                wear(profile,'weapon',2)
                         effect(c,'orb',e['x'],e['y'],duration=300)
                     if not shot['pierce']:alive=False;break
             if not alive:break
@@ -257,7 +264,11 @@ def step(profile,milliseconds,buttons,*,progression=False):
                     damage=max(1,e['damage']*(2 if e['heavy'] else 1)-ward)
                     facing=((e['x']-p['x'])*p['ax']+(e['y']-p['y'])*p['ay'])/max(1,d)
                     if c['guard'] and facing>.3 and spend(profile,'st',14):effect(c,'block',p['x'],p['y'])
-                    else:v['hp']['current']=max(0,v['hp']['current']-damage);effect(c,'damage',p['x'],p['y'],damage)
+                    else:
+                        v['hp']['current']=max(0,v['hp']['current']-damage);effect(c,'damage',p['x'],p['y'],damage)
+                        from .pixel_durability import wear
+                        wear(profile,'armor',3)
+                        if 'armory' in profile:ward=gear.effective(profile,c['class_id'])['defense']
                 e['mode']='recover';e['due']=t+900
         elif e['mode']=='recover':
             if t>=e['due']:e['mode']='chase' if targetable and d<230 else 'return'
@@ -326,9 +337,15 @@ def project(state,event,*,authorized):
         if state['entities'][who]['location_id']!=ARENA:raise ValueError('No arena arrival')
         enter(profile)
         if action=='explore_enter':initialize_progress(profile)
+    elif action=='repair':
+        from .pixel_durability import repair
+        repair(state,who,p)
     elif action=='gear_setup' and set(p)=={'player_id','action'}:
         if state['entities'][who]['location_id']==ARENA or traveling:raise ValueError('Confirmed village presence required')
         gear.enable(profile)
+        # Condition belongs to the equipment rule, never a client opt-out.
+        from .pixel_durability import enable
+        enable(profile)
     elif action in ('equip','gear_equip') and set(p)=={'player_id','action','item'}:
         item=p['item']
         if not isinstance(item,str) or item not in ITEMS or item not in profile['inventory']:

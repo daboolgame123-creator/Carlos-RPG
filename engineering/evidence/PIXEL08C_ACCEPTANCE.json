@@ -1,0 +1,615 @@
+{
+  "format": "pixel08c-acceptance-v1",
+  "date": "2026-12-03",
+  "timezone": "Asia/Baghdad",
+  "agent_count": 1,
+  "branch": "integration/pixel-durability",
+  "base": "255456be0d1bbd6e4e24e6334003602f258ed0b9",
+  "schema": 52,
+  "rules": 82,
+  "status": "READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED",
+  "local_python": "3.14.1 (tags/v3.14.1:57e0d17, Dec  2 2025, 14:05:07) [MSC v.1944 64 bit (AMD64)]",
+  "engine_tests": 188,
+  "durability_engine_tests": 40,
+  "interface_unittest": 80,
+  "javascript_tests": 102,
+  "historical_save_writers": 13,
+  "full_local_regression": {
+    "status": "INCOMPLETE_EXPLORATORY_PRE_FINAL_SOURCE_STOPPED",
+    "last_reported_progress_percent": 6,
+    "claimed_pass": false
+  },
+  "required_ci_python": [
+    "3.10",
+    "3.13"
+  ],
+  "ci_status": "NOT_YET_OBSERVED",
+  "default_world": {
+    "repair_material_grants": false,
+    "smith_added": false,
+    "registered_repair_services": 0,
+    "repair_available": false
+  },
+  "gates": [
+    "EXTERNAL_REVIEW_DEFERRED_BY_OWNER",
+    "P0_PRODUCTION_NOT_APPROVED"
+  ],
+  "checks": {
+    "repair_chrome": {
+      "chrome": "152.0.7977.84",
+      "fixture": "explicit finite QA genesis; actual combat preflight",
+      "self_receipt": {
+        "after": 1000,
+        "before": 998,
+        "chance": 55,
+        "fee": 0,
+        "item": "practice-bow",
+        "material": "wood",
+        "material_cost": 1,
+        "method": "self",
+        "nonce": 1,
+        "success": true
+      },
+      "smith_receipt": {
+        "after": 1000,
+        "before": 997,
+        "chance": 100,
+        "fee": 1,
+        "item": "scout-vest",
+        "material": "iron_fitting",
+        "material_cost": 1,
+        "method": "smith",
+        "nonce": 2,
+        "success": true
+      },
+      "http_retry_exact_once": true,
+      "changed_retry_rejected": true,
+      "reload_kept_condition_and_ownership": true,
+      "mobile_width": 390,
+      "page_errors": []
+    },
+    "all_monsters_and_loot": {
+      "schema": 52,
+      "rules": 82,
+      "monsters_defeated": [
+        "slime",
+        "wolf",
+        "stalker",
+        "warden"
+      ],
+      "owned_items": {
+        "amethyst-staff": 1,
+        "ash-staff": 1,
+        "dawn-blade": 1,
+        "fang": 1,
+        "gate-plate": 1,
+        "iron-sword": 1,
+        "practice-bow": 1,
+        "reed-spear": 1,
+        "ring-mail": 1,
+        "scout-vest": 1,
+        "trail-dagger": 1,
+        "training-sword": 1,
+        "warden_seal": 1,
+        "watch-spear": 1,
+        "woodland-axe": 1
+      },
+      "sources": {
+        "amethyst-staff": "loot:stalker",
+        "ash-staff": "beginning",
+        "dawn-blade": "loot:warden",
+        "fang": "loot:wolf",
+        "gate-plate": "loot:warden",
+        "iron-sword": "loot:slime",
+        "practice-bow": "beginning",
+        "reed-spear": "beginning",
+        "ring-mail": "loot:wolf",
+        "scout-vest": "beginning",
+        "trail-dagger": "beginning",
+        "training-sword": "beginning",
+        "warden_seal": "loot:warden",
+        "watch-spear": "loot:stalker",
+        "woodland-axe": "beginning"
+      },
+      "level": 3,
+      "xp_current": 100,
+      "mastery": {
+        "level": 4,
+        "xp": 110
+      },
+      "legacy_loot_kept": true,
+      "boss_does_not_respawn": true,
+      "all_three_armor_types_obtained": true,
+      "money_unchanged": {
+        "coin_copper": 6,
+        "food": 0
+      },
+      "replay_matches": true,
+      "revision": 716,
+      "condition": {
+        "amethyst-staff": 1000,
+        "ash-staff": 1000,
+        "dawn-blade": 1000,
+        "fang": 1000,
+        "gate-plate": 1000,
+        "iron-sword": 1000,
+        "practice-bow": 952,
+        "reed-spear": 1000,
+        "ring-mail": 1000,
+        "scout-vest": 1000,
+        "trail-dagger": 1000,
+        "training-sword": 1000,
+        "watch-spear": 1000,
+        "woodland-axe": 1000
+      },
+      "all_loot_condition_registered": true
+    },
+    "clock_chrome": {
+      "chrome": "152.0.7977.84",
+      "old_scene_speed": 60,
+      "pending_selection_preserved": true,
+      "acknowledged_speed": 3600,
+      "esc_freezes_both_clocks": true,
+      "refreshes_keep_3600": 3,
+      "queued_commands": [
+        {
+          "paused": false,
+          "speed": 600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        },
+        {
+          "paused": true,
+          "speed": 3600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "rejected_speed_reconciled": true,
+      "commands": [
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "page_errors": []
+    },
+    "atlas_chrome": {
+      "chrome": "152.0.7977.84",
+      "real_road_seconds": {
+        "market_bakery": 40,
+        "bakery_home": 130,
+        "home_farm": 190,
+        "farm_glade": 20
+      },
+      "no_early_arrival": true,
+      "confirmed_fog": true,
+      "read_only_atlas": true,
+      "session_reload_discovery": true,
+      "m_and_button": true,
+      "zoom_wheel_drag_keys_touch": true,
+      "mobile_width": 390,
+      "arrival_options_visible_disabled": true,
+      "existing_combat_gate_retained": true,
+      "keyboard_information_boundary_stable": true,
+      "second_leg_avatar_uses_confirmed_origin": true,
+      "map_commands": [
+        {
+          "command_id": "50516e9c-0f0f-49b9-986f-298a60b775c2",
+          "action": "map_travel",
+          "site_id": "bakery"
+        },
+        {
+          "command_id": "697992d7-5a49-4de1-bdff-201e76b32299",
+          "action": "map_travel",
+          "site_id": "home"
+        },
+        {
+          "command_id": "199a8262-617d-411c-98e6-c5565e90519a",
+          "action": "map_travel",
+          "site_id": "farm"
+        }
+      ],
+      "page_errors": []
+    },
+    "six_families_chrome": {
+      "chrome": "152.0.7977.84",
+      "families_equipped": [
+        "sword",
+        "axe",
+        "dagger",
+        "spear",
+        "bow",
+        "staff"
+      ],
+      "remove_preserves_ownership": true,
+      "comparison_engine_values": true,
+      "stable_bag_nodes": true,
+      "mobile_width": 390,
+      "esc_freezes_both_clocks": true,
+      "forged_and_unsafe_commands_rejected": true,
+      "warrior_fired_bow": true,
+      "bow_condition_after_real_hits": 990,
+      "genuine_loot": {
+        "item": "iron-sword",
+        "source": "loot:slime",
+        "xp": 25
+      },
+      "reload_kept_equipment": {
+        "armor": "scout-vest",
+        "weapon": "iron-sword"
+      },
+      "page_errors": []
+    },
+    "classes_chrome": {
+      "chrome": "152.0.7977.84",
+      "classes": [
+        {
+          "class": "mage",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        },
+        {
+          "class": "ranger",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        },
+        {
+          "class": "goblin",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        },
+        {
+          "class": "warrior",
+          "primary_damage": true,
+          "special_cooldown": true,
+          "utility": true
+        }
+      ],
+      "speed_independent": true,
+      "pause_resume": true,
+      "heavy_warning_seen": true,
+      "death_and_actual_return": true,
+      "player_cash_preserved": 6,
+      "page_errors": []
+    },
+    "economy_chrome": {
+      "chrome": "152.0.7977.84",
+      "roads": [
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "farm",
+          "button"
+        ],
+        [
+          "farm",
+          "well",
+          "button"
+        ],
+        [
+          "well",
+          "farm",
+          "button"
+        ],
+        [
+          "farm",
+          "bakery",
+          "button"
+        ],
+        [
+          "bakery",
+          "market",
+          "button"
+        ],
+        [
+          "market",
+          "home",
+          "button"
+        ],
+        [
+          "home",
+          "market",
+          "button"
+        ]
+      ],
+      "cycles": [
+        {
+          "paid": 2,
+          "bought": 2,
+          "price": 2,
+          "hunger_before": 21,
+          "hunger_after": 0
+        },
+        {
+          "paid": 2,
+          "bought": 1,
+          "price": 3,
+          "hunger_before": 1,
+          "hunger_after": 0
+        }
+      ],
+      "sale_post_no_payment": true,
+      "unfunded_job_disabled": true,
+      "stable_market_draft": true,
+      "stable_work_progress": true,
+      "dawn_seconds": 14453,
+      "day_seconds": 21653,
+      "resume_speed": 3600,
+      "dawn_speed": 3600,
+      "day_speed": 3600,
+      "page_errors": [],
+      "viewports": 3
+    },
+    "unified_session": {
+      "single_engine_session": true,
+      "classes_selected": [
+        "warrior",
+        "mage",
+        "goblin",
+        "ranger"
+      ],
+      "night_seconds": 120,
+      "news_modal_keeps_character_and_pause_keys_isolated": true,
+      "market_buy_sell_cancel_eat": true,
+      "stable_market_draft": true,
+      "workshop_receipts_match_news": true,
+      "expired_work_removed": true,
+      "news_hidden_outside_market": true,
+      "baker_after_market": {
+        "level": 2,
+        "xp": 10
+      },
+      "dawn_seconds": 14616,
+      "day_seconds": 21816,
+      "development_survived_world_day": true,
+      "combat_level": 2,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 0,
+          "intelligence": 0,
+          "strength": 3,
+          "vitality": 0
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 1,
+            "xp": 0
+          },
+          "ranger": {
+            "level": 2,
+            "xp": 75
+          },
+          "warrior": {
+            "level": 1,
+            "xp": 0
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 7,
+          "vitality": 5,
+          "agility": 9,
+          "intelligence": 3,
+          "endurance": 7
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 100,
+          "ranger": 150,
+          "warrior": 100
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "الرامي",
+          "hp": 95,
+          "st": 110,
+          "mp": 0,
+          "speed": 125.0,
+          "basic": "سهم بعيد سريع",
+          "damage": 20,
+          "rate": 550,
+          "cost": 4,
+          "resource": "st",
+          "special": "سهم نافذ",
+          "special_cost": 24,
+          "special_cd": 4000,
+          "utility": "مراوغة",
+          "utility_cost": 25,
+          "utility_cd": 2000,
+          "heal": 35,
+          "st_regen": 14,
+          "defense": 2,
+          "reach": 380,
+          "dodge_ms": 339,
+          "weapon_family": "bow",
+          "basic_cost": 5,
+          "basic_resource": "st"
+        },
+        "basic_damage": 20,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      }
+    },
+    "parity": {
+      "bench_event_parity.py": {
+        "baseline": "255456be0d1bbd6e4e24e6334003602f258ed0b9",
+        "equal_events_and_semantic_state": true,
+        "old": {
+          "results": [
+            {
+              "npcs": 10,
+              "time": 60,
+              "revision": 72,
+              "events_count": 72,
+              "events_digest": "245ed448b9c3fae149a21eabf2da75d1201fbe15a2fdeaca64a924d2701eade0",
+              "state_digest": "f9a327a03fd4bbd28ecccd63d28979d56ef41b6709ded5c9ea99018bce7d19af",
+              "legacy_semantic_digest": "c30ab256e3f82ef9b163e08f189dfde13c77daafa6d0dc15690b0c9bce402c2e",
+              "replay_equal": true
+            },
+            {
+              "npcs": 25,
+              "time": 60,
+              "revision": 177,
+              "events_count": 177,
+              "events_digest": "a074b9ed04e264db178942994df2cd8b9a44e4e572d4b2518c239a06abf13d55",
+              "state_digest": "4db5b6aed198ed01d24be9d96e688a6e50be80a54a06742d0210d3bc2c64af52",
+              "legacy_semantic_digest": "ef1fd3b3c107742bd50b12f165c4ff0048ba0e3460f3289ec192b4a19eaabb9a",
+              "replay_equal": true
+            }
+          ]
+        },
+        "candidate": {
+          "results": [
+            {
+              "npcs": 10,
+              "time": 60,
+              "revision": 72,
+              "events_count": 72,
+              "events_digest": "245ed448b9c3fae149a21eabf2da75d1201fbe15a2fdeaca64a924d2701eade0",
+              "state_digest": "4491bd9f19ae0a0289f73404c7a790e48846e9e603ea0c68417f3ec70b0996f5",
+              "legacy_semantic_digest": "c30ab256e3f82ef9b163e08f189dfde13c77daafa6d0dc15690b0c9bce402c2e",
+              "replay_equal": true
+            },
+            {
+              "npcs": 25,
+              "time": 60,
+              "revision": 177,
+              "events_count": 177,
+              "events_digest": "a074b9ed04e264db178942994df2cd8b9a44e4e572d4b2518c239a06abf13d55",
+              "state_digest": "81001094133f3592fbe744d6be167c7b23e62d942a0cc7b9cd45bd417c35bf42",
+              "legacy_semantic_digest": "ef1fd3b3c107742bd50b12f165c4ff0048ba0e3460f3289ec192b4a19eaabb9a",
+              "replay_equal": true
+            }
+          ]
+        }
+      },
+      "bench_food_knowledge_parity.py": {
+        "baseline": "60593ce54ba3ea601aa3e17d01f852f97e074ef7",
+        "equal_events_and_semantic_state": true,
+        "old": {
+          "events_count": 35,
+          "events_digest": "448839503141a80d48af9d1f9a9557c39e9059c15a768efddbe5d8299f43fc97",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 35,
+          "rules_version": 18,
+          "state_digest": "a760acb01df9355e55a3618e8ac612e1b65fdaadcf7bbcf5f389d09638cae752",
+          "state_semantic_digest": "e2fa81079dbbb4a1294b9bb5ff05f9f2664a3df1f1316e75f8fbd3a5e717e3cf",
+          "time": 65
+        },
+        "candidate": {
+          "events_count": 35,
+          "events_digest": "448839503141a80d48af9d1f9a9557c39e9059c15a768efddbe5d8299f43fc97",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 35,
+          "rules_version": 82,
+          "state_digest": "cf72f3025b12555247c1925a4b32114b860253987553b61d6141443d3e21c749",
+          "state_semantic_digest": "e2fa81079dbbb4a1294b9bb5ff05f9f2664a3df1f1316e75f8fbd3a5e717e3cf",
+          "time": 65
+        }
+      },
+      "bench_scarcity_disabled_parity.py": {
+        "baseline": "5c8930b12973e7b764376147d8b43cd105a2beef",
+        "equal_events_and_semantic_state": true,
+        "old": {
+          "events_count": 43,
+          "events_digest": "90a40f3e3cbfc00d8c994874f0297a9558c9982d53bae51997e333c2b9550eb5",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 43,
+          "rules_version": 18,
+          "state_digest": "dfa504aab0f1012d0efea34d88b923f1f5185c4a0cf953b7aa790514f9c6203d",
+          "state_semantic_digest": "ef830145d3791790ad37ca5ee7a2eca0687bc86e83a649d1a20fe5860289af34",
+          "time": 65
+        },
+        "candidate": {
+          "events_count": 43,
+          "events_digest": "90a40f3e3cbfc00d8c994874f0297a9558c9982d53bae51997e333c2b9550eb5",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 43,
+          "rules_version": 82,
+          "state_digest": "79c2507dbf91a3b338a405549696b6f52f22c9518bdf966af0dcd716340c1e65",
+          "state_semantic_digest": "ef830145d3791790ad37ca5ee7a2eca0687bc86e83a649d1a20fe5860289af34",
+          "time": 65
+        }
+      }
+    }
+  },
+  "screenshots": {
+    "PIXEL08C_BEFORE_REPAIR.png": "53e23eb2c44d135c2b5c62c943972cd7fc8eb4559fba78cfd01f6352a70acfc6",
+    "PIXEL08C_AFTER_REPAIR.png": "271780dce9dca378ae33006fc959546a02923fb2ce32e5a4544e55eeebbb65a4",
+    "PIXEL08C_MOBILE.png": "ff01d2cd152a63809ede198ada5908f8a26b0dacf395e332aa89938057e7f92a",
+    "PIXEL08C_UNIFIED_DAY.png": "a073c9f9aab45fa8d211cee3d01d4a21ce8961a4d24f0d6d5035a600bc5eed30"
+  },
+  "runtime_sha256": {
+    "simulation/src/carlos_sim/domain.py": "8e8cc9af0e7821d5bd829491497d12e635c239b93de6000a85bcd29224dd6a8c",
+    "simulation/src/carlos_sim/rpg_state.py": "6144d7f41978b7a17c3565435daff3a48e8e0386ed614d66005b33c3abd666e3",
+    "simulation/src/carlos_sim/pixel_combat.py": "df268a16bd706b2fd3fdd5b3ad0337e5335894b7833323d7cef2420afb9c3f78",
+    "simulation/src/carlos_sim/pixel_equipment.py": "8a3006712a68af0cda09fbd876a4b35fd6bb27a03d3a22b03fa389a293100b89",
+    "simulation/src/carlos_sim/pixel_durability.py": "04711e017c5eaef9c99e12e2eec63bbf37feaa33c7bf8268178541ecd9da4fe2",
+    "pixel_game/combat_service.py": "22f9a44f519f48317852a646006d4f3ca0d0d5963faa30e0a0a1b77c965afbd1",
+    "pixel_game/engine_bridge.py": "e984031376dddf723f789e0b10070decf409238cedfb643b93392ed83fde2b85",
+    "pixel_game/equipment.mjs": "5a4ffc4bffd2688c05408f1c58e902bd668114d266a8f19c13ce79fe9ca7f8d0",
+    "pixel_game/equipment.css": "2941173997ad0d1504e8c650666f6ecbf71242aab2be58beeb3c776c6ac26af0",
+    "pixel_game/index.html": "0b69e88be3891d6bb80f3a91d80092b094150c70e4d2b415f75e261725aff169",
+    "pixel_game/game.mjs": "9b0cc944f1f19a231e7ffe24b61c8cea96be3ef34b7c33918ae035067abaa185"
+  }
+}

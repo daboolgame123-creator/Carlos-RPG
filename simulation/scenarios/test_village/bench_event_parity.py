@@ -60,6 +60,7 @@ def audit(count: int) -> dict:
         assert not verified.to_dict().get('metabolism_policy', {}), 'feature-off must have baseline metabolism'
         assert not verified.to_dict().get('player_quests', {}), 'feature-off must have no player quest state'
         assert not verified.to_dict().get('player_needs', {}), 'feature-off parity must not hide player needs'
+        assert not verified.to_dict().get('equipment_repair_services', {}), 'feature-off must have no repair services'
         return {
             'npcs': count, 'time': verified.time,
             'revision': verified.revision,
@@ -72,7 +73,7 @@ def audit(count: int) -> dict:
             # state hash separately for same-version audits.
             'legacy_semantic_digest': canonical_hash({
                 k: v for k, v in verified.to_dict().items()
-                if k not in ('schema_version','rules_version','foraging_attempts','rpg_profiles','player_needs','player_quests','injuries','treatments','environment_cycles','farm_plots','supply_circuits','hydrology_sources','metabolism_policy','production_recipes','production_jobs','market_stalls','market_offers','market_trades','loan_contracts','loan_repayments','npc_temperaments','npc_routines','rumor_deliveries','property_takings','property_sightings','property_claims','local_institutions','complaint_desks','property_complaints','property_title_origins','property_custody_lots','property_custody_moves','property_permissions','registered_claim_balances','registered_claim_offers','registered_claim_transfers','courier_provisions')
+                if k not in ('schema_version','rules_version','foraging_attempts','rpg_profiles','player_needs','player_quests','injuries','treatments','environment_cycles','farm_plots','supply_circuits','hydrology_sources','metabolism_policy','production_recipes','production_jobs','market_stalls','market_offers','market_trades','loan_contracts','loan_repayments','npc_temperaments','npc_routines','rumor_deliveries','property_takings','property_sightings','property_claims','local_institutions','complaint_desks','property_complaints','property_title_origins','property_custody_lots','property_custody_moves','property_permissions','registered_claim_balances','registered_claim_offers','registered_claim_transfers','courier_provisions','equipment_repair_services')
             }),
             'replay_equal': True,
         }
