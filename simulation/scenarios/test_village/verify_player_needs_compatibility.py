@@ -72,8 +72,10 @@ def verify(predecessor: Path) -> dict:
     ).strip()
     if source_changes:
         raise ValueError("predecessor simulation source must be unchanged")
-    if (SCHEMA_VERSION, RULES_VERSION) != (49, 78):
-        raise AssertionError("candidate must use the explicit player-work version")
+    # Match the independent release oracle in tests/release_contract.py;
+    # the frozen WEB-03 writer and its source-version assertions stay unchanged.
+    if (SCHEMA_VERSION, RULES_VERSION) != (50, 80):
+        raise AssertionError("candidate must use the approved PIXEL-07B version (50/80)")
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join((
         str(predecessor / "simulation" / "src"),
@@ -107,7 +109,8 @@ def verify(predecessor: Path) -> dict:
         return {
             "status": "AUTHENTIC_WEB03_SAVE_REJECTED_UNCHANGED",
             "predecessor_sha": actual_sha,
-            "source_version": [45, 71], "candidate_version": [49, 78],
+            "source_version": [45, 71],
+            "candidate_version": [SCHEMA_VERSION, RULES_VERSION],
             "source_sha256": before,
             "source_time": original["time"],
             "source_revision": original["revision"],
