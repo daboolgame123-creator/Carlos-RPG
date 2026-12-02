@@ -27,8 +27,22 @@ test('rendered travellers require actual witnessed motion and disappear when it 
   assert.equal(visibleActors(scene,90).length,0);assert.equal(visibleActors(scene,120)[0].id,'adel');
   assert.equal(visibleActors(scene,140).length,0);assert.equal(visibleActors({...scene,motions:[]},120).length,0);
 });
-test('night/day derives only from simulation day boundaries',()=>{
-  assert.equal(daylight(0).label,'ليل');assert.equal(daylight(21600).label,'فجر');
-  assert.equal(daylight(43200).darkness,0);assert.equal(daylight(64800).label,'غروب');
-  assert.deepEqual(daylight(86400),daylight(0));assert.ok(daylight(0).darkness<.5);
+test('the six-hour night repeats, with smooth dawn and dusk boundaries',()=>{
+  const at=(hour,offset=0)=>daylight(hour*3600+offset);
+  assert.equal(at(0).label,'ليل');
+  assert.equal(at(4,-1).label,'ليل');
+  assert.equal(at(4).label,'فجر');
+  assert.equal(at(6).label,'نهار');
+  assert.equal(at(20).label,'غروب');
+  assert.equal(at(22,-1).label,'غروب');
+  assert.equal(at(22).label,'ليل');
+  assert.deepEqual(at(24),at(0));
+  assert.equal(at(12).darkness,0);
+  assert.ok(at(5).warmth>0 && at(21).warmth>0);
+  assert.ok(at(4).darkness>at(5).darkness && at(5).darkness>at(6).darkness);
+  assert.ok(at(20).darkness<at(21).darkness && at(21).darkness<at(22).darkness);
+  for(const hour of [4,6,20,22]){
+    assert.ok(Math.abs(at(hour,-1).darkness-at(hour).darkness)<.001);
+    assert.ok(Math.abs(at(hour,-1).warmth-at(hour).warmth)<.001);
+  }
 });

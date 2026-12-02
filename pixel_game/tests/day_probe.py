@@ -7,10 +7,31 @@ import time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from engine_bridge import EngineReadSession, WORLD, PLAYER
 from carlos_sim.domain import canonical_hash
+from carlos_sim.routines import is_work_shift
 
-def main():
+def workshop_hours(state):
+    """Compare actual work and rest records with the playable schedule."""
+    hours = {'nora': (4, 12), 'basim': (6, 14)}
+    summary = {}
+    for npc, (start, end) in hours.items():
+        profile = state.npc_routines[npc]
+        assert (profile['work_start'],profile['work_end']) == (start*3600,end*3600)
+        assert not is_work_shift(profile,22*3600) and not is_work_shift(profile,4*3600-1)
+        products = sorted((j['started_at'], j['recipe_id']) for j in state.production_jobs.values()
+                          if j['npc_id']==npc and j['status']=='completed')
+        actions = [a for a in state.actions.values() if a['npc_id']==npc]
+        work_times = sorted(a['start'] for a in actions if a['action']=='work')
+        rest_times = sorted(a['start'] for a in actions if a['action']=='rest' and a['status']=='completed')
+        assert products, f'{npc} must complete real production in the playable village'
+        assert all(is_work_shift(profile, t) for t in work_times+[t for t, _ in products])
+        summary[npc] = {'shift_hours':[start,end], 'completed_production':products,
+                        'ordinary_work_starts':work_times, 'completed_rest_starts':rest_times}
+    return summary
+
+
+def main(*, workshop=False):
     started=time.monotonic()
-    session=EngineReadSession()
+    session=EngineReadSession(economic_play=workshop)
     try:
         initial=session.store.load(WORLD)
         coins=lambda s:sum(stock.get('coin_copper',0) for stock in s.resources.values())
@@ -37,9 +58,12 @@ def main():
                  'replay_equal':True,'wall_seconds':round(time.monotonic()-started,2)}
         out=Path(__file__).resolve().parents[1]/'artifacts'
         out.mkdir(exist_ok=True)
-        (out/f'day-{platform.python_version()}.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+        if workshop:
+            summary['workshop_hours']=workshop_hours(state)
+        stem='crafting-day' if workshop else 'day'
+        (out/f'{stem}-{platform.python_version()}.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps(summary,ensure_ascii=False),flush=True)
     finally:
         session.close()
 
-if __name__=='__main__': main()
+if __name__=='__main__': main(workshop='--workshop' in sys.argv)

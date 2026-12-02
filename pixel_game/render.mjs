@@ -84,6 +84,12 @@ function workEffect(ctx,x,y,activity,seconds){
 }
 export function createRenderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
+  const lamps=[[390,258],[542,386],[325,325],[794,322]];
+  const lampGlow=document.createElement('canvas');lampGlow.width=lampGlow.height=56;
+  const lampCtx=lampGlow.getContext('2d');
+  const glow=lampCtx.createRadialGradient(28,28,2,28,28,28);
+  glow.addColorStop(0,'#efd29455');glow.addColorStop(1,'#edc87500');
+  lampCtx.fillStyle=glow;lampCtx.fillRect(0,0,56,56);
   const terrain=document.createElement('canvas');terrain.width=WORLD.width;terrain.height=WORLD.height;
   const t=terrain.getContext('2d');
   rect(t,0,0,960,640,'#597b4a');
@@ -127,7 +133,7 @@ export function createRenderer(canvas){
     {y:358,draw:()=>{rect(ctx,760,340,28,18,'#737d6c');rect(ctx,764,336,18,15,'#a5aa91');rect(ctx,767,338,9,3,'#c0c1a2');}},
   ];
   // Lamps and benches are small decorative details, not interaction targets.
-  for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]])scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
+  for(const [x,y]of lamps)scenery.push({y,draw:()=>{rect(ctx,x,y-28,3,28,'#685a3e');rect(ctx,x-4,y-34,11,9,'#323f32');rect(ctx,x-2,y-32,7,5,'#e2c683');rect(ctx,x-5,y-36,13,2,'#64735a');}});
   return {draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200,region=null){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
@@ -147,12 +153,11 @@ export function createRenderer(canvas){
     for(let i=0;i<12;i++){const y=(i*51+Math.floor(time/220)%24)%640;rect(ctx,888+i%3*22,y,7,1,'#abc7b1');}
     if(!menu){
       const light=daylight(simulationSeconds);
-      ctx.fillStyle=`rgba(13,24,56,${light.darkness})`;ctx.fillRect(camera.x,camera.y,canvas.width,canvas.height);
-      if(light.darkness>.12){
-        for(const [x,y]of[[390,258],[542,386],[325,325],[794,322]]){
-          const glow=ctx.createRadialGradient(x,y-28,2,x,y-28,28);
-          glow.addColorStop(0,'#efd29455');glow.addColorStop(1,'#edc87500');ctx.fillStyle=glow;ctx.fillRect(x-28,y-56,56,56);
-        }
+      if(light.darkness>0){
+        rect(ctx,camera.x,camera.y,canvas.width,canvas.height,`rgba(13,24,56,${light.darkness})`);
+        if(light.warmth>0)rect(ctx,camera.x,camera.y,canvas.width,canvas.height,`rgba(238,153,83,${light.warmth})`);
+        ctx.globalAlpha=light.darkness/.42;
+        for(const [x,y]of lamps)ctx.drawImage(lampGlow,x-28,y-56);
         for(const b of BUILDINGS)for(const wx of[b.x+20,b.x+b.w-36])rect(ctx,wx+1,b.y+33,5,6,'#e0b968aa');
       }
     }

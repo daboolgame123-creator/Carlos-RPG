@@ -1,6 +1,6 @@
 import {htmlText as esc, itemIcon, itemName as item, marketMarkup, marketSignature, syncMarketForm, tradeBlocked} from './market.mjs';
+import {workProgress, workshopMarkup} from './workshop.mjs';
 
-const roles={baker:'خباز',farmer:'مزارع',carpenter:'نجار',woodcutter:'حطاب',blacksmith:'حداد',miner:'عامل منجم'};
 const amount=n=>Number.isSafeInteger(n)?String(n):'غير مهيأ';
 export class EconomyPanel{
   constructor(onAction){
@@ -34,10 +34,17 @@ export class EconomyPanel{
       const b=event.target.closest('[data-economy-action]');if(!b)return;
       const action=b.dataset.economyAction;
       if(action==='eat')this.onAction({action,resource:b.dataset.resource});
-      if(action==='work')this.onAction({action,recipe_id:b.dataset.recipe});
+      if(action==='work'&&!b.disabled)this.startWork(b);
       if(action==='withdraw')this.marketAction({action,offer_id:b.dataset.offer});
       if(action==='rest')this.onAction({action});
     });
+  }
+  async startWork(button){
+    if(this.submitting||!this.scene||tradeBlocked(this.scene))return;
+    this.submitting=true;
+    this.render();
+    try{await this.onAction({action:'work',recipe_id:button.dataset.recipe});}
+    finally{this.submitting=false;if(this.dialog.open)this.render();}
   }
   async marketAction(payload){
     if(this.submitting||!this.scene||tradeBlocked(this.scene))return;
@@ -52,12 +59,16 @@ export class EconomyPanel{
   updateWorkProgress(time){
     for(const article of this.content.querySelectorAll('[data-work-start]')){
       const due=Number(article.dataset.workDue),start=Number(article.dataset.workStart);
-      article.querySelector('strong').textContent=`تعمل الآن · متبقٍ ${Math.max(0,due-time)}ث`;
-      article.querySelector('progress').value=Math.min(due-start,Math.max(0,time-start));
+      const {remaining,elapsed}=workProgress(start,due,time);
+      article.querySelector('strong').textContent=`تعمل الآن · متبقٍ ${remaining}ث`;
+      article.querySelector('progress').value=elapsed;
     }
   }
   open(){if(!this.scene)return;this.signature='';this.render();this.dialog.showModal();}
-  feedback(message){this.error=message;document.getElementById('economy-notice').textContent=message;}
+  feedback(message){
+    this.error=message;
+    const notice=document.getElementById('economy-notice');notice.textContent=message;notice.hidden=false;
+  }
   update(scene,connected){
     if(connected&&scene.economy?.notice!==this.scene?.economy?.notice)this.error=null;
     this.scene=connected?scene:null;
@@ -67,7 +78,9 @@ export class EconomyPanel{
   }
   render(){
     const scene=this.scene,e=scene?.economy;
-    document.getElementById('economy-notice').textContent=this.error??e?.notice??'المخزون والرصيد والاحتياجات من المحرك.';
+    const notice=document.getElementById('economy-notice');
+    notice.textContent=this.error??(this.tab==='work'?'':e?.notice??'المخزون والرصيد والاحتياجات من المحرك.');
+    notice.hidden=!notice.textContent;
     for(const b of this.dialog.querySelectorAll('[data-economy-tab]'))b.setAttribute('aria-pressed',String(b.dataset.economyTab===this.tab));
     if(!e){
       if(this.signature!=='offline')this.content.textContent='تعذر تحديث البيانات؛ تحقق من الاتصال قبل تنفيذ معاملة.';
@@ -76,7 +89,7 @@ export class EconomyPanel{
     }
     const market=this.tab==='buy'||this.tab==='sell';
     const signature=market?marketSignature(this.tab,scene):JSON.stringify(this.tab==='work'?
-      [this.tab,scene.location_id,e.contracts,e.jobs,tradeBlocked(scene)]:
+      [this.tab,scene.location_id,e.contracts,e.jobs,tradeBlocked(scene),this.submitting,scene.simulation.paused]:
       [this.tab,e.balances,e.needs,e.vitals?.st,scene.player_hp,tradeBlocked(scene)]);
     if(signature===this.signature){
       if(this.tab==='work')this.updateWorkProgress(scene.time_seconds);
@@ -97,16 +110,7 @@ export class EconomyPanel{
       html+=`</div><p class="economy-hint">المعدات والعقارات ليست مسجلة في هذه التجربة. التحمل المسجل: ${amount(e.vitals?.st?.current)} / ${amount(e.vitals?.st?.max)}؛ وهو منفصل عن التعب البدني.</p><button data-economy-action="rest"${unavailable}>استرح بزمن الراحة الفعلي</button>`;
     }
     if(market)html=marketMarkup(this.tab,scene);
-    if(this.tab==='work'){
-      html=`<h3>عقود العمل في ${esc(scene.location_name)}</h3><div class="economy-list">`;
-      for(const c of e.contracts)html+=`<article><div><strong>${esc(roles[c.role]??'عمل مهني')}</strong><span>${c.duration_seconds} ثانية · الأجر المتفق عليه ${c.wage_coin} نحاسية</span></div><button data-economy-action="work" data-recipe="${esc(c.recipe_id)}"${unavailable}>ابدأ العمل</button></article>`;
-      if(!e.contracts.length)html+='<p class="empty-state">لا عقد عمل موقعًا لك هنا. عقد الخباز متاح في المخبز.</p>';
-      for(const j of [...e.jobs].reverse()){
-        const remaining=Math.max(0,j.due-scene.time_seconds);
-        html+=`<article ${j.status==='running'?`data-work-start="${j.start}" data-work-due="${j.due}"`:''} class="${j.wage_paid!==null?'paid':''}"><div><strong>${j.status==='running'?`تعمل الآن · متبقٍ ${remaining}ث`:'عمل مكتمل'}</strong><span>${j.wage_paid!==null?`أجر مدفوع فعليًا: ${j.wage_paid} نحاسية`:j.status==='completed'?'لم يُسجل دفع الأجر بعد':'ينتظر انتهاء العمل'}</span></div>${j.status==='running'?`<progress max="${j.due-j.start}" value="${scene.time_seconds-j.start}"></progress>`:''}</article>`;
-      }
-      html+='</div>';
-    }
+    if(this.tab==='work')html=workshopMarkup(scene,tradeBlocked(scene),this.submitting);
     this.content.innerHTML=html;
     for(const input of this.content.querySelectorAll('[data-field]')){
       const value=values.get(input.dataset.field);

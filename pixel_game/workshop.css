@@ -1,0 +1,47 @@
+.workshop-board {
+  display: grid;
+  gap: 12px;
+  padding: 11px;
+  background: #152823;
+  border: 1px solid #5d6b4f;
+}
+.workshop-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px;
+  color: #f6d99c;
+  background: #383124;
+  border: 1px solid #8d7247;
+}
+.workshop-board img { image-rendering: pixelated; flex: none; }
+.workshop-board h4 { margin: 0; color: #f3e0ad; }
+.workshop-banner p, .workshop-card p, .workshop-materials span { font-size: .9rem; line-height: 1.6; }
+.workshop-card {
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid #586c52;
+  background: #1a302b;
+}
+.workshop-card button { justify-self: start; }
+.workshop-materials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.workshop-materials li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px;
+  background: #142823;
+}
+.workshop-materials span { display: block; color: #c5d2bd; }
+.workshop-board .workshop-missing { color: #f4b292; }
+@media (max-width: 480px) {
+  .workshop-card button { justify-self: stretch; }
+}

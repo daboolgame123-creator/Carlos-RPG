@@ -259,7 +259,7 @@ function frame(now){
     if(nearest)$('inspect-person').textContent=`E · معلومات ${nearest.name}`;
   }
   if(scene){
-    $('sim-time').textContent=simulationTime(scene.time_seconds)+` · ${daylight(simTime).label}`;
+    $('sim-time').textContent=simulationTime(scene.time_seconds)+` · ${daylight(scene.time_seconds).label}`;
     $('map-location').textContent=travelMode==='manual'?scene.sites.find(s=>s.id===regionId)?.name??'داخل القرية':scene.player_travel?'على الطريق':scene.location_name;
   }
   // Cap scenery drawing at 30 FPS; movement still follows elapsed time.

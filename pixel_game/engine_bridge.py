@@ -22,6 +22,7 @@ from carlos_sim import DomainEvent
 from carlos_sim.pixel_combat import ARENA,ROAD
 from carlos_sim.store import InvalidEvent
 from market_view import MarketCommandError, rejection_code, unavailable_offers
+from workshop_view import configure_village_shifts, local_contracts, own_jobs
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -81,6 +82,7 @@ class EngineReadSession:
             def genesis(events):
                 if economic_play:
                     prepare_career_bakery_genesis(events)
+                    configure_village_shifts(events)
                     events.extend([
                         DomainEvent('LocationCreated',None,'PIXEL-05 declared arena',0,{'id':ARENA,'name':'فسحة البرية'}),
                         DomainEvent('RouteCreated',None,'PIXEL-05 existing travel contract',0,{'id':ROAD,'a':'farm','b':ARENA,'seconds':20})])
@@ -335,17 +337,13 @@ class EngineReadSession:
                 'status':o['status']} for key,o in state.market_offers.items() if o['seller_id']==PLAYER][-20:]
         trades=[{'resource':o['resource'],'quantity':o['quantity'],'total_paid':o['total_paid'],
                  'at':o['executed_at']} for o in state.market_trades.values() if o['seller_id']==PLAYER][-20:]
-        jobs=[{'job_id':key,'site_id':j['site_id'],'recipe_id':j['recipe_id'],'status':j['status'],
-               'start':j['started_at'],'due':j['due'],
-               'wage_paid':j.get('work_wage',{}).get('amount'),
-               'paid_at':j.get('work_wage',{}).get('paid_at')}
-              for key,j in state.production_jobs.items() if j['npc_id']==PLAYER][-20:]
+        contracts=() if walking_pending or journey else scene.details.get('work_contracts',())
         unavailable = (unavailable_offers(state, view.details['location_id'], people, quotes)
                        if not (walking_pending or journey or scene.details.get('activity')) else [])
         economy={'balances':bag['balances'],'needs':needs,'offers':[] if walking_pending else [dict(q) for q in quotes],
                  'unavailable_offers':unavailable,
-                 'sales':sales,'sale_receipts':trades,'jobs':jobs,
-                 'contracts':[] if walking_pending else [dict(c) for c in scene.details.get('work_contracts',())],
+                 'sales':sales,'sale_receipts':trades,'jobs':own_jobs(state, PLAYER),
+                 'contracts':local_contracts(state, contracts),
                  'activity':scene.details.get('activity'),
                  'inventory_configured':False,
                  'equipment_configured':False,

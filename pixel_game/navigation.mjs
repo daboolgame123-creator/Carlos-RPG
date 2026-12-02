@@ -90,6 +90,10 @@ export function siteGates(site,exits,sites){
 }
 export function daylight(seconds){
   const hour=((seconds%86400)+86400)%86400/3600;
-  const brightness=Math.max(0,Math.sin((hour-6)*Math.PI/12));
-  return {hour,darkness:.42*(1-brightness),label:hour<5||hour>=20?'ليل':hour<8?'فجر':hour<17?'نهار':'غروب'};
+  if(hour<4||hour>=22)return {hour,darkness:.42,warmth:0,label:'ليل'};
+  if(hour>=6&&hour<20)return {hour,darkness:0,warmth:0,label:'نهار'};
+  const dawn=hour<6;
+  const t=dawn?(6-hour)/2:(hour-20)/2;
+  const shade=t*t*(3-2*t);
+  return {hour,darkness:.42*shade,warmth:.36*shade*(1-shade),label:dawn?'فجر':'غروب'};
 }

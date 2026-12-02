@@ -98,19 +98,45 @@ def main():
                 page.locator(f'[data-economy-tab="{tab}"]').click()
             def close():page.locator('#close-economy').click()
             baseline=scene();assert baseline['economy']['balances']['coin_copper']==6
-            cycles=[];stable_draft=False
+            cycles=[];stable_draft=False;stable_progress=False
             for i in range(2):
                 travel('bakery')
+                if i==0:
+                    page.locator('#time-speed').select_option('10')
+                    until(lambda s:s['simulation']['speed']==10)
                 before=scene()['economy']['balances']['coin_copper']
-                panel('work');page.locator('[data-recipe="carlos-baker-contract"]').click()
+                panel('work')
+                recipe=page.locator('.workshop-card')
+                contract=scene()['economy']['contracts'][0]
+                grain=contract['inputs'][0]
+                assert recipe.get_by_text(f"مطلوب {grain['required']} · في الورشة {grain['available']}").is_visible()
+                assert recipe.get_by_text('الأجر المتفق عليه 2 نحاسية',exact=False).is_visible()
+                page.wait_for_function("()=>document.querySelector('.workshop-banner img')?.naturalWidth>0")
+                if i==0:page.screenshot(path=str(OUT/'crafting-recipe.png'))
+                page.locator('[data-recipe="carlos-baker-contract"]').click()
                 started=until(lambda s:s['economy']['activity'] is not None)
                 assert started['economy']['balances']['coin_copper']==before
                 page.locator('#economy-content').filter(has_text='تعمل الآن').wait_for()
                 page.screenshot(path=str(OUT/f'04-work-{i+1}.png'))
                 close();clock(False)
+                if i==0:
+                    panel('work')
+                    progress=page.locator('[data-work-start] progress')
+                    initial_progress=progress.evaluate('(node)=>{window.workProgressNode=node;return node.value;}')
+                    page.wait_for_function('(initial)=>window.workProgressNode.value>initial && window.workProgressNode.isConnected',arg=initial_progress)
+                    stable_progress=True
+                    close()
                 paid=until(lambda s:len([j for j in s['economy']['jobs'] if j['wage_paid'] is not None])==i+1)
                 clock(True);assert paid['economy']['balances']['coin_copper']==before+2
-                panel('work');page.locator('#economy-content').filter(has_text='أجر مدفوع فعليًا: 2').wait_for();close()
+                if i==0:
+                    page.locator('#time-speed').select_option('60')
+                    until(lambda s:s['simulation']['speed']==60)
+                panel('work')
+                receipt=page.locator('#economy-content .paid').first
+                receipt.get_by_text('أجر مدفوع فعليًا: 2 نحاسية').wait_for()
+                assert receipt.get_by_text('أُضيف إلى الورشة 1 خبز').is_visible()
+                if i==0:page.screenshot(path=str(OUT/'crafting-receipt.png'))
+                close()
                 travel('market');panel('buy')
                 quantity=2 if i==0 else 1
                 offer=next(o for o in scene()['economy']['offers'] if o['resource']=='food')
@@ -155,11 +181,9 @@ def main():
             page.locator('[data-economy-action="withdraw"]').click()
             until(lambda s:all(o['status']!='open' for o in s['economy']['sales']))
             close();travel('bakery');panel('work')
-            before=scene()['revision'];page.locator('[data-recipe="carlos-baker-contract"]').click()
-            page.locator('#economy-notice').filter(has_text='رفض المحرك').wait_for()
-            page.wait_for_timeout(700)
-            assert 'رفض المحرك' in page.locator('#economy-notice').inner_text()
-            assert scene()['revision']==before,'Unfunded third job must be atomic'
+            assert 'wage' in scene()['economy']['contracts'][0]['blockers']
+            assert page.locator('[data-recipe="carlos-baker-contract"]').is_disabled()
+            assert page.get_by_text('رصيد الورشة لا يكفي لدفع الأجر.').is_visible()
             close()
             # Explicit automatic routes remain optional. PIXEL-04B's separate
             # browser probe walks every route manually without F or these buttons.
@@ -178,9 +202,27 @@ def main():
             panel('buy')
             assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
             page.screenshot(path=str(OUT/'trade-narrow.png'))
+            panel('work')
+            assert page.locator('.workshop-board').is_visible()
+            assert page.locator('#economy-content').evaluate('(node)=>node.scrollWidth<=node.clientWidth')
+            page.screenshot(path=str(OUT/'crafting-narrow.png'))
+            close()
+            page.locator('#sim-time').filter(has_text='ليل').wait_for()
+            page.screenshot(path=str(OUT/'crafting-night.png'))
+            page.locator('#time-speed').select_option('3600')
+            until(lambda s:s['simulation']['speed']==3600)
+            clock(False)
+            dawn=until(lambda s:14400<=s['time_seconds']<21600,seconds=180)
+            page.locator('#sim-time').filter(has_text='فجر').wait_for()
+            page.screenshot(path=str(OUT/'crafting-dawn.png'))
+            day=until(lambda s:21600<=s['time_seconds']<72000,seconds=180)
+            page.locator('#sim-time').filter(has_text='نهار').wait_for()
+            page.screenshot(path=str(OUT/'crafting-day.png'))
             assert not errors,errors
             summary={'chrome':browser.version,'roads':roads,'cycles':cycles,'sale_post_no_payment':True,
-                     'unfunded_job_rejected':True,'stable_market_draft':stable_draft,'page_errors':errors,'viewports':3}
+                     'unfunded_job_disabled':True,'stable_market_draft':stable_draft,'stable_work_progress':stable_progress,
+                     'dawn_seconds':dawn['time_seconds'],'day_seconds':day['time_seconds'],
+                     'page_errors':errors,'viewports':3}
             (OUT/'04-chrome.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
             print(json.dumps(summary,ensure_ascii=False),flush=True)
             page.remove_listener('response',capture)

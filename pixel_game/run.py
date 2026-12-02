@@ -21,6 +21,7 @@ ASSETS = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/market.css": ("market.css", "text/css; charset=utf-8"),
+    "/workshop.css": ("workshop.css", "text/css; charset=utf-8"),
     "/game.mjs": ("game.mjs", "text/javascript; charset=utf-8"),
     "/core.mjs": ("core.mjs", "text/javascript; charset=utf-8"),
     "/render.mjs": ("render.mjs", "text/javascript; charset=utf-8"),
@@ -30,6 +31,7 @@ ASSETS = {
     "/path_planner.mjs": ("path_planner.mjs", "text/javascript; charset=utf-8"),
     "/economy.mjs": ("economy.mjs", "text/javascript; charset=utf-8"),
     "/market.mjs": ("market.mjs", "text/javascript; charset=utf-8"),
+    "/workshop.mjs": ("workshop.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
 }
@@ -37,6 +39,7 @@ ASSETS.update({
     f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
     for name in ("salma", "shop", "bread", "wheat", "wood", "iron", "herbs", "leather", "kit")
 })
+ASSETS["/workshop-art/anvil.png"] = ("assets/workshop/anvil.png", "image/png")
 
 
 class GameHTTPServer(HTTPServer):
