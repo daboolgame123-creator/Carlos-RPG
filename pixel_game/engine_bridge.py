@@ -255,7 +255,8 @@ class EngineReadSession:
             state=self.store.load(WORLD)
             if self.walk_pending(state):
                 if action in ('buy','sell','withdraw'):
-                    raise MarketCommandError('not_local', 400)
+                    raise MarketCommandError('not_local', 400,
+                                             message='Walking destination has no confirmed local arrival')
                 raise ValueError('Walking destination has no confirmed local arrival')
             fields={
                 'buy':{'offer_id','quantity','unit_price'},'sell':{'resource','quantity','unit_price'},

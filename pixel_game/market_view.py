@@ -2,8 +2,8 @@
 
 
 class MarketCommandError(ValueError):
-    def __init__(self, code, status=409):
-        super().__init__(code)
+    def __init__(self, code, status=409, *, message=None):
+        super().__init__(message or code)
         self.code = code
         self.status = status
 
