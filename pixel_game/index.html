@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="market.css">
   <link rel="stylesheet" href="workshop.css">
+  <link rel="stylesheet" href="news.css">
   <script type="module" src="game.mjs"></script>
 </head>
 <body>
@@ -48,6 +49,7 @@
     <div class="read-controls"><button id="refresh-scene">تجديد المشهد</button><label for="time-speed">سرعة الزمن</label><select id="time-speed"><option value="10">١٠× · هادئة</option><option value="60">٦٠× · دقيقة بثانية</option><option value="600">٦٠٠× · سريعة</option><option value="3600">٣٦٠٠× · تجربة يوم</option></select><button id="clock-toggle">إيقاف الزمن</button><small id="bridge-status" role="status">جاري الاتصال بالمحرك…</small></div>
     <nav id="travel-panel" class="travel-panel" aria-label="طرق الموقع"><strong id="travel-status">طرق الموقع</strong><div id="travel-routes"></div><button id="open-economy">الحقيبة والسوق · B</button><small id="wallet-summary">جاري قراءة الحقيبة…</small></nav>
     <button id="inspect-person" class="interaction-prompt" hidden></button>
+    <button id="open-news" class="interaction-prompt" hidden>E · اقرأ لوحة عين الصفا</button>
     <button id="enter-combat" class="interaction-prompt" hidden>E · عبور بوابة الاستكشاف · فسحة البرية</button>
     <details id="exploration-bag"><summary id="combat-progress">المستوى والخبرة</summary><div id="combat-bag" aria-label="الحقيبة والمعدات"></div></details><section id="combat-hud" hidden aria-label="حالة القتال"><h2 id="combat-title"></h2><p><span id="combat-hp-text"></span><progress id="combat-hp" value="0" max="1"></progress></p><p><span id="combat-st-text"></span><progress id="combat-st" value="0" max="1"></progress></p><p><span id="combat-mp-text"></span><progress id="combat-mp" value="0" max="1"></progress></p><div id="combat-enemies"></div><p id="combat-note" role="status"></p><button id="combat-ruins" hidden>دخول أطلال الحارس</button><button id="combat-return">العودة الآمنة</button><div class="combat-abilities"><span id="combat-attack"></span><span id="combat-special"></span><span id="combat-utility"></span></div><small>الحركة WASD/الأسهم · التصويب بالفأرة · Esc للإيقاف</small></section>
     <p id="welcome" class="welcome" role="status">تجول بحرية داخل القرية. الطرق للتنقل التلقائي، وE للمعلومات بعد الوصول، وB للحقيبة والحياة.</p>
@@ -57,6 +59,11 @@
   <dialog id="help"><div class="dialog-panel"><p class="eyebrow">دليلك إلى القرية</p><h2>خطواتك الأولى</h2><p>اختر فئتك ثم تجول في القرية كاملة بالأسهم أو <bdi>W A S D</bdi>. تعيقك المباني والأشجار والماء؛ لا جدران بين المواقع. قائمة الطرق خيار للتنقل التلقائي.</p><p>الانتقال يستغرق زمن الطريق الفعلي. يمكنك مواصلة المشي، وتتاح المعاملات والمعلومات المحلية بعد تأكيد الوصول. إذا أوقفت الزمن فلن تكتمل الرحلة. يظهر الطريق والوقت المتبقي أسفل الشاشة.</p><p>اضغط <bdi>E</bdi> قرب شخصية للمعلومات، و<bdi>B</bdi> للحقيبة والشراء والبيع والعمل، و<bdi>Esc</bdi> للإيقاف. العمل والراحة يتطلبان إتمام نشاطك قبل التحرك.</p><p>ابدأ بعقد الخباز في المخبز، ثم اشتر الطعام في السوق وتناوله من حقيبتك. الأجور والمخزون محدودان. عرض البيع ينتظر مشتريًا حقيقيًا.</p><p>السرعة وإيقاف الزمن من اللوحة الجانبية. يستمر العالم أثناء نافذتي المعلومات والحقيبة. القوائم وفقد التركيز يوقفان التجربة.</p><p>تجد بوابة الاستكشاف عند جسر المزرعة، وتظهر المعدات المكتسبة في لوحة المستوى والخبرة.</p><button id="close-help" class="primary">فهمت</button></div></dialog>
   <dialog id="person-dialog" aria-labelledby="person-name"><div class="dialog-panel"><p class="eyebrow">معلومات مرئية من المحرك</p><h2 id="person-name"></h2><dl class="person-facts"><dt>المهنة المعلنة</dt><dd id="person-profession"></dd><dt>النشاط المرئي</dt><dd id="person-activity"></dd><dt>الموقع</dt><dd id="person-location"></dd></dl><p id="person-note">العالم مستمر أثناء قراءة المعلومات.</p><button id="close-person" class="primary">العودة إلى القرية</button></div></dialog>
   <dialog id="economy-dialog" aria-labelledby="economy-title"><div class="dialog-panel economy-panel"><header><div><p class="eyebrow">مكانك في القرية</p><h2 id="economy-title">الحقيبة والسوق</h2></div><button id="close-economy">العودة</button></header><nav class="economy-tabs" aria-label="أقسام الحياة"><button data-economy-tab="bag">الحقيبة والاحتياجات</button><button data-economy-tab="buy">شراء</button><button data-economy-tab="sell">عرض للبيع</button><button data-economy-tab="work">الورشة والعمل</button></nav><p id="economy-notice" role="status"></p><section id="economy-content"></section></div></dialog>
+  <dialog id="news-dialog" aria-labelledby="news-title"><div class="news-panel">
+    <header><h2 id="news-title">لوحة عين الصفا</h2><button id="close-news">العودة إلى الساحة</button></header>
+    <nav aria-label="تصفية الإعلانات"><button data-news-tab="all" aria-pressed="true">كل الإعلانات</button><button data-news-tab="active" aria-pressed="false">الفرص المتاحة</button></nav>
+    <section id="news-letters" aria-label="أوراق اللوحة"></section>
+  </div></dialog>
   <noscript>تحتاج اللعبة إلى تفعيل JavaScript في المتصفح.</noscript>
 </main>
 </body>

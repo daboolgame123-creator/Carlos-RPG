@@ -1,0 +1,63 @@
+.news-panel {
+  width: min(790px, calc(100vw - 26px));
+  padding: 14px;
+  display: grid;
+  gap: 11px;
+  border: 3px solid #835e3c;
+  box-shadow: inset 0 0 0 2px #a4784c66, 0 8px #10191799;
+  background: repeating-linear-gradient(0deg, #291b1722 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(0deg, #513c29 0 34px, #493425 34px 38px, #59422d 38px 76px);
+}
+.news-panel header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #30291f;
+  border: 1px solid #9b794f;
+  padding: 8px 10px;
+}
+.news-panel h2 { margin: 0; color: #f4e2b5; font-size: 1.35rem; }
+.news-panel nav { display: flex; flex-wrap: wrap; gap: 7px; }
+.news-panel button { padding: 7px 10px; min-height: 40px; }
+.news-panel [aria-pressed="true"] { background: #edcd85; color: #30291d; border-color: #ffe2a1; }
+#news-letters {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+  max-height: 64dvh;
+  overflow-y: auto;
+  padding: 2px 2px 6px;
+}
+.news-letter {
+  position: relative;
+  background: linear-gradient(150deg, #fff7e144, transparent 70%), #ead6a6;
+  color: #30291d;
+  border: 2px solid #ba985e;
+  box-shadow: inset 0 -3px #9b6e4030, 2px 3px #30211688;
+  padding: 10px;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.news-letter::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  top: 5px;
+  inset-inline-end: 7px;
+  background: #a9694e;
+  box-shadow: inset 1px 1px #e5af78, 1px 1px #734a35;
+}
+.news-letter h3 { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 1rem; }
+.news-letter img { image-rendering: pixelated; flex: none; }
+.news-letter small { color: #61503a; font-size: .78rem; }
+.news-letter p { color: inherit; margin: 0; line-height: 1.6; font-size: .89rem; }
+.news-letter .news-action { border-top: 1px solid #b59b6d; padding-top: 4px; }
+.news-empty { grid-column: 1/-1; background: #30291f; border: 1px solid #8d6e48; padding: 8px; }
+@media (max-width: 540px) {
+  #news-letters { grid-template-columns: minmax(0,1fr); }
+}

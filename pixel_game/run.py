@@ -22,6 +22,7 @@ ASSETS = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/market.css": ("market.css", "text/css; charset=utf-8"),
     "/workshop.css": ("workshop.css", "text/css; charset=utf-8"),
+    "/news.css": ("news.css", "text/css; charset=utf-8"),
     "/game.mjs": ("game.mjs", "text/javascript; charset=utf-8"),
     "/core.mjs": ("core.mjs", "text/javascript; charset=utf-8"),
     "/render.mjs": ("render.mjs", "text/javascript; charset=utf-8"),
@@ -32,6 +33,7 @@ ASSETS = {
     "/economy.mjs": ("economy.mjs", "text/javascript; charset=utf-8"),
     "/market.mjs": ("market.mjs", "text/javascript; charset=utf-8"),
     "/workshop.mjs": ("workshop.mjs", "text/javascript; charset=utf-8"),
+    "/news.mjs": ("news.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
 }
@@ -40,6 +42,10 @@ ASSETS.update({
     for name in ("salma", "shop", "bread", "wheat", "wood", "iron", "herbs", "leather", "kit")
 })
 ASSETS["/workshop-art/anvil.png"] = ("assets/workshop/anvil.png", "image/png")
+ASSETS.update({
+    f"/news-art/{name}.png": (f"assets/news/{name}.png", "image/png")
+    for name in ("shop", "supply", "trade", "work")
+})
 
 
 class GameHTTPServer(HTTPServer):

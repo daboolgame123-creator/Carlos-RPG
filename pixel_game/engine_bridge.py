@@ -23,6 +23,7 @@ from carlos_sim.pixel_combat import ARENA,ROAD
 from carlos_sim.store import InvalidEvent
 from market_view import MarketCommandError, rejection_code, unavailable_offers
 from workshop_view import configure_village_shifts, local_contracts, own_jobs
+from news_view import BOARD_SITE, MarketBoard
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
@@ -65,6 +66,7 @@ class EngineReadSession:
         if type(economic_play) is not bool:raise ValueError('economic_play must be trusted boolean')
         self.economic_play=economic_play
         self.notice=None
+        self.news_board=MarketBoard()
         self.walk_target=None
         self.walk_serial=0
         self.navigation_mode='auto'
@@ -349,10 +351,14 @@ class EngineReadSession:
                  'equipment_configured':False,
                  'vitals':profile.get('vitals',{}),
                  'notice':self.notice}
+        board = (self.news_board.read(state, economy, people, PLAYER)
+                 if view.status == 'present' and view.details['location_id'] == BOARD_SITE
+                 and not (walking_pending or journey or economy['activity']) else None)
         return {'format':'carlos-pixel-read-v1', 'read_only':True,
                 'time_seconds':view.time, 'revision':view.revision,
                 'player_hp':dict(hp), 'player_level':profile.get('level'),
                 'economy':economy,'player_activity':scene.details.get('activity'),
+                'news_board':board,
                 'combat_view':self.combat.view(),
                 'location_id':view.details['location_id'],
                 'location_name':next((s['name'] for s in SITES
