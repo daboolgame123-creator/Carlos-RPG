@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>كارلوس · لوحة أخبار عين الصفا</title>
+  <link rel="icon" href="assets/shop.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <div class="brand"><img src="assets/shop.png" alt="" width="32" height="32"><div>كارلوس<small>أخبار العالم والفرص</small></div></div>
+      <button type="button" id="reset">إعادة المشهد</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>لوحة عين الصفا</h1>
+        <p>أخبار معلّقة عند بوابة القرية. اقرأ الإعلان لتعرف أين تذهب وما يمكنك فعله.</p>
+      </div>
+      <div class="calendar">
+        <div><small>زمن المشهد التجريبي</small><strong id="day"></strong></div>
+        <button type="button" id="next-day" class="primary">اليوم التالي</button>
+      </div>
+    </div>
+    <div class="layout">
+      <section class="board" aria-labelledby="board-title">
+        <div class="board-header">
+          <h2 id="board-title">إعلانات البوابة</h2>
+          <div class="filters">
+            <label for="region">المنطقة<select id="region"></select></label>
+            <label for="type">نوع الخبر<select id="type"></select></label>
+          </div>
+        </div>
+        <div id="letters" class="letters"></div>
+        <p id="empty" hidden>لا إعلانات مطابقة. غيّر المنطقة أو نوع الخبر.</p>
+      </section>
+      <section class="details" id="details" aria-labelledby="notice-title" tabindex="-1">
+        <div id="reading"></div>
+        <button type="button" id="back">العودة إلى اللوحة</button>
+      </section>
+    </div>
+    <p id="announcement" role="status"></p>
+  </main>
+</body>
+</html>
