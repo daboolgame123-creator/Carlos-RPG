@@ -72,7 +72,8 @@ def stats(profile, class_id):
     if 'armory' in profile:
         from .pixel_equipment import apply_stats
         apply_stats(profile,class_id,result)
-    return result
+    from .pixel_skills import apply_stats as skill_stats
+    return skill_stats(profile,class_id,result)
 
 
 def damage(profile, base, *, special=False):
@@ -112,10 +113,15 @@ def allocate(profile, attribute, expected_spent):
     resize_vitals(profile, c['class_id'])
 
 
+def baker_xp(profile):
+    from .pixel_skills import has
+    return 25 if has(profile,'tools') else BALANCE['baker_xp_per_job']
+
+
 def baking_completed(state, job):
     profile = state['rpg_profiles'].get(job['npc_id'])
     if profile and 'development' in profile and job['recipe_id'] == BAKER_RECIPE:
-        practice(profile['development']['baker'], BALANCE['baker_xp_per_job'], 'baker')
+        practice(profile['development']['baker'], baker_xp(profile), 'baker')
 
 
 def view(profile):
@@ -131,7 +137,7 @@ def view(profile):
             'baker_goal': goal(dev['baker'], 'baker'), 'effective': stats(profile, kind),
             'basic_damage': stats(profile,kind)['damage'] if 'armory' in profile else damage(profile, stats(profile, kind)['damage']+weapon),
             'attribute_cap': BALANCE['attribute_cap'], 'mastery_cap': BALANCE['mastery_cap'],
-            'rules':{k:BALANCE[k] for k in ('points_per_level','mastery_damage_percent','baker_xp_per_job')}}
+            'rules':{**{k:BALANCE[k] for k in ('points_per_level','mastery_damage_percent')},'baker_xp_per_job':baker_xp(profile)}}
 
 
 def validate(profile):

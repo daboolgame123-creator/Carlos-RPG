@@ -42,9 +42,13 @@ ASSETS = {
     "/atlas_geometry.mjs": ("atlas_geometry.mjs", "text/javascript; charset=utf-8"),
     "/atlas.css": ("atlas.css", "text/css; charset=utf-8"),
     "/interaction.mjs": ("interaction.mjs", "text/javascript; charset=utf-8"),
+    "/skills.mjs": ("skills.mjs", "text/javascript; charset=utf-8"),
+    "/skills.css": ("skills.css", "text/css; charset=utf-8"),
     "/equipment.mjs": ("equipment.mjs", "text/javascript; charset=utf-8"),
     "/equipment.css": ("equipment.css", "text/css; charset=utf-8"),
 }
+ASSETS.update({f'/skill-art/{name}.png':(f'assets/skills/{name}.png','image/png')
+               for name in ('arms','combo','dodge','rune','guard','tools','forge','trade','repair','deal','gather','hunt','traces','rations','treasure')})
 ASSETS.update({
     f"/market-art/{name}.png": (f"assets/market/{name}.png", "image/png")
     for name in ("salma", "shop", "bread", "wheat", "wood", "iron", "herbs", "leather", "kit")

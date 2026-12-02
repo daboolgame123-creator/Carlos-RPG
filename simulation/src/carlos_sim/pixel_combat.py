@@ -92,6 +92,8 @@ def reward_kills(profile, living):
             profile['xp_goal'] += growth.BALANCE['level_goal_step']
             if 'development' in profile:
                 profile['development']['points'] += growth.BALANCE['points_per_level']
+            from .pixel_skills import level_gained
+            level_gained(profile)
         item = {'wolf': 'fang', 'warden': 'warden_seal'}.get(ident)
         if 'armory' in profile:gear.loot(profile,ident)
         elif item:profile['inventory'].setdefault(item, 1)
@@ -263,7 +265,7 @@ def step(profile,milliseconds,buttons,*,progression=False):
                 if hypot(p['x']-e['tx'],p['y']-e['ty'])<radius and p['x']>=200 and clear(e,p) and c['dodge_until']<=t:
                     damage=max(1,e['damage']*(2 if e['heavy'] else 1)-ward)
                     facing=((e['x']-p['x'])*p['ax']+(e['y']-p['y'])*p['ay'])/max(1,d)
-                    if c['guard'] and facing>.3 and spend(profile,'st',14):effect(c,'block',p['x'],p['y'])
+                    if c['guard'] and facing>.3 and spend(profile,'st',stats.get('block_cost',14)):effect(c,'block',p['x'],p['y'])
                     else:
                         v['hp']['current']=max(0,v['hp']['current']-damage);effect(c,'damage',p['x'],p['y'],damage)
                         from .pixel_durability import wear
@@ -337,6 +339,9 @@ def project(state,event,*,authorized):
         if state['entities'][who]['location_id']!=ARENA:raise ValueError('No arena arrival')
         enter(profile)
         if action=='explore_enter':initialize_progress(profile)
+    elif action=='skill_acquire' and set(p)=={'player_id','action','skill_id','expected_spent'}:
+        from .pixel_skills import acquire
+        acquire(state,who,p['skill_id'],p['expected_spent'])
     elif action=='repair':
         from .pixel_durability import repair
         repair(state,who,p)
@@ -346,6 +351,8 @@ def project(state,event,*,authorized):
         # Condition belongs to the equipment rule, never a client opt-out.
         from .pixel_durability import enable
         enable(profile)
+        from .pixel_skills import enable as enable_skills
+        enable_skills(profile)
     elif action in ('equip','gear_equip') and set(p)=={'player_id','action','item'}:
         item=p['item']
         if not isinstance(item,str) or item not in ITEMS or item not in profile['inventory']:

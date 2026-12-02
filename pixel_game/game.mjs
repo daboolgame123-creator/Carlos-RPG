@@ -12,6 +12,7 @@ import {canReadBoard,NewsPanel} from './news.mjs';
 import {ClockControls} from './clock.mjs';
 import {AtlasPanel} from './atlas.mjs';
 import {EquipmentPanel} from './equipment.mjs';
+import {SkillsPanel} from './skills.mjs';
 import {nearbyStable,nearArenaGate} from './interaction.mjs';
 
 const $=id=>document.getElementById(id);
@@ -31,6 +32,9 @@ const economyPanel=new EconomyPanel(payload=>command(payload));
 const newsPanel=new NewsPanel();
 const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
 const character=new CharacterPanel(payload=>command(payload),()=>readCharacter());
+const skills=new SkillsPanel(payload=>command(payload),()=>readCharacter());
+$('open-skills').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;skills.open();readCharacter();};
+$('skills-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
 const equipment=new EquipmentPanel(payload=>command(payload),()=>readCharacter());
 $('open-equipment').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;equipment.open();};
 $('equipment-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
@@ -40,7 +44,7 @@ const atlas=new AtlasPanel(renderer.terrain,beginAtlasTravel,()=>readAtlas(),()=
 $('open-atlas').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;atlas.open();};
 $('atlas-dialog').addEventListener('close',()=>{keys.clear();atlasRequest++;combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
 combat.onCharacterView=view=>{
-  character.consume(view);equipment.consume(view);
+  character.consume(view);equipment.consume(view);skills.consume(view);
   $('gear-open-resources').disabled=Boolean(view.combat&&view.combat.status!=='village');
   player.weaponFamily=view.gear?.effective.family;
   player.armorFamily=view.gear?.items.find(row=>row.id===view.gear.equipped.armor)?.family;
@@ -168,7 +172,7 @@ async function beginAtlasTravel(action){
   return command({action:'map_travel',site_id:action.site_id});
 }
 async function readScene(){
-  if(reading||pendingControl||$('character-dialog').open||equipment.dialog.open||combat.active)return;
+  if(reading||pendingControl||$('character-dialog').open||equipment.dialog.open||skills.dialog.open||combat.active)return;
   const ticket=++requestSerial;reading=true;$('refresh-scene').disabled=true;
   try{
     const response=await fetch('/api/scene',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
@@ -204,7 +208,7 @@ async function readCharacter(){
     const response=await fetch('/api/character',{headers:{'X-Carlos-Read':token},cache:'no-store'});
     if(!response.ok)throw Error('character read');applyPlayerView(await response.json(),ticket);
     character.loading=false;if($('character-dialog').open)character.render();
-  }catch{$('character-notice').textContent='تعذر تحديث الشخصية؛ تحقق من الاتصال.';if(equipment.dialog.open)equipment.unavailable();}
+  }catch{$('character-notice').textContent='تعذر تحديث الشخصية؛ تحقق من الاتصال.';if(equipment.dialog.open)equipment.unavailable();if(skills.dialog.open)skills.unavailable();}
   finally{readingCharacter=false;}
 }
 function command(payload){
@@ -237,7 +241,7 @@ async function travel(exit){
   keys.clear();travelMode='auto';walkRequested=null;travelOrigin=from;edgeExit=null;command({action:'travel',route_id:exit.route_id});
 }
 $('time-speed').onchange=()=>setTime(clockControls.value.paused,Number($('time-speed').value));
-setInterval(()=>{if(screen!=='village')return;if(atlas.dialog.open){readAtlas();return;}if(equipment.dialog.open){readCharacter();return;}if(combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
+setInterval(()=>{if(screen!=='village')return;if(atlas.dialog.open){readAtlas();return;}if(equipment.dialog.open||skills.dialog.open){readCharacter();return;}if(combat.active)return;if($('character-dialog').open){readCharacter();return;}syncWalking();readScene();},500);
 function inspectPerson(){
   const person=visibleScene&&nearbyPerson(player,visibleScene.people,nearest?.id);
   if(screen!=='village'||!connected||pendingTravel||!locallyPresent(scene,regionId,travelMode)||!person)return;
@@ -302,6 +306,7 @@ $('return-menu').onclick=()=>show('menu','new-game');
 $('controls').onclick=()=>{$('help').showModal();};
 $('close-help').onclick=()=>{$('help').close();};
 window.addEventListener('keydown',event=>{
+  if(skills.dialog.open){if(event.code==='KeyK'&&!event.repeat){event.preventDefault();skills.dialog.close();}return;}
   if(equipment.dialog.open){if(event.code==='KeyI'&&!event.repeat){event.preventDefault();equipment.dialog.close();}return;}
   if(atlas.dialog.open){if(event.code==='KeyM'&&!event.repeat){event.preventDefault();atlas.dialog.close();}return;}
   if($('help').open||$('person-dialog').open||$('economy-dialog').open||$('character-dialog').open||$('news-dialog').open)return;
@@ -311,6 +316,7 @@ window.addEventListener('keydown',event=>{
   }
   if(screen!=='village'||event.ctrlKey||event.altKey||event.metaKey)return;
   if(event.target instanceof HTMLSelectElement)return;
+  if(event.code==='KeyK'&&!event.repeat){event.preventDefault();$('open-skills').click();return;}
   if(event.code==='KeyI'&&!event.repeat){event.preventDefault();$('open-equipment').click();return;}
   if(event.code==='KeyM'&&!event.repeat){event.preventDefault();$('open-atlas').click();return;}
   if(event.code==='KeyC'&&!event.repeat){event.preventDefault();$('open-character').click();return;}
@@ -336,7 +342,7 @@ const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let previousRender=0;
 function frame(now){
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
-  if($('character-dialog').open||atlas.dialog.open||equipment.dialog.open){requestAnimationFrame(frame);return;}
+  if($('character-dialog').open||atlas.dialog.open||equipment.dialog.open||skills.dialog.open){requestAnimationFrame(frame);return;}
   const simTime=displayClock(now);
   if(combat.active){$('enter-combat').hidden=true;if(screen==='village'&&now-previousRender>=1000/30){combat.draw(now);previousRender=now;}requestAnimationFrame(frame);return;}
   if(scene?.player_travel&&travelMode==='auto'){

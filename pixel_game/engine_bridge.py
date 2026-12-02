@@ -219,6 +219,9 @@ class EngineReadSession:
             if self.commands[cid]!=signature:
                 raise ValueError('Command ID reused with different payload')
             return self.control_view(command)
+        if command.get('action')=='skill_acquire':
+            self.combat.acquire_skill(cid,{k:v for k,v in command.items() if k not in ('action','command_id')})
+            return self.control_view(command)
         if command.get('action')=='equipment_repair':
             self.combat.repair(cid,{k:v for k,v in command.items() if k not in ('action','command_id')})
             return self.control_view(command)
@@ -315,7 +318,7 @@ class EngineReadSession:
 
     def control_view(self, command):
         cv=self.combat.view()
-        if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove','equipment_repair'):
+        if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove','equipment_repair','skill_acquire'):
             return {'player_only':True,'time_seconds':cv['world_time'],**cv}
         if cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
         return self.snapshot()

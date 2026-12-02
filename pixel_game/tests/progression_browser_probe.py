@@ -82,6 +82,11 @@ def main():
             assert page.locator('#clock-toggle').count()==0
             assert page.get_by_role('button',name='إيقاف الزمن',exact=True).count()==0
             page.locator('#time-speed').select_option('60');until(lambda:world['simulation']['speed']==60)
+            skill_checks=None
+            if '--skills' in sys.argv:
+                from skills_browser_steps import SkillsChecks
+                skill_checks=SkillsChecks(page,world,view,until,OUT)
+                skill_checks.initial()
             unified=None
             if '--unified' in sys.argv:
                 from unified_browser_steps import UnifiedChecks
@@ -182,6 +187,7 @@ def main():
             page.locator('#combat-return').click()
             until(lambda:view['combat']['status']=='village')
             until(lambda:world.get('location_id')=='farm' and not world['player_travel'])
+            if skill_checks:skill_checks.earned()
             clock(True);page.keyboard.press('KeyC')
             until(lambda:page.locator('[data-attribute="strength"]').is_enabled())
             allocation_requests=[];allocation_service_ms=[];dropped=[]
@@ -232,6 +238,7 @@ def main():
             page.locator('#new-game').click();page.locator(f'[data-class="{KIND}"] button').click();page.locator('#enter-village').click()
             until(lambda:view.get('development')==expected and not world['simulation']['paused'])
             unified_result=unified.daylight_and_finish(expected) if unified else None
+            if skill_checks:skill_checks.finish(browser.version)
             assert not errors,errors
             summary={'class':KIND,'allocation_batch_ms':allocation_batch_ms,'allocation_service_ms':allocation_service_ms,
                      'lost_ack_retried_once':True,'stable_buttons':True,'stable_button_positions':True,'allocation_pattern':ALLOCATIONS,'modal_background_frozen':True,

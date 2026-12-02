@@ -79,7 +79,7 @@ export class CombatUI{
     const cooldown=(key,period)=>c.cooldowns[key]>c.clock?`متبقٍ ${((c.cooldowns[key]-c.clock)/1000).toFixed(1)}ث`:`جاهز · إعادة ${period/1000}ث`;
     $('combat-attack').textContent=`نقر أيسر · ${s.basic} · ${s.basic_cost??s.cost} ${(s.basic_resource??s.resource)==='mp'?'طاقة':'تحمل'} · ${cooldown('attack',s.rate)}`;
     $('combat-special').textContent=`Q · ${s.special} · ${s.special_cost} ${s.resource==='mp'?'طاقة':'تحمل'} · ${cooldown('special',s.special_cd)}`;
-    $('combat-utility').textContent=`Space / زر أيمن · ${s.utility} · ${s.utility_cost} ${c.class_id==='mage'?'طاقة':'تحمل'}${c.class_id==='warrior'?' +14 لكل صد':''} · ${c.guard?'صد مستمر':cooldown('utility',s.utility_cd)}`;
+    $('combat-utility').textContent=`Space / زر أيمن · ${s.utility} · ${s.utility_cost} ${c.class_id==='mage'?'طاقة':'تحمل'}${c.class_id==='warrior'?` +${s.block_cost??14} لكل صد`:''} · ${c.guard?'صد مستمر':cooldown('utility',s.utility_cd)}`;
     $('combat-return').disabled=view.traveling||(c.status!=='dead'&&c.player.x>=150);
     $('combat-return').textContent=c.status==='dead'?'سقطت · العودة الآمنة':'E · العودة إلى القرية';
     $('combat-note').textContent=view.error??(c.status==='returning'?'العودة عبر طريق المحرك…':c.status==='dead'?'انتهت المواجهة؛ لا خسارة مال أو مخزون.':c.paused?'القتال متوقف':c.player.x<190?'مدخل آمن · تتجدد الصحة هنا. اخرج يمينًا للمواجهة.':c.stealth_until>c.clock?'متخفٍ · الهجوم ينهي التخفي':'راقب الدوائر الحمراء قبل الضربة. التحمل والطاقة يتجددان.');

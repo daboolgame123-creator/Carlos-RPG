@@ -105,7 +105,9 @@ def effective(profile,class_id):
     haste=min(30,dev['allocated']['agility'])
     coat=ITEMS.get(profile['equipment'].get('armor'),{})
     ward=ITEMS.get(profile['equipment'].get('ward'),{}).get('bonus',0)
-    return {'family':family,'style':STYLES[family],'damage':max(1,((base+bonus)*(100+percent)*(weapon_factor if item else 1000)+99999)//100000),
+    from .pixel_skills import weapon_damage
+    damage=max(1,((base+bonus)*(100+percent)*(weapon_factor if item else 1000)+99999)//100000)
+    return {'family':family,'style':STYLES[family],'damage':weapon_damage(profile,damage,family),
             'reach':item['reach'] if item else 28,'interval':max(100,round(interval*(100-haste)/100)),
             'cost':{'axe':10,'spear':6,'staff':6,'unarmed':2}.get(family,3 if family=='dagger' else 5),
             'resource':'mp' if family=='staff' and class_id=='mage' else 'st',

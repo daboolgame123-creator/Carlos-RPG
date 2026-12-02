@@ -606,7 +606,7 @@ class PlayerGateway:
                 (self.world_id, 'player-forage:' + cid)).fetchone():
             raise DuplicateCommand('player foraging command already recorded')
         self._deny_busy(state)
-        from .player_foraging import local_food_view, FORAGE_SECONDS
+        from .player_foraging import local_food_view, FORAGE_SECONDS, forage_seconds
         view = local_food_view(state, self.player_id)
         if view['status'] == 'traveling':
             raise ValueError('cannot forage while travelling')
@@ -619,7 +619,8 @@ class PlayerGateway:
             raise ValueError('player food must have an initialized balance')
         from .movement import _visible
         site = view['location_id']
-        due = state.time + FORAGE_SECONDS
+        duration=forage_seconds(vars(state),self.player_id)
+        due = state.time + duration
         if due > 2**63 - 1:
             raise ValueError('world time would overflow')
         schedule_id = 'player-forage:' + self.player_id + ':' + cid
@@ -629,7 +630,7 @@ class PlayerGateway:
                         {'location_id': site,
                          'occupants': _visible(state.to_dict(), site)}),
             DomainEvent('ScheduledEventCreated', None,
-                        'player started a sixty-second local forage', state.time,
+                        ('player started a sixty-second local forage' if duration==FORAGE_SECONDS else 'player started a skill-assisted local forage'), state.time,
                         {'id': schedule_id, 'due': due,
                          'order': state.next_schedule_order, 'kind': 'signal',
                          'interrupt': False,
@@ -642,7 +643,7 @@ class PlayerGateway:
             events, movement_authorized=True, action_authorized=True)
         return PlayerCommandResult(saved.world_id, saved.time, saved.revision,
                                    'foraging', {'site_id': site,
-                                                'remaining_seconds': FORAGE_SECONDS})
+                                                'remaining_seconds': duration})
 
     def eat(self, resource: str = 'food', *, command_id: str,
             expected_revision: int) -> PlayerCommandResult:

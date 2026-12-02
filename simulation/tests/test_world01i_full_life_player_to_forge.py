@@ -193,8 +193,8 @@ def _run_world(database):
     with SQLiteEventStore(database) as db:
         _seed(db)
         opening = db.verify(WORLD)
-        assert opening.schema_version == SCHEMA_VERSION == 52
-        assert opening.rules_version == RULES_VERSION == 82
+        assert opening.schema_version == SCHEMA_VERSION == 53
+        assert opening.rules_version == RULES_VERSION == 83
         assert opening.entities[PLAYER]["controller"] == "player"
         assert PLAYER not in opening.npcs
         assert opening.production_jobs == {}

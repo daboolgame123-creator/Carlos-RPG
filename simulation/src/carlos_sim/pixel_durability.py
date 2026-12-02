@@ -37,6 +37,8 @@ def wear(profile, slot, amount):
     item = profile['equipment'].get(slot)
     values = profile.get('durability', {}).get('items', {})
     if item in values:
+        from .pixel_skills import has
+        if has(profile,'repair'):amount=max(1,amount-1)
         values[item] = max(0, values[item] - amount)
 
 
@@ -104,11 +106,13 @@ def quote(state, who, item, method, service_id=None):
         raise ValueError('Repair requires owned equipment')
     if method not in ('self', 'smith'):
         raise ValueError('Unknown repair method')
+    from .pixel_skills import has
+    repair_bonus=10 if has(p,'repair') else 0
     units = (MAX - value + 199) // 200
     result = dict(method=method, item=item, expected_condition=value,
                   expected_nonce=p.get('durability', {}).get('nonce', 0),
                   material=material(item), material_cost=units if method == 'smith' else 1, fee=0,
-                  chance=100 if method == 'smith' else min(82, 55 + 3 * (p['development']['combat'][p['combat']['class_id']]['level'] - 1)),
+                  chance=100 if method == 'smith' else min(92, 55 + 3 * (p['development']['combat'][p['combat']['class_id']]['level'] - 1) + repair_bonus),
                   restore=MAX-value if method == 'smith' else min(250, MAX - value), service_id=service_id, allowed=False, reason='')
     if not player_ready(state, who):
         result['reason'] = 'الإصلاح يتطلب وجودك متاحًا في القرية.'
@@ -200,8 +204,10 @@ def validate(profile):
             or not 1 <= r['material_cost'] <= 5 or not 0 <= r['fee'] <= 5000
             or not 55 <= r['chance'] <= 100 or r['nonce'] != d['nonce']):
         raise ValueError('Invalid repair receipt')
+    from .pixel_skills import has
+    maximum_chance=92 if has(profile,'repair') else 82
     if (r['nonce'] < 1 or (r['method'] == 'self' and (
-            r['material_cost'] != 1 or r['fee'] != 0 or not 55 <= r['chance'] <= 82
+            r['material_cost'] != 1 or r['fee'] != 0 or not 55 <= r['chance'] <= maximum_chance
             or r['after'] != (min(MAX, r['before']+250) if r['success'] else r['before'])))
             or (r['method'] == 'smith' and (not r['success'] or r['chance'] != 100
                 or r['after'] != MAX or r['fee'] < 1

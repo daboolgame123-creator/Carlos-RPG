@@ -1,0 +1,438 @@
+{
+  "format": "pixel09b-acceptance-v1",
+  "date": "2026-12-03",
+  "timezone": "Asia/Baghdad",
+  "agent_count": 1,
+  "branch": "integration/pixel-skills",
+  "base": "64ff8b91c7a598a74224416f257199ac6e1f841a",
+  "schema": 53,
+  "rules": 83,
+  "status": "READY_FOR_OWNER_REVIEW / CI_NOT_VERIFIED",
+  "local_python": "3.14.1 (tags/v3.14.1:57e0d17, Dec  2 2025, 14:05:07) [MSC v.1944 64 bit (AMD64)]",
+  "engine_tests": 362,
+  "new_skill_engine_tests": 62,
+  "interface_unittest": 83,
+  "final_real_ledger_recheck": 3,
+  "javascript_tests": 110,
+  "authentic_old_save_writers": 14,
+  "required_ci_python": [
+    "3.10",
+    "3.13"
+  ],
+  "full_exact_sha_ci": "NOT_OBSERVED_BEFORE_PUSH",
+  "implemented": [
+    "arms",
+    "dodge",
+    "guard",
+    "tools",
+    "repair",
+    "gather",
+    "rations"
+  ],
+  "unavailable": [
+    "combo",
+    "rune",
+    "forge",
+    "trade",
+    "deal",
+    "hunt",
+    "traces",
+    "treasure"
+  ],
+  "points": {
+    "initial": 0,
+    "per_character_level": 2,
+    "attribute_points_per_level_unchanged": 3
+  },
+  "practice_sources": {
+    "combat": "actual capped damage on living enemies",
+    "craft": "completed baking jobs",
+    "survival": "owned meals consumed or successful finite forage transfers"
+  },
+  "default_world_unchanged": {
+    "no_wild_food_source_added": true,
+    "no_new_smith_or_materials": true,
+    "no_reputation": true
+  },
+  "gates": [
+    "EXTERNAL_REVIEW_DEFERRED_BY_OWNER",
+    "P0_PRODUCTION_NOT_APPROVED"
+  ],
+  "checks": {
+    "skills_chrome": {
+      "real_progression_session": true,
+      "initial_points": 0,
+      "initial_mastery_from_practice": true,
+      "nodes": 15,
+      "links": 12,
+      "no_manual_practice": true,
+      "earned_points": 2,
+      "spent": 2,
+      "acquired": [
+        "arms",
+        "gather"
+      ],
+      "attribute_points_untouched": 3,
+      "engine_damage_before": 20,
+      "engine_damage_after": 21,
+      "lost_ack_same_payload": true,
+      "hostile_and_duplicate_rejected": true,
+      "mobile_width": 390,
+      "chrome": "152.0.7977.84",
+      "reload_preserved_skills": true,
+      "attribute_points_after_allocation": 0
+    },
+    "progression_chrome": {
+      "class": "ranger",
+      "allocation_batch_ms": 667.27,
+      "allocation_service_ms": [
+        173.9,
+        63.71,
+        121.52,
+        123.07
+      ],
+      "lost_ack_retried_once": true,
+      "stable_buttons": true,
+      "stable_button_positions": true,
+      "allocation_pattern": [
+        "strength",
+        "strength",
+        "strength"
+      ],
+      "modal_background_frozen": true,
+      "esc_freezes_both_clocks": true,
+      "retaliation": [
+        {
+          "class": "ranger",
+          "mode_on_hit": "alert",
+          "distance_before_hit": 281.2796473262863
+        }
+      ],
+      "chrome": "152.0.7977.84",
+      "baker_cycles": [
+        {
+          "level": 1,
+          "xp": 20
+        },
+        {
+          "level": 2,
+          "xp": 10
+        }
+      ],
+      "combat_level": 2,
+      "points_spent": 3,
+      "development": {
+        "allocated": {
+          "agility": 0,
+          "endurance": 0,
+          "intelligence": 0,
+          "strength": 3,
+          "vitality": 0
+        },
+        "baker": {
+          "level": 2,
+          "xp": 10
+        },
+        "combat": {
+          "goblin": {
+            "level": 1,
+            "xp": 0
+          },
+          "mage": {
+            "level": 1,
+            "xp": 0
+          },
+          "ranger": {
+            "level": 2,
+            "xp": 75
+          },
+          "warrior": {
+            "level": 1,
+            "xp": 0
+          }
+        },
+        "points": 0,
+        "attributes": {
+          "strength": 7,
+          "vitality": 5,
+          "agility": 9,
+          "intelligence": 3,
+          "endurance": 7
+        },
+        "combat_goals": {
+          "goblin": 100,
+          "mage": 100,
+          "ranger": 150,
+          "warrior": 100
+        },
+        "baker_goal": 45,
+        "effective": {
+          "name": "الرامي",
+          "hp": 95,
+          "st": 110,
+          "mp": 0,
+          "speed": 125.0,
+          "basic": "سهم بعيد سريع",
+          "damage": 21,
+          "rate": 550,
+          "cost": 4,
+          "resource": "st",
+          "special": "سهم نافذ",
+          "special_cost": 24,
+          "special_cd": 4000,
+          "utility": "مراوغة",
+          "utility_cost": 25,
+          "utility_cd": 2000,
+          "heal": 35,
+          "st_regen": 14,
+          "defense": 2,
+          "reach": 380,
+          "dodge_ms": 339,
+          "weapon_family": "bow",
+          "basic_cost": 5,
+          "basic_resource": "st"
+        },
+        "basic_damage": 21,
+        "attribute_cap": 30,
+        "mastery_cap": 10,
+        "rules": {
+          "points_per_level": 3,
+          "mastery_damage_percent": 2,
+          "baker_xp_per_job": 20
+        }
+      },
+      "summary_ar": "الرامي · المستوى القتالي ٢ · نقاط متاحة ٠",
+      "viewports": [
+        1440,
+        1024,
+        390
+      ],
+      "cpu_throttle_4x_sheet": true,
+      "reload_preserved_session": true,
+      "page_errors": []
+    },
+    "clock_chrome": {
+      "chrome": "152.0.7977.84",
+      "old_scene_speed": 60,
+      "pending_selection_preserved": true,
+      "acknowledged_speed": 3600,
+      "esc_freezes_both_clocks": true,
+      "refreshes_keep_3600": 3,
+      "queued_commands": [
+        {
+          "paused": false,
+          "speed": 600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        },
+        {
+          "paused": true,
+          "speed": 3600
+        },
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "rejected_speed_reconciled": true,
+      "commands": [
+        {
+          "paused": false,
+          "speed": 3600
+        }
+      ],
+      "page_errors": []
+    },
+    "repair_chrome": {
+      "chrome": "152.0.7977.84",
+      "fixture": "explicit finite QA genesis; actual combat preflight",
+      "self_receipt": {
+        "after": 1000,
+        "before": 998,
+        "chance": 55,
+        "fee": 0,
+        "item": "practice-bow",
+        "material": "wood",
+        "material_cost": 1,
+        "method": "self",
+        "nonce": 1,
+        "success": true
+      },
+      "smith_receipt": {
+        "after": 1000,
+        "before": 997,
+        "chance": 100,
+        "fee": 1,
+        "item": "scout-vest",
+        "material": "iron_fitting",
+        "material_cost": 1,
+        "method": "smith",
+        "nonce": 2,
+        "success": true
+      },
+      "http_retry_exact_once": true,
+      "changed_retry_rejected": true,
+      "reload_kept_condition_and_ownership": true,
+      "mobile_width": 390,
+      "page_errors": []
+    },
+    "parity": {
+      "bench_event_parity.py": {
+        "baseline": "64ff8b91c7a598a74224416f257199ac6e1f841a",
+        "equal_events_and_semantic_state": true,
+        "old": {
+          "results": [
+            {
+              "npcs": 10,
+              "time": 60,
+              "revision": 72,
+              "events_count": 72,
+              "events_digest": "245ed448b9c3fae149a21eabf2da75d1201fbe15a2fdeaca64a924d2701eade0",
+              "state_digest": "4491bd9f19ae0a0289f73404c7a790e48846e9e603ea0c68417f3ec70b0996f5",
+              "legacy_semantic_digest": "c30ab256e3f82ef9b163e08f189dfde13c77daafa6d0dc15690b0c9bce402c2e",
+              "replay_equal": true
+            },
+            {
+              "npcs": 25,
+              "time": 60,
+              "revision": 177,
+              "events_count": 177,
+              "events_digest": "a074b9ed04e264db178942994df2cd8b9a44e4e572d4b2518c239a06abf13d55",
+              "state_digest": "81001094133f3592fbe744d6be167c7b23e62d942a0cc7b9cd45bd417c35bf42",
+              "legacy_semantic_digest": "ef1fd3b3c107742bd50b12f165c4ff0048ba0e3460f3289ec192b4a19eaabb9a",
+              "replay_equal": true
+            }
+          ]
+        },
+        "candidate": {
+          "results": [
+            {
+              "npcs": 10,
+              "time": 60,
+              "revision": 72,
+              "events_count": 72,
+              "events_digest": "245ed448b9c3fae149a21eabf2da75d1201fbe15a2fdeaca64a924d2701eade0",
+              "state_digest": "9efddecbc4893f543165f912e723b5f09afb2ffff455b6715cee941b055ab5db",
+              "legacy_semantic_digest": "c30ab256e3f82ef9b163e08f189dfde13c77daafa6d0dc15690b0c9bce402c2e",
+              "replay_equal": true
+            },
+            {
+              "npcs": 25,
+              "time": 60,
+              "revision": 177,
+              "events_count": 177,
+              "events_digest": "a074b9ed04e264db178942994df2cd8b9a44e4e572d4b2518c239a06abf13d55",
+              "state_digest": "79b8ef807959fdb4928ad57896e9030d20763066ecc3cfb6be12203cff009a7d",
+              "legacy_semantic_digest": "ef1fd3b3c107742bd50b12f165c4ff0048ba0e3460f3289ec192b4a19eaabb9a",
+              "replay_equal": true
+            }
+          ]
+        }
+      },
+      "bench_food_knowledge_parity.py": {
+        "baseline": "60593ce54ba3ea601aa3e17d01f852f97e074ef7",
+        "equal_events_and_semantic_state": true,
+        "old": {
+          "events_count": 35,
+          "events_digest": "448839503141a80d48af9d1f9a9557c39e9059c15a768efddbe5d8299f43fc97",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 35,
+          "rules_version": 18,
+          "state_digest": "a760acb01df9355e55a3618e8ac612e1b65fdaadcf7bbcf5f389d09638cae752",
+          "state_semantic_digest": "e2fa81079dbbb4a1294b9bb5ff05f9f2664a3df1f1316e75f8fbd3a5e717e3cf",
+          "time": 65
+        },
+        "candidate": {
+          "events_count": 35,
+          "events_digest": "448839503141a80d48af9d1f9a9557c39e9059c15a768efddbe5d8299f43fc97",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 35,
+          "rules_version": 83,
+          "state_digest": "ecec89b09b30f40a1017d0c0f7ad55119080b031a541ac9e297593c83aa3b4f4",
+          "state_semantic_digest": "e2fa81079dbbb4a1294b9bb5ff05f9f2664a3df1f1316e75f8fbd3a5e717e3cf",
+          "time": 65
+        }
+      },
+      "bench_scarcity_disabled_parity.py": {
+        "baseline": "5c8930b12973e7b764376147d8b43cd105a2beef",
+        "equal_events_and_semantic_state": true,
+        "old": {
+          "events_count": 43,
+          "events_digest": "90a40f3e3cbfc00d8c994874f0297a9558c9982d53bae51997e333c2b9550eb5",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 43,
+          "rules_version": 18,
+          "state_digest": "dfa504aab0f1012d0efea34d88b923f1f5185c4a0cf953b7aa790514f9c6203d",
+          "state_semantic_digest": "ef830145d3791790ad37ca5ee7a2eca0687bc86e83a649d1a20fe5860289af34",
+          "time": 65
+        },
+        "candidate": {
+          "events_count": 43,
+          "events_digest": "90a40f3e3cbfc00d8c994874f0297a9558c9982d53bae51997e333c2b9550eb5",
+          "npcs": 3,
+          "replay_equal": true,
+          "revision": 43,
+          "rules_version": 83,
+          "state_digest": "c55dc0ed515789095e5aa89d6b265f3568f01c8acde1d70fd18b8688f6c79b74",
+          "state_semantic_digest": "ef830145d3791790ad37ca5ee7a2eca0687bc86e83a649d1a20fe5860289af34",
+          "time": 65
+        }
+      }
+    }
+  },
+  "local_timing_observation": {
+    "probe": "ranger first-hit distance",
+    "parallel_attempt": 231.42161552024479,
+    "required": ">260",
+    "unchanged_isolated_rerun": 281.2796473262863,
+    "timeouts_changed": false,
+    "ci_rerun": false
+  },
+  "screenshots": {
+    "PIXEL09B_INITIAL.png": "f4bf47dd1bf824b5ea39ac2b40e6b7b7811e8dfad7daedf5215ccd963fac57e6",
+    "PIXEL09B_EARNED.png": "1e48e9f0a98f8a31c37352b4ede403093633a7ed17350791cff91b7afb6403be",
+    "PIXEL09B_MOBILE.png": "c4b7632773e395e55536a2768baaf2ab649694fa4030189c28a720b0913dcefb"
+  },
+  "icons": {
+    "arms.png": "3f1bf6c981da43fa3481ca9c1e478644ee97f6b0ea9c1b45be8b993346fb606a",
+    "combo.png": "2c4cae45d91491ccfcd13b3a514b691ecf0c26a43b59c6f28de2115b965aa9f8",
+    "deal.png": "d397c4b168998025292afe6492cb7473203fab55283a10a81baa72b53ba8ea0a",
+    "dodge.png": "0ea7401df1982a7be536d4d6847b6b5e23c4a6028216e85474314db28f584eec",
+    "forge.png": "a5f52be90f3bf4d52523306939c2b010eed54c766ab2690ba30b3615211fe741",
+    "gather.png": "ddb7ea9e0476962755df3aaeee81fbaf3f3f1f1be700a5725b2927df721c5954",
+    "guard.png": "f7bf01551b93a2c404dcb0ca315068b0f652f67016b136b2c6e3d64d8564a316",
+    "hunt.png": "1d9a4c7fd049dcbbfeafaedd51535a0e4c5f90a0ebe908d2e1df307b1a90a45f",
+    "rations.png": "84e3fecf37c9da23f3cbdc9ffd81f508b33c464974a4212b7fc1bee385a197ed",
+    "repair.png": "50c576775252db75da1c52455341ab69faa2e2f7089b05cc8866de78b82e5a47",
+    "rune.png": "1911c53f4402bea01d156b05e8e7f9190531d486261617323fcdd18f05d94108",
+    "tools.png": "8fbf6e5b4274d01f50626d54ebc6e78b3f4532aa9ee77c75a92e2cd306294909",
+    "traces.png": "3b7288fe124a79162f4647fc4f986c2ed297e5a4c0e40f492c6a4a0487b5a1b7",
+    "trade.png": "a67cdbee23124b6fc6f968488152b4b193d7c92860e6c9c1afbc8ca8f52356da",
+    "treasure.png": "26c286499adc54feba5150f67e4fb5f378e6e333133e22a0b453f05b8e6c7335"
+  },
+  "runtime_sha256": {
+    "simulation/src/carlos_sim/pixel_combat.py": "d9daaf567db9617b7ccc7c4e3f7c910273a21fca20df4eaae887834e50bfb244",
+    "simulation/src/carlos_sim/pixel_durability.py": "20f9880a3623a69b952c89b77934a8f10a231855c784bbc4ef4f26a25d1fc2d8",
+    "simulation/src/carlos_sim/pixel_equipment.py": "91ce2191db6bfa33fac9e31bdd73ac6ec0630aca73cd810fd1510b3bea332a37",
+    "simulation/src/carlos_sim/pixel_progression.py": "ad7c1707ad84fb1b1e76c805324797fe4defbe62409152d46a22f3ab2c2ac35a",
+    "simulation/src/carlos_sim/pixel_skills.py": "81b67f26623396a6c6f38ab268f2c3b7ae8010be859e98bf4ff4266b345cce1c",
+    "simulation/src/carlos_sim/domain.py": "25d64a3f348cabbdcf5e7c586950b529e95ba5feb1436f78febe01e7d654e3e9",
+    "simulation/src/carlos_sim/rpg_state.py": "dcb311afd739d5b2d3868c8b00b8f551a8a67e21f6b67cff948ee548a27195b8",
+    "simulation/src/carlos_sim/player_foraging.py": "c93c5da08ac89afb73ad58513f6b27e73b8ace8a43113ef954f79d849af3776b",
+    "simulation/src/carlos_sim/player_gateway.py": "440081b472de630c4e90db17f3a6f725653351b28bd818e41da94504f1d59fc5",
+    "simulation/src/carlos_sim/player_needs.py": "12884ad75b42d97fbdeaa17f3975d4d29bb6b7ad6c3ac8719599364366aa0696",
+    "pixel_game/combat_service.py": "59865be480ad10d8afdf6dd1fa65b19b9da94eb355cb252a65fc8ef4db71602a",
+    "pixel_game/engine_bridge.py": "38e30b6cff2f6d4d53f95eee0fb99bf5cad5145af67e8a5fd58595fe461d1055",
+    "pixel_game/combat.mjs": "ae0fd4523d01b8535eff816ce366156a7b08c8a96834d8203b51a285b90a30ab",
+    "pixel_game/skills.mjs": "018e9340a9ca2c04803fae6e94586c2dd1d1f6d1a4be95a34a9d45a0470b1998",
+    "pixel_game/skills.css": "a0845d40eaa6ac602345a029523b1de1ab24b01e67891756a2cd68e17fdaf9f6",
+    "pixel_game/run.py": "b8ce27be4a70707ee828732d8a835420cda4c84485f0cd3ad0a6335b9f5fbe25",
+    "pixel_game/index.html": "0fa5f9f26ab5d998738b42af924cbe85628fb720e7a6862cf40ca29a32450b8e",
+    "pixel_game/game.mjs": "6906d08757bb42abb894f099cdf63fa828e162826b26bca9780fdc1df78b07c2"
+  }
+}

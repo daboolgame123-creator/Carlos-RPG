@@ -120,11 +120,19 @@ def apply_player_needs_elapsed(state: dict[str, Any], seconds: int) -> None:
             needs["fatigue"] = min(100, needs["fatigue"] + fatigue)
 
 
+def meal_relief(state, who):
+    from .pixel_skills import has
+    p=state["rpg_profiles"].get(who,{})
+    return 42 if has(p,"rations") else 38 if has(p,"gather") else HUNGER_RELIEF_PER_FOOD
+
+
 def apply_player_meal(state: dict[str, Any], player_id: str) -> None:
     """Called only after the same event debits one genuinely owned edible unit."""
     needs = state["player_needs"].get(player_id)
     if needs is not None:
-        needs["hunger"] = max(0, needs["hunger"] - HUNGER_RELIEF_PER_FOOD)
+        needs["hunger"] = max(0, needs["hunger"] - meal_relief(state,player_id))
+        from .pixel_skills import survival_practiced
+        survival_practiced(state["rpg_profiles"].get(player_id))
 
 
 def complete_player_rest(state: dict[str, Any], signal_id: str,

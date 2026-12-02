@@ -13,6 +13,11 @@ OWNED_FOOD_RESOURCE = "food"
 FORAGE_SECONDS = 60
 
 
+def forage_seconds(state, who):
+    from .pixel_skills import has
+    return 48 if has(state["rpg_profiles"].get(who, {}), "gather") else FORAGE_SECONDS
+
+
 def player_forage_signal(state: WorldState, player_id: str):
     """The named player's own pending job, never an arbitrary NPC schedule."""
     for ident, schedule in state.scheduled.items():
@@ -60,7 +65,7 @@ def validate_player_forage_schedules(state: dict[str, Any]) -> None:
                 or state["entities"][who]["location_id"] != site
                 or who in active or who in travelling
                 or type(start) is not int or not 0 <= start <= state["time"] <= item["due"]
-                or item["due"] - start != FORAGE_SECONDS
+                or item["due"] - start != forage_seconds(state, who)
                 or item["interrupt"]
                 or not ident.startswith("player-forage:" + who + ":")
                 or _in_transit(state, who)):
@@ -87,3 +92,5 @@ def complete_player_forage(state: dict[str, Any], signal_id: str,
     if type(source) is int and source > 0:
         state["resources"][site][WILD_FOOD_RESOURCE] = source - 1
         state["resources"][who][OWNED_FOOD_RESOURCE] = owned + 1
+        from .pixel_skills import survival_practiced
+        survival_practiced(state["rpg_profiles"].get(who))
