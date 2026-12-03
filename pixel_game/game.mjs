@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 9160)
+Total output lines: 480
+
 import {CLASSES,createPlayer,movePlayer,movementAxes,NEWS_BOARD} from './core.mjs';
 import {createRenderer,drawCharacter} from './render.mjs';
 import {nearbyPerson,mappedSite,simulationTime,validateScene} from './bridge.mjs';
@@ -14,7 +17,7 @@ import {AtlasPanel} from './atlas.mjs';
 import {EquipmentPanel} from './equipment.mjs';
 import {SkillsPanel} from './skills.mjs';
 import {ReputationPanel} from './reputation.mjs';
-import {nearbyStable,nearArenaGate,nearbySite} from './interaction.mjs';
+import {nearbyStable,arenaGateAvailable,nearbySite} from './interaction.mjs';
 import {TransitionPanel,BusyIndicator} from './loading.mjs';
 import {CompactHUD} from './hud.mjs';
 import {VillageMovement} from './village_movement.mjs';
@@ -249,16 +252,7 @@ async function readRelationships(){
   finally{done();readingRelationships=false;}
 }
 function updateClockStatus(simulation){
-  clockControls.observe(simulation);
-  const stopped=simulation.paused;
-  $('world-clock-status').textContent=stopped?'زمن العالم متوقف · إيقاف مؤقت':'زمن العالم جارٍ';
-  $('pause-confirmation').textContent=stopped?'العالم متوقف. الحركة والقتال متوقفان حتى المتابعة.':'جارٍ تأكيد إيقاف العالم…';
-}
-function applyPlayerView(view,ticket){
-  if(ticket<lastApplied||scene?.combat_view?.revision>view.revision)return;lastApplied=ticket;connected=true;
-  combat.consume(view);updateClockStatus(view.simulation);
-  hud.consumePlayer(view);
-  if(scene){
+  clockControls.…160 tokens truncated…
     scene={...scene,combat_view:view,player_hp:view.vitals.hp,player_level:view.progress.level,
       simulation:{...scene.simulation,...view.simulation}};
     const hp=view.vitals.hp,known=Number.isSafeInteger(hp.current)&&Number.isSafeInteger(hp.max)&&hp.max>0;
@@ -447,7 +441,7 @@ function frame(now){
       $('travel-status').textContent=edgeExit?`F · السفر إلى ${edgeExit.name}`:scene.player_travel||scene.navigation?.pending?'تجول حر · الوصول المعتمد قيد التنفيذ':'تجول حر · الطرق للتنقل التلقائي';
     }
     if(scene?.player_activity)$('travel-status').textContent=scene.player_activity.kind==='working'?'تعمل الآن · الحركة بعد انتهاء العمل':'تستريح الآن · الحركة بعد انتهاء الراحة';
-    arenaNear=Boolean(connected&&!pendingTravel&&scene?.location_id==='farm'&&locallyPresent(scene,regionId,travelMode)&&nearArenaGate(player,arenaNear));
+    arenaNear=arenaGateAvailable({connected,pendingTravel,scene,point:player,previous:arenaNear});
     $('enter-combat').hidden=!arenaNear;
     if(arenaPending)$('travel-status').textContent='طريق فسحة البرية · انتظر الوصول الفعلي';
     if(now-welcomeTime>6500)$('welcome').classList.add('faded');
@@ -477,3 +471,4 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 show('menu');requestAnimationFrame(frame);
+

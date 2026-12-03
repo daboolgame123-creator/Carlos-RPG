@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {boundedPan,playerMapPoint,atlasAction,ATLAS_POINTS} from '../atlas_geometry.mjs';
-import {nearbyStable,nearArenaGate} from '../interaction.mjs';
+import {nearbyStable,nearArenaGate,arenaGateAvailable} from '../interaction.mjs';
 import {nearbyPerson} from '../bridge.mjs';
 import {canReadBoard} from '../news.mjs';
 
@@ -52,6 +52,17 @@ test('route and exploration prompts retain separate leave boundaries',()=>{
   assert.equal(nearArenaGate({x:906,y:288},true),true);
   assert.equal(nearArenaGate({x:899,y:288},true),false);
 });
+test('wilderness gate follows its physical point while engine presence stays authoritative',()=>{
+  const scene={location_id:'farm',navigation:{mode:'manual',pending:false}};
+  const point={x:930,y:320}; // Closest display region is not the farm anchor.
+  assert.equal(arenaGateAvailable({connected:true,scene,point}),true);
+  assert.equal(arenaGateAvailable({connected:false,scene,point}),false);
+  assert.equal(arenaGateAvailable({connected:true,pendingTravel:true,scene,point}),false);
+  assert.equal(arenaGateAvailable({connected:true,scene:{...scene,player_travel:{}},point}),false);
+  assert.equal(arenaGateAvailable({connected:true,scene:{...scene,navigation:{pending:true}},point}),false);
+  assert.equal(arenaGateAvailable({connected:true,scene:{...scene,location_id:'market'},point}),false);
+  assert.equal(arenaGateAvailable({connected:true,scene,point:{x:899,y:320}}),false);
+});
 test('board boundary retention requires currently authorized rows',()=>{
   const board={x:0,y:0};
   assert.equal(canReadBoard({x:40,y:0},board,[{}]),false);
@@ -59,3 +70,4 @@ test('board boundary retention requires currently authorized rows',()=>{
   assert.equal(canReadBoard({x:40,y:0},board,[],true),true);
   assert.equal(canReadBoard({x:40,y:0},board,null,true),false);
 });
+
