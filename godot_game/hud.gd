@@ -100,9 +100,9 @@ func show_market(
 	_merchant_stock.text = "%d خام" % merchant_ore
 	_player_stock.text = "%d خام  ·  %d نحاس" % [ore, copper]
 	_buyer_status.text = "رصيد عادل  ·  %d نحاس" % buyer_copper
-	if has_offer and buyer_copper < offer_price:
-		_buyer_status.text = "رصيد عادل دون ثمن العرض. يمكنك إلغاؤه."
-	_offer_status.text = "خام محجوز للبيع. انتظر وصول عادل إلى السوق." if has_offer else "لا يوجد عرض بيع نشط."
+	if has_offer:
+		_buyer_status.text = "انتظر وصول عادل إلى السوق." if buyer_copper >= offer_price else "رصيد عادل دون ثمن العرض. يمكنك إلغاؤه."
+	_offer_status.text = "قطعة خام محجوزة للعرض." if has_offer else "لا يوجد عرض بيع نشط."
 	_buy_button.text = "اشترِ بـ %d نحاس" % buy_price
 	_list_button.text = "اعرض بـ %d نحاس" % offer_price
 	_buy_button.disabled = merchant_ore < 1 or copper < buy_price

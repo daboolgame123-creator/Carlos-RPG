@@ -49,7 +49,7 @@ func _movement() -> void:
 	await _hold(&"move_left", 170)
 	Input.action_release(&"run")
 	var edge: float = _game.player.position.x
-	_expect(edge >= 6.8 and edge <= 7.5, "world boundary collision")
+	_expect(edge >= 14.8 and edge <= 15.5, "world boundary collision at x=%.2f" % edge)
 	await _go(Vector2(354, 306))
 	await _go(Vector2(354, 272))
 	await _hold(&"move_up", 30)

@@ -41,8 +41,12 @@ func performance_text() -> String:
 	var values := _summary(_frames)
 	if values.is_empty():
 		return "قياس الإطارات…"
-	return "%.1f FPS  |  P95 %.1f ms  |  >33.4 ms: %d\nGodot %.1f MiB" % [
-		values.fps, values.p95_ms, values.stalls, OS.get_static_memory_usage() / MIB]
+	var text := "%.1f FPS  |  P95 %.1f ms  |  >33.4 ms: %d" % [
+		values.fps, values.p95_ms, values.stalls]
+	var memory := OS.get_static_memory_usage()
+	if memory > 0:
+		text += "\nGodot %.1f MiB" % (memory / MIB)
+	return text
 
 func _summary(values: PackedFloat64Array) -> Dictionary:
 	if values.is_empty():
@@ -122,8 +126,11 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	result["renderer"] = RenderingServer.get_current_rendering_method()
 	result["adapter"] = RenderingServer.get_video_adapter_name()
 	result["window"] = str(get_viewport().get_window().size)
-	result["godot_static_mib"] = snappedf(OS.get_static_memory_usage() / MIB, 0.01)
-	result["godot_static_peak_mib"] = snappedf(OS.get_static_memory_peak_usage() / MIB, 0.01)
+	result["refresh_hz"] = DisplayServer.screen_get_refresh_rate()
+	var static_memory := OS.get_static_memory_usage()
+	if static_memory > 0:
+		result["godot_static_mib"] = snappedf(static_memory / MIB, 0.01)
+		result["godot_static_peak_mib"] = snappedf(OS.get_static_memory_peak_usage() / MIB, 0.01)
 	result["motion_samples"] = _logic_changes.size()
 	result["rendered_change_samples"] = _changes.size()
 	result["crossed_regions"] = crossed
