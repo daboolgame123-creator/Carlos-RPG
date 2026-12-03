@@ -1,0 +1,102 @@
+{
+  "chrome": "158.0.8127.37",
+  "roads": [
+    [
+      "market",
+      "bakery",
+      "button"
+    ],
+    [
+      "bakery",
+      "market",
+      "button"
+    ],
+    [
+      "market",
+      "bakery",
+      "button"
+    ],
+    [
+      "bakery",
+      "market",
+      "button"
+    ],
+    [
+      "market",
+      "bakery",
+      "button"
+    ],
+    [
+      "bakery",
+      "market",
+      "button"
+    ],
+    [
+      "market",
+      "bakery",
+      "button"
+    ],
+    [
+      "bakery",
+      "farm",
+      "button"
+    ],
+    [
+      "farm",
+      "well",
+      "button"
+    ],
+    [
+      "well",
+      "farm",
+      "button"
+    ],
+    [
+      "farm",
+      "bakery",
+      "button"
+    ],
+    [
+      "bakery",
+      "market",
+      "button"
+    ],
+    [
+      "market",
+      "home",
+      "button"
+    ],
+    [
+      "home",
+      "market",
+      "button"
+    ]
+  ],
+  "cycles": [
+    {
+      "paid": 2,
+      "bought": 2,
+      "price": 2,
+      "hunger_before": 21,
+      "hunger_after": 0
+    },
+    {
+      "paid": 2,
+      "bought": 1,
+      "price": 3,
+      "hunger_before": 1,
+      "hunger_after": 0
+    }
+  ],
+  "sale_post_no_payment": true,
+  "unfunded_job_disabled": true,
+  "stable_market_draft": true,
+  "stable_work_progress": true,
+  "dawn_seconds": 14418,
+  "day_seconds": 21618,
+  "resume_speed": 3600,
+  "dawn_speed": 3600,
+  "day_speed": 3600,
+  "page_errors": [],
+  "viewports": 3
+}

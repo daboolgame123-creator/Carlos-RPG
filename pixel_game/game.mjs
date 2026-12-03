@@ -62,7 +62,9 @@ $('enter-combat').onclick=()=>{
   keys.clear();travelMode='auto';arenaPending=true;return command({action:'combat_enter'}).then(ok=>{if(!ok)arenaPending=false;return ok;});
 };
 $('open-economy').onclick=()=>{keys.clear();updateLocalView();economyPanel.open();};
-$('economy-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
+// Input was cleared on opening. A queued close event must preserve keys pressed
+// after the dialog closed, otherwise the first held movement key is lost.
+$('economy-dialog').addEventListener('close',()=>{if(screen==='village')world.focus();});
 $('open-news').onclick=()=>{
   if(screen!=='village'||!canReadBoard(player,NEWS_BOARD,newsPanel.rows,boardNearSticky))return;
   keys.clear();newsPanel.open();

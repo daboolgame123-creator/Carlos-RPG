@@ -62,7 +62,23 @@ def main():
             row=page.locator('form[data-action="buy"]').filter(has=page.locator('input[value="'+quote['offer_id']+'"]'))
             row.locator('[name="quantity"]').fill('2');row.locator('button[type="submit"]').click()
             until(lambda:read('/api/scene')['economy']['balances'].get('food')==2)
+            # A dialog's close event is queued by the browser. Deliver it after
+            # the first real movement keydown to cover the CI ordering race:
+            # closing the market must not erase input entered after it closed.
+            page.evaluate('''()=>{
+                const dialog=document.getElementById('economy-dialog');
+                window.__heldEconomyClose=false;
+                dialog.addEventListener('close',event=>{
+                    event.stopImmediatePropagation();window.__heldEconomyClose=true;
+                },{capture:true,once:true});
+            }''')
             page.locator('#close-economy').click()
+            page.wait_for_function('()=>window.__heldEconomyClose')
+            assert page.locator('#inspect-person').is_disabled(), 'Distant Salma must not be interactable'
+            page.evaluate('''()=>window.addEventListener('keydown',event=>{
+                if(event.code!=='ArrowLeft')throw Error('Expected first movement key');
+                document.getElementById('economy-dialog').dispatchEvent(new Event('close'));
+            },{once:true})''')
             # Walk in the actual canvas to Salma; no JS avatar teleport.
             page.locator('#world').focus();page.keyboard.down('ArrowLeft')
             try:until(lambda:page.locator('#inspect-person').is_enabled() and 'سلمى' in page.locator('#inspect-person').inner_text())
@@ -136,6 +152,8 @@ def main():
             assert not errors,errors
             result={'chrome':browser.version,'world':'existing village; actual delivery at170; real paid food',
                     'nearby_UI_speech_gift_food_and_look':True,'different_observed_responses':True,
+                    'late_market_close_preserves_new_movement':True,
+                    'distant_before_real_approach_disabled':True,
                     'gift_exact_retry_and_changed_rejection':True,'history_survives_reload':True,
                     'remote_current_facts_hidden':True,'arrival_and_proximity_gates':True,
                     'player_HTML_rendered_as_text':True,'Esc_stops_world':True,'mobile_width':390,

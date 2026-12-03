@@ -1,0 +1,24 @@
+{
+  "chrome": "158.0.8127.37",
+  "world": "existing village; actual delivery at170; real paid food",
+  "nearby_UI_speech_gift_food_and_look": true,
+  "different_observed_responses": true,
+  "late_market_close_preserves_new_movement": true,
+  "distant_before_real_approach_disabled": true,
+  "gift_exact_retry_and_changed_rejection": true,
+  "history_survives_reload": true,
+  "remote_current_facts_hidden": true,
+  "arrival_and_proximity_gates": true,
+  "player_HTML_rendered_as_text": true,
+  "Esc_stops_world": true,
+  "mobile_width": 390,
+  "gift_receipt": {
+    "id": 140,
+    "at": 189,
+    "type": "gift",
+    "person_id": "salma",
+    "resource": "food",
+    "quantity": 1
+  },
+  "page_errors": []
+}

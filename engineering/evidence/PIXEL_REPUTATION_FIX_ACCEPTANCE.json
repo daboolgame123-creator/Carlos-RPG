@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-03",
+  "branch": "integration/world-reputation",
+  "base_sha": "910d0b4c127dbd4d3c576d98c9e9ce29ca4f3e3d",
+  "failed_ci_run": 46994930189,
+  "agents": 1,
+  "local_work_before_sync": "clean; previous integration/world-news branch retained",
+  "root_cause": "Queued market-dialog close cleared a movement key pressed after closing, leaving Carlos outside Salma proximity",
+  "controlled_reproduction": {
+    "original_game_blob": "311ba9ec274f1b8974cc3b5e4044a9a21f5352bf",
+    "before_fix": "failure at the unchanged Salma enabled-and-name predicate with actual ArrowLeft input",
+    "after_fix": "complete reputation browser probe passed with the same forced late close delivery",
+    "original_probe_also_passed_locally": true,
+    "timeout_seconds_unchanged": 20,
+    "player_teleport_or_engine_injection": false,
+    "distant_before_approach_disabled": true
+  },
+  "source_sha256": {
+    "pixel_game/game.mjs": "f27cbc7370f040cfbfca0039e23a7b66ab6a324365b66d137c0a77dc7bbc0d95",
+    "pixel_game/tests/reputation_browser_probe.py": "a8fbde75e89c99a5d8f213247e48fcb2cd094939f67b510269c8227ab10c70b6"
+  },
+  "environment": {
+    "platform": "Windows, second computer",
+    "python_browser_qa": "3.14.10",
+    "python_regression": [
+      "3.10.22",
+      "3.13.18"
+    ],
+    "node": "24.21.0",
+    "chrome": "158.0.8127.37"
+  },
+  "invariants": {
+    "schema": 53,
+    "rules": 83,
+    "interaction_enter_pixels": 34,
+    "interaction_leave_pixels": 46,
+    "engine_presence_and_travel_gates_unchanged": true,
+    "engine_source_unchanged": true,
+    "original_story_unchanged": true,
+    "main_unchanged": true
+  },
+  "confirmed_probes": [
+    "reputation_browser_probe.py: complete UI speech, gift, retry, HTML, responses, reload, travel, remote memory, mobile and Esc assertions",
+    "clock_browser_probe.py: delayed scene, pending selections, 3600 persistence, rejected speed and Esc",
+    "movement_probe.py --expect-moving: moved while control pending, 63 RAF frames, max gap 33.3ms",
+    "reputation_save_probe.py: genuine bidirectional 306a038 reader/writer parity, revision81, unchanged files",
+    "economy_browser_probe.py: two genuine work/wage/buy/eat cycles, sale/cancel, unfunded work blocked, 14 journeys, three viewports, dawn14418/day21618 at3600 under original180s limits, no page errors"
+  ],
+  "javascript": {
+    "passed": 116,
+    "failed": 0,
+    "seconds": 39.6989055
+  },
+  "engine_regression": {
+    "3.10": {
+      "passed": 349,
+      "seconds": 1060.54,
+      "exit_code": 0
+    },
+    "3.13": {
+      "passed": 349,
+      "seconds": 967.55,
+      "exit_code": 0
+    },
+    "modules": [
+      "test_pixel_reputation_boundary",
+      "test_social",
+      "test_social_review",
+      "test_player_gifts_batch_07",
+      "test_player_gift_history_batch_08",
+      "test_player_conversations_batch_09",
+      "test_player_local_social_witness_batch_18",
+      "test_player_perception",
+      "test_pixel02_local_people",
+      "test_player_gateway",
+      "test_player_needs_compatibility_probe",
+      "test_play48_frozen_save_contract",
+      "test_play48x_version_transition_gate",
+      "test_pixel05_combat",
+      "test_pixel08b_equipment",
+      "test_pixel08c_durability",
+      "test_pixel09b_skills",
+      "test_pixel04_player_sale",
+      "test_player_market_batch_05",
+      "test_career_ui01b_work",
+      "test_player_needs_gateway"
+    ]
+  },
+  "interface_regression": {
+    "command": "python -m unittest discover -s pixel_game/tests -p test_*.py -v",
+    "3.10": {
+      "passed": 95,
+      "seconds": 1518.877,
+      "exit_code": 0
+    },
+    "3.13": {
+      "passed": 95,
+      "seconds": 1362.537,
+      "exit_code": 0
+    }
+  },
+  "additional_regression_observation": {
+    "probe": "roaming_browser_probe.py",
+    "first_run": "Keyboard path blocked at rendered (860,342) toward (868,344), after seven manual routes",
+    "changed_market_close_handler_exercised": false,
+    "movement_geometry_and_probe_changed": false,
+    "baseline_comparison": "passed with genuine 910d0b4 game.mjs and unchanged acceptance predicates: 8 manual roads, 16 walk requests, zero manual travel requests, remote work400, collisions and automatic takeover intact",
+    "candidate_retry": "passed with unchanged acceptance predicates and failure diagnostics only: 8 manual roads, 16 walk requests, zero manual travel requests, remote work400, collisions and automatic takeover intact; no page errors",
+    "limitation": "Initial intermittent waypoint failure remains recorded; its underlying cause is not established and no movement code or acceptance predicate was changed"
+  },
+  "remaining_local_regression": [],
+  "ci": "Final push triggers existing pixel-rpg.yml and simulation-tests.yml for Python3.10/3.13 once; exact-SHA run links and status read once after push and delivered separately; no final CI success claimed in this evidence",
+  "review": "owner review next; independent review deferred by owner; P0 production not approved"
+}
