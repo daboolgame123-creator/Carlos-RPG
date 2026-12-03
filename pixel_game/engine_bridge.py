@@ -110,6 +110,10 @@ class EngineReadSession:
         self.commands = OrderedDict()
         try:
             self.store = SQLiteEventStore(Path(self.temporary.name) / 'preview.sqlite')
+            # This preview database is discarded when the launcher closes.
+            # Keep atomic, replayable writes without a disk flush per movement tick.
+            self.store.db.execute("PRAGMA journal_mode=WAL")
+            self.store.db.execute("PRAGMA synchronous=NORMAL")
             def genesis(events):
                 if economic_play:
                     prepare_career_bakery_genesis(events)
@@ -234,16 +238,19 @@ class EngineReadSession:
         """Bound wall debt and work, including when no browser sends requests."""
         now = time.monotonic() if now is None else now
         elapsed=max(0.0,now-self.last_wall)
-        if elapsed < .25:
+        buttons=self.locomotion.buttons
+        walking=(now-self.locomotion.input_at<.5 and (buttons['mx'] or buttons['my'])
+                 and self.rest_control.previous is None)
+        if elapsed < (.15 if walking else .25):
             return
         self.last_wall=now
         if self.paused or self.error:
             self.credit=0
             return
         self.credit += min(elapsed,.5)*self.speed
-        # Keep economic batches small while fighting; nominal high speeds may
-        # throttle, never accelerate combat or freeze an input behind a day jump.
-        limit=30 if self.combat.watching else 300
+        # Inputs share this thread with the world clock. Smaller pulses leave
+        # room for village movement and combat to process real-time input.
+        limit=12 if walking else 30 if self.combat.watching else 300
         self.lagging=self.credit>limit
         seconds=min(limit,int(self.credit))
         rest=self.rest_control.view(self.store.load(WORLD)) if self.rest_control.previous is not None else None
@@ -387,7 +394,9 @@ class EngineReadSession:
         if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove','equipment_repair','skill_acquire'):
             return {'player_only':True,'time_seconds':cv['world_time'],**cv}
         if cv['transition'] or cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
-        return self.snapshot()
+        # Walking can submit a new target while the movement key is held.
+        # Project its acknowledgement like the regular scene poll.
+        return self.snapshot(verify=command.get('action')!='walk')
 
     def snapshot(self,*,verify=True):
         read_scope=self.store.read_consistent if verify else self.store.read_latest

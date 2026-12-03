@@ -92,16 +92,16 @@ class GameHTTPServer(HTTPServer):
 
     def service_actions(self):
         if self.bridge is not None:
+            try:self.bridge.locomotion.pump()
+            except Exception as exc:
+                self.bridge.locomotion.error=str(exc)
+                self.bridge.locomotion.suspend()
             self.bridge.pump()
             try:self.bridge.combat.pump()
             except Exception as exc:
                 self.bridge.combat.error=str(exc)
                 self.bridge.error=f'Combat: {type(exc).__name__}: {exc}'
                 self.bridge.paused=True
-            try:self.bridge.locomotion.pump()
-            except Exception as exc:
-                self.bridge.locomotion.error=str(exc)
-                self.bridge.locomotion.suspend()
 
     def get_request(self):
         # Chrome can open a speculative idle connection. Bound its header wait

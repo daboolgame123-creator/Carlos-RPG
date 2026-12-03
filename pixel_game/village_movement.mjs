@@ -1,26 +1,33 @@
-import {movePlayer} from './core.mjs';
+import {movePlayer,SPRINT_MULTIPLIER} from './core.mjs';
+
+const LEAD_SECONDS=.1;
+const MOVING_CORRECTION_RATE=2;
+const IDLE_CORRECTION_RATE=6;
 
 // One bounded intent request in flight. Prediction is scenery only; neither
 // interaction nor stamina is authorized from the predicted pose.
 export class VillageMovement{
   constructor(token,changed=()=>{}){
-    this.token=token;this.changed=changed;this.frame=null;this.received=0;
+    this.token=token;this.changed=changed;this.frame=null;
     this.input={mx:0,my:0,sprint:false};this.sent='';this.pending=false;this.last=0;
-    this.distance=0;
+    this.previewOrigin=null;
   }
   consume(frame){
     if(!frame||frame.format!=='carlos-village-frame-v1'||frame.revision<(this.frame?.revision??-1))return;
-    const a=this.frame?.locomotion,b=frame.locomotion;
-    if(a&&b){const moved=Math.hypot(a.x-b.x,a.y-b.y);if(moved<60)this.distance+=moved;}
-    this.frame=frame;this.received=performance.now();this.changed(frame);
+    this.frame=frame;this.changed(frame);
   }
   stop(){this.input={mx:0,my:0,sprint:false};this.stopPending=true;this.pump(performance.now(),true);}
-  set(mx,my,sprint){this.input={mx,my,sprint:Boolean(sprint)};}
+  set(mx,my,sprint){
+    const moving=Boolean(mx||my);
+    this.input={mx,my,sprint:moving&&Boolean(sprint)};
+    if(!moving)this.previewOrigin=null;
+  }
   async pump(now,force=false){
     const moving=Boolean(this.input.mx||this.input.my),signature=JSON.stringify(this.input);
     if(!moving&&!this.frame?.locomotion)return;
     const regenerating=this.frame?.vitals?.st?.current<this.frame?.vitals?.st?.max;
-    if(this.pending||(!force&&now-this.last<100)||(!moving&&!regenerating&&signature===this.sent))return;
+    const unchanged=signature===this.sent;
+    if(this.pending||(!force&&(now<this.last||(unchanged&&now-this.last<100)))||(!moving&&!regenerating&&unchanged))return;
     this.last=now;this.pending=true;const payload={...this.input};
     try{
       const response=await fetch('/api/movement/input',{method:'POST',headers:{'X-Carlos-Read':this.token,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4000)});
@@ -29,12 +36,29 @@ export class VillageMovement{
     }catch{this.last=performance.now()+400;}
     finally{this.pending=false;if(this.stopPending){this.stopPending=false;if(payload.mx||payload.my)this.pump(performance.now(),true);}}
   }
-  predicted(player,now){
-    const pose=this.frame?.locomotion;if(!pose)return null;
-    const result={...player,x:pose.x,y:pose.y,distance:this.distance};
-    let elapsed=Math.max(0,Math.min(.15,(now-this.received)/1000));
-    const sprint=this.input.sprint&&(this.frame.vitals?.st?.current??0)>0;
-    while(elapsed>0){const step=Math.min(.05,elapsed);movePlayer(result,this.input.mx,this.input.my,step,undefined,sprint);elapsed-=step;}
-    return result;
+  advance(player,dt){
+    const {mx,my,sprint}=this.input;
+    const inputLength=Math.hypot(mx,my);
+    const pose=this.frame?.locomotion;
+    if(!pose&&!inputLength)return;
+    const confirmed=pose??(this.previewOrigin??={x:player.x,y:player.y});
+    const sprinting=sprint&&(this.frame?.vitals?.st?.current??0)>0;
+    const speed=player.characterClass.speed*(sprinting?SPRINT_MULTIPLIER:1);
+    const vx=speed*mx/(inputLength||1),vy=speed*my/(inputLength||1);
+
+    // Keep the displayed pose across snapshots. Converge toward one server
+    // step of lead while moving, and toward the confirmed pose when idle.
+    const dx=confirmed.x+vx*LEAD_SECONDS-player.x;
+    const dy=confirmed.y+vy*LEAD_SECONDS-player.y;
+    const error=Math.hypot(dx,dy);
+    if(!inputLength&&error<.01)return;
+    // Correction can slow held input to a stop, but cannot reverse it.
+    const rate=inputLength?MOVING_CORRECTION_RATE:IDLE_CORRECTION_RATE;
+    const correction=Math.min(rate,speed/(error||1));
+    const x=vx+dx*correction,y=vy+dy*correction;
+    const pace=Math.min(1.25,Math.hypot(x,y)/speed);
+    const {direction,distance}=player;
+    movePlayer(player,x,y,dt*pace,undefined,sprinting);
+    if(!inputLength){player.direction=direction;player.distance=distance;}
   }
 }
