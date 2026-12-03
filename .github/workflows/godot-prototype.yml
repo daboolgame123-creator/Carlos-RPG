@@ -1,0 +1,79 @@
+name: Carlos Godot Windows prototype
+
+on:
+  push:
+    branches: [prototype/godot-rpg]
+    paths:
+      - 'godot_game/**'
+      - '.github/workflows/godot-prototype.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      GODOT_VERSION: 4.7.2
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the pinned editor and Windows export template
+        run: |
+          $tag = "$env:GODOT_VERSION-stable"
+          $release = "https://github.com/godotengine/godot-builds/releases/download/$tag"
+          $editorZip = Join-Path $env:RUNNER_TEMP 'godot-editor.zip'
+          $templateZip = Join-Path $env:RUNNER_TEMP 'godot-templates.tpz'
+          $editorDir = Join-Path $env:RUNNER_TEMP 'godot-editor'
+          $templateDir = Join-Path $env:APPDATA "Godot/export_templates/$env:GODOT_VERSION.stable"
+          $staging = Join-Path $env:RUNNER_TEMP 'godot-template'
+          New-Item -ItemType Directory -Force -Path $staging, $templateDir | Out-Null
+          curl.exe -fsSL --retry 3 "$release/Godot_v${tag}_win64.exe.zip" -o $editorZip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 3 "$release/Godot_v${tag}_export_templates.tpz" -o $templateZip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $editorZip -DestinationPath $editorDir
+          tar.exe -xf $templateZip -C $staging templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$staging/templates/windows_release_x86_64.exe" $templateDir
+          $editor = (Get-ChildItem -LiteralPath $editorDir -Recurse -Filter '*console.exe').FullName
+          $buildVersion = & $editor --version
+          if ($LASTEXITCODE -ne 0 -or $buildVersion -notlike "$env:GODOT_VERSION.stable.*") {
+            throw "Unexpected Godot version: $buildVersion"
+          }
+          "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
+      - name: Import and export the Windows game
+        run: |
+          $delivery = Join-Path $PWD 'dist'
+          New-Item -ItemType Directory -Force -Path $delivery | Out-Null
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --export-release 'Windows Desktop' "$delivery/Carlos-RPG.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/$env:GODOT_VERSION-stable/LICENSE.txt" -o "$delivery/GODOT_LICENSE.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/$env:GODOT_VERSION-stable/COPYRIGHT.txt" -o "$delivery/GODOT_COPYRIGHT.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item 'godot_game/README.md' $delivery
+      - name: Verify the exported game on Windows
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'carlos-verify.log'
+          $test = Start-Process -FilePath "$PWD/dist/Carlos-RPG.exe" -ArgumentList @('--headless', '--log-file', ('"{0}"' -f $log), '--', '--verify') -WindowStyle Hidden -PassThru
+          if (-not $test.WaitForExit(60000)) { $test.Kill(); throw 'Verification timed out.' }
+          Get-Content -LiteralPath $log
+          if ($test.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'CARLOS_VERIFY PASS' -Quiet)) {
+            throw "Exported game did not pass verification (exit $($test.ExitCode))."
+          }
+          $hash = (Get-FileHash -LiteralPath 'dist/Carlos-RPG.exe').Hash.ToLowerInvariant()
+          "$hash  Carlos-RPG.exe" | Set-Content -LiteralPath 'dist/SHA256SUMS.txt' -Encoding ascii
+          "Windows x64 executable verified from $env:GITHUB_SHA." >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Carlos-Godot-Windows-x64
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error

@@ -1,0 +1,147 @@
+extends CharacterBody2D
+
+signal motion_changed
+
+const ROLE_PLAYER := &"player"
+const ROLE_WOLF := &"wolf"
+const WALK := 108.0
+const RUN := 180.0
+
+var role: StringName
+var tint := Color("#417d9b")
+var light := Color("#77c2c3")
+var facing := Vector2.DOWN
+var moving := false
+var running := false
+var stride := 0.0
+var swing := 0.0
+var flash := 0.0
+var max_hp := 5
+var hp := 5
+var home := Vector2.ZERO
+
+func _ready() -> void:
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	collision_layer = 4 if role == ROLE_WOLF else 2
+	collision_mask = 1 if role != ROLE_PLAYER else 5
+	var feet := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = 8.0 if role == ROLE_WOLF else 7.0
+	feet.shape = shape
+	add_child(feet)
+	home = position
+	queue_redraw()
+
+func drive(direction: Vector2, speed: float, delta: float) -> void:
+	var before := position
+	velocity = direction * speed
+	if not direction.is_zero_approx():
+		facing = direction.normalized()
+	move_and_slide()
+	var traveled := position.distance_to(before)
+	var was_moving := moving
+	moving = traveled > 0.04
+	if moving != was_moving:
+		motion_changed.emit()
+	running = speed >= RUN
+	stride = fposmod(stride + traveled, 24.0) if moving else 0.0
+	var was_animated := swing > 0.0 or flash > 0.0
+	swing = maxf(0.0, swing - delta)
+	flash = maxf(0.0, flash - delta)
+	if moving or was_moving or was_animated or not direction.is_zero_approx():
+		queue_redraw()
+
+func strike() -> void:
+	swing = 0.24
+	queue_redraw()
+
+func hurt(amount: int) -> void:
+	hp = maxi(0, hp - amount)
+	flash = 0.20
+	queue_redraw()
+
+func _draw() -> void:
+	draw_rect(Rect2(-10, -2, 20, 5), Color(0.05, 0.09, 0.1, 0.38))
+	if role == ROLE_WOLF:
+		_draw_wolf()
+	else:
+		_draw_person()
+	if swing > 0.0:
+		_draw_swing()
+
+func _draw_person() -> void:
+	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
+	var lift := absi(phase)
+	var cloth := Color("#ffd7bb") if flash > 0.0 else tint
+	var face := Color("#efbc89")
+	var outline := Color("#222933")
+	_pix(-7, -24 - lift, 14, 20, outline)
+	_pix(-8, -16 - lift, 16, 7, outline)
+	_pix(-5, -30 - lift, 10, 13, outline)
+	_pix(-4, -29 - lift, 8, 4, Color("#493233"))
+	_pix(-4, -25 - lift, 8, 7, face)
+	_pix(-4, -17 - lift, 8, 10, cloth)
+	_pix(-7, -15 - lift, 3, 7, cloth.darkened(0.17))
+	_pix(4, -15 - lift, 3, 7, cloth.darkened(0.17))
+	_pix(-4, -16 - lift, 8, 2, light)
+	_pix(-4, -10 - lift, 8, 2, Color("#805a41"))
+	_pix(-5, -7, 4, 6 + phase, Color("#3c474f"))
+	_pix(1, -7, 4, 6 - phase, Color("#3c474f"))
+	_pix(-5, -2 + phase, 5, 2, outline)
+	_pix(1, -2 - phase, 5, 2, outline)
+	if facing.y < -0.55:
+		_pix(-4, -25 - lift, 8, 7, Color("#604049"))
+	else:
+		var eye := 2 if facing.x > 0.55 else -3
+		_pix(eye, -23 - lift, 1, 2, Color("#513540"))
+		if absf(facing.x) < 0.55:
+			_pix(2, -23 - lift, 1, 2, Color("#513540"))
+	if role == ROLE_PLAYER:
+		_pix(-6, -29 - lift, 12, 3, Color("#5c3042"))
+		_pix(-4, -31 - lift, 8, 2, Color("#904a51"))
+		_pix(4, -10 - lift, 4, 2, Color("#f4c66e"))
+		_pix(6, -8 - lift, 2, 5, Color("#929fa5"))
+		if running and moving:
+			_pix(-11, -3, 3, 1, Color("#b99b74"))
+
+func _draw_wolf() -> void:
+	if hp == 0:
+		_pix(-14, -6, 28, 8, Color("#555061"))
+		_pix(-10, -8, 21, 5, Color("#848288"))
+		return
+	var side := -1 if facing.x < 0.0 else 1
+	var step := 0 if not moving else (2 if stride < 12.0 else -2)
+	var fur := Color("#b7aeb6") if flash <= 0.0 else Color("#ffe3d4")
+	_pix(-15, -13, 27, 11, Color("#383141"))
+	_pix(-13, -16, 23, 11, fur.darkened(0.22))
+	_pix(-11, -15, 20, 5, fur)
+	_pix(-10, -6, 4, 6 + step, Color("#736879"))
+	_pix(5, -6, 4, 6 - step, Color("#736879"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
+	_pix(-19, -16, 7, 4, fur.darkened(0.25))
+	_pix(7, -18, 10, 11, Color("#4a414f"))
+	_pix(8, -21, 3, 5, fur)
+	_pix(14, -21, 3, 5, fur)
+	_pix(9, -17, 8, 6, fur)
+	_pix(14, -14, 7, 4, Color("#d0bdaf"))
+	_pix(19, -14, 2, 2, Color("#473747"))
+	_pix(14, -16, 2, 2, Color("#c35342"))
+	draw_set_transform(Vector2.ZERO)
+	if hp < max_hp:
+		_pix(-13, -29, 26, 4, Color("#33252c"))
+		_pix(-12, -28, 24.0 * hp / max_hp, 2, Color("#da7759"))
+
+func _draw_swing() -> void:
+	var progress := 1.0 - swing / 0.24
+	var center := Vector2(0, -9)
+	var angle := facing.angle() + lerpf(-1.0, 1.0, progress)
+	var radius := 26.0 if role == ROLE_PLAYER else 19.0
+	var glow := Color("#ffd983") if role == ROLE_PLAYER else Color("#e68975")
+	draw_arc(center, radius, angle - 0.65, angle + 0.25, 8, glow, 3.0)
+	draw_arc(center, radius - 4.0, angle - 0.42, angle + 0.29, 7, Color("#fff4d5"), 2.0)
+	if role == ROLE_PLAYER:
+		draw_line(center + Vector2.from_angle(angle) * 5.0,
+			center + Vector2.from_angle(angle) * 22.0, Color("#e5eced"), 2.0)
+
+func _pix(x: float, y: float, width: float, height: float, color: Color) -> void:
+	draw_rect(Rect2(x, y, width, height), color)

@@ -1,0 +1,150 @@
+extends Node
+
+const WINDOW_SIZE := 300
+const STALL_MS := 33.4
+const MIB := 1048576.0
+
+var _frames := PackedFloat64Array()
+var _next_frame := 0
+var _previous_draw := 0
+var _changes := PackedFloat64Array()
+var _logic_changes := PackedFloat64Array()
+var _game: Node
+
+func _ready() -> void:
+	RenderingServer.frame_post_draw.connect(_frame_finished)
+
+func configure(game: Node, arguments: PackedStringArray) -> void:
+	_game = game
+	if "--verify" in arguments:
+		_run_verification.call_deferred()
+	elif "--benchmark" in arguments:
+		_benchmark.call_deferred(arguments)
+
+func _run_verification() -> void:
+	var test: Node = load("res://verification.gd").new()
+	add_child(test)
+	await test.run(_game)
+
+func _frame_finished() -> void:
+	var now := Time.get_ticks_usec()
+	if _previous_draw > 0:
+		var elapsed := (now - _previous_draw) / 1000.0
+		if _frames.size() < WINDOW_SIZE:
+			_frames.append(elapsed)
+		else:
+			_frames[_next_frame] = elapsed
+			_next_frame = (_next_frame + 1) % WINDOW_SIZE
+	_previous_draw = now
+
+func performance_text() -> String:
+	var values := _summary(_frames)
+	if values.is_empty():
+		return "قياس الإطارات…"
+	return "%.1f FPS  |  P95 %.1f ms  |  >33.4 ms: %d\nGodot %.1f MiB" % [
+		values.fps, values.p95_ms, values.stalls, OS.get_static_memory_usage() / MIB]
+
+func _summary(values: PackedFloat64Array) -> Dictionary:
+	if values.is_empty():
+		return {}
+	var sorted := values.duplicate()
+	sorted.sort()
+	var total := 0.0
+	var stalls := 0
+	for value in values:
+		total += value
+		stalls += int(value > STALL_MS)
+	return {
+		"fps": snappedf(1000.0 * values.size() / total, 0.01),
+		"p95_ms": snappedf(_percentile(sorted, 0.95), 0.01),
+		"max_ms": snappedf(sorted[-1], 0.01),
+		"stalls": stalls,
+		"frames": values.size(),
+		"duration_sec": snappedf(total / 1000.0, 0.001)
+	}
+
+func _percentile(sorted: PackedFloat64Array, percentile: float) -> float:
+	return sorted[ceili(sorted.size() * percentile) - 1]
+
+func _benchmark(arguments: PackedStringArray) -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("Benchmark requires rendered frames.")
+		get_tree().quit(2)
+		return
+	await get_tree().create_timer(2.0).timeout
+	var capture_path := ""
+	for argument in arguments:
+		if argument.begins_with("--capture="):
+			capture_path = argument.trim_prefix("--capture=")
+	if not capture_path.is_empty():
+		await RenderingServer.frame_post_draw
+		var error := get_viewport().get_texture().get_image().save_png(capture_path)
+		if error != OK:
+			printerr("Could not write screenshot: ", error)
+	for attempt in range(18):
+		var action := &"move_right" if attempt % 6 < 3 else &"move_left"
+		await _sample_change(action, true)
+		await get_tree().create_timer(0.13 + (attempt % 5) * 0.013).timeout
+		await _sample_change(action, false)
+		await get_tree().create_timer(0.08).timeout
+
+	var timings := PackedFloat64Array()
+	var previous := 0
+	var start := Time.get_ticks_msec()
+	var right := true
+	var crossed := false
+	Input.action_press(&"run")
+	Input.action_press(&"move_right")
+	while Time.get_ticks_msec() - start < 20000:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		if previous > 0:
+			timings.append((now - previous) / 1000.0)
+		previous = now
+		var x: float = _game.player.position.x
+		if x >= 768.0:
+			crossed = true
+		if x >= 990.0 and right:
+			Input.action_release(&"move_right")
+			Input.action_press(&"move_left")
+			right = false
+		elif x < 245.0 and not right:
+			Input.action_release(&"move_left")
+			Input.action_press(&"move_right")
+			right = true
+	Input.action_release(&"run")
+	Input.action_release(&"move_right")
+	Input.action_release(&"move_left")
+	_changes.sort()
+	_logic_changes.sort()
+	var result := _summary(timings)
+	result["godot"] = Engine.get_version_info().string
+	result["renderer"] = RenderingServer.get_current_rendering_method()
+	result["adapter"] = RenderingServer.get_video_adapter_name()
+	result["window"] = str(get_viewport().get_window().size)
+	result["godot_static_mib"] = snappedf(OS.get_static_memory_usage() / MIB, 0.01)
+	result["godot_static_peak_mib"] = snappedf(OS.get_static_memory_peak_usage() / MIB, 0.01)
+	result["motion_samples"] = _logic_changes.size()
+	result["rendered_change_samples"] = _changes.size()
+	result["crossed_regions"] = crossed
+	if not _logic_changes.is_empty():
+		result["motion_logic_p50_ms"] = snappedf(_percentile(_logic_changes, 0.5), 0.01)
+		result["motion_logic_p95_ms"] = snappedf(_percentile(_logic_changes, 0.95), 0.01)
+	if not _changes.is_empty():
+		result["next_draw_p50_ms"] = snappedf(_percentile(_changes, 0.5), 0.01)
+		result["next_draw_p95_ms"] = snappedf(_percentile(_changes, 0.95), 0.01)
+	print("CARLOS_BENCHMARK ", JSON.stringify(result))
+	get_tree().quit(0 if crossed and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
+
+func _sample_change(action: StringName, moving: bool) -> void:
+	var timestamp := Time.get_ticks_usec()
+	if moving:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+	if _game.player.moving == moving:
+		return
+	await _game.player.motion_changed
+	_logic_changes.append((Time.get_ticks_usec() - timestamp) / 1000.0)
+	await RenderingServer.frame_post_draw
+	_changes.append((Time.get_ticks_usec() - timestamp) / 1000.0)
