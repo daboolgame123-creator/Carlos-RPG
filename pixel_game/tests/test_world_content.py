@@ -211,6 +211,59 @@ class WorldContentTests(unittest.TestCase):
             self.assertEqual(reopened.load(WORLD).to_dict(), final.to_dict())
             self.assertEqual(reopened.db.execute('PRAGMA integrity_check').fetchone(), ('ok',))
 
+    def test_one_purchased_ore_cannot_back_six_sales(self):
+        from carlos_sim import NPCMarketService
+        from market_view import MarketCommandError
+
+        session = self.session()
+        self.travel(session, 'market-mine', 90)
+        self.advance(session, 60)
+        self.buy(session, 'iron_ore')
+        opening = session.store.load(WORLD)
+        listing = dict(action='sell', resource='iron_ore', quantity=1, unit_price=1)
+        first = session.control({**listing, 'command_id': 'ore-list-0'})['economy']
+        offer_id = first['sales'][0]['offer_id']
+        self.assertEqual(first['sale_stock']['iron_ore'], {'available': 0, 'listed': 1})
+        self.assertEqual(first['balances'], dict(opening.resources[PLAYER]))
+        self.assertEqual(first['sale_receipts'], [])
+        posted = session.store.load(WORLD).to_dict()
+        for index in range(1, 6):
+            with self.assertRaises(MarketCommandError) as rejected:
+                session.control({**listing, 'command_id': f'ore-list-{index}'})
+            self.assertEqual(rejected.exception.code, 'insufficient_owned')
+            self.assertEqual(session.store.load(WORLD).to_dict(), posted)
+
+        withdrawal = dict(action='withdraw', offer_id=offer_id, command_id='ore-withdraw')
+        for _ in range(2):
+            economy = session.control(withdrawal)['economy']
+            self.assertEqual(economy['sale_stock']['iron_ore'], {'available': 1, 'listed': 0})
+            self.assertEqual(economy['balances'], dict(opening.resources[PLAYER]))
+
+        self.travel(session, 'mine-smithy', 120)
+        self.advance(session, 60)  # The smith returns from buying ore at the mine.
+        economy = session.control({**listing, 'command_id': 'ore-list-at-smithy'})['economy']
+        offer_id = next(row['offer_id'] for row in economy['sales'] if row['status'] == 'open')
+        before = session.store.load(WORLD)
+        market = NPCMarketService(session.store, session.clock)
+        result = market.buy(WORLD, SMITH, 'ore-sale-accepted', offer_id, 1, 1,
+                            expected_revision=before.revision)
+        sold = result.state
+        self.assertEqual(sold.resources[PLAYER]['iron_ore'], 0)
+        self.assertEqual(sold.resources[PLAYER]['coin_copper'], before.resources[PLAYER]['coin_copper'] + 1)
+        self.assertEqual(sold.resources[SMITH]['iron_ore'], before.resources[SMITH]['iron_ore'] + 1)
+        self.assertEqual(sold.resources[SMITH]['coin_copper'], before.resources[SMITH]['coin_copper'] - 1)
+        self.assertEqual(copper(before), copper(sold))
+        with self.assertRaises(InvalidEvent):
+            market.buy(WORLD, SMITH, 'ore-sale-again', offer_id, 1, 1,
+                       expected_revision=sold.revision)
+        with self.assertRaises(MarketCommandError):
+            session.control(dict(action='withdraw', offer_id=offer_id, command_id='ore-cancel-sold'))
+        self.assertEqual(session.store.verify(WORLD).to_dict(), sold.to_dict())
+        economy = session.snapshot()['economy']
+        self.assertEqual(economy['sale_stock']['iron_ore'], {'available': 0, 'listed': 0})
+        self.assertEqual([(receipt['quantity'], receipt['total_paid']) for receipt in economy['sale_receipts']],
+                         [(1, 1)])
+
     def test_genesis_hook_rejects_runtime_or_duplicate_world_configuration(self):
         from carlos_sim import DomainEvent
         events = [DomainEvent('EntityCreated', None, 'test', 1,

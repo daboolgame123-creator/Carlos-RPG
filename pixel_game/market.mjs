@@ -18,7 +18,7 @@ const errors = {
   price_changed:'السعر المرسل لا يطابق العرض الحالي. راجع السعر قبل الشراء.',
   insufficient_stock:'الكمية المطلوبة تفوق المتاح في العرض.',
   insufficient_copper:'رصيد النحاس المتاح لا يكفي للشراء.',
-  insufficient_owned:'الكمية المعروضة تفوق ما تملكه.',
+  insufficient_owned:'الكمية المطلوبة تفوق مخزونك المتاح للعرض. ألغِ عرضًا قائمًا لتحرير كميته.',
   not_sellable:'هذا المورد غير قابل للبيع.',
   cannot_withdraw:'لا يمكنك إلغاء هذا العرض. تحقق أنه عرضك وما زال مفتوحًا في موقعك.',
   rejected:'رفض المحرك المعاملة. راجع شروط العرض وحضور البائع ورصيدك.',
@@ -38,6 +38,12 @@ export const buyLimit = (offer, coins) => Math.max(0, Math.min(
 export const sellableStock = balances => Object.entries(balances).filter(
   ([resource,quantity]) => !blocked.has(resource) && Number.isSafeInteger(quantity) && quantity > 0
 );
+export function availableStock(economy) {
+  return Object.fromEntries(Object.entries(economy.balances).map(
+    ([resource, quantity]) => [resource,economy.sale_stock?.[resource]?.available??quantity]
+  ));
+}
+
 export const copperOffers = economy => economy.offers.filter(offer => offer.payment_resource === 'coin_copper');
 
 function sellers(scene) {
@@ -59,7 +65,7 @@ function sellers(scene) {
 export function marketSignature(tab, scene) {
   const e = scene.economy;
   return JSON.stringify([tab,scene.location_id,scene.location_name,
-    tradeBlocked(scene),e.balances,tab === 'buy' ? sellers(scene) : [e.sales,e.sale_receipts]]);
+    tradeBlocked(scene),e.balances,e.sale_stock,tab === 'buy' ? sellers(scene) : [e.sales,e.sale_receipts]]);
 }
 
 export function tradeBlocked(scene) {
@@ -68,12 +74,16 @@ export function tradeBlocked(scene) {
   return '';
 }
 
-function stockMarkup(balances) {
+function stockMarkup({balances,sale_stock}) {
   const owned = Object.entries(balances).filter(([key,value]) => key !== 'coin_copper' && value > 0);
   return `<aside class="market-pouch"><h3>حقيبتك</h3>
     <p class="market-coins">رصيدك <strong>${amount(balances.coin_copper)} نحاسية</strong></p>
-    <ul>${owned.map(([resource,quantity]) => `<li>${itemIcon(resource)}
-      <span>${itemName(resource)}</span><b>${amount(quantity)}</b></li>`).join('')}</ul>
+    <ul>${owned.map(([resource,quantity]) => {
+      const stock=sale_stock?.[resource];
+      return `<li>${itemIcon(resource)}<span>${itemName(resource)}<br>
+        <small>متاح ${amount(stock?.available??quantity)} · معروض ${amount(stock?.listed??0)}</small>
+      </span><b>${amount(quantity)}</b></li>`;
+    }).join('')}</ul>
     ${owned.length ? '' : '<p class="market-muted">لا مواد في الحقيبة حاليًا.</p>'}</aside>`;
 }
 
@@ -117,17 +127,18 @@ function buyMarkup(scene, reason) {
 
 function sellMarkup(scene, reason) {
   const e = scene.economy;
-  const stock = sellableStock(e.balances);
+  const available = availableStock(e);
+  const stock = sellableStock(e.balances).map(([id]) => [id,available[id]]);
   const disabled = reason ? ' disabled' : '';
   const form = stock.length ? `<form class="market-sale" data-action="sell">
     <label>السلعة<select data-field="sell-resource" name="resource"${disabled}>${stock.map(([id,quantity]) =>
-      `<option value="${htmlText(id)}" data-owned="${quantity}">${itemName(id)} · تملك ${quantity}</option>`).join('')}</select></label>
-    ${quantityMarkup({field:'sell-quantity',label:'كمية البيع',max:Math.min(stock[0][1],1000),disabled})}
+      `<option value="${htmlText(id)}" data-available="${quantity}">${itemName(id)} · متاح ${quantity}</option>`).join('')}</select></label>
+    ${quantityMarkup({field:'sell-quantity',label:'كمية البيع',max:Math.max(1,Math.min(stock[0][1],1000)),disabled})}
     <label>سعر الوحدة بالنحاس<input data-field="sell-price" aria-label="سعر البيع" name="unit_price" type="number" min="1" max="1000" value="1" required${disabled}></label>
     <div class="market-confirm"><output data-market-total></output><button type="submit" class="primary"${disabled}>نشر عرض البيع</button></div>
-  </form>` : '<p class="market-muted">لا تملك مادة قابلة للعرض حاليًا.</p>';
+  </form>` : '<p class="market-muted">لا توجد مواد غير محجوزة للعرض حاليًا.</p>';
   return `<h3>اعرض سلعة في ${htmlText(scene.location_name)}</h3>
-    <p class="market-muted">يختار السكان الشراء بحسب حاجتهم ونقدهم. يصل الثمن عند تسجيل البيع الفعلي.</p>
+    <p class="market-muted">يحجز النشر الكمية من المتاح. يصل الثمن عند البيع الفعلي وتعود الكمية غير المبيعة إلى المتاح عند الإلغاء.</p>
     ${form}<div class="market-list market-receipts">
       ${e.sales.map(offer => `<article class="market-item"><div class="market-item-title">
         ${itemIcon(offer.resource)}<div><strong>${itemName(offer.resource)}</strong>
@@ -147,7 +158,7 @@ export function marketMarkup(tab, scene) {
   return `<div class="market-board"><div class="market-banner"><div><small>${htmlText(scene.location_name)}</small>
     <h3>${tab === 'buy' ? 'بضائع الموقع' : 'عروض حقيبتك'}</h3></div>${image('shop')}</div>
     <div class="market-layout"><div class="market-main">${reason ? `<p class="market-muted">${reason}</p>` : ''}
-      ${tab === 'buy' ? buyMarkup(scene,reason) : sellMarkup(scene,reason)}</div>${stockMarkup(scene.economy.balances)}</div>
+      ${tab === 'buy' ? buyMarkup(scene,reason) : sellMarkup(scene,reason)}</div>${stockMarkup(scene.economy)}</div>
   </div>`;
 }
 
@@ -156,7 +167,7 @@ export function syncMarketForm(form, disabled = false) {
   const buy = form.dataset.action === 'buy';
   const quantity = form.elements.quantity;
   const unit = Number(form.elements.unit_price.value);
-  const limit = buy ? Number(form.dataset.limit) : Math.min(1000,Number(form.elements.resource.selectedOptions[0]?.dataset.owned ?? 0));
+  const limit = buy ? Number(form.dataset.limit) : Math.min(1000,Number(form.elements.resource.selectedOptions[0]?.dataset.available ?? 0));
   const count = Number(quantity.value);
   const valid = validMarketTerms(count,unit,limit);
   quantity.max = Math.max(1,limit);

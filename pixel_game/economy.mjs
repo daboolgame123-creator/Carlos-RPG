@@ -1,4 +1,4 @@
-import {htmlText as esc, itemIcon, itemName as item, marketMarkup, marketSignature, syncMarketForm, tradeBlocked} from './market.mjs';
+import {htmlText as esc, itemIcon, itemName as item, availableStock, marketMarkup, marketSignature, syncMarketForm, tradeBlocked} from './market.mjs';
 import {workProgress, workshopMarkup} from './workshop.mjs';
 
 const amount=n=>Number.isSafeInteger(n)?String(n):'غير مهيأ';
@@ -92,8 +92,8 @@ export class EconomyPanel{
     }
     const market=this.tab==='buy'||this.tab==='sell';
     const signature=market?marketSignature(this.tab,scene):JSON.stringify(this.tab==='work'?
-      [this.tab,scene.location_id,e.contracts,e.jobs,tradeBlocked(scene),this.submitting,scene.simulation.paused]:
-      [this.tab,e.balances,e.needs,e.vitals?.st,scene.player_hp,e.equipment_configured,tradeBlocked(scene),e.rest]);
+      [this.tab,scene.location_id,e.contracts,e.jobs,e.sale_stock,tradeBlocked(scene),this.submitting,scene.simulation.paused]:
+      [this.tab,e.balances,e.sale_stock,e.needs,e.vitals?.st,scene.player_hp,e.equipment_configured,tradeBlocked(scene),e.rest]);
     if(signature===this.signature){
       if(this.tab==='work')this.updateWorkProgress(scene.time_seconds);
       return;
@@ -102,12 +102,13 @@ export class EconomyPanel{
     const values=new Map([...this.content.querySelectorAll('[data-field]')].map(i=>[i.dataset.field,i.value]));
     const focused=this.content.contains(document.activeElement)?document.activeElement.dataset.field:null;
     const scroll=this.content.scrollTop;
+    const unlisted=availableStock(e);
     const unavailable=scene.player_travel||e.activity||e.can_interact===false?' disabled':'';
     let html='';
     if(this.tab==='bag'){
       html=`<div class="economy-stats"><p>الرصيد<strong>${amount(e.balances.coin_copper)} نحاسية</strong></p><p>الصحة<strong>${amount(scene.player_hp.current)} / ${amount(scene.player_hp.max)}</strong></p><p>الجوع<strong>${amount(e.needs.hunger)} / ١٠٠</strong></p><p>التعب<strong>${amount(e.needs.fatigue)} / ١٠٠</strong></p></div><h3>المواد التي تملكها</h3><div class="economy-list">`;
       for(const [resource,quantity]of Object.entries(e.balances).filter(([r,q])=>r!=='coin_copper'&&q>0)){
-        html+=`<article><div class="market-item-title">${itemIcon(resource)}<div><strong>${esc(item(resource))}</strong><span>الكمية: ${quantity}</span></div></div>${['food','bread'].includes(resource)?`<button data-economy-action="eat" data-resource="${esc(resource)}"${unavailable}>تناول وحدة</button>`:''}</article>`;
+        html+=`<article><div class="market-item-title">${itemIcon(resource)}<div><strong>${esc(item(resource))}</strong><span>الكمية: ${quantity}</span></div></div>${['food','bread'].includes(resource)?`<button data-economy-action="eat" data-resource="${esc(resource)}"${unlisted[resource]>0?unavailable:' disabled'}>تناول وحدة</button>`:''}</article>`;
       }
       if(!Object.entries(e.balances).some(([r,q])=>r!=='coin_copper'&&q>0))html+='<p class="empty-state">الحقيبة خالية من المواد حاليًا.</p>';
       html+=`</div>${e.equipment_configured?'<button data-economy-action="equipment">الحقيبة والمعدات · I</button>':''}<p class="economy-hint">${e.equipment_configured?'المعدات مسجلة في حقيبة المعدات.':'المعدات غير مهيأة بعد.'} التحمل المسجل: ${amount(e.vitals?.st?.current)} / ${amount(e.vitals?.st?.max)}؛ وهو منفصل عن التعب البدني.</p>`;
@@ -120,7 +121,15 @@ export class EconomyPanel{
     for(const input of this.content.querySelectorAll('[data-field]')){
       const value=values.get(input.dataset.field);
       if(value===undefined)continue;
-      if(input.tagName==='SELECT'&&![...input.options].some(option=>option.value===value))continue;
+      if(input.tagName==='SELECT'&&![...input.options].some(option=>option.value===value)){
+        if(input.dataset.field==='sell-resource'){
+          const placeholder=new Option('اختر السلعة','');
+          placeholder.disabled=true;
+          input.prepend(placeholder);
+          input.value='';
+        }
+        continue;
+      }
       input.value=value;
     }
     if(market)this.updateMarketForms();

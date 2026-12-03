@@ -48,7 +48,7 @@ def unavailable_offers(state, site, people, quotes):
 
 def rejection_code(state, player, command):
     """Explain an existing rejection without disclosing nonlocal seller data."""
-    from carlos_sim.market import FORBIDDEN, MONEY, _seller_present, reserved_trade_units
+    from carlos_sim.market import FORBIDDEN, MONEY, _seller_present, player_listing_stock, reserved_trade_units
     from carlos_sim.movement import player_travel_signal
     from carlos_sim.player_foraging import player_forage_signal
     from carlos_sim.player_needs import player_rest_signal
@@ -69,8 +69,8 @@ def rejection_code(state, player, command):
         resource = command['resource']
         if resource == MONEY or resource in FORBIDDEN:
             return 'not_sellable'
-        owned = balances.get(resource)
-        if type(owned) is not int or owned < command['quantity']:
+        stock = player_listing_stock(state, player).get(resource)
+        if stock is None or stock['available'] < command['quantity']:
             return 'insufficient_owned'
         return 'rejected'
 

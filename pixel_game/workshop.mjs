@@ -1,4 +1,4 @@
-import {htmlText as esc, itemIcon, itemName} from './market.mjs';
+import {availableStock, htmlText as esc, itemIcon, itemName} from './market.mjs';
 
 const roles = {baker:'خباز', farmer:'مزارع', carpenter:'نجار', woodcutter:'حطاب', blacksmith:'حداد', miner:'عامل منجم'};
 const stock = value => Number.isSafeInteger(value) ? value : 'غير معلوم';
@@ -51,10 +51,11 @@ function jobMarkup(job,time){
 
 export function workshopMarkup(scene, blocked, submitting){
   const {contracts,jobs} = scene.economy;
+  const balances=availableStock(scene.economy);
   return `<div class="workshop-board">
     <div class="workshop-banner">${art('anvil',48)}<div><h3>ورشة عين الصفا</h3><p>${esc(scene.location_name)} · عقود العمل</p></div></div>
     ${blocked ? `<p class="economy-hint">${esc(blocked)}</p>` : ''}
-    ${contracts.map(contract => recipeMarkup(contract,blocked || submitting,scene.economy.balances)).join('')}
+    ${contracts.map(contract => recipeMarkup(contract,blocked || submitting,balances)).join('')}
     ${contracts.length ? '' : '<p class="empty-state">لا عقد عمل متاح لك هنا. ابحث في المخبز أو المنجم أو الحدادة أو ساحة الحطابين.</p>'}
     ${jobs.length ? `<h4>سجل عملك</h4><div class="economy-list">${[...jobs].reverse().map(job => jobMarkup(job,scene.time_seconds)).join('')}</div>` : ''}
     ${scene.simulation?.paused && jobs.some(job=>job.status==='running') ? '<p class="economy-hint">الزمن متوقف. استأنفه من لوحة القرية لإكمال العمل.</p>' : ''}

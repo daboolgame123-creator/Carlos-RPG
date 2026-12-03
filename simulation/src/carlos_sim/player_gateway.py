@@ -319,6 +319,10 @@ class PlayerGateway:
             raise ValueError('player must be physically present at the contracted worksite')
         if resource not in {name for name, _amount in recipe_inputs(recipe)}:
             raise ValueError('material is not an input to the contracted recipe')
+        from .market import player_listing_stock
+        stock=player_listing_stock(state,self.player_id).get(resource)
+        if stock and stock['listed'] and quantity>stock['available']:
+            raise ValueError('withdraw the listed material before depositing it')
         committed = self.store.append(
             self.world_id, event_id, expected_revision,
             [DomainEvent(
@@ -477,15 +481,22 @@ class PlayerGateway:
              command_id: str, expected_revision: int) -> PlayerCommandResult:
         """Post a real owned local quote; NPCs choose purchases themselves.
 
-        Posting is not a sale, reservation or guaranteed payment. Existing
-        market reducers validate ownership, availability, units and price.
+        Open quotes commit units for listing purposes. Payment and physical
+        custody change only when the market records a purchase.
         """
         cid=self._command_id(command_id)
         state=self._state(expected_revision)
         self._deny_busy(state)
         if player_travel_signal(state,self.player_id) is not None:
             raise ValueError('cannot sell while travelling')
+        from .market import MAX_PRICE, MAX_QUANTITY, _id, _positive, player_listing_stock
+        if not _id(resource) or not _positive(quantity, MAX_QUANTITY) or not _positive(unit_price, MAX_PRICE):
+            raise ValueError('valid listed resource, quantity and unit price required')
         offer_id='player-sale-'+sha256((self.player_id+':'+cid).encode()).hexdigest()[:40]
+        if offer_id not in state.market_offers:
+            stock=player_listing_stock(state,self.player_id).get(resource)
+            if stock is None or quantity>stock['available']:
+                raise ValueError('quantity exceeds unlisted owned inventory')
         committed=self.store.append(self.world_id,'player-sell:'+cid,expected_revision,[
             DomainEvent('MarketOfferPosted',self.player_id,'human player posted owned local sale',state.time,{
                 'id':offer_id,'seller_id':self.player_id,'stock_owner_id':self.player_id,
@@ -517,11 +528,14 @@ class PlayerGateway:
         self._deny_busy(state)
         if player_travel_signal(state, self.player_id) is not None:
             raise ValueError('cannot hand over goods while travelling')
-        from .market import _id, MAX_QUANTITY
+        from .market import _id, MAX_QUANTITY, player_listing_stock
         if (not _id(recipient_id) or not _id(resource)
                 or type(quantity) is not int
                 or not 1 <= quantity <= MAX_QUANTITY):
             raise ValueError('valid NPC, resource and quantity 1..1000 required')
+        stock=player_listing_stock(state,self.player_id).get(resource)
+        if stock and stock['listed'] and quantity>stock['available']:
+            raise ValueError('withdraw the listed material before giving it')
         committed = self.store.append(
             self.world_id, 'player-gift:' + cid, expected_revision,
             [DomainEvent(
@@ -676,9 +690,10 @@ class PlayerGateway:
             raise ValueError('cannot eat while travelling')
         if type(resource) is not str or resource not in ('food', 'bread'):
             raise ValueError('only owned food or bread may be eaten')
-        current = state.resources.get(self.player_id, {}).get(resource)
-        if type(current) is not int or current < 1:
-            raise ValueError('cannot eat absent, unknown or exhausted owned food')
+        from .market import player_listing_stock
+        stock=player_listing_stock(state,self.player_id).get(resource)
+        if stock is None or stock['available'] < 1:
+            raise ValueError('cannot eat absent or reserved food')
         done = self.store.append(
             self.world_id, 'player-eat:' + cid, expected_revision,
             [DomainEvent(

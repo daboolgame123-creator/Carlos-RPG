@@ -166,6 +166,25 @@ def reserved_trade_units(circuits: Any, owner: str, resource: str) -> int:
     return int(cargo is not None and cargo["resource"] == resource)
 
 
+def player_listing_stock(state: WorldState, player: str) -> dict[str, dict[str, int]]:
+    """Project owned units committed to open player quotes without moving them."""
+    listed: dict[str, int] = {}
+    for offer in state.market_offers.values():
+        if (offer["status"] == "open" and offer["seller_id"] == player
+                and offer["stock_owner_id"] == player):
+            resource = offer["resource"]
+            listed[resource] = listed.get(resource, 0) + offer["remaining"]
+    return {
+        resource: {
+            "available": max(0, balance - listed.get(resource, 0) -
+                             reserved_trade_units(state.supply_circuits, player, resource)),
+            "listed": listed.get(resource, 0),
+        }
+        for resource, balance in state.resources.get(player, {}).items()
+        if _balance(balance)
+    }
+
+
 def trade_receipt_allowed(circuits: Any, owner: str, resource: str) -> bool:
     """Courier water/grain/cash slots accept only supply consignments.
 

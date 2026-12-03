@@ -13,6 +13,7 @@ for directory in (REPO / 'simulation/src', REPO / 'simulation/scenarios/test_vil
 
 from carlos_sim import SQLiteEventStore, TimeEngine, PlayerGateway, LivingWorldEngine
 from carlos_sim.movement import player_travel_signal, _in_transit
+from carlos_sim.market import player_listing_stock
 from play_physical_supply import WORLD, PLAYER, PEOPLE, seed_physical_supply
 from play_village_ar import NPC_NAMES
 from play_village_career_genesis import prepare_career_bakery_genesis
@@ -436,7 +437,9 @@ class EngineReadSession:
                      'destination':trip['destination'],'start':trip['started_at'],'due':schedule['due']}
         sales=[{'offer_id':key,'site_id':o['site_id'],'resource':o['resource'],
                 'quantity':o['quantity'],'remaining':o['remaining'],'unit_price':o['unit_price'],
-                'status':o['status']} for key,o in state.market_offers.items() if o['seller_id']==PLAYER][-20:]
+                'status':o['status']} for key,o in state.market_offers.items() if o['seller_id']==PLAYER]
+        open_sales=[offer for offer in sales if offer['status']=='open']
+        recent_sales=[offer for offer in sales if offer['status']!='open'][-20:]
         trades=[{'resource':o['resource'],'quantity':o['quantity'],'total_paid':o['total_paid'],
                  'at':o['executed_at']} for o in state.market_trades.values() if o['seller_id']==PLAYER][-20:]
         contracts=() if walking_pending or journey else scene.details.get('work_contracts',())
@@ -444,7 +447,8 @@ class EngineReadSession:
                        if not (walking_pending or journey or scene.details.get('activity')) else [])
         economy={'balances':bag['balances'],'needs':needs,'offers':[] if walking_pending else [dict(q) for q in quotes],
                  'unavailable_offers':unavailable,
-                 'sales':sales,'sale_receipts':trades,'jobs':own_jobs(state, PLAYER),
+                 'sales':open_sales+recent_sales,'sale_stock':player_listing_stock(state,PLAYER),
+                 'sale_receipts':trades,'jobs':own_jobs(state, PLAYER),
                  'contracts':local_contracts(state, contracts),
                  'activity':scene.details.get('activity'),
                  'inventory_configured':'armory' in state.rpg_profiles[PLAYER],
