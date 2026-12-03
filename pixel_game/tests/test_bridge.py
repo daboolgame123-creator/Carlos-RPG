@@ -6,6 +6,7 @@ import re
 import sys
 import threading
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine_bridge import EngineReadSession, PROFESSIONS, SITES, WORLD, PLAYER
@@ -18,6 +19,38 @@ class BridgeTests(unittest.TestCase):
 
     def tearDown(self):
         self.session.close()
+
+    def test_walk_clock_preserves_elapsed_time_and_drains_in_bounded_slices(self):
+        session = self.session
+        for speed, cap in ((60, 12), (600, 30)):
+            with self.subTest(speed=speed):
+                session.paused = False
+                session.speed = speed
+                session.last_wall = 0
+                session.credit = 0
+                session.walk_clock = False
+                session.locomotion.buttons = {'mx': 1, 'my': 0, 'sprint': False}
+                batches = []
+                with patch.object(session, 'advance', side_effect=batches.append):
+                    for tick in range(1, 121):
+                        now = tick / 20
+                        session.locomotion.input_at = now
+                        session.pump(now)
+                    self.assertAlmostEqual(sum(batches) + session.credit +
+                                           (6 - session.last_wall) * speed, 6 * speed)
+
+                    # A delayed service pass must finish in one slice and keep
+                    # the unprocessed seconds available after key release.
+                    session.locomotion.input_at = 7
+                    session.pump(7)
+                    self.assertGreaterEqual(session.credit, speed - cap)
+                    session.locomotion.buttons = {'mx': 0, 'my': 0, 'sprint': False}
+                    for _ in range(40):
+                        session.pump(7)
+                    self.assertFalse(session.walk_clock)
+                    self.assertEqual(sum(batches), 7 * speed)
+                    self.assertAlmostEqual(session.credit, 0)
+                    self.assertTrue(all(0 < batch <= cap for batch in batches))
 
     def test_exact_local_ids_professions_time_and_no_private_fields(self):
         db = self.session.store

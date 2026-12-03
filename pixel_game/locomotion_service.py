@@ -56,11 +56,12 @@ class VillageLocomotion:
         now=time.monotonic() if now is None else now
         elapsed=max(0.,now-self.last);self.last=now
         if self.error or not self.watching:return
+        self.credit=min(.25,self.credit+min(.25,elapsed))
+        if self.credit+1e-9<.1:return
         state=self.s.store.load(self.world);profile=state.rpg_profiles[self.player]
         c=profile.get('combat')
         if not c or c['status']!='village' or c['paused'] or 'locomotion' not in profile:
             self.credit=0.;return
-        self.credit=min(.25,self.credit+min(.25,elapsed))
         for _ in range(min(2,int((self.credit+1e-9)/.1))):
             buttons=self.buttons if now-self.input_at<.5 else dict(IDLE)
             pair=state.rpg_profiles[self.player]['vitals']['st']

@@ -104,6 +104,7 @@ class EngineReadSession:
         self.rest_control=RestControl(self,WORLD,PLAYER)
         self.last_wall = time.monotonic()
         self.credit = 0.0
+        self.walk_clock = False
         self.serial = 0
         self.lagging = False
         self.error = None
@@ -242,21 +243,34 @@ class EngineReadSession:
         buttons=self.locomotion.buttons
         walking=(now-self.locomotion.input_at<.5 and (buttons['mx'] or buttons['my'])
                  and self.rest_control.previous is None)
-        if elapsed < (.15 if walking else .25):
-            return
-        self.last_wall=now
         if self.paused or self.error:
+            self.last_wall=now
             self.credit=0
+            self.walk_clock=False
             return
-        self.credit += min(elapsed,.5)*self.speed
-        # Inputs share this thread with the world clock. Smaller pulses leave
-        # room for village movement and combat to process real-time input.
-        limit=12 if walking else 30 if self.combat.watching else 300
-        self.lagging=self.credit>limit
-        seconds=min(limit,int(self.credit))
+        if walking:
+            self.walk_clock=True
+        bounded=self.walk_clock
+        if bounded:
+            # Process at most one small clock slice per server pass. Carry
+            # every earned second across passes, even after movement stops.
+            limit=max(12,min(30,self.speed//20))
+            earned=round(self.credit+elapsed*self.speed,9)
+            draining=not walking and earned>=1
+            if elapsed<.15 and earned<limit and not draining:
+                return
+        else:
+            if elapsed<.25:
+                return
+            limit=30 if self.combat.watching else 300
+            earned=self.credit+min(elapsed,.5)*self.speed
+        self.last_wall=now
+        self.lagging=earned>limit
+        seconds=min(limit,int(earned))
         rest=self.rest_control.view(self.store.load(WORLD)) if self.rest_control.previous is not None else None
         if rest:seconds=min(seconds,rest['remaining_seconds'])
-        self.credit=min(self.credit,limit)-seconds
+        self.credit=(earned if bounded else min(earned,limit))-seconds
+        self.walk_clock=walking or (bounded and self.credit>=1)
         if seconds:
             try:
                 self.advance(seconds)
@@ -302,6 +316,7 @@ class EngineReadSession:
             self.paused,self.speed=command['paused'],command['speed']
             self.last_wall=time.monotonic()
             self.credit=0
+            self.walk_clock=False
         elif command.get('action')=='rest_cancel':
             if set(command)!={'action','command_id'}:raise ValueError('Invalid rest cancellation')
             self.rest_control.cancel(cid)
@@ -382,6 +397,7 @@ class EngineReadSession:
             else:
                 self.rest_control.start(cid,command.get('seconds',1800))
                 self.last_wall=time.monotonic()
+                self.walk_clock=False
                 self.notice='بدأت الاستراحة؛ الزمن مسرّع تلقائيًا ويمكن إلغاؤها.'
         else:
             raise ValueError('Unsupported action')

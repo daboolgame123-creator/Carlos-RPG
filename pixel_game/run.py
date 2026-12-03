@@ -85,7 +85,7 @@ class GameHTTPServer(HTTPServer):
         from engine_bridge import EngineReadSession
         self.bridge = EngineReadSession(economic_play=True,world_content=True)
         try:
-            super().serve_forever(.1)
+            super().serve_forever(.05)
         finally:
             self.bridge.close()
             self.bridge = None
