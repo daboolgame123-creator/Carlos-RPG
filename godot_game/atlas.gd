@@ -50,6 +50,7 @@ func _ready() -> void:
 	var picker_panel := _panel(panel, Rect2(13, 55, 184, 262), INSET, BORDER)
 	_label(picker_panel, Rect2(8, 5, 168, 17), "المواقع المكتشفة", 11, MUTED)
 	_picker = ItemList.new()
+	_picker.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_picker.position = Vector2(8, 29)
 	_picker.size = Vector2(168, 225)
 	_picker.max_columns = 1
@@ -64,6 +65,8 @@ func _ready() -> void:
 	_picker.add_theme_stylebox_override("panel", _style(INSET, BORDER))
 	_picker.add_theme_stylebox_override("selected", _style(Color("#465235"), BRASS))
 	picker_panel.add_child(_picker)
+	_picker.position = Vector2(8, 29)
+	_picker.size = Vector2(168, 225)
 	_picker.item_selected.connect(_pick_from_list)
 
 	var detail_panel := _panel(panel, Rect2(205, 249, 392, 68), INSET, BORDER)
