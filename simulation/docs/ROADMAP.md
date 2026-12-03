@@ -1,3 +1,7 @@
+## PIXEL-WORLD-01-PC2 — 3 ديسمبر2026
+
+بتكليف المالك أعيد التنفيذ على `integration/world-content-01-pc2` منc67d2ac، دون دمج أو استبدال فرع الحاسوب الأول. [تنفيذ188674a والأدلة](../../engineering/PIXEL_WORLD_01_PC2_REPORT.md): راحة محددة المدة قابلة للإلغاء،06:00×60، إصلاحات حضور ومسارات، ومنجم وحداد وفحم ومواد وصناعة وإصلاح من مصادر فعلية محدودة. يوم86400ث/12NPC/28رحلة/13إنتاجًا، والنحاس36 محفوظ وreplay مطابق. Schema53/Rules84؛ `LOCAL_ACCEPTANCE_VERIFIED / FINAL_CI_PENDING / READY_FOR_OWNER_REVIEW` عند إعداد التقرير. تسليمCI ثم التوقف للمراجعة؛ لا إغلاق إنتاجيP0 أو توسعة.
+
 ## PIXEL-PERFORMANCE-01 — 3 ديسمبر 2026
 
 على `fix/pixel-performance` من `9fcdc1f8`، بوكيل واحد: تقليل فك الحالة والتحميل

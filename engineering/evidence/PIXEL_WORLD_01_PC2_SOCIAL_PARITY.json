@@ -1,0 +1,11 @@
+{
+  "base_sha": "306a03870c99f0d3f6a7b3d5828610182d1ce047",
+  "schema": 53,
+  "rules": 84,
+  "state_sha256": "1c258b4b89e893c1547036c6e7bd6bd5a4dc908810dfbc2b4da0a48a949ec0a6",
+  "revision": 81,
+  "social_facts_equal_except_declared_rules_stamp": true,
+  "base_refuses_candidate_unchanged": true,
+  "candidate_refuses_base_unchanged": true,
+  "events": "explicit sight, offer_help speech, owned copper gift"
+}

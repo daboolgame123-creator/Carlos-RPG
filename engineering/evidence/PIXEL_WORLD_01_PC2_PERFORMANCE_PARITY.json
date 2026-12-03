@@ -1,0 +1,18 @@
+{
+  "baseline_sha": "9fcdc1f8a66ae45ce6fb634649bc67c2eef6aad8",
+  "python": "3.14.1 (tags/v3.14.1:57e0d17, Dec  2 2025, 14:05:07) [MSC v.1944 64 bit (AMD64)]",
+  "identical": [
+    "commands",
+    "events",
+    "capability hashes",
+    "full replay",
+    "world time",
+    "combat clock",
+    "resources"
+  ],
+  "state_sha256": "f3f6f0e996bdeed66ee65796ba1223930d3da09e451579347a5322e8e7fbe301",
+  "ledger_sha256": "abbe1e3ead628aa107cce10e13835051328d39a37572acc402bc57d731f98b87",
+  "baseline_snapshot_count": 4,
+  "candidate_snapshot_count": 7,
+  "snapshot_policy_only_derived": true
+}

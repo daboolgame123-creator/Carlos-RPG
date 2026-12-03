@@ -1,3 +1,7 @@
+## PIXEL-WORLD-01-PC2 — 3 ديسمبر2026
+
+المالك أجاز إعادة التنفيذ لأن الحاسوب الأول لم يرفع إنجازاته. الفرع الجديد `integration/world-content-01-pc2` منc67d2ac بعد المزامنة؛ تنفيذ188674a ثم دفعة أدلة وCI، دون دمج أوforce push. [التقرير والعقد والأدلة](../../engineering/PIXEL_WORLD_01_PC2_REPORT.md). اكتملت محليًا الراحة والساعة والحضور والمحتوى المحدود وسلسلة التعدين→الصناعة→الإصلاح ويوم كامل12ساكنًا مع حفظ36نحاسًا وreplay. Schema53/Rules84؛ رفض أصلي53/83 دون تعديل. حالة إعداد التقرير `LOCAL_ACCEPTANCE_VERIFIED / FINAL_CI_PENDING / READY_FOR_OWNER_REVIEW`؛ تحقّق منSHA وCI الفعلي قبل أي متابعة. يتوقف الوكيل للمراجعة؛ لا دمج أوmain أو توسعة، وفرع الحاسوب الأول محفوظ.
+
 ## PIXEL-PERFORMANCE-01 — 3 ديسمبر 2026
 
 `fix/pixel-performance` من `9fcdc1f8`، وكيل واحد. [التقرير والأدلة](../../engineering/PIXEL_PERFORMANCE_01_REPORT.md).

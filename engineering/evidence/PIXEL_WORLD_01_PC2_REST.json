@@ -1,0 +1,12 @@
+{
+  "clock_origin_seconds": 21600,
+  "initial_speed": 60,
+  "selected_duration": 7200,
+  "rest_speed": 3600,
+  "cancel_restored_speed": 600,
+  "completed_start": 1315,
+  "completed_due": 3115,
+  "completed_elapsed": 1800,
+  "resume_preserved_speed": 600,
+  "page_errors": []
+}
