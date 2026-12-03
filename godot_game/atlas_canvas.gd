@@ -3,7 +3,6 @@ extends Control
 signal place_chosen(id: StringName)
 
 const PAD := Vector2(12, 23)
-const ROAD_Y := 306.0
 const LAND_COLORS: Array[Color] = [Color("#49634b"), Color("#365848"), Color("#606647")]
 const FRAME := Color("#9c9362")
 const GOLD := Color("#ebd292")
@@ -80,7 +79,7 @@ func stop_drag() -> void:
 
 func fit_world() -> void:
 	_zoom = 1.0
-	_origin = PAD
+	_origin = (size - _world.size * _scale()) * 0.5
 	queue_redraw()
 
 
@@ -140,12 +139,13 @@ func _near_place(point: Vector2) -> StringName:
 
 func _clamp_origin() -> void:
 	var drawn := _world.size * _scale()
-	_origin = _origin.clamp(size - PAD - drawn, PAD).round()
-
+	_origin.x = (size.x - drawn.x) * 0.5 if drawn.x <= size.x - PAD.x * 2.0 else clampf(_origin.x, size.x - PAD.x - drawn.x, PAD.x)
+	_origin.y = (size.y - drawn.y) * 0.5 if drawn.y <= size.y - PAD.y * 2.0 else clampf(_origin.y, size.y - PAD.y - drawn.y, PAD.y)
+	_origin = _origin.round()
 
 func _scale() -> Vector2:
-	return (size - PAD * 2.0) * _zoom / _world.size
-
+	var available := size - PAD * 2.0
+	return Vector2.ONE * minf(available.x / _world.size.x, available.y / _world.size.y) * _zoom
 
 func _from_world(point: Vector2) -> Vector2:
 	return (_origin + (point - _world.position) * _scale()).round()
@@ -156,8 +156,6 @@ func _draw() -> void:
 	if _regions.is_empty():
 		return
 
-	var road_start := _from_world(Vector2(_world.position.x, ROAD_Y))
-	var road_end := _from_world(Vector2(_world.end.x, ROAD_Y))
 	for index: int in range(_regions.size()):
 		var region: Dictionary = _regions[index]
 		var bounds: Rect2 = region["bounds"]
@@ -169,17 +167,23 @@ func _draw() -> void:
 		draw_rect(Rect2(first, last - first), fill.lightened(0.25), false, 1.0)
 		for point: Vector2 in _grass[index]:
 			var pixel := _from_world(point)
-			if absf(pixel.y - road_start.y) > 8:
-				var dash_width := 3 if known else 2
-				draw_rect(Rect2(pixel, Vector2(dash_width, 2)), fill.darkened(0.18))
+			var dash_width := 3 if known else 2
+			draw_rect(Rect2(pixel, Vector2(dash_width, 2)), fill.darkened(0.18))
 		var strip := Rect2(Vector2(first.x, first.y), Vector2(last.x - first.x, 18))
 		draw_rect(strip, fill.darkened(0.37))
 		var name_line := _label_lines[index] if known else _unknown_line
 		_paint_text(name_line, Vector2(strip.get_center().x, strip.position.y + 3), PALE)
 
-	draw_line(road_start, road_end, GRASS_INK, 9.0)
-	draw_line(road_start, road_end, Color("#b5a37a"), 5.0)
-	draw_dashed_line(road_start, road_end, Color("#d6c494"), 1.0, 7.0)
+	for region: Dictionary in _regions:
+		if not _known.has(region["id"]):
+			continue
+		for route: PackedVector2Array in region.get("roads", []):
+			var path := PackedVector2Array()
+			for point in route:
+				path.append(_from_world(point))
+			if path.size() >= 2:
+				draw_polyline(path, GRASS_INK, 7.0)
+				draw_polyline(path, Color("#b5a37a"), 3.0)
 
 	for place: Dictionary in _places:
 		if _known.has(place["id"]):

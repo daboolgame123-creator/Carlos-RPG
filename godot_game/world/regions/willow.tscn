@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/regions/willow.png" id="1_map"]
 
@@ -58,6 +58,12 @@ size = Vector2(93, 11)
 
 [sub_resource type="RectangleShape2D" id="Rect_1536x8"]
 size = Vector2(1536, 8)
+
+[sub_resource type="RectangleShape2D" id="Rect_882x8"]
+size = Vector2(882, 8)
+
+[sub_resource type="RectangleShape2D" id="Rect_618x8"]
+size = Vector2(618, 8)
 
 [sub_resource type="RectangleShape2D" id="Rect_8x560"]
 size = Vector2(8, 560)
@@ -311,15 +317,23 @@ position = Vector2(768.0, 4.0)
 shape = SubResource("Rect_1536x8")
 
 [node name="Rect59" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(768.0, 572.0)
-shape = SubResource("Rect_1536x8")
+position = Vector2(441.0, 572.0)
+shape = SubResource("Rect_882x8")
 
 [node name="Rect60" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1227.0, 572.0)
+shape = SubResource("Rect_618x8")
+
+[node name="Rect61" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(4.0, 288.0)
+shape = SubResource("Rect_8x560")
+
+[node name="Rect62" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(1532.0, 288.0)
 shape = SubResource("Rect_8x560")
 
-[node name="Water0" type="CollisionPolygon2D" parent="TerrainColliders"]
+[node name="Polygon0" type="CollisionPolygon2D" parent="TerrainColliders"]
 polygon = PackedVector2Array(1216.0, 523.0, 1265.0, 491.0, 1313.0, 490.468627929688, 1313.0, 507.722015380859, 1277.0, 508.0, 1221.0, 539.0)
 
-[node name="Water1" type="CollisionPolygon2D" parent="TerrainColliders"]
+[node name="Polygon1" type="CollisionPolygon2D" parent="TerrainColliders"]
 polygon = PackedVector2Array(1337.0, 490.202941894531, 1536.0, 488.0, 1536.0, 506.0, 1337.0, 507.536682128906)

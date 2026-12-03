@@ -8,4 +8,5 @@ id = &"oak"
 title = "عين السنديان"
 bounds = Rect2(0, 0, 1536, 576)
 terrain_scene = "res://world/regions/oak.tscn"
+roads = Array[PackedVector2Array]([PackedVector2Array(20, 306, 64, 306, 196, 300, 340, 305, 560, 306, 715, 302, 994, 312, 1216, 302, 1472, 306, 1536, 306), PackedVector2Array(354, 306, 354, 266), PackedVector2Array(540, 307, 557, 278, 586, 244, 585, 224), PackedVector2Array(886, 306, 899, 254, 900, 237)])
 places = Array[Dictionary]([{"id": &"oak_market", "name": "سوق السنديان", "position": Vector2(354, 266), "description": "بسطة سلمى. خام المنجم متاح، والقرية تشتري القمح والخشب."}, {"id": &"iron_mine", "name": "منجم العقيق", "position": Vector2(585, 224), "description": "عرق حديد محدود. استخرج قطعة بالقرب من المدخل بواسطة E."}, {"id": &"oak_workshop", "name": "ورشة النحاس", "position": Vector2(900, 237), "description": "موقع عمل الحرفي راشد. يتبع طريقه من البيت كل صباح."}])

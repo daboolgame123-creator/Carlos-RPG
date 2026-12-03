@@ -3,8 +3,8 @@ extends Node2D
 signal activated(id: StringName)
 signal deactivated(id: StringName)
 
-const REGION_PATHS := ["res://regions/oak.tres", "res://regions/forest.tres", "res://regions/willow.tres"]
-const PRELOAD_DISTANCE := 590.0
+const REGION_PATHS := ["res://regions/oak.tres", "res://regions/forest.tres", "res://regions/willow.tres", "res://regions/hollow.tres"]
+const PREFETCH := Vector2(520, 230)
 
 var definitions: Array[Resource] = []
 var loaded: Dictionary = {}
@@ -13,13 +13,18 @@ var activation_max_ms := 0.0
 var _requested: Dictionary = {}
 var _gates: Dictionary = {}
 var _wanted: Array[StringName] = []
+var _borders: Array[Dictionary] = []
 
 func _init() -> void:
 	for path in REGION_PATHS:
 		definitions.append(load(path))
+	for index in range(definitions.size()):
+		for other in range(index + 1, definitions.size()):
+			var edge := _shared_border(definitions[index].bounds, definitions[other].bounds)
+			if edge.has_area():
+				_borders.append({"a": definitions[index].id, "b": definitions[other].id, "rect": edge})
 
 func _ready() -> void:
-	# The starting village is the only synchronous region load.
 	var first: Resource = definitions[0]
 	_mount(first, load(first.terrain_scene))
 	max_loaded = loaded.size()
@@ -27,19 +32,15 @@ func _ready() -> void:
 func update_position(point: Vector2) -> void:
 	_wanted.clear()
 	for region in definitions:
-		if point.x >= region.bounds.position.x - PRELOAD_DISTANCE and point.x < region.bounds.end.x + PRELOAD_DISTANCE:
+		var view := Rect2(region.bounds.position - PREFETCH, region.bounds.size + PREFETCH * 2.0)
+		if view.has_point(point):
 			_wanted.append(region.id)
 	for id in loaded.keys():
 		if id not in _wanted:
-			deactivated.emit(id)
-			var node: Node = loaded[id]
-			remove_child(node)
-			node.queue_free()
-			loaded.erase(id)
+			_unmount(id)
 	for region in definitions:
 		if region.id in _wanted and not loaded.has(region.id) and not _requested.has(region.id):
-			var error := ResourceLoader.load_threaded_request(region.terrain_scene)
-			if error == OK:
+			if ResourceLoader.load_threaded_request(region.terrain_scene) == OK:
 				_requested[region.id] = region
 	for id in _requested.keys():
 		var region: Resource = _requested[id]
@@ -64,6 +65,13 @@ func _mount(region: Resource, scene: PackedScene) -> void:
 	activated.emit(region.id)
 	activation_max_ms = maxf(activation_max_ms, (Time.get_ticks_usec() - started) / 1000.0)
 
+func _unmount(id: StringName) -> void:
+	deactivated.emit(id)
+	var node: Node = loaded[id]
+	remove_child(node)
+	node.queue_free()
+	loaded.erase(id)
+
 func region_at(point: Vector2) -> Resource:
 	for region in definitions:
 		if region.bounds.has_point(point):
@@ -73,7 +81,7 @@ func region_at(point: Vector2) -> Resource:
 func atlas_regions() -> Array:
 	var result: Array = []
 	for region in definitions:
-		result.append({"id": region.id, "name": region.title, "bounds": region.bounds})
+		result.append({"id": region.id, "name": region.title, "bounds": region.bounds, "roads": region.roads})
 	return result
 
 func atlas_places() -> Array:
@@ -83,19 +91,19 @@ func atlas_places() -> Array:
 	return result
 
 func _update_gates() -> void:
-	for index in range(definitions.size() - 1):
-		var left: Resource = definitions[index]
-		var right: Resource = definitions[index + 1]
-		var closed: bool = loaded.has(left.id) != loaded.has(right.id)
+	for index in range(_borders.size()):
+		var border: Dictionary = _borders[index]
+		var closed: bool = loaded.has(border.a) != loaded.has(border.b)
 		if closed and not _gates.has(index):
 			var body := StaticBody2D.new()
 			body.collision_layer = 1
 			body.collision_mask = 0
 			var collider := CollisionShape2D.new()
 			var shape := RectangleShape2D.new()
-			shape.size = Vector2(4, 576)
+			var edge: Rect2 = border.rect
+			shape.size = edge.size
 			collider.shape = shape
-			body.position = Vector2(left.bounds.end.x, 288)
+			body.position = edge.get_center()
 			body.add_child(collider)
 			add_child(body)
 			_gates[index] = body
@@ -104,15 +112,12 @@ func _update_gates() -> void:
 			remove_child(body)
 			body.queue_free()
 			_gates.erase(index)
+
 func ensure_region(id: StringName) -> void:
 	if loaded.has(id):
 		return
 	for old_id in loaded.keys():
-		deactivated.emit(old_id)
-		var old_node: Node = loaded[old_id]
-		remove_child(old_node)
-		old_node.queue_free()
-		loaded.erase(old_id)
+		_unmount(old_id)
 	for region in definitions:
 		if region.id == id:
 			if _requested.has(id):
@@ -121,3 +126,20 @@ func ensure_region(id: StringName) -> void:
 			else:
 				_mount(region, load(region.terrain_scene))
 			return
+
+func _shared_border(a: Rect2, b: Rect2) -> Rect2:
+	var top := maxf(a.position.y, b.position.y)
+	var bottom := minf(a.end.y, b.end.y)
+	var left := maxf(a.position.x, b.position.x)
+	var right := minf(a.end.x, b.end.x)
+	if bottom > top:
+		if is_equal_approx(a.end.x, b.position.x):
+			return Rect2(a.end.x - 2, top, 4, bottom - top)
+		if is_equal_approx(b.end.x, a.position.x):
+			return Rect2(b.end.x - 2, top, 4, bottom - top)
+	if right > left:
+		if is_equal_approx(a.end.y, b.position.y):
+			return Rect2(left, a.end.y - 2, right - left, 4)
+		if is_equal_approx(b.end.y, a.position.y):
+			return Rect2(left, b.end.y - 2, right - left, 4)
+	return Rect2()

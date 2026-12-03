@@ -18,7 +18,7 @@ var _listed: Array[Dictionary] = []
 var _font := SystemFont.new()
 var _overlay: ColorRect
 var _map: Map
-var _picker: OptionButton
+var _picker: ItemList
 var _detail_title: Label
 var _detail: Label
 
@@ -43,26 +43,26 @@ func _ready() -> void:
 
 	_map = Map.new()
 	panel.add_child(_map)
-	_map.position = Vector2(13, 55)
-	_map.size = Vector2(584, 185)
+	_map.position = Vector2(215, 55)
+	_map.size = Vector2(382, 185)
 	_map.place_chosen.connect(_choose_place)
 
-	var picker_panel := _panel(panel, Rect2(13, 249, 184, 68), INSET, BORDER)
+	var picker_panel := _panel(panel, Rect2(13, 55, 184, 262), INSET, BORDER)
 	_label(picker_panel, Rect2(8, 5, 168, 17), "المواقع المكتشفة", 11, MUTED)
-	_picker = OptionButton.new()
-	_picker.position = Vector2(8, 27)
-	_picker.size = Vector2(168, 31)
-	_picker.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_picker.text_direction = Control.TEXT_DIRECTION_RTL
+	_picker = ItemList.new()
+	_picker.position = Vector2(8, 29)
+	_picker.size = Vector2(168, 225)
+	_picker.max_columns = 1
+	_picker.same_column_width = true
+	_picker.allow_reselect = true
+	_picker.clip_contents = true
 	_picker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_picker.fit_to_longest_item = false
-	_style_button(_picker)
-	var menu := _picker.get_popup()
-	menu.add_theme_stylebox_override("panel", _style(PANEL, BRASS))
-	menu.add_theme_stylebox_override("hover", _style(Color("#465235"), BORDER))
-	menu.add_theme_font_override("font", _font)
-	menu.add_theme_font_size_override("font_size", 12)
-	menu.add_theme_color_override("font_color", TEXT)
+	_picker.focus_mode = Control.FOCUS_NONE
+	_picker.add_theme_font_override("font", _font)
+	_picker.add_theme_font_size_override("font_size", 11)
+	_picker.add_theme_color_override("font_color", TEXT)
+	_picker.add_theme_stylebox_override("panel", _style(INSET, BORDER))
+	_picker.add_theme_stylebox_override("selected", _style(Color("#465235"), BRASS))
 	picker_panel.add_child(_picker)
 	_picker.item_selected.connect(_pick_from_list)
 
@@ -107,7 +107,6 @@ func toggle() -> void:
 
 func close() -> void:
 	if _overlay != null:
-		_picker.get_popup().hide()
 		_map.stop_drag()
 		_overlay.hide()
 
@@ -119,9 +118,6 @@ func is_open() -> bool:
 func _apply_discovery() -> void:
 	_listed.clear()
 	_picker.clear()
-	_picker.add_item("اختر موقعًا")
-	_picker.set_item_disabled(0, true)
-	_picker.get_popup().set_item_text_direction(0, Control.TEXT_DIRECTION_RTL)
 	var known: Dictionary[StringName, bool] = {}
 	for id: StringName in _discovered:
 		known[id] = true
@@ -129,16 +125,18 @@ func _apply_discovery() -> void:
 		if known.has(place["id"]):
 			_listed.append(place)
 			_picker.add_item(place["name"])
-			_picker.get_popup().set_item_text_direction(-1, Control.TEXT_DIRECTION_RTL)
-	_picker.disabled = _listed.is_empty()
+			_picker.set_item_text_direction(_picker.item_count - 1, Control.TEXT_DIRECTION_RTL)
+	if _listed.is_empty():
+		_picker.add_item("لم تُكتشف مواقع بعد")
+		_picker.set_item_disabled(0, true)
 	_map.show_known(known)
 	_map.show_player(_player_position)
 	_choose_place(_selected)
 
 
 func _pick_from_list(index: int) -> void:
-	if index > 0 and index <= _listed.size():
-		_choose_place(_listed[index - 1]["id"])
+	if index >= 0 and index < _listed.size():
+		_choose_place(_listed[index]["id"])
 
 
 func _choose_place(id: StringName) -> void:
@@ -146,13 +144,13 @@ func _choose_place(id: StringName) -> void:
 		var place := _listed[index]
 		if place["id"] == id:
 			_selected = id
-			_picker.select(index + 1)
+			_picker.select(index)
 			_detail_title.text = place["name"]
 			_detail.text = place["description"]
 			_map.highlight(id)
 			return
 	_selected = &""
-	_picker.select(0)
+	_picker.deselect_all()
 	_detail_title.text = "معاينة موقع"
 	_detail.text = "اختر علامة ذهبية على الخريطة أو اسمًا من القائمة."
 	if _listed.is_empty():

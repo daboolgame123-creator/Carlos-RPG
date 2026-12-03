@@ -11,7 +11,7 @@ const PALE_BLUE := Color("#64858d")
 const BLUE_LIGHT := Color("#a5bfbd")
 const WHEAT := Color("#ccaa65")
 
-# Both sides of the two joins share this road profile and verge palette.
+# The connecting roads share a profile and verge palette at their portals.
 func paint_oak() -> void:
 	_groundwork(71246, Color("#647650"), Color("#61714c"), Color("#566849"))
 	_paths_to_center()
@@ -39,7 +39,7 @@ func paint_oak() -> void:
 	_lantern(852, 273)
 	_lantern(1010, 333)
 	_sign(1352, 326)
-	_edge(true, false)
+	_edges(Vector2i(-1, -1), Vector2i(-1, 306))
 
 
 func paint_forest() -> void:
@@ -48,7 +48,8 @@ func paint_forest() -> void:
 		Vector2i(562, 476), Vector2i(484, 498), Vector2i(434, 463)], Color("#5e6c4e"))
 	_poly([Vector2i(1057, 134), Vector2i(1151, 91), Vector2i(1237, 110), Vector2i(1275, 193),
 		Vector2i(1222, 223), Vector2i(1078, 232), Vector2i(1038, 190)], Color("#627350"))
-	_road_strip([Vector2i(500, 306), Vector2i(500, 349), Vector2i(500, 396), Vector2i(500, 437)], 9)
+	_road_strip([Vector2i(500, 306), Vector2i(500, 576)], 15)
+	_road_strip([Vector2i(900, 306), Vector2i(900, 0)], 15)
 	_road_strip([Vector2i(1130, 306), Vector2i(1130, 260), Vector2i(1130, 211), Vector2i(1130, 188)], 10)
 	_road_strip([Vector2i(188, 306), Vector2i(208, 255), Vector2i(278, 199), Vector2i(321, 196)], 7)
 	_road_strip([Vector2i(1249, 306), Vector2i(1284, 352), Vector2i(1320, 408), Vector2i(1315, 445)], 7)
@@ -82,8 +83,10 @@ func paint_forest() -> void:
 		Vector2i(1413, 428), Vector2i(1478, 379)], true)
 	for x in range(71, 1490, 42):
 		if x < 610 or x > 900:
-			_tree(Vector2i(x, _rng.randi_range(48, 87)), true)
-			_tree(Vector2i(x + 7, _rng.randi_range(509, 551)), true)
+			if absi(x - 900) > 30:
+				_tree(Vector2i(x, _rng.randi_range(48, 87)), true)
+			if absi(x + 7 - 500) > 30:
+				_tree(Vector2i(x + 7, _rng.randi_range(509, 551)), true)
 
 	for position in [Vector2i(358, 267), Vector2i(419, 356), Vector2i(551, 260),
 		Vector2i(953, 345), Vector2i(998, 269), Vector2i(1168, 352), Vector2i(1371, 262)]:
@@ -94,14 +97,14 @@ func paint_forest() -> void:
 	_sign(1107, 280)
 	_lantern(672, 274)
 	_lantern(876, 337)
-	_edge(false, false)
+	_edges(Vector2i(900, 500), Vector2i(306, -1))
 
 
 func paint_willow() -> void:
 	_groundwork(82842, Color("#748457"), Color("#6b805a"), Color("#788355"))
 	_paths_to_center()
 	_road_strip([Vector2i(540, 307), Vector2i(557, 278), Vector2i(586, 244), Vector2i(586, 204)], 13)
-	_road_strip([Vector2i(900, 307), Vector2i(900, 355), Vector2i(900, 403), Vector2i(900, 496)], 12)
+	_road_strip([Vector2i(900, 307), Vector2i(900, 355), Vector2i(900, 403), Vector2i(900, 576)], 15)
 	_road_strip([Vector2i(1086, 307), Vector2i(1104, 361), Vector2i(1123, 411), Vector2i(1123, 477)], 11)
 	_road_strip([Vector2i(760, 306), Vector2i(761, 252), Vector2i(773, 214)], 9)
 	_road_strip([Vector2i(1325, 306), Vector2i(1325, 525)], 8)
@@ -148,10 +151,162 @@ func paint_willow() -> void:
 	_lantern(1124, 348)
 	_sign(902, 327)
 	_sign(520, 264)
-	_edge(false, true)
+	_edges(Vector2i(-1, 900), Vector2i(-1, -1))
 
 
-func _groundwork(seed_value: int, surface: Color, high: Color, low: Color) -> void:
+func paint_hollow() -> void:
+	_groundwork(44102, Color("#596451"), Color("#565a4c"), Color("#455949"), false)
+	_poly([Vector2i(0, 73), Vector2i(258, 102), Vector2i(385, 60), Vector2i(485, 126),
+		Vector2i(412, 290), Vector2i(201, 331), Vector2i(0, 280)], Color("#646957"))
+	_poly([Vector2i(543, 400), Vector2i(713, 349), Vector2i(911, 368), Vector2i(1065, 434),
+		Vector2i(1039, 561), Vector2i(656, 567)], Color("#5b6b53"))
+	_trail([Vector2i(500, 0), Vector2i(500, 108), Vector2i(454, 164), Vector2i(538, 232),
+		Vector2i(614, 300), Vector2i(776, 332), Vector2i(930, 306), Vector2i(1120, 306)], 13, Color("#9c9071"))
+	# The straight trail segment matches the forest portal on the other side.
+	_road_strip([Vector2i(500, 0), Vector2i(500, 38)], 15)
+	_trail([Vector2i(454, 164), Vector2i(329, 177), Vector2i(239, 247), Vector2i(210, 255), Vector2i(160, 246)],
+		7, Color("#858266"))
+	_trail([Vector2i(538, 232), Vector2i(494, 317), Vector2i(409, 346), Vector2i(343, 354), Vector2i(343, 392)],
+		7, Color("#8b8265"))
+	_trail([Vector2i(776, 332), Vector2i(821, 374)], 7, Color("#87846a"))
+	_trail([Vector2i(1120, 306), Vector2i(1198, 361), Vector2i(1330, 411)], 7, Color("#828065"))
+	_trail([Vector2i(1120, 306), Vector2i(1120, 260)], 12, Color("#a09379"))
+	_lookout(Vector2i(160, 246))
+	_ruins(Vector2i(343, 392))
+	_hollow_pool(Vector2i(842, 429))
+	_cave()
+	_fill_grove([Vector2i(66, 175), Vector2i(79, 299), Vector2i(115, 387), Vector2i(168, 305),
+		Vector2i(228, 168), Vector2i(256, 351), Vector2i(292, 260), Vector2i(326, 305),
+		Vector2i(388, 218), Vector2i(402, 94), Vector2i(431, 281), Vector2i(452, 398),
+		Vector2i(477, 471), Vector2i(511, 517), Vector2i(555, 142), Vector2i(566, 369),
+		Vector2i(612, 214), Vector2i(640, 336), Vector2i(704, 238), Vector2i(751, 201),
+		Vector2i(802, 257), Vector2i(852, 205), Vector2i(866, 270), Vector2i(921, 385),
+		Vector2i(957, 421), Vector2i(1028, 360), Vector2i(1082, 438), Vector2i(1161, 450),
+		Vector2i(1227, 482), Vector2i(1324, 481), Vector2i(1371, 352), Vector2i(1442, 404),
+		Vector2i(1487, 334), Vector2i(1477, 480)], true)
+	for pos in [Vector2i(130, 122), Vector2i(292, 126), Vector2i(321, 468), Vector2i(401, 448),
+		Vector2i(478, 222), Vector2i(560, 522), Vector2i(688, 384), Vector2i(923, 518),
+		Vector2i(1276, 438), Vector2i(1398, 458), Vector2i(1466, 417)]:
+		_boulder(pos, 31)
+	_deadfall(Vector2i(197, 409))
+	_deadfall(Vector2i(1021, 475))
+	_sign(1154, 304)
+	_edges(Vector2i(500, -1), Vector2i(-1, -1))
+
+
+func _trail(points: Array[Vector2i], width: int, color: Color) -> void:
+	var line := PackedVector2Array(points)
+	_stroke_trail(line, width + 2, color.darkened(0.25))
+	_stroke_trail(line, width, color)
+
+
+func _stroke_trail(line: PackedVector2Array, width: int, color: Color) -> void:
+	var outlines := Geometry2D.offset_polyline(line, width, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND)
+	for outline in outlines:
+		var pixels: Array[Vector2i] = []
+		for point in outline:
+			pixels.append(Vector2i(point.round()))
+		_poly(pixels, color)
+
+
+func _lookout(point: Vector2i) -> void:
+	var x := point.x
+	var y := point.y
+	_poly([Vector2i(x - 61, y - 28), Vector2i(x - 43, y - 51), Vector2i(x + 30, y - 56),
+		Vector2i(x + 62, y - 45), Vector2i(x + 60, y - 17), Vector2i(x - 41, y - 12)], STONE_DARK)
+	_poly([Vector2i(x - 53, y - 31), Vector2i(x - 40, y - 48), Vector2i(x + 28, y - 53),
+		Vector2i(x + 54, y - 43), Vector2i(x + 50, y - 24), Vector2i(x - 40, y - 19)], STONE)
+	_stone_wall(x - 43, y - 49, 87)
+	_stone_wall(x - 56, y - 19, 35)
+	_stone_wall(x + 23, y - 19, 35)
+	_boulder(point + Vector2i(-40, -9), 20)
+	_boulder(point + Vector2i(45, -7), 20)
+
+
+func _hollow_pool(point: Vector2i) -> void:
+	var x := point.x
+	var y := point.y
+	var shore: Array[Vector2i] = [
+		Vector2i(x - 87, y - 14), Vector2i(x - 62, y - 38), Vector2i(x - 18, y - 42),
+		Vector2i(x + 38, y - 34), Vector2i(x + 73, y - 6), Vector2i(x + 70, y + 28),
+		Vector2i(x + 28, y + 48), Vector2i(x - 31, y + 46), Vector2i(x - 73, y + 24),
+	]
+	_poly(shore, RIVER)
+	polygon_solids.append(PackedVector2Array(shore))
+	_poly([Vector2i(x - 73, y - 11), Vector2i(x - 57, y - 31), Vector2i(x - 17, y - 35),
+		Vector2i(x + 33, y - 26), Vector2i(x + 64, y - 2), Vector2i(x + 58, y + 24),
+		Vector2i(x + 26, y + 38), Vector2i(x - 29, y + 39), Vector2i(x - 62, y + 19)],
+		Color("#3d6d70"))
+	for index in range(54):
+		var ripple_x := x + _rng.randi_range(-74, 62)
+		var ripple_y := y + _rng.randi_range(-33, 37)
+		if _paint.get_pixel(ripple_x, ripple_y).is_equal_approx(Color("#3d6d70")):
+			_rect(ripple_x, ripple_y, _rng.randi_range(3, 10), 1, RIVER_FOAM.darkened(0.17))
+	for offset in [Vector2i(-76, -2), Vector2i(-47, 31), Vector2i(38, 39), Vector2i(69, 21)]:
+		_boulder(point + offset, 25)
+
+
+func _cave() -> void:
+	var rock: Array[Vector2i] = [
+		Vector2i(885, 181), Vector2i(917, 112), Vector2i(953, 80), Vector2i(1018, 53),
+		Vector2i(1156, 48), Vector2i(1240, 68), Vector2i(1390, 54), Vector2i(1449, 73),
+		Vector2i(1485, 119), Vector2i(1470, 232), Vector2i(1427, 278), Vector2i(1196, 287),
+		Vector2i(1090, 285), Vector2i(974, 284), Vector2i(917, 249),
+	]
+	var hollow: Array[Vector2i] = [
+		Vector2i(1005, 184), Vector2i(1024, 155), Vector2i(1062, 120), Vector2i(1201, 106),
+		Vector2i(1284, 128), Vector2i(1385, 128), Vector2i(1405, 150), Vector2i(1398, 201),
+		Vector2i(1370, 225), Vector2i(1293, 231), Vector2i(1220, 225), Vector2i(1184, 242),
+		Vector2i(1142, 258), Vector2i(1142, 289), Vector2i(1098, 289), Vector2i(1098, 257),
+		Vector2i(1050, 242), Vector2i(1012, 223),
+	]
+	_poly(rock, Color("#4c4e4b"))
+	_poly([Vector2i(904, 174), Vector2i(954, 88), Vector2i(1025, 60), Vector2i(1155, 56),
+		Vector2i(1240, 78), Vector2i(1390, 62), Vector2i(1444, 84), Vector2i(1472, 121),
+		Vector2i(1457, 225), Vector2i(1419, 269), Vector2i(1195, 277), Vector2i(1090, 275),
+		Vector2i(982, 276), Vector2i(925, 239)], Color("#696760"))
+	_poly([Vector2i(965, 95), Vector2i(1029, 65), Vector2i(1153, 58), Vector2i(1229, 78),
+		Vector2i(1170, 81), Vector2i(1110, 87), Vector2i(1021, 104), Vector2i(975, 113)],
+		Color("#8b8675"))
+	_poly([Vector2i(1244, 79), Vector2i(1392, 66), Vector2i(1438, 87), Vector2i(1435, 96),
+		Vector2i(1394, 87), Vector2i(1303, 95)], Color("#7b776b"))
+	for wall in Geometry2D.clip_polygons(PackedVector2Array(rock), PackedVector2Array(hollow)):
+		polygon_solids.append(wall)
+	_poly(hollow, Color("#2c3037"))
+	_poly([Vector2i(1032, 181), Vector2i(1074, 134), Vector2i(1200, 119), Vector2i(1287, 143),
+		Vector2i(1378, 141), Vector2i(1391, 152), Vector2i(1386, 197), Vector2i(1362, 213),
+		Vector2i(1285, 218), Vector2i(1215, 212), Vector2i(1179, 231), Vector2i(1127, 251),
+		Vector2i(1075, 235), Vector2i(1044, 212)], Color("#3c4346"))
+	_trail([Vector2i(1120, 286), Vector2i(1120, 220), Vector2i(1160, 135)],
+		9, Color("#515458"))
+	for index in range(260):
+		var x := _rng.randi_range(904, 1468)
+		var y := _rng.randi_range(72, 266)
+		var tone := _paint.get_pixel(x, y)
+		if tone.is_equal_approx(Color("#696760")) or tone.is_equal_approx(Color("#3c4346")):
+			_rect(x, y, _rng.randi_range(2, 8), 1, tone.lightened(0.1))
+	for pos in [Vector2i(1061, 176), Vector2i(1212, 175), Vector2i(1304, 154), Vector2i(1352, 199)]:
+		_cave_crystal(pos)
+	_boulder(Vector2i(1061, 229), 26)
+	_boulder(Vector2i(1232, 194), 31)
+	_boulder(Vector2i(1340, 145), 26)
+	_rect(1093, 264, 5, 17, Color("#908779"))
+	_rect(1142, 264, 5, 17, Color("#908779"))
+	_lantern(1090, 288)
+	_lantern(1150, 288)
+
+
+func _cave_crystal(point: Vector2i) -> void:
+	var x := point.x
+	var y := point.y
+	_rect(x - 5, y, 18, 3, Color("#273839"))
+	_poly([Vector2i(x, y + 1), Vector2i(x - 1, y - 7), Vector2i(x + 3, y - 12),
+		Vector2i(x + 6, y - 6), Vector2i(x + 7, y + 1)], Color("#678a86"))
+	_poly([Vector2i(x + 5, y), Vector2i(x + 7, y - 8), Vector2i(x + 11, y - 10),
+		Vector2i(x + 12, y - 5), Vector2i(x + 10, y + 1)], Color("#a9beb0"))
+	_rect(x + 3, y - 8, 2, 5, Color("#a3c3ac"))
+
+func _groundwork(seed_value: int, surface: Color, high: Color, low: Color, trunk_road := true) -> void:
 	begin(seed_value, surface)
 	_poly([Vector2i(0, 45), Vector2i(241, 62), Vector2i(436, 26), Vector2i(621, 67),
 		Vector2i(871, 35), Vector2i(1072, 76), Vector2i(1536, 102), Vector2i(1536, 216),
@@ -176,6 +331,8 @@ func _groundwork(seed_value: int, surface: Color, high: Color, low: Color) -> vo
 			_rect(x + 2, y - 2, 1, 2, tint)
 		if particle % 18 == 0:
 			_sprig(x, y, particle)
+	if not trunk_road:
+		return
 	_road_strip([Vector2i(0, 306), Vector2i(64, 306), Vector2i(196, 300), Vector2i(340, 305),
 		Vector2i(560, 306), Vector2i(715, 302), Vector2i(994, 312), Vector2i(1216, 302),
 		Vector2i(1472, 306), Vector2i(1536, 306)], 31)
@@ -460,18 +617,36 @@ func _watermill(spot: Vector2i) -> void:
 	_solid(Rect2i(x + 42, y + 4, 33, 26))
 
 
-func _edge(close_west: bool, close_east: bool) -> void:
-	_rect(0, 0, SIZE.x, 8, VERGE)
-	_rect(0, SIZE.y - 8, SIZE.x, 8, VERGE)
-	_rect(0, 8, SIZE.x, 2, VERGE_LIGHT)
-	_rect(0, SIZE.y - 10, SIZE.x, 2, VERGE_LIGHT)
-	_solid(Rect2i(0, 0, SIZE.x, 8))
-	_solid(Rect2i(0, SIZE.y - 8, SIZE.x, 8))
-	if close_west:
-		_rect(0, 0, 8, SIZE.y, VERGE)
-		_rect(8, 10, 2, SIZE.y - 20, VERGE_LIGHT)
-		_solid(Rect2i(0, 8, 8, SIZE.y - 16))
-	if close_east:
-		_rect(SIZE.x - 8, 0, 8, SIZE.y, VERGE)
-		_rect(SIZE.x - 10, 10, 2, SIZE.y - 20, VERGE_LIGHT)
-		_solid(Rect2i(SIZE.x - 8, 8, 8, SIZE.y - 16))
+func _edges(vertical_ports: Vector2i, horizontal_ports: Vector2i) -> void:
+	_horizontal_edge(0, 8, vertical_ports.x)
+	_horizontal_edge(SIZE.y - 8, SIZE.y - 10, vertical_ports.y)
+	_vertical_edge(0, 8, horizontal_ports.x)
+	_vertical_edge(SIZE.x - 8, SIZE.x - 10, horizontal_ports.y)
+
+
+func _horizontal_edge(y: int, highlight_y: int, portal: int) -> void:
+	if portal < 0:
+		_horizontal_wall(0, SIZE.x, y, highlight_y)
+		return
+	_horizontal_wall(0, portal - 18, y, highlight_y)
+	_horizontal_wall(portal + 18, SIZE.x, y, highlight_y)
+
+
+func _horizontal_wall(start: int, end: int, y: int, highlight_y: int) -> void:
+	_rect(start, y, end - start, 8, VERGE)
+	_rect(start, highlight_y, end - start, 2, VERGE_LIGHT)
+	_solid(Rect2i(start, y, end - start, 8))
+
+
+func _vertical_edge(x: int, highlight_x: int, portal: int) -> void:
+	if portal < 0:
+		_vertical_wall(8, SIZE.y - 8, x, highlight_x)
+		return
+	_vertical_wall(8, portal - 34, x, highlight_x)
+	_vertical_wall(portal + 34, SIZE.y - 8, x, highlight_x)
+
+
+func _vertical_wall(start: int, end: int, x: int, highlight_x: int) -> void:
+	_rect(x, start, 8, end - start, VERGE)
+	_rect(highlight_x, start, 2, end - start, VERGE_LIGHT)
+	_solid(Rect2i(x, start, 8, end - start))

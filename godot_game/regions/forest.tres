@@ -8,4 +8,5 @@ id = &"forest"
 title = "غابة الندى"
 bounds = Rect2(1536, 0, 1536, 576)
 terrain_scene = "res://world/regions/forest.tscn"
+roads = Array[PackedVector2Array]([PackedVector2Array(1536, 306, 1600, 306, 1732, 300, 1876, 305, 2096, 306, 2251, 302, 2530, 312, 2752, 302, 3008, 306, 3052, 306), PackedVector2Array(2436, 0, 2436, 306), PackedVector2Array(2036, 306, 2036, 430, 2036, 576), PackedVector2Array(2666, 306, 2666, 190)])
 places = Array[Dictionary]([{"id": &"bridge", "name": "جسر الحصى", "position": Vector2(2296, 306), "description": "جسر يعبر النهر. تصل ضفتاه طريق القريتين."}, {"id": &"ruins", "name": "أطلال المراقب", "position": Vector2(2036, 430), "description": "حجارة قديمة بجوار مسار فرعي. قد تقترب ذئاب الغابة."}, {"id": &"spring", "name": "نبع السرخس", "position": Vector2(2666, 190), "description": "فسحة طبيعية على المسار الشمالي للغابة."}])

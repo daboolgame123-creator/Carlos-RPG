@@ -7,6 +7,6 @@ title = "ليلى"
 region = &"willow"
 tint = Color(0.313725, 0.556863, 0.572549, 1)
 trim = Color(0.717647, 0.850980, 0.709804, 1)
-route = PackedVector2Array(3252, 350, 3308, 348, 3336, 306, 3426, 306, 3426, 274)
+route = PackedVector2Array(1716, -226, 1772, -228, 1800, -270, 1890, -270, 1890, -302)
 start_hour = 7.3
 end_hour = 18

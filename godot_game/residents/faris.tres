@@ -7,6 +7,6 @@ title = "فارس"
 region = &"willow"
 tint = Color(0.607843, 0.482353, 0.274510, 1)
 trim = Color(0.894118, 0.792157, 0.525490, 1)
-route = PackedVector2Array(3336, 350, 3374, 324, 3457, 306, 3457, 274)
+route = PackedVector2Array(1800, -226, 1838, -252, 1921, -270, 1921, -302)
 start_hour = 8.7
 end_hour = 17

@@ -19,6 +19,10 @@ func _initialize() -> void:
 	if not _write_region("Willow", design):
 		quit(1)
 		return
+	design.paint_hollow()
+	if not _write_region("Hollow", design):
+		quit(1)
+		return
 	quit()
 
 
@@ -73,7 +77,7 @@ func _write_region(name: String, design: Design) -> bool:
 		for point in design.polygon_solids[index]:
 			coords.append(str(point.x))
 			coords.append(str(point.y))
-		lines.append('[node name="Water%d" type="CollisionPolygon2D" parent="TerrainColliders"]' % index)
+		lines.append('[node name="Polygon%d" type="CollisionPolygon2D" parent="TerrainColliders"]' % index)
 		lines.append('polygon = PackedVector2Array(%s)' % ", ".join(coords))
 		lines.append("")
 
@@ -84,6 +88,6 @@ func _write_region(name: String, design: Design) -> bool:
 		return false
 	scene.store_string("\n".join(lines))
 	scene.close()
-	print("Baked %s with %d rectangles and %d water polygons." % [
+	print("Baked %s with %d rectangles and %d polygon colliders." % [
 		name, design.solids.size(), design.polygon_solids.size()])
 	return true

@@ -13,13 +13,14 @@ func run(game: Node) -> void:
 	await _movement()
 	await _oak_trade_and_gather()
 	await _atlas()
+	await _atlas_list_bounds()
 	await _region_journey()
 	await _return_and_routines()
-	_expect(_game.stream.max_loaded <= 2, "loaded all three region scenes")
+	_expect(_game.stream.max_loaded <= 3, "loaded the entire region graph")
 	_expect(_game.trade.totals() == {&"copper": 56, &"iron_ore": 6, &"grain": 9, &"wood": 7},
 		"integration changed total resources")
 	if _errors.is_empty():
-		print("CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, escrow, bridge, 3 regions, streaming, discovery, atlas, combat, round trip")
+		print("CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, escrow, bridges, 4 regions, streaming, discovery, atlas, combat, round trip")
 	else:
 		printerr("CARLOS_VERIFY FAIL: ", _errors)
 	get_tree().quit(0 if _errors.is_empty() else 1)
@@ -106,6 +107,29 @@ func _atlas() -> void:
 	await _tap(KEY_ESCAPE)
 	_expect(not _game.atlas.is_open(), "atlas close")
 
+func _atlas_list_bounds() -> void:
+	var atlas = preload("res://atlas.tscn").instantiate()
+	add_child(atlas)
+	var places: Array = []
+	var known: Array[StringName] = [&"oak"]
+	for index in range(40):
+		var id := StringName("test_place_%d" % index)
+		places.append({"id": id, "name": "موقع مكتشف %d" % index, "position": Vector2(50 + index, 306), "description": "وصف الموقع"})
+		known.append(id)
+	atlas.configure(_game.stream.atlas_regions(), places)
+	atlas.update_player(_game.player.position, known)
+	atlas.toggle()
+	atlas._picker.select(39)
+	atlas._picker.ensure_current_is_visible()
+	await _ticks(2)
+	_expect(atlas._picker.item_count == 40 and atlas._picker.clip_contents, "atlas list must clip long discovery lists")
+	_expect(Rect2(Vector2.ZERO, Vector2(640, 360)).encloses(atlas._picker.get_global_rect()), "discovery list escaped atlas viewport")
+	_expect(atlas._picker.get_v_scroll_bar().max_value > atlas._picker.size.y, "long discovery list lacks scrolling")
+	var scale: Vector2 = atlas._map._scale()
+	_expect(is_equal_approx(scale.x, scale.y), "atlas distorts the real 2D geography")
+	atlas.close()
+	atlas.queue_free()
+
 func _region_journey() -> void:
 	await _go(Vector2(585, 306))
 	await _go(Vector2(1800, 306), true)
@@ -130,8 +154,10 @@ func _region_journey() -> void:
 	await _go(Vector2(2666, 195))
 	_expect(&"spring" in _game.discovered, "spring trail discovery")
 	await _go(Vector2(2666, 306))
-	await _go(Vector2(3426, 306), true)
-	await _go(Vector2(3426, 274))
+	await _go(Vector2(2436, 306), true)
+	await _go(Vector2(2436, -270), true)
+	await _go(Vector2(1890, -270), true)
+	await _go(Vector2(1890, -302))
 	_expect(_game.current_region == &"willow" and &"willow_market" in _game.discovered, "second village")
 	_expect(_game.residents[&"layla"].at_work and _game.residents[&"faris"].at_work, "offscreen daily routines did not continue")
 	await _tap(KEY_E)
@@ -144,25 +170,47 @@ func _region_journey() -> void:
 	_expect(_game.trade.villages[&"willow"].bought[&"iron_ore"] == 1 and _game.trade.player[&"copper"] == 24,
 		"inter-village iron sale")
 	await _tap(KEY_ESCAPE)
-	await _go(Vector2(3426, 306))
-	await _go(Vector2(3657, 306))
-	await _go(Vector2(3657, 235))
+	await _go(Vector2(1890, -270))
+	await _go(Vector2(2121, -270))
+	await _go(Vector2(2121, -341))
 	await _tap(KEY_E)
 	_expect(_game.trade.player[&"wood"] == 1, "wood stock pickup")
-	await _go(Vector2(3657, 306))
-	await _go(Vector2(3972, 306))
-	await _go(Vector2(3972, 390))
+	await _go(Vector2(2121, -270))
+	await _go(Vector2(2436, -270))
+	await _go(Vector2(2436, -186))
 	await _tap(KEY_E)
 	_expect(_game.trade.player[&"grain"] == 2, "finite harvested wheat pickup")
-	await _go(Vector2(3972, 306))
-	await _go(Vector2(4397, 306), true)
-	await _go(Vector2(4397, 525))
+	await _go(Vector2(2436, -270))
+	await _go(Vector2(2861, -270), true)
+	await _go(Vector2(2861, -51))
 	_expect(&"canal_bridge" in _game.discovered, "irrigation bridge discovery")
-	await _go(Vector2(4397, 306))
+	await _go(Vector2(2861, -270))
 
 func _return_and_routines() -> void:
-	await _go(Vector2(3972, 306))
-	await _go(Vector2(354, 306), true)
+	await _walk(Vector2(2436, -270), true)
+	await _walk(Vector2(2436, 306), true)
+	await _walk(Vector2(2036, 306), true)
+	await _walk(Vector2(2036, 684), true)
+	await _walk(Vector2(1990, 740), true)
+	await _walk(Vector2(2074, 808), true)
+	await _walk(Vector2(2150, 876), true)
+	await _walk(Vector2(2312, 908), true)
+	await _walk(Vector2(2466, 882), true)
+	await _walk(Vector2(2656, 882), true)
+	await _walk(Vector2(2656, 796))
+	await _walk(Vector2(2696, 711))
+	_expect(_game.current_region == &"hollow", "southern region entry")
+	_expect(&"cave" in _game.discovered, "walk-in cave discovery")
+	await _walk(Vector2(2656, 796))
+	await _walk(Vector2(2656, 882))
+	await _walk(Vector2(2466, 882), true)
+	await _walk(Vector2(2312, 908), true)
+	await _walk(Vector2(2150, 876), true)
+	await _walk(Vector2(2074, 808), true)
+	await _walk(Vector2(1990, 740), true)
+	await _walk(Vector2(2036, 684), true)
+	await _walk(Vector2(2036, 306), true)
+	await _walk(Vector2(354, 306), true)
 	_expect(_game.current_region == &"oak" and _game.stream.loaded.has(&"oak"), "return to first village")
 	_expect(_game.combat.threats[0].hp == 0, "unloaded road threat was regenerated")
 	_expect(not _game.stream.loaded.has(&"willow"), "second village scene not unloaded")
@@ -220,6 +268,29 @@ func _go(point: Vector2, running := false) -> void:
 	await _axis(point.y, false)
 	Input.action_release(&"run")
 	_expect(_game.player.position.distance_to(point) <= 5.0, "blocked route to %s at %s" % [point, _game.player.position])
+
+func _walk(point: Vector2, running := true) -> void:
+	if running:
+		Input.action_press(&"run")
+	for step in range(2000):
+		var offset: Vector2 = point - _game.player.position
+		if offset.length() <= 3.0:
+			break
+		for action in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+			Input.action_release(action)
+		if absf(offset.x) > 1.7:
+			Input.action_press(&"move_right" if offset.x > 0.0 else &"move_left")
+		if absf(offset.y) > 1.7:
+			Input.action_press(&"move_down" if offset.y > 0.0 else &"move_up")
+		for threat in _game.combat.threats:
+			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
+				_game.player.facing = (threat.actor.position - _game.player.position).normalized()
+				_game.combat.attack()
+		await _ticks(1)
+	for action in [&"move_left", &"move_right", &"move_up", &"move_down", &"run"]:
+		Input.action_release(action)
+	await _ticks(1)
+	_expect(_game.player.position.distance_to(point) <= 5.0, "blocked trail to %s at %s" % [point, _game.player.position])
 
 func _axis(target: float, horizontal: bool) -> void:
 	var coordinate := func() -> float: return _game.player.position.x if horizontal else _game.player.position.y

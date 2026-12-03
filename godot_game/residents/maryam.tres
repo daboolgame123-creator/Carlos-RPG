@@ -7,6 +7,6 @@ title = "مريم"
 region = &"willow"
 tint = Color(0.545098, 0.431373, 0.619608, 1)
 trim = Color(0.862745, 0.776471, 0.854902, 1)
-route = PackedVector2Array(3537, 353, 3567, 306, 3972, 306, 3972, 390)
+route = PackedVector2Array(2001, -223, 2031, -270, 2436, -270, 2436, -186)
 start_hour = 7
 end_hour = 18

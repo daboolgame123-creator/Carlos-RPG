@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/regions/oak.png" id="1_map"]
 
@@ -79,6 +79,12 @@ size = Vector2(1536, 8)
 
 [sub_resource type="RectangleShape2D" id="Rect_8x560"]
 size = Vector2(8, 560)
+
+[sub_resource type="RectangleShape2D" id="Rect_8x264"]
+size = Vector2(8, 264)
+
+[sub_resource type="RectangleShape2D" id="Rect_8x228"]
+size = Vector2(8, 228)
 
 [node name="Oak" type="Node2D"]
 z_index = -1
@@ -379,3 +385,11 @@ shape = SubResource("Rect_1536x8")
 [node name="Rect71" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(4.0, 288.0)
 shape = SubResource("Rect_8x560")
+
+[node name="Rect72" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1532.0, 140.0)
+shape = SubResource("Rect_8x264")
+
+[node name="Rect73" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1532.0, 454.0)
+shape = SubResource("Rect_8x228")

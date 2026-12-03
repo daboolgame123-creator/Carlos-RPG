@@ -13,13 +13,13 @@ const SPAWN := Vector2(306, 306)
 const REACH := 34.0
 const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
 const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب"}
-const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(3426, 266)}
+const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(1890, -310)}
 const MERCHANTS := {&"oak": &"salma", &"willow": &"layla"}
 const BUYERS := {&"oak": &"adel", &"willow": &"faris"}
 const GATHER_SPOTS := [
 	{"position": Vector2(585, 224), "resource": &"iron_ore"},
-	{"position": Vector2(3657, 224), "resource": &"wood"},
-	{"position": Vector2(3972, 390), "resource": &"grain"}
+	{"position": Vector2(2121, -352), "resource": &"wood"},
+	{"position": Vector2(2436, -186), "resource": &"grain"}
 ]
 
 var clock := WorldClock.new()

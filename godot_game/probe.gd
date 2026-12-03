@@ -96,43 +96,45 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	var spikes: Array[Dictionary] = []
 	var previous := 0
 	var start := Time.get_ticks_msec()
-	var right := true
-	var crossed := false
-	var returned := false
 	var visited: Array[StringName] = []
+	var tour := PackedVector2Array([
+		Vector2(1800, 306), Vector2(2436, 306), Vector2(2436, -270), Vector2(1890, -270),
+		Vector2(2436, -270), Vector2(2436, 306), Vector2(2036, 306), Vector2(2036, 684),
+		Vector2(1990, 740), Vector2(2074, 808), Vector2(2150, 876), Vector2(2312, 908),
+		Vector2(2466, 882), Vector2(2656, 882), Vector2(2656, 796), Vector2(2696, 711),
+		Vector2(2656, 796), Vector2(2656, 882), Vector2(2466, 882), Vector2(2312, 908),
+		Vector2(2150, 876), Vector2(2074, 808), Vector2(1990, 740), Vector2(2036, 684),
+		Vector2(2036, 306), Vector2(354, 306)])
+	var waypoint := 0
 	Input.action_press(&"run")
-	Input.action_press(&"move_right")
-	while Time.get_ticks_msec() - start < 48000:
+	while Time.get_ticks_msec() - start < 64000:
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		if previous > 0:
 			var frame_ms := (now - previous) / 1000.0
 			timings.append(frame_ms)
 			if frame_ms > STALL_MS and spikes.size() < 10:
-				spikes.append({"ms": snappedf(frame_ms, 0.01), "position": str(_game.player.position),
-					"region": _game.current_region, "loaded": _game.stream.loaded.keys()})
+				spikes.append({"ms": snappedf(frame_ms, 0.01), "position": str(_game.player.position), "region": _game.current_region})
 		previous = now
-		var x: float = _game.player.position.x
 		if _game.current_region not in visited:
 			visited.append(_game.current_region)
+		if waypoint < tour.size() and _game.player.position.distance_to(tour[waypoint]) < 5.0:
+			waypoint += 1
+		var offset: Vector2 = tour[waypoint] - _game.player.position if waypoint < tour.size() else Vector2.ZERO
+		for action in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+			Input.action_release(action)
+		if absf(offset.x) > 2.0:
+			Input.action_press(&"move_right" if offset.x > 0.0 else &"move_left")
+		if absf(offset.y) > 2.0:
+			Input.action_press(&"move_down" if offset.y > 0.0 else &"move_up")
 		for threat in _game.combat.threats:
-			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 42.0:
-				_game._attack_pending = true
-		if _game.current_region == &"willow":
-			crossed = true
-		if crossed and _game.current_region == &"oak":
-			returned = true
-		if x >= 4150.0 and right:
-			Input.action_release(&"move_right")
-			Input.action_press(&"move_left")
-			right = false
-		elif x < 245.0 and not right:
-			Input.action_release(&"move_left")
-			Input.action_press(&"move_right")
-			right = true
-	Input.action_release(&"run")
-	Input.action_release(&"move_right")
-	Input.action_release(&"move_left")
+			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
+				_game.player.facing = (threat.actor.position - _game.player.position).normalized()
+				_game.combat.attack()
+	for action in [&"run", &"move_left", &"move_right", &"move_up", &"move_down"]:
+		Input.action_release(action)
+	var crossed := visited.size() == 4
+	var returned := waypoint == tour.size()
 	_changes.sort()
 	_logic_changes.sort()
 	var result := _summary(timings)
