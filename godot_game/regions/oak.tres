@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"oak"
+title = "عين السنديان"
+bounds = Rect2(0, 0, 1536, 576)
+terrain_scene = "res://world/regions/oak.tscn"
+places = Array[Dictionary]([{"id": &"oak_market", "name": "سوق السنديان", "position": Vector2(354, 266), "description": "بسطة سلمى. خام المنجم متاح، والقرية تشتري القمح والخشب."}, {"id": &"iron_mine", "name": "منجم العقيق", "position": Vector2(585, 224), "description": "عرق حديد محدود. استخرج قطعة بالقرب من المدخل بواسطة E."}, {"id": &"oak_workshop", "name": "ورشة النحاس", "position": Vector2(900, 237), "description": "موقع عمل الحرفي راشد. يتبع طريقه من البيت كل صباح."}])

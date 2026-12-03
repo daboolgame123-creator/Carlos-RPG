@@ -59,10 +59,14 @@ jobs:
           curl.exe -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/$env:GODOT_VERSION-stable/COPYRIGHT.txt" -o "$delivery/GODOT_COPYRIGHT.txt"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item 'godot_game/README.md' $delivery
+      - name: Verify region scenes and collision routes
+        run: |
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/verify_regions.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify the exported game on Windows
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'carlos-verify.log'
-          $test = Start-Process -FilePath "$PWD/dist/Carlos-RPG.exe" -ArgumentList @('--headless', '--log-file', ('"{0}"' -f $log), '--', '--verify') -WindowStyle Hidden -PassThru
+          $test = Start-Process -FilePath "$PWD/dist/Carlos-RPG.exe" -ArgumentList @('--headless', '--fixed-fps', '60', '--log-file', ('"{0}"' -f $log), '--', '--verify') -WindowStyle Hidden -PassThru
           if (-not $test.WaitForExit(60000)) { $test.Kill(); throw 'Verification timed out.' }
           Get-Content -LiteralPath $log
           if ($test.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'CARLOS_VERIFY PASS' -Quiet)) {

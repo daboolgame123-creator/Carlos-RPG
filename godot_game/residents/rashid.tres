@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://residents/resident_definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"rashid"
+title = "راشد"
+region = &"oak"
+tint = Color(0.545098, 0.400000, 0.294118, 1)
+trim = Color(0.870588, 0.713725, 0.486275, 1)
+route = PackedVector2Array(465, 353, 495, 306, 900, 306, 900, 237)
+start_hour = 7
+end_hour = 18

@@ -1,0 +1,381 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/regions/oak.png" id="1_map"]
+
+[sub_resource type="RectangleShape2D" id="Rect_70x68"]
+size = Vector2(70, 68)
+
+[sub_resource type="RectangleShape2D" id="Rect_77x11"]
+size = Vector2(77, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_68x51"]
+size = Vector2(68, 51)
+
+[sub_resource type="RectangleShape2D" id="Rect_41x51"]
+size = Vector2(41, 51)
+
+[sub_resource type="RectangleShape2D" id="Rect_30x25"]
+size = Vector2(30, 25)
+
+[sub_resource type="RectangleShape2D" id="Rect_120x89"]
+size = Vector2(120, 89)
+
+[sub_resource type="RectangleShape2D" id="Rect_38x44"]
+size = Vector2(38, 44)
+
+[sub_resource type="RectangleShape2D" id="Rect_31x52"]
+size = Vector2(31, 52)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x26"]
+size = Vector2(16, 26)
+
+[sub_resource type="RectangleShape2D" id="Rect_25x10"]
+size = Vector2(25, 10)
+
+[sub_resource type="RectangleShape2D" id="Rect_32x10"]
+size = Vector2(32, 10)
+
+[sub_resource type="RectangleShape2D" id="Rect_8x16"]
+size = Vector2(8, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_75x11"]
+size = Vector2(75, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_92x11"]
+size = Vector2(92, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_96x11"]
+size = Vector2(96, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_72x11"]
+size = Vector2(72, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_57x11"]
+size = Vector2(57, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_56x13"]
+size = Vector2(56, 13)
+
+[sub_resource type="RectangleShape2D" id="Rect_151x11"]
+size = Vector2(151, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_63x35"]
+size = Vector2(63, 35)
+
+[sub_resource type="RectangleShape2D" id="Rect_44x25"]
+size = Vector2(44, 25)
+
+[sub_resource type="RectangleShape2D" id="Rect_48x11"]
+size = Vector2(48, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_74x11"]
+size = Vector2(74, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_91x11"]
+size = Vector2(91, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_1536x8"]
+size = Vector2(1536, 8)
+
+[sub_resource type="RectangleShape2D" id="Rect_8x560"]
+size = Vector2(8, 560)
+
+[node name="Oak" type="Node2D"]
+z_index = -1
+
+[node name="Map" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1_map")
+centered = false
+
+[node name="TerrainColliders" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Rect0" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(158.0, 400.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect1" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(265.0, 402.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect2" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(460.0, 403.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect3" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(134.0, 208.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect4" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(436.0, 180.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect5" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(225.5, 234.5)
+shape = SubResource("Rect_77x11")
+
+[node name="Rect6" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(353.0, 229.5)
+shape = SubResource("Rect_68x51")
+
+[node name="Rect7" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(440.5, 249.5)
+shape = SubResource("Rect_41x51")
+
+[node name="Rect8" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(350.0, 378.5)
+shape = SubResource("Rect_30x25")
+
+[node name="Rect9" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(590.0, 161.5)
+shape = SubResource("Rect_120x89")
+
+[node name="Rect10" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(511.0, 182.0)
+shape = SubResource("Rect_38x44")
+
+[node name="Rect11" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(665.5, 178.0)
+shape = SubResource("Rect_31x52")
+
+[node name="Rect12" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(689.0, 190.0)
+shape = SubResource("Rect_16x26")
+
+[node name="Rect13" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(512.5, 214.0)
+shape = SubResource("Rect_25x10")
+
+[node name="Rect14" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(661.0, 221.0)
+shape = SubResource("Rect_32x10")
+
+[node name="Rect15" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(65.0, 225.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect16" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(275.0, 175.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect17" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(313.0, 153.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect18" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(346.0, 160.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect19" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(453.0, 170.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect20" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(85.0, 362.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect21" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(110.0, 471.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect22" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(191.0, 470.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect23" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(380.0, 471.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect24" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(542.0, 418.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect25" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(582.0, 390.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect26" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(660.0, 383.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect27" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(710.0, 206.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect28" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(688.0, 160.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect29" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(664.0, 194.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect30" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(55.5, 254.5)
+shape = SubResource("Rect_75x11")
+
+[node name="Rect31" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(60.0, 347.5)
+shape = SubResource("Rect_92x11")
+
+[node name="Rect32" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(606.0, 344.5)
+shape = SubResource("Rect_96x11")
+
+[node name="Rect33" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(594.0, 378.5)
+shape = SubResource("Rect_72x11")
+
+[node name="Rect34" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(686.5, 253.5)
+shape = SubResource("Rect_57x11")
+
+[node name="Rect35" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(735.0, 274.5)
+shape = SubResource("Rect_56x13")
+
+[node name="Rect36" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(735.0, 345.5)
+shape = SubResource("Rect_56x13")
+
+[node name="Rect37" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(798.0, 210.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect38" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(800.0, 404.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect39" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(904.0, 192.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect40" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(965.0, 402.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect41" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1062.0, 216.0)
+shape = SubResource("Rect_70x68")
+
+[node name="Rect42" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1063.5, 527.5)
+shape = SubResource("Rect_151x11")
+
+[node name="Rect43" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(978.5, 217.5)
+shape = SubResource("Rect_63x35")
+
+[node name="Rect44" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1116.0, 250.5)
+shape = SubResource("Rect_44x25")
+
+[node name="Rect45" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(59.0, 119.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect46" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(115.0, 102.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect47" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(169.0, 136.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect48" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(230.0, 122.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect49" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(339.0, 98.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect50" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(758.0, 142.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect51" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(978.0, 154.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect52" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1110.0, 184.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect53" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1212.0, 181.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect54" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1279.0, 233.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect55" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1414.0, 236.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect56" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1471.0, 193.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect57" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(46.0, 454.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect58" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(315.0, 501.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect59" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(464.0, 499.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect60" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(621.0, 467.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect61" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(727.0, 454.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect62" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(872.0, 473.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect63" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1175.0, 440.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect64" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1270.0, 397.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect65" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1428.0, 371.0)
+shape = SubResource("Rect_8x16")
+
+[node name="Rect66" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(759.0, 224.5)
+shape = SubResource("Rect_48x11")
+
+[node name="Rect67" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1178.0, 263.5)
+shape = SubResource("Rect_74x11")
+
+[node name="Rect68" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1042.5, 351.5)
+shape = SubResource("Rect_91x11")
+
+[node name="Rect69" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(768.0, 4.0)
+shape = SubResource("Rect_1536x8")
+
+[node name="Rect70" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(768.0, 572.0)
+shape = SubResource("Rect_1536x8")
+
+[node name="Rect71" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(4.0, 288.0)
+shape = SubResource("Rect_8x560")

@@ -2,73 +2,98 @@ extends RefCounted
 
 signal changed
 
-const BUY_PRICE := 6
-const OFFER_PRICE := 8
+const RESOURCES: Array[StringName] = [&"iron_ore", &"grain", &"wood"]
 const INSPECTION_HOURS := 1.0
 
-var copper := 14
-var ore := 0
-var merchant_copper := 0
-var merchant_ore := 3
-var buyer_copper := 18
-var buyer_ore := 0
-var vein_ore := 3
-var has_offer := false
-var offer_hour := 0.0
-var buyer_since := -1.0
+var player := {&"copper": 14, &"iron_ore": 0, &"grain": 0, &"wood": 0}
+var villages := {
+	&"oak": {
+		"merchant_copper": 0, "buyer_copper": 18,
+		"stock": {&"iron_ore": 3, &"grain": 1, &"wood": 0},
+		"bought": {&"iron_ore": 0, &"grain": 0, &"wood": 0},
+		"buy": {&"iron_ore": 6, &"grain": 6, &"wood": 7},
+		"sell": {&"iron_ore": 8, &"grain": 5, &"wood": 6},
+		"offers": {}, "buyer_since": -1.0},
+	&"willow": {
+		"merchant_copper": 0, "buyer_copper": 24,
+		"stock": {&"iron_ore": 0, &"grain": 5, &"wood": 4},
+		"bought": {&"iron_ore": 0, &"grain": 0, &"wood": 0},
+		"buy": {&"iron_ore": 13, &"grain": 3, &"wood": 4},
+		"sell": {&"iron_ore": 11, &"grain": 2, &"wood": 3},
+		"offers": {}, "buyer_since": -1.0}
+}
+var sources := {&"iron_ore": 3, &"grain": 3, &"wood": 3}
 
-func buy() -> bool:
-	if merchant_ore < 1 or copper < BUY_PRICE:
+func buy(village: StringName, resource: StringName) -> bool:
+	if not villages.has(village) or resource not in RESOURCES:
 		return false
-	merchant_copper += BUY_PRICE
-	copper -= BUY_PRICE
-	merchant_ore -= 1
-	ore += 1
+	var local: Dictionary = villages[village]
+	var price: int = local.buy[resource]
+	if local.stock[resource] < 1 or player[&"copper"] < price:
+		return false
+	local.stock[resource] -= 1
+	local.merchant_copper += price
+	player[&"copper"] -= price
+	player[resource] += 1
 	changed.emit()
 	return true
 
-func list(absolute_hour: float) -> bool:
-	if ore < 1 or has_offer:
+func list_offer(village: StringName, resource: StringName, absolute_hour: float) -> bool:
+	if not villages.has(village) or resource not in RESOURCES:
 		return false
-	ore -= 1
-	has_offer = true
-	offer_hour = absolute_hour
+	var offers: Dictionary = villages[village].offers
+	if offers.has(resource) or player[resource] < 1:
+		return false
+	player[resource] -= 1
+	offers[resource] = absolute_hour
 	changed.emit()
 	return true
 
-func cancel() -> bool:
-	if not has_offer:
+func cancel(village: StringName, resource: StringName) -> bool:
+	if not villages.has(village) or not villages[village].offers.has(resource):
 		return false
-	ore += 1
-	has_offer = false
+	villages[village].offers.erase(resource)
+	player[resource] += 1
 	changed.emit()
 	return true
 
-func settle(absolute_hour: float, buyer_present: bool) -> bool:
+func settle(village: StringName, hour: float, buyer_present: bool) -> Array[StringName]:
+	var sold: Array[StringName] = []
+	var local: Dictionary = villages[village]
 	if not buyer_present:
-		buyer_since = -1.0
+		local.buyer_since = -1.0
+		return sold
+	if local.buyer_since < 0.0:
+		local.buyer_since = hour
+	for resource in local.offers.keys():
+		if hour < maxf(local.offers[resource], local.buyer_since) + INSPECTION_HOURS:
+			continue
+		var price: int = local.sell[resource]
+		if local.buyer_copper < price:
+			continue
+		local.buyer_copper -= price
+		player[&"copper"] += price
+		local.bought[resource] += 1
+		local.offers.erase(resource)
+		sold.append(resource)
+	if not sold.is_empty():
+		changed.emit()
+	return sold
+
+func gather(resource: StringName) -> bool:
+	if not sources.has(resource) or sources[resource] < 1:
 		return false
-	if buyer_since < 0.0:
-		buyer_since = absolute_hour
-	if not has_offer or buyer_copper < OFFER_PRICE:
-		return false
-	if absolute_hour < maxf(offer_hour, buyer_since) + INSPECTION_HOURS:
-		return false
-	buyer_copper -= OFFER_PRICE
-	copper += OFFER_PRICE
-	buyer_ore += 1
-	has_offer = false
+	sources[resource] -= 1
+	player[resource] += 1
 	changed.emit()
 	return true
 
-func mine() -> bool:
-	if vein_ore < 1:
-		return false
-	vein_ore -= 1
-	ore += 1
-	changed.emit()
-	return true
-
-func totals() -> Vector2i:
-	return Vector2i(copper + merchant_copper + buyer_copper,
-		ore + merchant_ore + buyer_ore + vein_ore + int(has_offer))
+func totals() -> Dictionary:
+	var result := player.duplicate()
+	for resource in RESOURCES:
+		result[resource] += sources[resource]
+	for local in villages.values():
+		result[&"copper"] += local.merchant_copper + local.buyer_copper
+		for resource in RESOURCES:
+			result[resource] += local.stock[resource] + local.bought[resource] + int(local.offers.has(resource))
+	return result

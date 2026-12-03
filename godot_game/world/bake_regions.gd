@@ -1,0 +1,89 @@
+extends SceneTree
+
+# Run from the project directory with Godot 4.7.2:
+# godot --headless --path . --script res://world/bake_regions.gd
+const Design = preload("res://world/region_design.gd")
+
+
+func _initialize() -> void:
+	var design := Design.new()
+	design.paint_oak()
+	if not _write_region("Oak", design):
+		quit(1)
+		return
+	design.paint_forest()
+	if not _write_region("Forest", design):
+		quit(1)
+		return
+	design.paint_willow()
+	if not _write_region("Willow", design):
+		quit(1)
+		return
+	quit()
+
+
+func _write_region(name: String, design: Design) -> bool:
+	var key := name.to_lower()
+	var png_path := "res://assets/regions/%s.png" % key
+	var png_result := design.image().save_png(png_path)
+	if png_result != OK:
+		push_error("Could not write %s: %s" % [png_path, error_string(png_result)])
+		return false
+
+	var shapes: Dictionary[Vector2i, String] = {}
+	for rect in design.solids:
+		if not shapes.has(rect.size):
+			shapes[rect.size] = "Rect_%dx%d" % [rect.size.x, rect.size.y]
+
+	var lines := PackedStringArray([
+		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2),
+		"",
+		'[ext_resource type="Texture2D" path="%s" id="1_map"]' % png_path,
+		"",
+	])
+	for dimensions in shapes:
+		lines.append('[sub_resource type="RectangleShape2D" id="%s"]' % shapes[dimensions])
+		lines.append('size = Vector2(%d, %d)' % [dimensions.x, dimensions.y])
+		lines.append("")
+
+	lines.append_array(PackedStringArray([
+		'[node name="%s" type="Node2D"]' % name,
+		'z_index = -1',
+		"",
+		'[node name="Map" type="Sprite2D" parent="."]',
+		'texture_filter = 1',
+		'texture = ExtResource("1_map")',
+		'centered = false',
+		"",
+		'[node name="TerrainColliders" type="StaticBody2D" parent="."]',
+		'collision_layer = 1',
+		'collision_mask = 0',
+		"",
+	]))
+	for index in range(design.solids.size()):
+		var rect: Rect2i = design.solids[index]
+		var center := Vector2(rect.position) + Vector2(rect.size) * 0.5
+		lines.append('[node name="Rect%d" type="CollisionShape2D" parent="TerrainColliders"]' % index)
+		lines.append('position = Vector2(%s, %s)' % [center.x, center.y])
+		lines.append('shape = SubResource("%s")' % shapes[rect.size])
+		lines.append("")
+
+	for index in range(design.polygon_solids.size()):
+		var coords := PackedStringArray()
+		for point in design.polygon_solids[index]:
+			coords.append(str(point.x))
+			coords.append(str(point.y))
+		lines.append('[node name="Water%d" type="CollisionPolygon2D" parent="TerrainColliders"]' % index)
+		lines.append('polygon = PackedVector2Array(%s)' % ", ".join(coords))
+		lines.append("")
+
+	var scene_path := "res://world/regions/%s.tscn" % key
+	var scene := FileAccess.open(scene_path, FileAccess.WRITE)
+	if scene == null:
+		push_error("Could not write scene %s: %s" % [scene_path, error_string(FileAccess.get_open_error())])
+		return false
+	scene.store_string("\n".join(lines))
+	scene.close()
+	print("Baked %s with %d rectangles and %d water polygons." % [
+		name, design.solids.size(), design.polygon_solids.size()])
+	return true

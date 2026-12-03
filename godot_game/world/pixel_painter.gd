@@ -1,10 +1,6 @@
-extends Node2D
+extends RefCounted
 
 const SIZE := Vector2i(1536, 576)
-const AREA := Rect2(0, 0, 1536, 576)
-const GRASS := Color("#586d49")
-const GRASS_DARK := Color("#485e43")
-const GRASS_LIGHT := Color("#697a50")
 const DIRT := Color("#a58a62")
 const DIRT_LIGHT := Color("#b99b70")
 const DIRT_DARK := Color("#796c54")
@@ -17,171 +13,21 @@ const STONE_LIGHT := Color("#9c9a7e")
 const GOLD := Color("#edbd6e")
 
 var _paint: Image
-var _landscape: ImageTexture
-var _solids: StaticBody2D
 var _rng := RandomNumberGenerator.new()
+var solids: Array[Rect2i] = []
+var polygon_solids: Array[PackedVector2Array] = []
 
 
-func _ready() -> void:
-	_rng.seed = 71246
-	_solids = StaticBody2D.new()
-	_solids.name = "TerrainColliders"
-	_solids.collision_layer = 1
-	_solids.collision_mask = 0
-	add_child(_solids)
+func begin(seed_value: int, color: Color) -> void:
+	_rng.seed = seed_value
+	solids.clear()
+	polygon_solids.clear()
 	_paint = Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
-	_paint.fill(GRASS)
-	_ground()
-	_village()
-	_wilderness()
-	_world_edge()
-	_landscape = ImageTexture.create_from_image(_paint)
-	_paint = null
-	queue_redraw()
+	_paint.fill(color)
 
 
-func _draw() -> void:
-	if _landscape:
-		draw_texture(_landscape, Vector2.ZERO)
-
-
-func _ground() -> void:
-	_poly([Vector2i(750, 0), Vector2i(1536, 0), Vector2i(1536, 576),
-		Vector2i(768, 576), Vector2i(822, 444), Vector2i(767, 329), Vector2i(810, 160)], GRASS_DARK)
-	_poly([Vector2i(0, 420), Vector2i(222, 437), Vector2i(418, 484),
-		Vector2i(786, 477), Vector2i(824, 576), Vector2i(0, 576)], Color("#526647"))
-	_poly([Vector2i(0, 63), Vector2i(201, 46), Vector2i(422, 104), Vector2i(604, 37),
-		Vector2i(724, 118), Vector2i(678, 180), Vector2i(403, 153),
-		Vector2i(123, 174), Vector2i(0, 152)], Color("#61744d"))
-	_poly([Vector2i(915, 233), Vector2i(987, 185), Vector2i(1100, 178), Vector2i(1233, 235),
-		Vector2i(1280, 357), Vector2i(1234, 437), Vector2i(1049, 434),
-		Vector2i(918, 379), Vector2i(876, 293)], Color("#596849"))
-
-	for particle in range(1250):
-		var x := _rng.randi_range(0, SIZE.x - 9)
-		var y := _rng.randi_range(0, SIZE.y - 8)
-		var light := particle % 3 == 0
-		var tint := GRASS_LIGHT if light else Color("#4e6146")
-		if x > 820:
-			tint = Color("#64734f") if light else Color("#43583e")
-		_rect(x, y, _rng.randi_range(2, 7), 1, tint)
-		if particle % 4 == 0:
-			_rect(x + 2, y - 2, 1, 2, tint)
-
-	# The common road joins both regions at the same height and bends in the woods.
-	_road_strip([Vector2i(0, 306), Vector2i(150, 303), Vector2i(340, 305), Vector2i(494, 307),
-		Vector2i(672, 301), Vector2i(824, 309), Vector2i(950, 313), Vector2i(1075, 300),
-		Vector2i(1208, 314), Vector2i(1368, 348), Vector2i(1536, 347)], 31)
-	_poly([Vector2i(259, 301), Vector2i(275, 237), Vector2i(312, 214), Vector2i(405, 215),
-		Vector2i(439, 243), Vector2i(448, 312), Vector2i(382, 338), Vector2i(300, 334)],
-		DIRT_DARK)
-	_poly([Vector2i(264, 300), Vector2i(282, 240), Vector2i(316, 219), Vector2i(400, 220),
-		Vector2i(434, 246), Vector2i(442, 307), Vector2i(378, 332), Vector2i(302, 328)], DIRT_LIGHT)
-	for row in range(11):
-		for column in range(14):
-			var x := 284 + column * 10 + (row % 2) * 5
-			var y := 236 + row * 7
-			if _paint.get_pixel(x, y).is_equal_approx(DIRT_LIGHT):
-				_rect(x, y, 8, 5, Color("#a88b66") if (column + row) % 3 == 0 else Color("#af936d"))
-				_rect(x + 1, y, 5, 1, Color("#c1a47b"))
-
-	_road_strip([Vector2i(540, 307), Vector2i(557, 278), Vector2i(586, 244), Vector2i(586, 202)], 13)
-	_road_strip([Vector2i(177, 306), Vector2i(179, 350), Vector2i(204, 366), Vector2i(207, 446)], 8)
-	_road_strip([Vector2i(263, 309), Vector2i(265, 352), Vector2i(313, 368), Vector2i(315, 454)], 8)
-	_road_strip([Vector2i(461, 309), Vector2i(460, 351), Vector2i(517, 367), Vector2i(518, 452)], 8)
-
-	for grain in range(220):
-		var x := _rng.randi_range(12, SIZE.x - 12)
-		var y := _rng.randi_range(219, 368)
-		var sample := _paint.get_pixel(x, y)
-		if sample.is_equal_approx(DIRT) or sample.is_equal_approx(DIRT_LIGHT):
-			_rect(x, y, _rng.randi_range(2, 5), 1, Color("#947b58") if grain % 3 == 0 else Color("#bfa077"))
-
-	for tuft in range(156):
-		var x := _rng.randi_range(14, SIZE.x - 13)
-		var y := _rng.randi_range(22, SIZE.y - 19)
-		var sample := _paint.get_pixel(x, y)
-		if sample.is_equal_approx(GRASS) or sample.is_equal_approx(GRASS_DARK):
-			_sprig(x, y, tuft)
-
-
-func _village() -> void:
-	_cottage(Vector2i(118, 376), Color("#a45642"), Color("#d58b60"))
-	_cottage(Vector2i(225, 378), Color("#647b77"), Color("#8fa29a"))
-	_cottage(Vector2i(420, 379), Color("#a16b46"), Color("#c79158"))
-	_cottage(Vector2i(94, 184), Color("#647b77"), Color("#8fa29a"))
-	_cottage(Vector2i(396, 156), Color("#a45642"), Color("#d58b60"))
-	_farm(Vector2i(187, 188))
-	_stall(Vector2i(319, 215), Color("#b55742"), Color("#dfbe85"), true)
-	_stall(Vector2i(420, 235), Color("#506d65"), Color("#c4c58b"), false)
-	_well(Vector2i(350, 373))
-	_mine(Vector2i(585, 195))
-
-	for pos in [Vector2i(65, 228), Vector2i(275, 178), Vector2i(313, 156), Vector2i(346, 163),
-		Vector2i(453, 173), Vector2i(85, 365), Vector2i(110, 474), Vector2i(191, 473),
-		Vector2i(380, 474), Vector2i(542, 421), Vector2i(582, 393), Vector2i(660, 386),
-		Vector2i(710, 209), Vector2i(688, 163), Vector2i(664, 197)]:
-		_tree(pos, false)
-
-	_fence(18, 256, 75)
-	_fence(14, 349, 92)
-	_fence(558, 346, 96)
-	_fence(558, 380, 72)
-	_fence(658, 255, 57)
-	_stone_wall(707, 268, 56)
-	_stone_wall(707, 339, 56)
-	_lantern(294, 253)
-	_lantern(376, 323)
-	_lantern(630, 263)
-	_lantern(746, 263)
-	_lantern(746, 345)
-	_sign(691, 325)
-	_sign(545, 266)
-
-
-func _wilderness() -> void:
-	for pos in [Vector2i(789, 181), Vector2i(818, 198), Vector2i(844, 143), Vector2i(871, 218),
-		Vector2i(902, 156), Vector2i(916, 230), Vector2i(954, 196), Vector2i(975, 146),
-		Vector2i(1004, 175), Vector2i(1046, 151), Vector2i(1089, 133), Vector2i(1135, 166),
-		Vector2i(1167, 199), Vector2i(1204, 180), Vector2i(1250, 235), Vector2i(1283, 179),
-		Vector2i(1314, 216), Vector2i(1349, 166), Vector2i(1396, 226), Vector2i(1434, 207),
-		Vector2i(1473, 244), Vector2i(1505, 189), Vector2i(785, 397), Vector2i(810, 421),
-		Vector2i(850, 383), Vector2i(883, 439), Vector2i(930, 420), Vector2i(966, 455),
-		Vector2i(996, 398), Vector2i(1037, 450), Vector2i(1106, 464), Vector2i(1158, 445),
-		Vector2i(1201, 460), Vector2i(1241, 432), Vector2i(1275, 454), Vector2i(1318, 427),
-		Vector2i(1357, 464), Vector2i(1394, 424), Vector2i(1436, 450), Vector2i(1480, 414)]:
-		_tree(pos, true)
-	for x in range(784, 1520, 31):
-		_tree(Vector2i(x, _rng.randi_range(52, 96)), true)
-		_tree(Vector2i(x + 9, _rng.randi_range(520, 554)), true)
-	for pos in [Vector2i(834, 262), Vector2i(894, 357), Vector2i(971, 259), Vector2i(1011, 358),
-		Vector2i(1126, 251), Vector2i(1207, 363), Vector2i(1294, 279), Vector2i(1355, 394),
-		Vector2i(1429, 286), Vector2i(1484, 386)]:
-		_boulder(pos, 24)
-	_deadfall(Vector2i(1054, 393))
-	_deadfall(Vector2i(1170, 236))
-	_sign(795, 327)
-	_sign(1435, 364)
-
-	for x in range(1030, 1131, 17):
-		_rect(x, 320 + (x % 4) * 3, 6, 1, Color("#6d704c"))
-		_rect(x + 2, 322 + (x % 4) * 3, 4, 1, Color("#737654"))
-
-
-func _world_edge() -> void:
-	# Low retaining edges are drawn at the same bands used for the world bounds.
-	_rect(0, 0, SIZE.x, 8, Color("#364639"))
-	_rect(0, SIZE.y - 8, SIZE.x, 8, Color("#364639"))
-	_rect(0, 0, 8, SIZE.y, Color("#364639"))
-	_rect(SIZE.x - 8, 0, 8, SIZE.y, Color("#364639"))
-	_rect(8, 8, SIZE.x - 16, 2, Color("#718165"))
-	_rect(8, SIZE.y - 10, SIZE.x - 16, 2, Color("#718165"))
-	_rect(8, 9, 2, SIZE.y - 18, Color("#718165"))
-	_rect(SIZE.x - 10, 9, 2, SIZE.y - 18, Color("#718165"))
-	_solid(Rect2i(0, 0, SIZE.x, 8))
-	_solid(Rect2i(0, SIZE.y - 8, SIZE.x, 8))
-	_solid(Rect2i(0, 8, 8, SIZE.y - 16))
-	_solid(Rect2i(SIZE.x - 8, 8, 8, SIZE.y - 16))
+func image() -> Image:
+	return _paint
 
 
 func _road_strip(points: Array[Vector2i], half_width: int) -> void:
@@ -464,12 +310,7 @@ func _sprig(x: int, y: int, variant: int) -> void:
 
 
 func _solid(bounds: Rect2i) -> void:
-	var collider := CollisionShape2D.new()
-	var rectangle := RectangleShape2D.new()
-	rectangle.size = Vector2(bounds.size)
-	collider.shape = rectangle
-	collider.position = Vector2(bounds.position) + rectangle.size * 0.5
-	_solids.add_child(collider)
+	solids.append(bounds)
 
 
 func _rect(x: int, y: int, width: int, height: int, color: Color) -> void:

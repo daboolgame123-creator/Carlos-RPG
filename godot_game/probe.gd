@@ -93,22 +93,36 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		await get_tree().create_timer(0.08).timeout
 
 	var timings := PackedFloat64Array()
+	var spikes: Array[Dictionary] = []
 	var previous := 0
 	var start := Time.get_ticks_msec()
 	var right := true
 	var crossed := false
+	var returned := false
+	var visited: Array[StringName] = []
 	Input.action_press(&"run")
 	Input.action_press(&"move_right")
-	while Time.get_ticks_msec() - start < 20000:
+	while Time.get_ticks_msec() - start < 48000:
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		if previous > 0:
-			timings.append((now - previous) / 1000.0)
+			var frame_ms := (now - previous) / 1000.0
+			timings.append(frame_ms)
+			if frame_ms > STALL_MS and spikes.size() < 10:
+				spikes.append({"ms": snappedf(frame_ms, 0.01), "position": str(_game.player.position),
+					"region": _game.current_region, "loaded": _game.stream.loaded.keys()})
 		previous = now
 		var x: float = _game.player.position.x
-		if x >= 768.0:
+		if _game.current_region not in visited:
+			visited.append(_game.current_region)
+		for threat in _game.combat.threats:
+			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 42.0:
+				_game._attack_pending = true
+		if _game.current_region == &"willow":
 			crossed = true
-		if x >= 990.0 and right:
+		if crossed and _game.current_region == &"oak":
+			returned = true
+		if x >= 4150.0 and right:
 			Input.action_release(&"move_right")
 			Input.action_press(&"move_left")
 			right = false
@@ -134,6 +148,11 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	result["motion_samples"] = _logic_changes.size()
 	result["rendered_change_samples"] = _changes.size()
 	result["crossed_regions"] = crossed
+	result["returned_to_oak"] = returned
+	result["visited_regions"] = visited
+	result["regions_loaded_peak"] = _game.stream.max_loaded
+	result["activation_max_ms"] = snappedf(_game.stream.activation_max_ms, 0.01)
+	result["spikes"] = spikes
 	if not _logic_changes.is_empty():
 		result["motion_logic_p50_ms"] = snappedf(_percentile(_logic_changes, 0.5), 0.01)
 		result["motion_logic_p95_ms"] = snappedf(_percentile(_logic_changes, 0.95), 0.01)
@@ -141,7 +160,7 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		result["next_draw_p50_ms"] = snappedf(_percentile(_changes, 0.5), 0.01)
 		result["next_draw_p95_ms"] = snappedf(_percentile(_changes, 0.95), 0.01)
 	print("CARLOS_BENCHMARK ", JSON.stringify(result))
-	get_tree().quit(0 if crossed and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
+	get_tree().quit(0 if crossed and returned and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
 
 func _sample_change(action: StringName, moving: bool) -> void:
 	var timestamp := Time.get_ticks_usec()

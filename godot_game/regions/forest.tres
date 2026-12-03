@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"forest"
+title = "غابة الندى"
+bounds = Rect2(1536, 0, 1536, 576)
+terrain_scene = "res://world/regions/forest.tscn"
+places = Array[Dictionary]([{"id": &"bridge", "name": "جسر الحصى", "position": Vector2(2296, 306), "description": "جسر يعبر النهر. تصل ضفتاه طريق القريتين."}, {"id": &"ruins", "name": "أطلال المراقب", "position": Vector2(2036, 430), "description": "حجارة قديمة بجوار مسار فرعي. قد تقترب ذئاب الغابة."}, {"id": &"spring", "name": "نبع السرخس", "position": Vector2(2666, 190), "description": "فسحة طبيعية على المسار الشمالي للغابة."}])

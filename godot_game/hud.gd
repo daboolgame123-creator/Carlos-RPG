@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 signal market_action(action: StringName)
+signal resource_requested(resource: StringName)
+signal atlas_requested
 
 const INK := Color("#132720f5")
 const PANEL := Color("#172d24")
@@ -12,7 +14,13 @@ const TEXT := Color("#e6e9d1")
 const MUTED := Color("#bdc9af")
 const ORE := preload("res://assets/hud/iron.png")
 const AVATAR := preload("res://assets/hud/avatar.png")
-const SALMA := preload("res://assets/hud/salma.png")
+const SHOP := preload("res://assets/hud/shop.png")
+const MARKET_RESOURCES := {&"iron_ore": "خام", &"grain": "قمح", &"wood": "خشب"}
+const MARKET_ICONS := {
+	&"iron_ore": ORE,
+	&"grain": preload("res://assets/hud/wheat.png"),
+	&"wood": preload("res://assets/hud/wood.png"),
+}
 
 var _font := SystemFont.new()
 var _root: Control
@@ -21,13 +29,23 @@ var _clock: Label
 var _health: ProgressBar
 var _health_number: Label
 var _balance: Label
+var _goods: Label
+var _copper := 0
+var _ore := 0
 var _hint_card: Panel
 var _hint: Label
 var _toast_card: Panel
 var _toast: Label
 var _toast_timer: Timer
 var _market: ColorRect
+var _market_title: Label
+var _market_item: Label
+var _merchant_title: Label
+var _item_icon: TextureRect
 var _merchant_stock: Label
+var _resource_buttons: Dictionary[StringName, Button] = {}
+var _item_name := "خام"
+var _buyer_name := "عادل"
 var _player_stock: Label
 var _buyer_status: Label
 var _offer_status: Label
@@ -58,7 +76,18 @@ func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 	_health.max_value = max_hp
 	_health.value = hp
 	_health_number.text = "%d / %d" % [hp, max_hp]
-	_balance.text = "نحاس %d   ·   خام %d" % [copper, ore]
+	_copper = copper
+	_ore = ore
+	_update_balance()
+
+
+func show_goods(summary: String) -> void:
+	_goods.text = summary
+	_update_balance()
+
+
+func _update_balance() -> void:
+	_balance.text = "نحاس %d   ·   خام %d" % [_copper, _ore] if _goods.text.is_empty() else "نحاس %d" % _copper
 
 
 func show_place(place: String, day: int, time: String) -> void:
@@ -93,16 +122,32 @@ func close_market() -> void:
 	_hint_card.visible = not _hint.text.is_empty()
 
 
+func configure_market(title: String, item_name: String, merchant_name: String, buyer_name: String,
+	item_icon: Texture2D, resource: StringName = &"iron_ore"
+) -> void:
+	_market_title.text = title
+	_market_item.text = item_name
+	_merchant_title.text = "مخزون %s" % merchant_name
+	_item_icon.texture = item_icon if item_icon != null else MARKET_ICONS[resource]
+	_item_name = item_name
+	_buyer_name = buyer_name
+	for id: StringName in _resource_buttons:
+		_resource_buttons[id].set_pressed_no_signal(id == resource)
+
+
 func show_market(
 	merchant_ore: int, copper: int, ore: int, has_offer: bool,
 	buyer_copper: int, buy_price: int, offer_price: int
 ) -> void:
-	_merchant_stock.text = "%d خام" % merchant_ore
-	_player_stock.text = "%d خام  ·  %d نحاس" % [ore, copper]
-	_buyer_status.text = "رصيد عادل  ·  %d نحاس" % buyer_copper
+	_merchant_stock.text = str(merchant_ore)
+	_player_stock.text = "%d وحدة  ·  %d نحاس" % [ore, copper]
+	_buyer_status.text = "رصيد %s  ·  %d نحاس" % [_buyer_name, buyer_copper]
 	if has_offer:
-		_buyer_status.text = "انتظر وصول عادل إلى السوق." if buyer_copper >= offer_price else "رصيد عادل دون ثمن العرض. يمكنك إلغاؤه."
-	_offer_status.text = "قطعة خام محجوزة للعرض." if has_offer else "لا يوجد عرض بيع نشط."
+		if buyer_copper >= offer_price:
+			_buyer_status.text = "انتظر وصول %s إلى السوق." % _buyer_name
+		else:
+			_buyer_status.text = "%s لا يملك ثمن العرض. يمكنك إلغاؤه." % _buyer_name
+	_offer_status.text = "العرض يحجز وحدة من «%s»." % _item_name if has_offer else "لا يوجد عرض لهذه السلعة."
 	_buy_button.text = "اشترِ بـ %d نحاس" % buy_price
 	_list_button.text = "اعرض بـ %d نحاس" % offer_price
 	_buy_button.disabled = merchant_ore < 1 or copper < buy_price
@@ -116,15 +161,15 @@ func show_performance(report: String) -> void:
 
 
 func _build_status() -> void:
-	var location := _panel(_root, Rect2(12, 12, 158, 53))
-	_rect(location, Rect2(149, 8, 2, 35), BRASS)
-	_place = _label(location, Rect2(9, 5, 132, 24), "", 16, GOLD)
-	_clock = _label(location, Rect2(9, 29, 132, 16), "", 11, MUTED)
+	var location := _panel(_root, Rect2(12, 12, 194, 53))
+	_rect(location, Rect2(185, 8, 2, 35), BRASS)
+	_place = _label(location, Rect2(9, 5, 168, 24), "", 16, GOLD)
+	_clock = _label(location, Rect2(9, 29, 168, 16), "", 11, MUTED)
 
-	var player := _panel(_root, Rect2(423, 12, 205, 68))
-	var portrait := _panel(player, Rect2(155, 8, 40, 51), INSET, BRASS, false)
+	var player := _panel(_root, Rect2(393, 12, 235, 83))
+	var portrait := _panel(player, Rect2(185, 8, 40, 51), INSET, BRASS, false)
 	_icon(portrait, Rect2(2, 7, 36, 36), AVATAR)
-	_label(player, Rect2(86, 4, 61, 22), "كارلوس", 15, GOLD)
+	_label(player, Rect2(116, 4, 61, 22), "كارلوس", 15, GOLD)
 	_health_number = _label(player, Rect2(10, 8, 74, 16), "", 11, MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	_health_number.text_direction = Control.TEXT_DIRECTION_LTR
 
@@ -136,9 +181,11 @@ func _build_status() -> void:
 	_health.add_theme_stylebox_override("background", _style(INSET, Color("#3f513d"), false))
 	_health.add_theme_stylebox_override("fill", _style(Color("#be765b"), Color("#dfa780"), false))
 	_health.position = Vector2(11, 29)
-	_health.size = Vector2(136, 7)
-	_balance = _label(player, Rect2(34, 42, 113, 17), "", 11, TEXT)
-	_icon(player, Rect2(12, 42, 16, 16), ORE)
+	_health.size = Vector2(166, 7)
+	_balance = _label(player, Rect2(12, 41, 165, 17), "", 11, TEXT)
+	_rect(player, Rect2(11, 61, 214, 1), Color("#3c5240"))
+	_icon(player, Rect2(12, 63, 16, 16), ORE)
+	_goods = _label(player, Rect2(32, 62, 193, 18), "", 11, TEXT)
 
 	_performance_card = _panel(_root, Rect2(12, 72, 232, 42))
 	_performance = _label(
@@ -150,12 +197,14 @@ func _build_status() -> void:
 
 
 func _build_controls() -> void:
-	var dock := _panel(_root, Rect2(96, 314, 448, 34))
+	var dock := _panel(_root, Rect2(60, 314, 520, 34))
 	_key(dock, 11, 76, "WASD / ↑↓←→", "مشي")
 	_key(dock, 131, 41, "Shift", "جري")
 	_key(dock, 212, 19, "E", "تفاعل")
 	_key(dock, 278, 42, "Space", "ضربة")
 	_key(dock, 365, 25, "F3", "أداء")
+	_button(dock, Rect2(429, 5, 82, 24), "أطلس  ·  M",
+		func() -> void: atlas_requested.emit())
 
 	_hint_card = _panel(_root, Rect2(125, 274, 390, 29), INK, BRASS)
 	_hint = _label(
@@ -172,27 +221,41 @@ func _build_market() -> void:
 	_market.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_market.hide()
 
-	var panel := _panel(_market, Rect2(146, 68, 348, 210), PANEL, BRASS)
+	var panel := _panel(_market, Rect2(146, 43, 348, 235), PANEL, BRASS)
 	var portrait := _panel(panel, Rect2(288, 10, 46, 46), INSET, BRASS, false)
-	_icon(portrait, Rect2(7, 7, 32, 32), SALMA)
-	_label(panel, Rect2(108, 8, 169, 27), "سوق سلمى", 18, GOLD)
-	_label(panel, Rect2(108, 33, 169, 19), "خام الحديد", 12, MUTED)
-	_button(panel, Rect2(12, 11, 77, 28), "إغلاق · Esc", &"close")
+	_icon(portrait, Rect2(7, 7, 32, 32), SHOP)
+	_market_title = _label(panel, Rect2(100, 8, 177, 27), "سوق سلمى", 16, GOLD)
+	_market_item = _label(panel, Rect2(100, 33, 177, 19), "خام الحديد", 12, MUTED)
+	_button(panel, Rect2(12, 11, 77, 28), "إغلاق · Esc",
+		func() -> void: market_action.emit(&"close"))
 	_rect(panel, Rect2(12, 61, 324, 1), EDGE)
+	var column := 233
+	var group := ButtonGroup.new()
+	for resource: StringName in MARKET_RESOURCES:
+		var tab := _button(panel, Rect2(column, 66, 103, 22), MARKET_RESOURCES[resource],
+			func() -> void: resource_requested.emit(resource))
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.set_pressed_no_signal(resource == &"iron_ore")
+		_resource_buttons[resource] = tab
+		column -= 110
 
-	var dealer := _panel(panel, Rect2(179, 69, 157, 49), INSET, EDGE, false)
-	_icon(dealer, Rect2(9, 8, 32, 32), ORE)
-	_label(dealer, Rect2(46, 5, 100, 17), "مخزون سلمى", 11, MUTED)
+	var dealer := _panel(panel, Rect2(179, 94, 157, 49), INSET, EDGE, false)
+	_item_icon = _icon(dealer, Rect2(9, 8, 32, 32), ORE)
+	_merchant_title = _label(dealer, Rect2(46, 5, 100, 17), "مخزون سلمى", 11, MUTED)
 	_merchant_stock = _label(dealer, Rect2(46, 24, 100, 18), "", 13, TEXT)
-	var bag := _panel(panel, Rect2(12, 69, 159, 49), INSET, EDGE, false)
+	var bag := _panel(panel, Rect2(12, 94, 159, 49), INSET, EDGE, false)
 	_label(bag, Rect2(8, 5, 142, 17), "حقيبتك", 11, MUTED)
 	_player_stock = _label(bag, Rect2(8, 24, 142, 18), "", 13, TEXT)
 
-	_offer_status = _label(panel, Rect2(12, 122, 323, 23), "", 12, GOLD)
-	_buyer_status = _label(panel, Rect2(12, 144, 323, 17), "", 11, MUTED)
-	_cancel_button = _button(panel, Rect2(12, 171, 100, 27), "ألغِ العرض", &"cancel")
-	_list_button = _button(panel, Rect2(120, 171, 105, 27), "", &"list")
-	_buy_button = _button(panel, Rect2(233, 171, 103, 27), "", &"buy")
+	_offer_status = _label(panel, Rect2(12, 147, 323, 23), "", 12, GOLD)
+	_buyer_status = _label(panel, Rect2(12, 169, 323, 17), "", 11, MUTED)
+	_cancel_button = _button(panel, Rect2(12, 196, 100, 27), "ألغِ العرض",
+		func() -> void: market_action.emit(&"cancel"))
+	_list_button = _button(panel, Rect2(120, 196, 105, 27), "",
+		func() -> void: market_action.emit(&"list"))
+	_buy_button = _button(panel, Rect2(233, 196, 103, 27), "",
+		func() -> void: market_action.emit(&"buy"))
 
 
 func _build_toast() -> void:
@@ -219,7 +282,7 @@ func _key(parent: Control, x: int, key_width: int, key: String, verb: String) ->
 	)
 
 
-func _button(parent: Control, bounds: Rect2, title: String, action: StringName) -> Button:
+func _button(parent: Control, bounds: Rect2, title: String, on_press: Callable) -> Button:
 	var button := Button.new()
 	parent.add_child(button)
 	button.position = bounds.position
@@ -238,7 +301,7 @@ func _button(parent: Control, bounds: Rect2, title: String, action: StringName) 
 	button.add_theme_stylebox_override("hover", _style(Color("#465235"), GOLD, false))
 	button.add_theme_stylebox_override("pressed", _style(Color("#39412a"), BRASS, false))
 	button.add_theme_stylebox_override("disabled", _style(INSET, Color("#405143"), false))
-	button.pressed.connect(func() -> void: market_action.emit(action))
+	button.pressed.connect(on_press)
 	return button
 
 
@@ -298,7 +361,7 @@ func _label(
 	return label
 
 
-func _icon(parent: Control, bounds: Rect2, texture: Texture2D) -> void:
+func _icon(parent: Control, bounds: Rect2, texture: Texture2D) -> TextureRect:
 	var icon := TextureRect.new()
 	parent.add_child(icon)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -307,3 +370,4 @@ func _icon(parent: Control, bounds: Rect2, texture: Texture2D) -> void:
 	icon.texture = texture
 	icon.position = bounds.position
 	icon.size = bounds.size
+	return icon

@@ -3,112 +3,134 @@ extends Node2D
 const Actor = preload("res://actor.gd")
 const Resident = preload("res://resident.gd")
 const WorldClock = preload("res://world_clock.gd")
-const Market = preload("res://market.gd")
+const Trade = preload("res://market.gd")
 const Hud = preload("res://hud.gd")
-const Terrain = preload("res://world.gd")
+const Stream = preload("res://region_stream.gd")
+const Combat = preload("res://combat.gd")
 const Probe = preload("res://probe.gd")
 
 const SPAWN := Vector2(306, 306)
-const MARKET_SITE := Vector2(354, 266)
-const MINE_SITE := Vector2(585, 224)
-const WOLF_SITE := Vector2(1080, 305)
-const REGION_EDGE := Terrain.AREA.position.x + Terrain.AREA.size.x * 0.5
 const REACH := 34.0
-const PLAYER_STRIKE_RANGE := 39.0
-const WOLF_STRIKE_RANGE := 23.0
+const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
+const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب"}
+const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(3426, 266)}
+const MERCHANTS := {&"oak": &"salma", &"willow": &"layla"}
+const BUYERS := {&"oak": &"adel", &"willow": &"faris"}
+const GATHER_SPOTS := [
+	{"position": Vector2(585, 224), "resource": &"iron_ore"},
+	{"position": Vector2(3657, 224), "resource": &"wood"},
+	{"position": Vector2(3972, 390), "resource": &"grain"}
+]
 
 var clock := WorldClock.new()
-var market := Market.new()
+var trade := Trade.new()
 var hud := Hud.new()
+var stream := Stream.new()
+var combat := Combat.new()
 var probe := Probe.new()
+var atlas: CanvasLayer
 var player: Actor
-var wolf: Actor
-var salma: Resident
-var adel: Resident
-var miner: Resident
+var residents: Dictionary = {}
+var discovered: Array[StringName] = []
+var selected_resource: StringName = &"iron_ore"
+var market_village: StringName = &"oak"
+var current_region: StringName = &"oak"
+var _actors := Node2D.new()
 var _light := CanvasModulate.new()
+var _camera := Camera2D.new()
 var _interact_pending := false
 var _attack_pending := false
-var _attack_cooldown := 0.0
-var _wolf_cooldown := 0.0
 var _status_elapsed := 0.0
 var _perf_visible := false
 var _hint := ""
-var _place := ""
-var _day := 0
 var _minute := ""
 
 func _ready() -> void:
 	_bind_input()
-	add_child(Terrain.new())
 	add_child(_light)
 	add_child(clock)
-	var actors := Node2D.new()
-	actors.y_sort_enabled = true
-	add_child(actors)
-
-	player = _add_actor(actors, &"player", SPAWN, Color("#516d8b"), Color("#9fc0c1"))
+	_actors.y_sort_enabled = true
+	add_child(_actors)
+	player = preload("res://actor.tscn").instantiate()
+	player.role = Actor.ROLE_PLAYER
+	player.position = SPAWN
+	player.tint = Color("#516d8b")
+	player.light = Color("#9fc0c1")
 	player.max_hp = 8
 	player.hp = player.max_hp
-	wolf = _add_actor(actors, &"wolf", WOLF_SITE, Color.WHITE, Color.WHITE)
-	wolf.max_hp = 6
-	wolf.hp = wolf.max_hp
-	salma = _add_resident(actors, &"salma", Color("#577c52"), Color("#aeb875"),
-		PackedVector2Array([Vector2(180, 350), Vector2(236, 348),
-			Vector2(264, 306), Vector2(354, 306), Vector2(354, 274)]), 7.3, 18.0)
-	adel = _add_resident(actors, &"adel", Color("#a5664a"), Color("#d9a982"),
-		PackedVector2Array([Vector2(264, 350), Vector2(302, 324),
-			Vector2(385, 306), Vector2(385, 274)]), 8.7, 17.0)
-	miner = _add_resident(actors, &"miner", Color("#796483"), Color("#c2a5aa"),
-		PackedVector2Array([Vector2(460, 353), Vector2(495, 306),
-			Vector2(585, 306), Vector2(585, 232)]), 7.9, 16.0)
-
-	var camera := Camera2D.new()
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = int(Terrain.AREA.end.x)
-	camera.limit_bottom = int(Terrain.AREA.end.y)
-	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
-	player.add_child(camera)
+	_actors.add_child(player)
+	for id in PEOPLE:
+		var resident := Resident.new()
+		resident.configure(load("res://residents/%s.tres" % id))
+		residents[resident.definition.id] = resident
+		add_child(resident)
 
 	add_child(hud)
+	atlas = preload("res://atlas.tscn").instantiate()
+	add_child(atlas)
 	hud.market_action.connect(_market_action)
-	market.changed.connect(_update_inventory)
+	hud.resource_requested.connect(_select_resource)
+	hud.atlas_requested.connect(_toggle_atlas)
+	trade.changed.connect(_update_inventory)
+
+	combat.player = player
+	combat.actors = _actors
+	combat.hud = hud
+	combat.on_defeat = _return_to_village
+	add_child(combat)
+	if DisplayServer.get_name() != "headless":
+		combat.warm_up()
+	stream.z_index = -10
+	stream.activated.connect(_region_activated)
+	stream.deactivated.connect(_region_deactivated)
+	add_child(stream)
+	atlas.configure(stream.atlas_regions(), stream.atlas_places())
+
+	var bounds: Rect2 = stream.definitions[0].bounds
+	for region in stream.definitions:
+		bounds = bounds.merge(region.bounds)
+	_camera.limit_left = int(bounds.position.x)
+	_camera.limit_top = int(bounds.position.y)
+	_camera.limit_right = int(bounds.end.x)
+	_camera.limit_bottom = int(bounds.end.y)
+	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	player.add_child(_camera)
 	_update_inventory()
 	_update_context()
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
 
 func _physics_process(delta: float) -> void:
-	var trading := hud.is_market_open()
 	var direction := Vector2.ZERO
 	var speed := Actor.WALK
-	if not trading:
+	if not hud.is_market_open() and not atlas.is_open():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if Input.is_action_pressed(&"run"):
 			speed = Actor.RUN
 	player.drive(direction, speed, delta)
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-	_wolf_cooldown = maxf(0.0, _wolf_cooldown - delta)
-
 	if _interact_pending:
 		_interact_pending = false
-		_interact()
+		if not atlas.is_open():
+			_interact()
 	if _attack_pending:
 		_attack_pending = false
-		if not hud.is_market_open():
-			_player_attack()
+		if not hud.is_market_open() and not atlas.is_open():
+			combat.attack()
 
-	salma.advance(clock.hour, delta)
-	adel.advance(clock.hour, delta)
-	miner.advance(clock.hour, delta)
-	_update_wolf(delta)
-	if market.settle(clock.hours, adel.at_work):
-		hud.notify("اشترى عادل خامًا من عرضك. وصلتك %d نحاس." % Market.OFFER_PRICE)
+	for resident in residents.values():
+		resident.advance(clock.hour, delta)
+	if combat.tick(delta):
+		_update_inventory()
+	for village in BUYERS:
+		var sold := trade.settle(village, clock.hours, residents[BUYERS[village]].at_work)
+		for resource in sold:
+			hud.notify("اشترى %s %s من عرضك." % [residents[BUYERS[village]].definition.title, RESOURCE_NAMES[resource]])
 	_update_context()
 
 func _process(delta: float) -> void:
+	stream.update_position(player.position)
 	_light.color = clock.daylight()
+	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
 		_status_elapsed = 0.0
@@ -119,6 +141,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact_pending = true
 	elif event.is_action_pressed(&"attack"):
 		_attack_pending = true
+	elif event.is_action_pressed(&"atlas"):
+		_toggle_atlas()
 	elif event.is_action_pressed(&"diagnostics"):
 		_perf_visible = not _perf_visible
 		_status_elapsed = 0.5
@@ -126,9 +150,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_performance("")
 
 func _input(event: InputEvent) -> void:
-	if hud.is_market_open() and event.is_action_pressed(&"dismiss"):
-		hud.close_market()
+	if event.is_action_pressed(&"dismiss"):
+		if atlas.is_open():
+			atlas.close()
+		elif hud.is_market_open():
+			hud.close_market()
 		get_viewport().set_input_as_handled()
+
+func _toggle_atlas() -> void:
+	hud.close_market()
+	atlas.toggle()
 
 func _bind_input() -> void:
 	_add_action(&"move_left", [KEY_A, KEY_LEFT])
@@ -138,6 +169,7 @@ func _bind_input() -> void:
 	_add_action(&"run", [KEY_SHIFT])
 	_add_action(&"interact", [KEY_E])
 	_add_action(&"attack", [KEY_SPACE])
+	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
 	_add_action(&"dismiss", [KEY_ESCAPE])
 
@@ -150,24 +182,19 @@ func _add_action(action: StringName, keys: Array) -> void:
 		if not InputMap.action_has_event(action, binding):
 			InputMap.action_add_event(action, binding)
 
-func _add_actor(parent: Node2D, role: StringName, spot: Vector2, color: Color, trim: Color) -> Actor:
-	var actor := Actor.new()
-	actor.role = role
-	actor.position = spot
-	actor.tint = color
-	actor.light = trim
-	parent.add_child(actor)
-	return actor
+func _region_activated(id: StringName) -> void:
+	for resident in residents.values():
+		if resident.definition.region == id:
+			resident.bind(_actors)
+	if id == &"forest":
+		combat.set_active(true)
 
-func _add_resident(parent: Node2D, role: StringName, color: Color, trim: Color,
-		route: PackedVector2Array, shift_start: float, shift_end: float) -> Resident:
-	var resident := Resident.new()
-	resident.actor = _add_actor(parent, role, route[0], color, trim)
-	resident.route = route
-	resident.start_hour = shift_start
-	resident.end_hour = shift_end
-	add_child(resident)
-	return resident
+func _region_deactivated(id: StringName) -> void:
+	for resident in residents.values():
+		if resident.definition.region == id:
+			resident.unbind()
+	if id == &"forest":
+		combat.set_active(false)
 
 func _near(spot: Vector2) -> bool:
 	return player.position.distance_squared_to(spot) <= REACH * REACH
@@ -175,115 +202,100 @@ func _near(spot: Vector2) -> bool:
 func _interact() -> void:
 	if hud.is_market_open():
 		hud.close_market()
-	elif _near(MARKET_SITE):
-		hud.open_market()
-	elif _near(MINE_SITE):
-		if market.mine():
-			hud.notify("استخرجت خام حديد من العرق.")
-		else:
-			hud.notify("نفد خام الحديد من هذا العرق.")
+		return
+	for village in MARKET_SPOTS:
+		if _near(MARKET_SPOTS[village]):
+			market_village = village
+			_update_inventory()
+			hud.open_market()
+			return
+	for site in GATHER_SPOTS:
+		if _near(site.position):
+			if trade.gather(site.resource):
+				hud.notify("جمعت قطعة من %s." % RESOURCE_NAMES[site.resource])
+			else:
+				hud.notify("نفد المخزون المتاح في هذا الموقع.")
+			return
+
+func _select_resource(resource: StringName) -> void:
+	if resource in Trade.RESOURCES:
+		selected_resource = resource
+		_update_inventory()
 
 func _market_action(action: StringName) -> void:
 	if action == &"close":
 		hud.close_market()
 		return
-	if not hud.is_market_open() or not _near(MARKET_SITE):
+	if not hud.is_market_open() or not _near(MARKET_SPOTS[market_village]):
 		return
 	match action:
 		&"buy":
-			if not salma.at_work:
-				hud.notify("سلمى خارج البسطة. تبيع عندما تصل إلى السوق.")
-			elif market.buy():
-				hud.notify("اشتريت خام حديد من سلمى.")
+			if not residents[MERCHANTS[market_village]].at_work:
+				hud.notify("التاجر خارج البسطة. انتظر وصوله إلى السوق.")
+			elif trade.buy(market_village, selected_resource):
+				hud.notify("اشتريت قطعة من %s." % RESOURCE_NAMES[selected_resource])
 			else:
 				hud.notify("الرصيد أو المخزون غير كافٍ للشراء.")
 		&"list":
-			if market.list(clock.hours):
-				hud.notify("حُجزت قطعة الخام للعرض. يفحصها عادل عند حضوره.")
+			if trade.list_offer(market_village, selected_resource, clock.hours):
+				hud.notify("حُجزت قطعة للعرض. يفحصها المشتري عند حضوره.")
 			else:
-				hud.notify("تحتاج إلى خام متاح، ويمكن فتح عرض واحد.")
+				hud.notify("تحتاج إلى مخزون متاح وعرض جديد لهذه المادة.")
 		&"cancel":
-			if market.cancel():
-				hud.notify("أُلغي العرض وعاد الخام إلى حقيبتك.")
+			if trade.cancel(market_village, selected_resource):
+				hud.notify("أُلغي العرض وعادت المادة إلى حقيبتك.")
 			else:
-				hud.notify("لا يوجد عرض مفتوح للإلغاء.")
+				hud.notify("لا يوجد عرض مفتوح لهذه المادة.")
 
 func _update_inventory() -> void:
-	hud.show_status(player.hp, player.max_hp, market.copper, market.ore)
-	hud.show_market(market.merchant_ore, market.copper, market.ore, market.has_offer,
-		market.buyer_copper, Market.BUY_PRICE, Market.OFFER_PRICE)
+	var local: Dictionary = trade.villages[market_village]
+	var merchant: String = residents[MERCHANTS[market_village]].definition.title
+	var buyer: String = residents[BUYERS[market_village]].definition.title
+	hud.configure_market("سوق السنديان" if market_village == &"oak" else "سوق السنابل",
+		RESOURCE_NAMES[selected_resource], merchant, buyer, null, selected_resource)
+	hud.show_status(player.hp, player.max_hp, trade.player[&"copper"], trade.player[&"iron_ore"])
+	hud.show_goods("خام %d   ·   قمح %d   ·   خشب %d" % [
+		trade.player[&"iron_ore"], trade.player[&"grain"], trade.player[&"wood"]])
+	hud.show_market(local.stock[selected_resource], trade.player[&"copper"],
+		trade.player[selected_resource], local.offers.has(selected_resource),
+		local.buyer_copper, local.buy[selected_resource], local.sell[selected_resource])
 
 func _update_context() -> void:
-	var place := "البرية" if player.position.x >= REGION_EDGE else "قرية كارلوس"
+	var region: Resource = stream.region_at(player.position)
 	var minute := clock.display_time()
-	if place != _place or clock.day != _day or minute != _minute:
-		_place = place
-		_day = clock.day
+	if region.id != current_region:
+		current_region = region.id
+		if MARKET_SPOTS.has(region.id):
+			market_village = region.id
+			selected_resource = &"grain" if region.id == &"willow" else &"iron_ore"
+			_update_inventory()
+		_minute = ""
+	if minute != _minute:
 		_minute = minute
-		hud.show_place(_place, _day, _minute)
+		hud.show_place(region.title, clock.day, minute)
+	if region.id not in discovered:
+		discovered.append(region.id)
+	for place in region.places:
+		if place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
+			discovered.append(place.id)
+			hud.notify("اكتشفت %s." % place.name)
 	var hint := ""
-	if _near(MARKET_SITE):
-		hint = "E  ·  سوق سلمى" if salma.at_work else "E  ·  السوق، سلمى خارج البسطة"
-	elif _near(MINE_SITE):
-		hint = "E  ·  استخرج خام الحديد" if market.vein_ore > 0 else "نفد عرق الحديد"
-	elif player.position.x >= REGION_EDGE and wolf.hp > 0:
-		hint = "ذئب البرية  ·  Space للهجوم"
+	for village in MARKET_SPOTS:
+		if _near(MARKET_SPOTS[village]):
+			hint = "E  ·  السوق" if residents[MERCHANTS[village]].at_work else "E  ·  السوق، التاجر في الطريق"
+	for site in GATHER_SPOTS:
+		if _near(site.position):
+			hint = "E  ·  جمع %s" % RESOURCE_NAMES[site.resource] if trade.sources[site.resource] > 0 else "نفد المخزون المتاح"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
-func _player_attack() -> void:
-	if _attack_cooldown > 0.0:
-		return
-	_attack_cooldown = 0.32
-	player.strike()
-	if wolf.hp == 0:
-		return
-	var offset := wolf.position - player.position
-	if offset.length_squared() > PLAYER_STRIKE_RANGE * PLAYER_STRIKE_RANGE:
-		return
-	if player.facing.dot(offset.normalized()) < 0.15 or _has_wall(player.position, wolf.position):
-		return
-	wolf.hurt(2)
-	if wolf.hp == 0:
-		wolf.collision_layer = 0
-		wolf.drive(Vector2.ZERO, 0.0, 0.0)
-		hud.notify("سقط ذئب البرية.")
-
-func _update_wolf(delta: float) -> void:
-	if wolf.hp == 0:
-		wolf.drive(Vector2.ZERO, 0.0, delta)
-		return
-	var offset := player.position - wolf.position
-	var chasing := player.position.x >= REGION_EDGE and offset.length_squared() < 116.0 * 116.0
-	chasing = chasing and player.position.distance_squared_to(wolf.home) < 155.0 * 155.0
-	var direction := Vector2.ZERO
-	if chasing:
-		var blocked := _has_wall(wolf.position, player.position)
-		if offset.length_squared() > WOLF_STRIKE_RANGE * WOLF_STRIKE_RANGE or blocked:
-			direction = offset.normalized()
-		else:
-			wolf.facing = offset.normalized()
-			if _wolf_cooldown <= 0.0:
-				_wolf_cooldown = 0.95
-				wolf.strike()
-				player.hurt(1)
-				if player.hp == 0:
-					_return_to_village()
-				_update_inventory()
-	else:
-		var to_home := wolf.home - wolf.position
-		if to_home.length_squared() > 1.0:
-			direction = to_home.normalized()
-	wolf.drive(direction, 60.0, delta)
-
 func _return_to_village() -> void:
+	hud.close_market()
+	atlas.close()
+	stream.ensure_region(&"oak")
 	player.position = SPAWN
 	player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
 	player.hp = player.max_hp
-	hud.notify("أعادتك الإصابة إلى القرية.")
-
-func _has_wall(from: Vector2, to: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(from, to, 1)
-	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	hud.notify("أعادتك الإصابة إلى عين السنديان.")

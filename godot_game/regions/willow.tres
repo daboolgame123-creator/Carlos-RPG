@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"willow"
+title = "مرج الصفصاف"
+bounds = Rect2(3072, 0, 1536, 576)
+terrain_scene = "res://world/regions/willow.tscn"
+places = Array[Dictionary]([{"id": &"willow_market", "name": "سوق السنابل", "position": Vector2(3426, 266), "description": "تبيع ليلى قمح المرج وخشبه. يشتري فارس الخام القادم من السنديان."}, {"id": &"woodland", "name": "حراجة الصفصاف", "position": Vector2(3657, 224), "description": "رصيد محدود من الحطب المقطوع. يمكن جمعه بواسطة E."}, {"id": &"wheat_field", "name": "حقول السواقي", "position": Vector2(3972, 390), "description": "حقول تعمل فيها مريم. كمية القمح المحصود محدودة ويمكن جمعها بواسطة E."}, {"id": &"canal_bridge", "name": "قنطرة السواقي", "position": Vector2(4397, 510), "description": "قنطرة خشبية صغيرة تصل حقول القمح بالضفة الجنوبية للساقية."}])
