@@ -1,4 +1,4 @@
-import {CLASSES,createPlayer,movementAxes,NEWS_BOARD} from './core.mjs';
+import {CLASSES,createPlayer,movePlayer,movementAxes,NEWS_BOARD} from './core.mjs';
 import {createRenderer,drawCharacter} from './render.mjs';
 import {nearbyPerson,mappedSite,simulationTime,validateScene} from './bridge.mjs';
 import {journeyPosition,visibleActors,daylight,siteGates} from './navigation.mjs';
@@ -14,7 +14,7 @@ import {AtlasPanel} from './atlas.mjs';
 import {EquipmentPanel} from './equipment.mjs';
 import {SkillsPanel} from './skills.mjs';
 import {ReputationPanel} from './reputation.mjs';
-import {nearbyStable,nearArenaGate,arenaGateAvailable,nearbySite} from './interaction.mjs';
+import {nearbyStable,nearArenaGate,arenaGateAvailable,nearbySite,onArenaApproach} from './interaction.mjs';
 import {TransitionPanel,BusyIndicator} from './loading.mjs';
 import {CompactHUD} from './hud.mjs';
 import {VillageMovement} from './village_movement.mjs';
@@ -88,7 +88,13 @@ combat.busy=busy;
 combat.onView=view=>{transition.consume(view);hud.consumePlayer(view);if(combat.active)arenaPending=false;};
 combat.onUnavailable=()=>transition.unavailable();
 $('enter-combat').onclick=()=>{
-  keys.clear();travelMode='auto';arenaPending=true;return command({action:'combat_enter'}).then(ok=>{if(!ok)arenaPending=false;return ok;});
+  if(arenaPending||!arenaGateAvailable({connected,pendingTravel,scene,point:player,previous:arenaNear}))return;
+  keys.clear();movement.stop();arenaPending=true;
+  return command({action:'combat_enter'}).then(ok=>{
+    if(ok)travelMode='auto';
+    else arenaPending=false;
+    return ok;
+  });
 };
 $('open-economy').onclick=()=>{keys.clear();updateLocalView();economyPanel.open();};
 // Input was cleared on opening. A queued close event must preserve keys pressed
@@ -425,7 +431,7 @@ function frame(now){
   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
   if($('character-dialog').open||atlas.dialog.open||equipment.dialog.open||skills.dialog.open){requestAnimationFrame(frame);return;}
   const simTime=displayClock(now);
-  const movable=screen==='village'&&!combat.active&&!document.querySelector('dialog[open]')&&!scene?.player_activity&&travelMode==='manual';
+  const movable=screen==='village'&&!combat.active&&!document.querySelector('dialog[open]')&&scene&&!scene.player_activity&&!arenaPending&&travelMode==='manual';
   const movementInput=movable?movementAxes(keys):{x:0,y:0};
   movement.set(movementInput.x,movementInput.y,movable&&(keys.has('ShiftLeft')||keys.has('ShiftRight')));
   if(screen==='village'&&!combat.active)movement.pump(now);
@@ -436,8 +442,8 @@ function frame(now){
   }
   if(screen==='village'&&!document.querySelector('dialog[open]')){
     if(scene&&!scene.player_activity&&!arenaPending){
-      if(travelMode==='manual')movement.advance(player,dt);
-      const next=villageRegion(player,scene.sites,regionId)?.id??null;
+      if(movable)movePlayer(player,movementInput.x,movementInput.y,dt,undefined,movement.input.sprint&&movement.canSprint);
+      const next=onArenaApproach(player)?'farm':villageRegion(player,scene.sites,regionId)?.id??null;
       if(next!==regionId){regionId=next;walkingIntent.observe(next,now);nearest=null;$('inspect-person').hidden=true;updateLocalView();}
       edgeExit=connected&&!pendingTravel&&locallyPresent(scene,regionId,travelMode)?nearbyStable(player,gates.map(g=>({...g,id:g.route_id})),edgeExit?.route_id,30,42):null;
       $('travel-status').textContent=edgeExit?`F · السفر إلى ${edgeExit.name}`:scene.player_travel||scene.navigation?.pending?'تجول حر · الوصول المعتمد قيد التنفيذ':'تجول حر · الطرق للتنقل التلقائي';

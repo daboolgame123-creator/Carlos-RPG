@@ -1,3 +1,11 @@
+import {VILLAGE_GEOMETRY} from './core.mjs';
+
+const gate=VILLAGE_GEOMETRY.wilderness_gate;
+
+export function onArenaApproach(point){
+  return point.x>=gate.approach_x&&point.y>=gate.approach_y;
+}
+
 // Separate enter/leave distances prevent threshold chatter without widening
 // engine permissions. Missing current presence always revokes the interaction.
 export function nearbyStable(point,items,previousId=null,enter=34,leave=46){
@@ -7,7 +15,8 @@ export function nearbyStable(point,items,previousId=null,enter=34,leave=46){
   return items.filter(item=>distance(item)<=enter).sort((a,b)=>distance(a)-distance(b))[0]??null;
 }
 export function nearArenaGate(point,previous=false){
-  return point.x>(previous?900:912)&&point.y>(previous?280:290)&&point.y<(previous?355:345);
+  return point.x>(previous?gate.leave_x:gate.enter_x)&&
+    point.y>(previous?gate.leave_top:gate.enter_top)&&point.y<(previous?gate.leave_bottom:gate.enter_bottom);
 }
 // The gate is a physical point beyond the farm's presentation-region radius.
 // Its interaction still requires an authoritative, settled farm location;

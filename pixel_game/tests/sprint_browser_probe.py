@@ -167,19 +167,32 @@ def main():
             until_scene(lambda current:current['movement_view']['vitals']['st']['current']>=12,45)
             travel_to_farm()
 
-            def village_axis(key,axis,target):
-                page.locator('#world').focus();page.keyboard.down(key)
-                try:
-                    end=time.monotonic()+18
-                    while time.monotonic()<end:
-                        pose=scene()['movement_view']['locomotion']
-                        if pose[axis]>=target if key in ('KeyD','KeyS') else pose[axis]<=target:return
-                        page.wait_for_timeout(120)
-                    raise AssertionError(('Farm gate keyboard approach blocked',scene()['movement_view']))
-                finally:page.keyboard.up(key)
+            page.evaluate('''()=>{
+                const fill=CanvasRenderingContext2D.prototype.fillRect;
+                CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
+                    if(this.canvas.id==='world'&&this.fillStyle==='#d5c484'&&w===18&&h===1){
+                        window.drawnVillagePose={x:x+9,y:y-6};
+                    }
+                    return fill.apply(this,arguments);
+                };
+            }''')
 
-            # Walk around the farm-side trees, then cross the actual bridge gap.
-            village_axis('KeyD','x',870);village_axis('KeyW','y',320);village_axis('KeyD','x',930)
+            def village_axis(key,axis,target,increasing):
+                page.locator('#world').focus()
+                page.keyboard.down(key)
+                try:
+                    page.wait_for_function(
+                        '([axis,target,increasing])=>{const p=window.drawnVillagePose;'
+                        'return p&&(increasing?p[axis]>=target:p[axis]<=target)}',
+                        [axis,target,increasing],timeout=10000)
+                finally:
+                    page.keyboard.up(key)
+
+            # Go below the farm-side trees before turning north along the river.
+            village_axis('KeyS','y',575,True)
+            village_axis('KeyD','x',856,True)
+            village_axis('KeyW','y',325,False)
+            village_axis('KeyD','x',921,True)
             page.locator('#enter-combat').wait_for(state='visible',timeout=8000)
             page.locator('#enter-combat').click()
 

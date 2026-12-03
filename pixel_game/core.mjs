@@ -1,7 +1,9 @@
-// Visual prediction only; authoritative movement/ST comes from the engine.
+// Direct village movement uses the same authored geometry as the engine.
 import geometry from '../simulation/src/carlos_sim/village_geometry.json' with {type:'json'};
 export const VILLAGE_GEOMETRY=geometry;
 export const SPRINT_MULTIPLIER=geometry.sprint_multiplier;
+const collision=geometry.walk_collision;
+const tree=collision.tree;
 export const CLASSES = Object.freeze([
   {id:'warrior', name:'المحارب', role:'ثبات في وجه الخطر', color:'#b86946', hp:140, mana:20, power:8, armor:9, speed:geometry.class_speeds.warrior,
     description:'يتقدم بخطوات ثابتة ودرع ثقيل. يتحمل الضربات، لكن حركته أبطأ ومداه قصير.',
@@ -23,17 +25,18 @@ export const BUILDINGS = Object.freeze(geometry.buildings);
 export const TREES = Object.freeze(geometry.trees.map(([x,y])=>({x,y})));
 export const OBSTACLES = Object.freeze([
   ...BUILDINGS.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,kind:'building'})),
-  ...TREES.map(t=>({x:t.x-6,y:t.y-7,w:12,h:11,kind:'tree'})),
+  ...TREES.map(t=>({x:t.x+tree.dx,y:t.y+tree.dy,w:tree.w,h:tree.h,kind:'tree'})),
   ...geometry.extra_obstacles,
 ]);
 export function createPlayer(classId) {
   const characterClass = CLASSES.find(c=>c.id===classId);
   if (!characterClass) throw new RangeError('Unknown class');
-  return {x:480,y:432,radius:6,direction:'down',distance:0,characterClass};
+  return {x:480,y:432,radius:collision.radius,direction:'down',distance:0,characterClass};
 }
-export function canStand(x,y,radius=6,obstacles=OBSTACLES) {
+export function canStand(x,y,radius=collision.radius,obstacles=OBSTACLES) {
   if (![x,y,radius].every(Number.isFinite) || radius<=0) return false;
-  if(x-radius<16 || y-radius<32 || x+radius>WORLD.width-16 || y+radius>WORLD.height-16) return false;
+  if(x-radius<collision.left || y-radius<collision.top ||
+    x+radius>WORLD.width-collision.right || y+radius>WORLD.height-collision.bottom) return false;
   return !obstacles.some(o=> x+radius>o.x && x-radius<o.x+o.w && y+radius>o.y && y-radius<o.y+o.h);
 }
 export function movePlayer(player, inputX, inputY, seconds, obstacles=OBSTACLES,sprinting=false) {
@@ -43,7 +46,7 @@ export function movePlayer(player, inputX, inputY, seconds, obstacles=OBSTACLES,
   // Normalize diagonals; cap a delayed frame and substep to prevent tunnelling.
   const distance=player.characterClass.speed*(sprinting?SPRINT_MULTIPLIER:1)*Math.min(seconds,0.05);
   const dx=inputX/length*distance, dy=inputY/length*distance;
-  const steps=Math.max(1,Math.ceil(distance/2));
+  const steps=Math.max(1,Math.ceil(distance/collision.substep));
   const startX=player.x,startY=player.y;
   for(let i=0;i<steps;i++) {
     if(canStand(player.x+dx/steps,player.y,player.radius,obstacles)) player.x+=dx/steps;

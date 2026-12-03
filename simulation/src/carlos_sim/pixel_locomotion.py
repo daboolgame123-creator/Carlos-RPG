@@ -4,8 +4,11 @@ from .pixel_sprint import move_with_sprint,regenerate_stamina
 from .village_geometry import GEOMETRY
 
 SITES={site['id']:site for site in GEOMETRY['sites']}
+COLLISION=GEOMETRY['walk_collision']
+TREE=COLLISION['tree']
 OBSTACLES=([{'x':b['x'],'y':b['y'],'w':b['w'],'h':b['h'],'kind':'building'} for b in GEOMETRY['buildings']]
-           +[{'x':x-6,'y':y-7,'w':12,'h':11,'kind':'tree'} for x,y in GEOMETRY['trees']]
+           +[{'x':x+TREE['dx'],'y':y+TREE['dy'],'w':TREE['w'],'h':TREE['h'],'kind':'tree'}
+              for x,y in GEOMETRY['trees']]
            +GEOMETRY['extra_obstacles'])
 IDLE={'mx':0,'my':0,'sprint':False}
 
@@ -18,10 +21,10 @@ def validate_input(value):
     return dict(value)
 
 
-def stand(x,y,radius=6):
+def stand(x,y,radius=COLLISION['radius']):
     return (all(type(v) in (int,float) and isfinite(v) for v in (x,y))
-            and 16+radius<=x<=GEOMETRY['width']-16-radius
-            and 32+radius<=y<=GEOMETRY['height']-16-radius
+            and COLLISION['left']+radius<=x<=GEOMETRY['width']-COLLISION['right']-radius
+            and COLLISION['top']+radius<=y<=GEOMETRY['height']-COLLISION['bottom']-radius
             and not any(x+radius>o['x'] and x-radius<o['x']+o['w']
                         and y+radius>o['y'] and y-radius<o['y']+o['h'] for o in OBSTACLES))
 
@@ -32,7 +35,7 @@ can_stand=stand
 def move(p,dx,dy,distance):
     length=hypot(dx,dy)
     if not length or not distance:return
-    count=max(1,ceil(distance/2))
+    count=max(1,ceil(distance/COLLISION['substep']))
     sx,sy=dx/length*distance/count,dy/length*distance/count
     for _ in range(count):
         if stand(p['x']+sx,p['y']):p['x']+=sx

@@ -1,6 +1,10 @@
 {
   "width":960,"height":640,"news_board":{"x":546,"y":388},
   "class_speeds":{"warrior":82,"ranger":105,"mage":90,"goblin":115},
+  "walk_collision":{"radius":6,"left":16,"right":16,"top":32,"bottom":16,"substep":2,
+                    "tree":{"dx":-6,"dy":-7,"w":12,"h":11}},
+  "wilderness_gate":{"approach_x":790,"approach_y":290,"enter_x":912,"leave_x":900,
+                     "enter_top":290,"enter_bottom":345,"leave_top":280,"leave_bottom":355},
   "sprint_multiplier":1.45,"sprint_cost_per_second":8,
   "buildings":[
     {"x":156,"y":132,"w":112,"h":78,"roof":"#a35e45","name":"المخبز"},
