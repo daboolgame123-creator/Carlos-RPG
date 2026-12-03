@@ -6,7 +6,7 @@ from threading import Thread
 import time
 
 from playwright.sync_api import sync_playwright
-from browser_clock import click_route
+from browser_clock import settings_controls
 
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'engineering'/'evidence'
@@ -142,13 +142,30 @@ def main():
                     page.wait_for_timeout(100)
                 raise AssertionError('Wilderness sprint setup timed out: '+str(scene().get('location_id')))
 
+            def travel_to_farm():
+                current=until_scene(lambda value:not value['player_travel']
+                                    and not value['navigation']['pending'],45)
+                next_site={'market':'bakery','bakery':'farm','home':'market','well':'farm'}
+                while current['location_id']!='farm':
+                    destination=next_site.get(current['location_id'])
+                    assert destination,('No authored route plan to the existing wilderness gate',current)
+                    exit=next((road for road in current['exits']
+                               if road['destination']==destination),None)
+                    assert exit,('Expected route not offered by the arrived site',current['location_id'],destination,current['exits'])
+                    selector=f'[data-route="{exit["route_id"]}"]'
+                    with settings_controls(page,routes=True):
+                        button=page.locator(selector)
+                        button.wait_for(state='visible',timeout=8000)
+                        page.wait_for_function('(selector)=>{const b=document.querySelector(selector);return b&&!b.disabled}',selector)
+                        button.click()
+                    current=until_scene(lambda value:value['location_id']==destination
+                                        and not value['player_travel'],50)
+                return current
+
             # Confirm sprint remains active in a real encounter as well as village
             # locomotion. The existing two village roads and gate still set arrival.
             until_scene(lambda current:current['movement_view']['vitals']['st']['current']>=12,45)
-            click_route(page,'[data-route="bakery-market"]')
-            until_scene(lambda current:current['location_id']=='bakery' and not current['player_travel'])
-            click_route(page,'[data-route="farm-bakery"]')
-            until_scene(lambda current:current['location_id']=='farm' and not current['player_travel'])
+            travel_to_farm()
 
             def village_axis(key,axis,target):
                 page.locator('#world').focus();page.keyboard.down(key)
