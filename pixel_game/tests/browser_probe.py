@@ -9,6 +9,7 @@ import time
 import urllib.request
 
 from playwright.sync_api import sync_playwright
+from browser_clock import refresh_scene
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'artifacts'
@@ -51,7 +52,7 @@ def main():
             page.wait_for_timeout(250)
             assert page.locator('#hud-class').inner_text() == 'المحارب'
             assert page.locator('#world').evaluate('(e)=>e===document.activeElement')
-            page.locator('#bridge-status').filter(has_text='متصل').wait_for()
+            page.locator('#bridge-status').filter(has_text='متصل').wait_for(state='attached')
             def engine_scene():
                 return page.evaluate("async()=>{const token=document.querySelector('meta[name=carlos-read-token]').content;return (await fetch('/api/scene',{headers:{'X-Carlos-Read':token}})).json()}")
             baseline=engine_scene()
@@ -75,7 +76,7 @@ def main():
             # Restart visual position only, then run original collision acceptance.
             page.keyboard.press('Escape');page.locator('#change-class').click()
             page.locator('#enter-village').click()
-            page.locator('#bridge-status').filter(has_text='متصل').wait_for()
+            page.locator('#bridge-status').filter(has_text='متصل').wait_for(state='attached')
             page.wait_for_timeout(100)
             # Use real keyboard events and compare the actual rendered world.
             def world_frame():
@@ -104,13 +105,13 @@ def main():
             page.screenshot(path=str(OUT/'03-village.png'))
             assert engine_scene()==baseline, 'Original movement, collisions and pause must remain read-only'
             page.route('**/api/scene',lambda route:route.abort())
-            page.locator('#refresh-scene').click()
-            page.locator('#bridge-status').filter(has_text='تعذرت').wait_for()
+            refresh_scene(page)
+            page.locator('#bridge-status').filter(has_text='تعذرت').wait_for(state='attached')
             assert page.locator('#sim-time').inner_text()=='وقت المحاكاة غير متاح'
             assert page.locator('#inspect-person').is_hidden()
             page.unroute('**/api/scene')
-            page.locator('#refresh-scene').click()
-            page.locator('#bridge-status').filter(has_text='متصل').wait_for()
+            refresh_scene(page)
+            page.locator('#bridge-status').filter(has_text='متصل').wait_for(state='attached')
             assert engine_scene()==baseline
             for size in [{'width':1024,'height':768},{'width':390,'height':844}]:
                 page.set_viewport_size(size)

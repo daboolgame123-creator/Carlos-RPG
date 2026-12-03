@@ -9,7 +9,8 @@ import sys
 from threading import Thread
 import time
 import uuid
-from playwright.sync_api import sync_playwright,Error as PlaywrightError
+from playwright.sync_api import sync_playwright
+from browser_clock import select_world_speed, click_route,Error as PlaywrightError
 
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts'
 sys.path.insert(0,str(ROOT))
@@ -103,9 +104,9 @@ def main():
             assert stopped['world_time']==still['world_time']
             assert stopped['combat']['clock']==still['combat']['clock']
             page.locator('#resume').click();until(lambda:not view['simulation']['paused'])
-            page.locator('#time-speed').select_option('60');until(lambda:view['simulation']['speed']==60)
+            select_world_speed(page,'60');until(lambda:view['simulation']['speed']==60)
             for route,destination in [('bakery-market','bakery'),('farm-bakery','farm')]:
-                page.locator(f'[data-route="{route}"]').click()
+                click_route(page,f'[data-route="{route}"]')
                 until(lambda:scene.get('location_id')==destination and not scene.get('player_travel'))
             def walk(axis,target):
                 deadline=time.monotonic()+15

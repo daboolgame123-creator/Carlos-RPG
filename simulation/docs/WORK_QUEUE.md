@@ -1,3 +1,9 @@
+## PIXEL-WORLD-01B — 3 ديسمبر 2026
+
+| ID | الاعتماد | التصنيف | الحالة | الدليل | التالي |
+|---|---|---|---|---|---|
+| PIXEL-WORLD-01B | تفويض المالك للمتابعة على `integration/world-content-01-pc2` من `e11dbbc` | CHAT_EXECUTABLE | LOCAL_ACCEPTANCE_VERIFIED / FINAL_CI_PENDING / READY_FOR_OWNER_REVIEW | السكان والجري وHUD والتفاعل الاقتصادي؛ سلامة `read_latest` وقياس before/after؛ [التقرير والأدلة](../../engineering/PIXEL_WORLD_01B_REPORT.md) | CI الكامل على SHA التسليم ثم مراجعة المالك؛ بلا دمج أو توسعة |
+
 ## PIXEL-WORLD-01-PC2 — 3 ديسمبر2026
 
 | ID | الاعتماد | التصنيف | الحالة | الدليل | التالي |

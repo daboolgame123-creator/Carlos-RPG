@@ -24,6 +24,9 @@ ASSETS = {
     "/workshop.css": ("workshop.css", "text/css; charset=utf-8"),
     "/news.css": ("news.css", "text/css; charset=utf-8"),
     "/game.mjs": ("game.mjs", "text/javascript; charset=utf-8"),
+    "/hud.mjs": ("hud.mjs", "text/javascript; charset=utf-8"),
+    "/hud.css": ("hud.css", "text/css; charset=utf-8"),
+    "/simulation/src/carlos_sim/village_geometry.json": ("../simulation/src/carlos_sim/village_geometry.json", "application/json; charset=utf-8"),
     "/core.mjs": ("core.mjs", "text/javascript; charset=utf-8"),
     "/render.mjs": ("render.mjs", "text/javascript; charset=utf-8"),
     "/bridge.mjs": ("bridge.mjs", "text/javascript; charset=utf-8"),
@@ -35,6 +38,7 @@ ASSETS = {
     "/workshop.mjs": ("workshop.mjs", "text/javascript; charset=utf-8"),
     "/news.mjs": ("news.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
+    "/village_movement.mjs": ("village_movement.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
     "/combat_frame.mjs": ("combat_frame.mjs", "text/javascript; charset=utf-8"),
     "/loading.mjs": ("loading.mjs", "text/javascript; charset=utf-8"),
@@ -44,6 +48,7 @@ ASSETS = {
     "/atlas_geometry.mjs": ("atlas_geometry.mjs", "text/javascript; charset=utf-8"),
     "/atlas.css": ("atlas.css", "text/css; charset=utf-8"),
     "/interaction.mjs": ("interaction.mjs", "text/javascript; charset=utf-8"),
+    "/site_interaction.mjs": ("site_interaction.mjs", "text/javascript; charset=utf-8"),
     "/skills.mjs": ("skills.mjs", "text/javascript; charset=utf-8"),
     "/skills.css": ("skills.css", "text/css; charset=utf-8"),
     "/reputation.mjs": ("reputation.mjs", "text/javascript; charset=utf-8"),
@@ -93,6 +98,10 @@ class GameHTTPServer(HTTPServer):
                 self.bridge.combat.error=str(exc)
                 self.bridge.error=f'Combat: {type(exc).__name__}: {exc}'
                 self.bridge.paused=True
+            try:self.bridge.locomotion.pump()
+            except Exception as exc:
+                self.bridge.locomotion.error=str(exc)
+                self.bridge.locomotion.suspend()
 
     def get_request(self):
         # Chrome can open a speculative idle connection. Bound its header wait
@@ -113,7 +122,7 @@ class GameHandler(BaseHTTPRequestHandler):
                 and self.headers.get('Origin') in (None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'))
 
     def do_POST(self):
-        if self.path not in ('/api/control','/api/combat/input'):
+        if self.path not in ('/api/control','/api/combat/input','/api/movement/input'):
             self.send_error(404);return
         if not self.authorized():
             self.send_error(403);return
@@ -128,7 +137,7 @@ class GameHandler(BaseHTTPRequestHandler):
         self.connection.settimeout(3)
         try:
             command=json.loads(self.rfile.read(size))
-            result=(self.server.bridge.combat.input(command,compact=self.headers.get('X-Carlos-Combat-View')=='frame-v1') if self.path=='/api/combat/input'
+            result=(self.server.bridge.locomotion.input(command) if self.path=='/api/movement/input' else self.server.bridge.combat.input(command,compact=self.headers.get('X-Carlos-Combat-View')=='frame-v1') if self.path=='/api/combat/input'
                     else self.server.bridge.control(command))
         except MarketCommandError as exc:
             self.send_payload(json.dumps({'market_error':exc.code}).encode(),
@@ -165,7 +174,8 @@ class GameHandler(BaseHTTPRequestHandler):
                 return
             view=(self.server.bridge.relationships_view() if parsed.path=='/api/relationships' else
                   self.server.bridge.atlas_view() if parsed.path=='/api/atlas' else
-                  self.server.bridge.combat.view() if parsed.path=='/api/character' else self.server.bridge.snapshot())
+                  self.server.bridge.combat.view() if parsed.path=='/api/character' else
+                  self.server.bridge.snapshot(verify=False))
             payload = json.dumps(view, ensure_ascii=False).encode('utf-8')
             content_type = 'application/json; charset=utf-8'
         else:

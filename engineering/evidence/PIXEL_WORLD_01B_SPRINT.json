@@ -1,0 +1,20 @@
+{
+  "chrome": "152.0.7977.84",
+  "class": "warrior",
+  "world_speed": 60,
+  "walk_distance_px": 73.8,
+  "walk_clock_ms": 900,
+  "walk_speed_px_s": 82.0,
+  "sprint_distance_px": 83.23,
+  "sprint_clock_ms": 700,
+  "sprint_speed_px_s": 118.9,
+  "sprint_ratio": 1.45,
+  "st_before_sprint": 100,
+  "st_after_sprint": 95,
+  "idle_shift_spent_nothing": true,
+  "exhausted_by_real_movement": true,
+  "walked_at_empty_stamina_px": 70.21,
+  "stamina_regenerated": 16,
+  "world_clock_speed_unchanged": 60,
+  "page_errors": []
+}

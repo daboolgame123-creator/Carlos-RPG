@@ -10,7 +10,7 @@ import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
-from browser_clock import set_world_clock
+from browser_clock import set_world_clock, select_world_speed, click_route
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts'
@@ -53,9 +53,9 @@ def main():
                 until(lambda s:s['simulation']['paused']==paused)
                 return result
             until(lambda s:s.get('location_id')=='market' and not s['simulation']['paused'])
-            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for()
+            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for(state='attached')
             clock(True)
-            page.locator('#time-speed').select_option('60')
+            select_world_speed(page,'60')
             until(lambda s:s['simulation']['speed']==60)
             # A geometric path reaches each visible gate through real keys.
             roads=[]
@@ -80,15 +80,15 @@ def main():
                         for k in keys:page.keyboard.down(k)
                         page.wait_for_timeout(length/82*1000)
                         for k in keys:page.keyboard.up(k)
-                    page.locator('#travel-status').filter(has_text='F · السفر إلى').wait_for()
+                    page.locator('#travel-status').filter(has_text='F · السفر إلى').wait_for(state='attached')
                     page.keyboard.press('KeyF')
-                else:page.locator(f'[data-route="{route["route_id"]}"]').click()
+                else:click_route(page,f'[data-route="{route["route_id"]}"]')
                 trip=until(lambda s:s['player_travel'] is not None)['player_travel']
                 assert trip['destination']==destination
                 clock(False)
                 arrived=until(lambda s:s['player_travel'] is None and s['location_id']==destination)
                 clock(True)
-                page.locator('#engine-location').filter(has_text=arrived['location_name']).wait_for()
+                page.locator('#engine-location').filter(has_text=arrived['location_name']).wait_for(state='attached')
                 assert arrived['time_seconds']>=trip['due']
                 roads.append([before['location_id'],destination,'F' if gate else 'button'])
                 print('travel',roads[-1],flush=True)
@@ -102,7 +102,7 @@ def main():
             for i in range(2):
                 travel('bakery')
                 if i==0:
-                    page.locator('#time-speed').select_option('10')
+                    select_world_speed(page,'10')
                     until(lambda s:s['simulation']['speed']==10)
                 before=scene()['economy']['balances']['coin_copper']
                 panel('work')
@@ -129,7 +129,7 @@ def main():
                 paid=until(lambda s:len([j for j in s['economy']['jobs'] if j['wage_paid'] is not None])==i+1)
                 clock(True);assert paid['economy']['balances']['coin_copper']==before+2
                 if i==0:
-                    page.locator('#time-speed').select_option('60')
+                    select_world_speed(page,'60')
                     until(lambda s:s['simulation']['speed']==60)
                 panel('work')
                 receipt=page.locator('#economy-content .paid').first
@@ -216,7 +216,7 @@ def main():
             close()
             page.locator('#sim-time').filter(has_text='ليل').wait_for()
             page.screenshot(path=str(OUT/'crafting-night.png'))
-            page.locator('#time-speed').select_option('3600')
+            select_world_speed(page,'3600')
             until(lambda s:s['simulation']['speed']==3600)
             resumed=clock(False)
             assert resumed['simulation']['speed']==3600,'Resume must preserve the selected speed'

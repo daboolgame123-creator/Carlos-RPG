@@ -9,3 +9,14 @@ export function locallyPresent(scene,regionId,mode){
   return Boolean(scene&&!scene.player_travel&&scene.navigation?.pending!==true&&
     (mode!=='manual'||scene.location_id===regionId));
 }
+
+// Region labels update immediately. Road requests wait for a stable intention,
+// and one in-flight request owns its acknowledgement even if the player turns.
+export class WalkingIntent{
+  constructor(delay=220){this.delay=delay;this.reset();}
+  reset(){this.target=null;this.since=0;this.sent=null;this.inFlight=null;this.retryAt=0;}
+  observe(target,now){if(target!==this.target){this.target=target;this.since=now;}}
+  next(now){return this.target&&this.target!==this.sent&&!this.inFlight&&now>=this.retryAt&&now-this.since>=this.delay?this.target:null;}
+  begin(target){this.inFlight=target;}
+  finish(target,ok,now){if(this.inFlight!==target)return;this.inFlight=null;if(ok)this.sent=target;else this.retryAt=now+1200;}
+}

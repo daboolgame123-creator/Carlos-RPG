@@ -1,4 +1,4 @@
-"""Genuine social behavior parity and fail-closed Rules83/84 save boundary."""
+"""Genuine social behavior parity and fail-closed movement release boundary."""
 import io
 import json
 import os
@@ -20,6 +20,7 @@ def digest(state):
     data=state.to_dict()
     # Only the declared release stamp differs; all social/world facts must match.
     data.pop('rules_version')
+    data.pop('schema_version')
     return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
 path=Path(sys.argv[2])
 if sys.argv[3]=='refuse':
@@ -72,7 +73,7 @@ def main():
         assert previous==candidate,'Adapter changed the existing engine contract'
         assert run(old,directory/'new.sqlite','refuse')=={'rejected_unchanged':True}
         assert run(ROOT,directory/'old.sqlite','refuse')=={'rejected_unchanged':True}
-        result={'base_sha':BASE,'schema':53,'rules':84,**candidate,
+        result={'base_sha':BASE,'schema':54,'rules':85,**candidate,
                 'social_facts_equal_except_declared_rules_stamp':True,'base_refuses_candidate_unchanged':True,
                 'candidate_refuses_base_unchanged':True,'events':'explicit sight, offer_help speech, owned copper gift'}
         out=ROOT/'pixel_game/artifacts';out.mkdir(exist_ok=True)

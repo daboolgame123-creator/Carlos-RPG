@@ -53,7 +53,7 @@ export class CombatUI{
   key(e){
     if(!this.active)return false;
     if(this.inTransit){e.preventDefault();return true;}
-    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyQ'].includes(e.code)){
+    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyQ','ShiftLeft','ShiftRight'].includes(e.code)){
       e.preventDefault();this.keys.add(e.code);
       if(!e.repeat){if(e.code==='KeyQ')this.pressed.special=true;if(e.code==='Space')this.pressed.utility=true;}
       return true;
@@ -71,7 +71,7 @@ export class CombatUI{
     this.view=view;
     if(!compact)this.onCharacterView?.(view);
     const points=view.development?.points??0;
-    $('open-character').textContent=`الشخصية والإتقان · C${points?' · نقاط '+points:''}`;
+    $('open-character').dataset.points=points>0?String(points):'';
     this.inTransit=Boolean(view.transition);
     this.active=Boolean(this.inTransit||view.combat&&view.combat.status!=='village');
     this.onView?.(view);
@@ -127,7 +127,8 @@ export class CombatUI{
     const body={...target,mx:this.enabled?Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft')):0,
       my:this.enabled?Number(has('KeyS','ArrowDown'))-Number(has('KeyW','ArrowUp')):0,
       ax:this.aim.x,ay:this.aim.y,attack:this.enabled&&(this.pressed.attack||this.mouse.attack),
-      special:this.enabled&&(this.pressed.special||has('KeyQ')),utility:this.enabled&&(this.pressed.utility||this.mouse.utility||has('Space'))};
+      special:this.enabled&&(this.pressed.special||has('KeyQ')),utility:this.enabled&&(this.pressed.utility||this.mouse.utility||has('Space')),
+      sprint:this.enabled&&has('ShiftLeft','ShiftRight')};
     this.pressed={attack:false,special:false,utility:false};
     const done=this.busy?.begin('جارٍ تحديث القتال…')??(()=>{});
     try{
@@ -158,8 +159,8 @@ export class CombatUI{
     const c=view.combat,p={...c.player},old=this.previous?.combat;
     const blend=Math.max(0,Math.min(1,(now-this.received)/(this.interpolationMs??100)));
     if(old&&old.status===c.status&&old.zone===c.zone){p.x=old.player.x+(p.x-old.player.x)*blend;p.y=old.player.y+(p.y-old.player.y)*blend;}
-    const ctx=this.canvas.getContext('2d'),camera=cameraFor(p);this.camera=camera;
-    ctx.save();ctx.fillStyle='#435c42';ctx.fillRect(0,0,640,360);ctx.translate(-camera.x,-camera.y);
+    const ctx=this.canvas.getContext('2d'),camera=cameraFor(p,this.canvas.width,this.canvas.height);this.camera=camera;
+    ctx.save();ctx.fillStyle='#435c42';ctx.fillRect(0,0,this.canvas.width,this.canvas.height);ctx.translate(-camera.x,-camera.y);
     ctx.drawImage(this.terrainFor(view),0,0);
     ctx.font='11px Tahoma';ctx.textAlign='center';ctx.direction='rtl';
     for(const e of c.enemies){

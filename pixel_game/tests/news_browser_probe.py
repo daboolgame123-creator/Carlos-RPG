@@ -8,6 +8,7 @@ from threading import Thread
 import time
 
 from playwright.sync_api import sync_playwright
+from browser_clock import click_route
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'artifacts'
@@ -22,6 +23,12 @@ class ProbeServer(GameHTTPServer):
         self.pulses = Queue()
 
     def service_actions(self):
+        if self.bridge is not None:
+            try:
+                self.bridge.locomotion.pump()
+            except Exception as error:
+                self.bridge.locomotion.error=str(error)
+                self.bridge.locomotion.suspend()
         try:
             seconds, done = self.pulses.get_nowait()
         except Empty:
@@ -68,7 +75,7 @@ def main():
                 raise AssertionError(f'Condition timed out at engine time {latest.get("time_seconds")}')
 
             def travel(destination):
-                page.locator('[data-route="bakery-market"]').click()
+                click_route(page,'[data-route="bakery-market"]')
                 trip = until(lambda s:bool(s.get('player_travel')))['player_travel']
                 assert trip['destination']==destination
                 server.step(trip['due']-trip['start'])

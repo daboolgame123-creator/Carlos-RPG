@@ -52,9 +52,10 @@ def main():
             state=measured('full_verify',lambda:s.store.verify(WORLD))
             assert state.to_dict()==s.store.load(WORLD).to_dict()
             normalized=state.to_dict()
-            # Rules84 changes rest duration/cancellation only. This unchanged
-            # combat flow must match every fact except its declared version.
+            # The opt-in movement additions leave this unsprinted combat flow
+            # unchanged. Both declared release stamps differ, never the facts.
             normalized.pop('rules_version')
+            normalized.pop('schema_version')
             raw=json.dumps(normalized,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
             ledger={table:s.store.db.execute('SELECT * FROM '+table+' ORDER BY world_id,'+('seq' if table=='events' else 'command_id')).fetchall() for table in ('events','commands')}
             snapshot_count=s.store.db.execute('SELECT count(*) FROM snapshots WHERE world_id=?',(WORLD,)).fetchone()[0]

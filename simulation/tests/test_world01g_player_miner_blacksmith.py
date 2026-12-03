@@ -147,8 +147,8 @@ def test_carlos_mines_buys_and_delivers_ore_to_his_funded_forge_job(tmp_path):
     with SQLiteEventStore(database) as db:
         _seed(db)
         opening = db.verify(WORLD)
-        assert opening.schema_version == SCHEMA_VERSION == 53
-        assert opening.rules_version == RULES_VERSION == 84
+        assert opening.schema_version == SCHEMA_VERSION == 54
+        assert opening.rules_version == RULES_VERSION == 85
         assert opening.entities[PLAYER]["controller"] == "player"
         assert PLAYER not in opening.npcs
         assert opening.production_jobs == {}

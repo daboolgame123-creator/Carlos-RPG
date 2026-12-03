@@ -1,0 +1,32 @@
+{
+  "desktop": {
+    "width": 1440,
+    "height": 900,
+    "dock": {
+      "x": 517,
+      "y": 818,
+      "width": 406,
+      "height": 64
+    }
+  },
+  "mobile": {
+    "width": 390,
+    "height": 844,
+    "dock": {
+      "x": 21.5,
+      "y": 773,
+      "width": 347,
+      "height": 59
+    },
+    "logical_canvas": {
+      "width": 295,
+      "height": 638
+    }
+  },
+  "dock_buttons": 7,
+  "panel_shortcut_switches": 4,
+  "single_dialog": true,
+  "speech_typing_preserved": true,
+  "settings_escape_preserves_play": true,
+  "page_errors": []
+}

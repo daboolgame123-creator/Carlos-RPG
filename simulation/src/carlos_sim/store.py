@@ -162,6 +162,31 @@ class SQLiteEventStore:
             finally:
                 self._read_projection.reset(token)
 
+    @contextmanager
+    def read_latest(self, world_id: str):
+        """Pin a hash-checked snapshot plus its replayed tail for ephemeral UI frames.
+
+        This keeps every field in one player-facing frame at one SQLite
+        revision without replaying history from genesis on every animation
+        poll. Authoritative actions and integrity audits continue to use
+        ``read_consistent``/``verify``.
+        """
+        active=self._read_projection.get()
+        if active is not None:
+            if active[0]!=world_id:
+                raise ValueError("a projected read scope is bound to one world")
+            yield active[1]
+            return
+        if self.db.in_transaction:
+            raise RuntimeError("cannot open a projected read inside another transaction")
+        with self._read_transaction():
+            state=self.load(world_id)
+            token=self._read_projection.set((world_id,state))
+            try:
+                yield state
+            finally:
+                self._read_projection.reset(token)
+
     def load(self, world_id: str, *, use_snapshot: bool = True) -> WorldState:
         active = self._read_projection.get()
         if active is not None and active[0] == world_id:

@@ -1,5 +1,5 @@
 """Independent current-writer oracle; frozen readers are tested separately."""
-CURRENT_VERSION = (53, 84)
+CURRENT_VERSION = (54, 85)
 
 
 def assert_current_version(schema, rules):

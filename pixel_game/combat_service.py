@@ -21,7 +21,9 @@ class CombatService:
     def _record_from(self,state,action,**data):
         self.serial+=1
         result=self.s.store.append(self.world,f'combat-{state.revision}-{self.serial}',state.revision,[
-            DomainEvent('PlayerCombatAction',self.player,'Authoritative combat rule',state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True,checkpoint=True,previous_checkpoint=self.checkpoint)
+            DomainEvent('PlayerCombatAction',self.player,
+                        'Authoritative village movement' if action.startswith('village_') else 'Authoritative combat rule',
+                        state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True,checkpoint=True,previous_checkpoint=self.checkpoint)
         # Existing verified snapshots bound normal load cost. Full verify still
         # replays every combat input in tests/return, no separate save or DB.
         # Only discard this service's previous DERIVED checkpoint, never events
@@ -77,8 +79,11 @@ class CombatService:
             if current['status']!='active':self.credit=0.;break
             state=self._record_from(state,'explore_step',milliseconds=100,input=buttons);self.credit=max(0.,self.credit-.1)
             self.pressed={k:False for k in self.pressed}
-    def view(self,*,compact=False):
-        state=self.s.store.load(self.world);p=state.rpg_profiles[self.player]
+    def view(self,*,compact=False,state=None):
+        # Snapshot callers can pass their already verified immutable read
+        # projection, avoiding a second full event replay in one HTTP read.
+        state=self.s.store.load(self.world) if state is None else state
+        p=state.rpg_profiles[self.player]
         from carlos_sim.domain import _thaw
         from carlos_sim.pixel_progression import view as development_view
         from carlos_sim.pixel_equipment import view as equipment_view

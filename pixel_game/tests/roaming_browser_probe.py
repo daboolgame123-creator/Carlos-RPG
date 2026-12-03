@@ -11,7 +11,7 @@ import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
-from browser_clock import set_world_clock
+from browser_clock import set_world_clock, select_world_speed, click_route
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts'
@@ -83,8 +83,11 @@ def main():
                     deadline=time.monotonic()+12
                     while True:
                         current=pose();dx=end['x']-current['x'];dy=end['y']-current['y']
-                        if math.hypot(dx,dy)<=3:break
-                        assert time.monotonic()<deadline,('Keyboard path blocked',current,end)
+                        if math.hypot(dx,dy)<=16:break
+                        assert time.monotonic()<deadline,('Keyboard path blocked',{
+                            'avatar':current,'target':end,'movement':latest.get('movement_view'),
+                            'navigation':latest.get('navigation'),'location':latest.get('location_id'),
+                            'player_travel':latest.get('player_travel'),'simulation':latest.get('simulation')})
                         if abs(dx)>2 and abs(dy)>2:
                             # Follow the verified diagonal around a corner;
                             # walking X first can correctly hit a solid tree.
@@ -98,10 +101,10 @@ def main():
                             delta=dx if abs(dx)>=abs(dy) else dy
                             key=('KeyD' if dx>0 else 'KeyA') if abs(dx)>=abs(dy) else ('KeyS' if dy>0 else 'KeyW')
                             hold(key,min(250,max(20,(abs(delta)-1)/82*1000)))
-                assert math.hypot(pose()['x']-target['x'],pose()['y']-target['y'])<=4
+                assert math.hypot(pose()['x']-target['x'],pose()['y']-target['y'])<=16
             until(lambda s:s.get('location_id')=='market' and not s['simulation']['paused'])
-            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for();clock(True)
-            page.locator('#time-speed').select_option('60');until(lambda s:s['simulation']['speed']==60)
+            page.locator('#world-clock-status').filter(has_text='جارٍ').wait_for(state='attached');clock(True)
+            select_world_speed(page,'60');until(lambda s:s['simulation']['speed']==60)
             # Walk physically from market to well while the real engine is paused.
             # Then exceed BOTH old well radii (28/76) with no F/button/teleport.
             walk_to({'x':480,'y':350});walk_to({'x':610,'y':350})
@@ -109,7 +112,13 @@ def main():
             assert pending['navigation']['pending'] and pending['player_travel']['destination']=='bakery'
             assert pending['time_seconds']<pending['player_travel']['due']
             assert pending['people']==[] and pending['economy']['offers']==[] and pending['economy']['contracts']==[]
-            page.locator('#map-location').filter(has_text='البئر').wait_for()
+            try:
+                page.wait_for_function("()=>document.getElementById('map-location').textContent.includes('البئر')",timeout=4000)
+            except Exception as error:
+                raise AssertionError({'map_location':page.locator('#map-location').text_content(),
+                    'avatar':pose(),'movement':latest.get('movement_view'),
+                    'navigation':latest.get('navigation'),'location':latest.get('location_id'),
+                    'player_travel':latest.get('player_travel')}) from error
             if '--reload-only' in sys.argv:
                 count=sum(c['action']=='walk' for c in commands)
                 page.reload();page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
@@ -122,26 +131,50 @@ def main():
                 (OUT/'04b-reload.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
                 print(json.dumps(summary),flush=True)
                 page.remove_listener('response',response);browser.close();return
-            position=pose();stopped=pending['time_seconds'];revision=pending['revision']
+            position=pose();stopped=pending['time_seconds']
             # Even an explicit hostile request cannot work from visual proximity.
             rejected=page.evaluate("""async()=>{const t=document.querySelector('meta[name=carlos-read-token]').content;
               return(await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':t,'Content-Type':'application/json'},
               body:JSON.stringify({action:'work',recipe_id:'carlos-baker-contract',command_id:'probe-remote-work'})})).status;}""")
             assert rejected in (400,409)
-            page.wait_for_timeout(600);assert scene()['time_seconds']==stopped and scene()['revision']==revision
+            # Drain the last authorized movement pulse before asserting that
+            # the paused world is read-only while the avatar is idle.
+            page.wait_for_timeout(900);settled=scene()
+            assert settled['time_seconds']==stopped
+            page.wait_for_timeout(700);idle=scene()
+            assert idle['time_seconds']==stopped and idle['revision']==settled['revision']
             page.screenshot(path=str(OUT/'04b-paused-free-well.png'))
             clock(False)
             arrived=until(lambda s:s['location_id']=='well' and not s['navigation']['pending'])
             assert arrived['time_seconds']>=stopped+150
             clock(True)
-            assert math.hypot(pose()['x']-position['x'],pose()['y']-position['y'])<=1,'Engine arrival must not snap a manual avatar'
+            after_arrival=pose()
+            assert math.hypot(after_arrival['x']-position['x'],after_arrival['y']-position['y'])<=1,{
+                'message':'Engine arrival must not snap a manual avatar','before':position,
+                'after':after_arrival,'movement':latest.get('movement_view'),
+                'navigation':latest.get('navigation'),'travel':latest.get('player_travel'),
+                'location':latest.get('location_id')}
             page.screenshot(path=str(OUT/'04b-no-snap.png'))
             # Every existing road in both directions, entirely through keys.
-            roads=[];previous='well';clock(False)
+            roads=[];previous='well'
             for destination in ['farm','bakery','market','home','market','bakery','farm','well']:
+                clock(True)
                 site=next(s for s in scene()['sites'] if s['id']==destination)
                 walk_to({'x':site['x']+12,'y':site['y']+8})
-                until(lambda s:s['location_id']==destination and not s['navigation']['pending'])
+                pending=until(lambda s:s['navigation']['target_id']==destination
+                              or s['location_id']==destination)
+                if pending['location_id']!=destination or pending['navigation']['pending']:
+                    observed_due=[]
+                    clock(False)
+                    def arrived_at_target(s):
+                        if s['player_travel']:
+                            observed_due.append(s['player_travel']['due'])
+                        return s['location_id']==destination and not s['navigation']['pending']
+                    arrived=until(arrived_at_target)
+                    assert observed_due and arrived['time_seconds']>=max(observed_due),{
+                        'destination':destination,'travel_due':observed_due,'arrival':arrived['time_seconds']}
+                else:arrived=pending
+                clock(True)
                 page.locator('#map-location').filter(has_text=site['name']).wait_for()
                 roads.append([previous,destination]);previous=destination
                 print('manual',roads[-1],flush=True)
@@ -160,20 +193,27 @@ def main():
             walking=[c for c in manual_commands if c['action']=='walk']
             assert 8<=len(walking)<=35,len(walking)
             # Optional automatic travel still uses a real journey and due arrival.
-            page.locator('[data-route="well-farm"]').click()
+            click_route(page,'[data-route="well-farm"]')
             trip=until(lambda s:s['player_travel'] is not None)['player_travel']
             assert scene()['navigation']['mode']=='auto'
+            clock(False)
             until(lambda s:s['location_id']=='farm' and s['player_travel'] is None)
             assert scene()['time_seconds']>=trip['due']
             clock(True);p=pose();assert math.hypot(p['x']-700,p['y']-546)<=2
             # Manual takeover does not cancel or shorten an automatic journey.
-            page.locator('[data-route="farm-bakery"]').click()
+            click_route(page,'[data-route="farm-bakery"]')
             trip=until(lambda s:s['player_travel'] is not None)['player_travel']
-            hold('KeyD',150);taken=pose()
+            hold('KeyD',150)
             until(lambda s:s['navigation']['mode']=='manual')
+            page.wait_for_timeout(700);scene()
+            taken=pose()
             assert scene()['player_travel']['due']==trip['due']
             clock(False);until(lambda s:s['location_id']=='farm' and not s['navigation']['pending'])
-            clock(True);assert math.hypot(pose()['x']-taken['x'],pose()['y']-taken['y'])<=1
+            clock(True)
+            after_arrival=pose()
+            assert math.hypot(after_arrival['x']-taken['x'],after_arrival['y']-taken['y'])<=1,{
+                'message':'Manual takeover changed after arrival','before':taken,'after':after_arrival,
+                'movement':latest.get('movement_view'),'travel':latest.get('player_travel')}
             for size in [{'width':1024,'height':768},{'width':390,'height':844}]:
                 page.set_viewport_size(size);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.screenshot(path=str(OUT/'04b-narrow.png'))

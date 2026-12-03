@@ -63,8 +63,13 @@ def main():
                 end=time.monotonic()+6
                 while True:
                     delta=target-page.evaluate('window.__atlasAvatar.x')
-                    if abs(delta)<2:return
-                    assert time.monotonic()<end,'Keyboard approach blocked'
+                    # Server movement is recorded in 100 ms engine ticks, so
+                    # exact fractional-pixel targets may fall between poses.
+                    if abs(delta)<9:return
+                    assert time.monotonic()<end,('Keyboard approach blocked',{
+                        'avatar':page.evaluate('window.__atlasAvatar'),
+                        'movement':world.get('movement_view'),'scene_navigation':world.get('navigation'),
+                        'controller':server.bridge.locomotion.__dict__,'errors':list(errors)})
                     page.locator('#world').focus();key='KeyD' if delta>0 else 'KeyA'
                     page.keyboard.down(key);page.wait_for_timeout(min(100,max(20,(abs(delta)-1)/82*1000)));page.keyboard.up(key)
                     page.wait_for_timeout(50)
@@ -79,7 +84,7 @@ def main():
                     'initial_label':label,'label':information.inner_text(),'disabled':information.is_disabled(),
                     'location':world.get('location_id'),'navigation':world.get('navigation'),'people':world.get('people')}
                 assert node.evaluate('(e)=>e.isConnected')
-            walk_x(475);until(lambda:information.is_disabled())
+            walk_x(430);until(lambda:information.is_disabled())
             opened()
             assert discovered()=={'market'}
             assert {p['id'] for p in latest['places']}=={'market','bakery','home','iron_mine'}
@@ -109,7 +114,7 @@ def main():
             assert discovered()=={'market'}
             assert 'بانتظار تأكيد الوصول' in page.locator('#atlas-status').inner_text()
             page.keyboard.press('KeyM');assert page.locator('#atlas-dialog').is_hidden()
-            until(lambda:page.locator('#arrival-status').is_visible())
+            until(lambda:page.locator('#area-transition').is_visible())
             assert page.locator('#travel-routes button').count()==3
             assert page.locator('#travel-routes button:disabled').count()==3
             until(lambda:page.locator('#inspect-person').is_visible() and page.locator('#inspect-person').is_disabled())

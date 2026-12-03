@@ -5,7 +5,8 @@ commands, injected player stats, teleportation or XP grants are used.
 """
 from pathlib import Path
 import json,subprocess,sys,time,urllib.request
-from playwright.sync_api import sync_playwright, Error as PlaywrightError
+from playwright.sync_api import sync_playwright
+from browser_clock import select_world_speed, click_route, Error as PlaywrightError
 
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts'
 KIND=sys.argv[sys.argv.index('--class')+1] if '--class' in sys.argv else 'warrior'
@@ -81,7 +82,7 @@ def main():
             until(lambda:view.get('development') is not None)
             assert page.locator('#clock-toggle').count()==0
             assert page.get_by_role('button',name='إيقاف الزمن',exact=True).count()==0
-            page.locator('#time-speed').select_option('60');until(lambda:world['simulation']['speed']==60)
+            select_world_speed(page,'60');until(lambda:world['simulation']['speed']==60)
             skill_checks=None
             if '--skills' in sys.argv:
                 from skills_browser_steps import SkillsChecks
@@ -108,7 +109,7 @@ def main():
             assert page.locator('#character-mastery article').count()==4
             page.screenshot(path=str(OUT/'07-character-initial.png'))
             page.locator('#close-character').click()
-            page.locator('[data-route="bakery-market"]').click()
+            click_route(page,'[data-route="bakery-market"]')
             until(lambda:world.get('location_id')=='bakery' and not world['player_travel'] and not world['navigation']['pending'])
             baker=[]
             for i in range(2):
@@ -123,7 +124,7 @@ def main():
             assert view['progress']['level']==1 and view['progress']['xp_current']==0
             page.keyboard.press('KeyC');page.screenshot(path=str(OUT/'07-baker.png'));page.locator('#close-character').click()
             if unified:unified.market_and_news()
-            page.locator('[data-route="farm-bakery"]').click()
+            click_route(page,'[data-route="farm-bakery"]')
             until(lambda:world.get('location_id')=='farm' and not world['player_travel'] and not world['navigation']['pending'])
             speed=page.evaluate("async k=>(await import('/core.mjs')).CLASSES.find(x=>x.id===k).speed",KIND)
             village_axis('x',800,speed);village_axis('y',320,speed);village_axis('x',930,speed)

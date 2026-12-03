@@ -9,3 +9,6 @@ export function nearbyStable(point,items,previousId=null,enter=34,leave=46){
 export function nearArenaGate(point,previous=false){
   return point.x>(previous?900:912)&&point.y>(previous?280:290)&&point.y<(previous?355:345);
 }
+export function nearbySite(point,sites,previousId=null){
+  return nearbyStable(point,sites,previousId,52,64);
+}

@@ -64,6 +64,13 @@ export function journeyPosition(trip,sites,seconds,origin=null,resolvePath=visua
   return pathPosition(resolvePath(a,b),(seconds-trip.start)/(trip.due-trip.start));
 }
 export function visibleActors(scene,seconds,resolvePath=visualPath){
+  if(scene.sight){
+    return scene.sight.actors.map(actor=>{
+      const motion=actor.motion;
+      const pose=motion?pathPosition(motion.path,(seconds-motion.start)/(motion.due-motion.start)):null;
+      return pose?{...actor,...pose,walkDistance:pose.distance}:actor;
+    });
+  }
   const actors=new Map(scene.people.map(p=>[p.id,p]));
   for(const motion of scene.motions??[]){
     // A witnessed departure belongs to the site where it was seen. A later

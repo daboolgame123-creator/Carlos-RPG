@@ -6,6 +6,7 @@ from threading import Thread
 import time
 
 from playwright.sync_api import sync_playwright
+from browser_clock import select_world_speed, refresh_scene
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'artifacts'
@@ -45,7 +46,7 @@ def main():
             page.locator('#enter-village').click()
             until(lambda: (latest.get('combat_view', {}).get('combat') or {}).get('class_id') == 'warrior'
                   and not latest['simulation']['paused'])
-            page.locator('#time-speed').select_option('60')
+            select_world_speed(page,'60')
             until(lambda: latest['simulation']['speed'] == 60)
 
             def scene_route(route):
@@ -71,7 +72,7 @@ def main():
             until(lambda: 'scene' in held)
             assert page.locator('#refresh-scene').is_disabled()
             assert held['scene'][1].json()['simulation']['speed'] == 60
-            page.locator('#time-speed').select_option('3600')
+            select_world_speed(page,'3600')
             until(lambda: 'control' in held)
             assert held['control'][1].json()['simulation']['speed'] == 3600
             held['scene'][0].fulfill(response=held['scene'][1])
@@ -102,7 +103,7 @@ def main():
             page.locator('#resume').click()
             until(lambda: not latest['simulation']['paused'])
             for _ in range(3):
-                page.locator('#refresh-scene').click()
+                refresh_scene(page)
                 page.wait_for_event('response', predicate=lambda r:r.url.endswith('/api/scene') and r.status == 200)
                 assert page.locator('#time-speed').input_value() == '3600'
                 assert authoritative()['simulation']['speed'] == 3600
@@ -119,9 +120,9 @@ def main():
                     route.continue_()
 
             page.route('**/api/control', queue_route)
-            page.locator('#time-speed').select_option('600')
+            select_world_speed(page,'600')
             until(lambda: bool(blocked))
-            page.locator('#time-speed').select_option('3600')
+            select_world_speed(page,'3600')
             page.locator('#world').focus();page.keyboard.press('Escape')
             page.locator('#resume').click()
             assert page.locator('#time-speed').input_value() == '3600'
@@ -140,7 +141,7 @@ def main():
                 else:
                     route.continue_()
             page.route('**/api/control', reject_route)
-            page.locator('#time-speed').select_option('600')
+            select_world_speed(page,'600')
             until(lambda: bool(rejected) and page.locator('#time-speed').input_value() == '3600')
             assert authoritative()['simulation']['speed'] == 3600
             page.unroute('**/api/control', reject_route)

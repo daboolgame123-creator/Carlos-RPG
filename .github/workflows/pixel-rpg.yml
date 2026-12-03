@@ -35,7 +35,7 @@ jobs:
         run: python pixel_game/tests/equipment_ledger_probe.py
       - name: Genuine performance baseline ledger and full-replay parity
         run: python pixel_game/tests/performance_parity_probe.py
-      - name: Genuine social parity and Rules83 to84 refusal with 306a038
+      - name: Genuine social parity and Rules83-to-85 refusal with 306a038
         run: python pixel_game/tests/reputation_save_probe.py
       - name: Install browser driver and test runner for QA only
         run: python -m pip install playwright pytest
@@ -47,6 +47,8 @@ jobs:
           python pixel_game/tests/rest_browser_probe.py
           python pixel_game/tests/clock_browser_probe.py
           python pixel_game/tests/loading_browser_probe.py
+          python pixel_game/tests/hud_browser_probe.py
+          python pixel_game/tests/sprint_browser_probe.py
           python pixel_game/tests/reputation_browser_probe.py
           python pixel_game/tests/atlas_browser_probe.py
           python pixel_game/tests/equipment_browser_probe.py
@@ -61,6 +63,7 @@ jobs:
           python pixel_game/tests/progression_browser_probe.py --class mage
           python pixel_game/tests/economy_browser_probe.py
           python pixel_game/tests/news_browser_probe.py
+          python pixel_game/tests/world_content_browser_probe.py
           python pixel_game/tests/live_browser_probe.py
       - name: Genuine economic loop and Rules77 sale integrity
         run: |

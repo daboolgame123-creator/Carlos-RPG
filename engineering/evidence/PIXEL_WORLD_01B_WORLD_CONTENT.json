@@ -1,0 +1,35 @@
+{
+  "chrome": "152.0.7977.84",
+  "origin_seconds": 21600,
+  "default_speed": 60,
+  "sites": [
+    "iron_mine",
+    "smithy",
+    "charcoal_kiln",
+    "lumberyard"
+  ],
+  "routes_seconds": {
+    "market-mine": 90,
+    "mine-smithy": 120,
+    "smithy-kiln": 40,
+    "kiln-lumberyard": 35
+  },
+  "mining_wage_increased_balance": true,
+  "bought_mined_iron_ore": true,
+  "repair_item": "practice-bow",
+  "repair_before": 998,
+  "repair_receipt": {
+    "after": 1000,
+    "before": 998,
+    "chance": 100,
+    "fee": 1,
+    "item": "practice-bow",
+    "material": "wood",
+    "material_cost": 1,
+    "method": "smith",
+    "nonce": 1,
+    "success": true
+  },
+  "world_time": 645,
+  "page_errors": []
+}

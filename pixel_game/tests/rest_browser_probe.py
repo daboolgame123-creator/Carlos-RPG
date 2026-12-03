@@ -5,6 +5,7 @@ import sys
 from threading import Thread
 import time
 from playwright.sync_api import sync_playwright
+from browser_clock import select_world_speed
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
@@ -43,7 +44,7 @@ def main():
             page.locator('#new-game').click();page.locator('#enter-village').click()
             until(lambda:bool(latest.get('economy',{}).get('equipment_configured')))
             assert '06:' in page.locator('#sim-time').inner_text()
-            page.locator('#time-speed').select_option('600')
+            select_world_speed(page,'600')
             until(lambda:any(c.get('action')=='time' and d.get('simulation',{}).get('speed')==600 for c,d in completed))
             page.locator('#open-economy').click()
             page.locator('[data-field="rest-duration"]').select_option('7200')

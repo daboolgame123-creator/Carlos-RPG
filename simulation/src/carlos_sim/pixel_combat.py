@@ -31,7 +31,8 @@ AGGRO={'detect':260,'boss_detect':295,'chase':245,'boss_chase':310,
 IDLE={'mx':0,'my':0,'ax':1,'ay':0,'attack':False,'special':False,'utility':False}
 
 def validate_input(value):
-    if type(value) is not dict or set(value) not in (set(IDLE),set(IDLE)|{"target_x","target_y"}):raise ValueError('Invalid combat input fields')
+    if (type(value) is not dict or set(value)-{'sprint'} not in (set(IDLE),set(IDLE)|{"target_x","target_y"})
+            or 'sprint' in value and type(value['sprint']) is not bool):raise ValueError('Invalid combat input fields')
     for k in ('mx','my','ax','ay'):
         if type(value[k]) not in (int,float) or not isfinite(value[k]) or abs(value[k])>1:raise ValueError('Invalid combat direction')
     if "target_x" in value and any(type(value[k]) not in (int,float) or not isfinite(value[k])
@@ -116,6 +117,8 @@ def configure(profile,class_id):
             'cooldowns':{k:max(clock,debt) for k in ('attack','special','utility')},
             'stealth_until':0,'dodge_until':0,'dash_until':0,'dash_hits':[],
             'guard':False,'spent_at':clock,'serial':0,'regen_st':0,'regen_mp':0,'regen_hp':0}
+    if old and 'sprint_debt' in old:
+        record.update(sprint_debt=old['sprint_debt'],sprinting=False)
     profile['vitals']=vitals;profile['combat']=record
 
 def enter(profile):
@@ -124,6 +127,7 @@ def enter(profile):
     c.update(status='active',paused=False,player={'x':100.,'y':320.,'ax':1.,'ay':0.},enemies=monsters(),shots=[],effects=[],guard=False)
     c.pop('zone',None)
     c['stealth_until']=c['dodge_until']=c['dash_until']=0
+    if 'sprinting' in c:c['sprinting']=False
     if 'development' in profile:
         c['practice']={e['id']:e['max_hp'] for e in c['enemies']};c['rewarded']=[]
 
@@ -224,7 +228,13 @@ def step(profile,milliseconds,buttons,*,progression=False):
                 contact={'x':old['x']+dx*u,'y':old['y']+dy*u}
                 if e['id'] not in c['dash_hits'] and hypot(e['x']-contact['x'],e['y']-contact['y'])<24 and clear(contact,e):
                     hurt_enemy(c,e,hit(30+weapon,True));c['dash_hits'].append(e['id'])
-    else:move(p,b['mx'],b['my'],speed*dt)
+    else:
+        from .pixel_sprint import move_with_sprint
+        sprinting=move_with_sprint(profile,c,p,b['mx'],b['my'],milliseconds,speed,move,
+            requested=b.get('sprint',False),
+            permitted=not (c['guard'] or b['attack'] or b['special'] or b['utility']))
+        if 'sprinting' in c:c['sprinting']=sprinting
+    if (c['dash_until']>t or c['dodge_until']>t) and 'sprinting' in c:c['sprinting']=False
     # Swept projectiles cannot tunnel through rock or hit the same target twice.
     shots=[]
     for shot in c['shots']:
@@ -287,6 +297,10 @@ def step(profile,milliseconds,buttons,*,progression=False):
     safe=p['x']<LAYOUT['safe_x']
     for vital,rate in [('st',stats['st_regen']),('mp',8),('hp',8)]:
         eligible=(safe if vital=='hp' else t-c['spent_at']>=500 and not c['guard'])
+        if vital=='st' and 'sprint_debt' in c:
+            from .pixel_sprint import regenerate_stamina
+            regenerate_stamina(profile,c,milliseconds,rate,eligible=eligible)
+            continue
         key='regen_'+vital;c[key]+=milliseconds*rate if eligible else 0
         amount=c[key]//1000;c[key]%=1000
         v[vital]['current']=min(v[vital]['max'],v[vital]['current']+amount)
@@ -295,12 +309,16 @@ def step(profile,milliseconds,buttons,*,progression=False):
         reward_kills(profile,living)
     if v['hp']['current']==0:
         c['status']='dead';c['guard']=False;c['shots']=[];c['stealth_until']=0
+        if 'sprinting' in c:c['sprinting']=False
 
 def validate_record(c):
     # Full structural validation plus deterministic reducer replay protects saves.
     if not isinstance(c,dict) and not hasattr(c,'keys'):raise ValueError('Invalid combat record')
     expected={'class_id','status','clock','paused','player','enemies','shots','effects','cooldowns','stealth_until','dodge_until','dash_until','dash_hits','guard','spent_at','serial','regen_st','regen_mp','regen_hp'}
-    if (set(c)-{'zone','practice','rewarded'}!=expected or c.get('zone','glade') not in ('glade','ruins')) or c['class_id'] not in CLASSES or c['status'] not in ('village','active','dead','returning') or type(c['paused']) is not bool:raise ValueError('Invalid combat fields')
+    if (set(c)-{'zone','practice','rewarded','sprint_debt','sprinting'}!=expected or c.get('zone','glade') not in ('glade','ruins')) or c['class_id'] not in CLASSES or c['status'] not in ('village','active','dead','returning') or type(c['paused']) is not bool:raise ValueError('Invalid combat fields')
+    if (('sprint_debt' in c)!=('sprinting' in c) or 'sprint_debt' in c and
+            (type(c['sprint_debt']) is not int or not 0<=c['sprint_debt']<1000 or type(c['sprinting']) is not bool)):
+        raise ValueError('Invalid sprint accounting')
     if ('practice' in c and (not hasattr(c['practice'],'items') or len(c['practice'])>4 or any(k not in POWER or type(v) is not int or not 0<=v<=POWER[k][0] for k,v in c['practice'].items()))
             or 'rewarded' in c and (len(c['rewarded'])>4 or len(set(c['rewarded']))!=len(c['rewarded']) or any(k not in POWER for k in c['rewarded']))):
         raise ValueError('Invalid practice or reward budget')
@@ -372,22 +390,47 @@ def project(state,event,*,authorized):
             raise ValueError('Reach the eastern ruins gate')
         c.update(zone='ruins',player=dict(x=100.,y=320.,ax=1.,ay=0.),enemies=ruins_monsters(profile),
                  shots=[],effects=[],guard=False,stealth_until=0,dodge_until=0,dash_until=0,dash_hits=[])
+        if 'sprinting' in c:c['sprinting']=False
         if 'development' in profile:
             c['practice']={e['id']:e['max_hp'] for e in c['enemies']};c['rewarded']=[]
+    elif action in ('village_setup','village_anchor'):
+        from .pixel_locomotion import initialize,anchor
+        if (traveling or state['entities'][who]['location_id']==ARENA
+                or profile.get('combat',{}).get('status')!='village'):
+            raise ValueError('Confirmed village presence required')
+        site=state['entities'][who]['location_id']
+        if action=='village_setup' and set(p)=={'player_id','action'}:
+            initialize(profile,site)
+        elif action=='village_anchor' and set(p)=={'player_id','action','site_id'} and p['site_id']==site:
+            anchor(profile,site)
+        else:raise ValueError('Invalid village anchor action')
+    elif action=='village_step' and set(p)=={'player_id','action','milliseconds','input'}:
+        from .pixel_locomotion import step as village_step
+        if state['entities'][who]['location_id']==ARENA:raise ValueError('No village presence')
+        busy=(any(item['payload'].get('__player_rest',{}).get('player_id')==who
+                  or item['payload'].get('__player_forage',{}).get('player_id')==who
+                  for item in state.get('scheduled',{}).values())
+              or any(job['npc_id']==who and job['status']=='running' for job in state.get('production_jobs',{}).values()))
+        village_step(profile,p['milliseconds'],dict(p['input']),busy=busy)
     elif action in ('step','explore_step') and set(p)=={'player_id','action','milliseconds','input'}:
         if state['entities'][who]['location_id']!=ARENA:raise ValueError('No arena presence')
         step(profile,p['milliseconds'],dict(p['input']),progression=action=='explore_step')
     elif action=='pause' and set(p)=={'player_id','action','paused'} and type(p['paused']) is bool:
         if 'combat' not in profile:raise ValueError('Missing encounter')
         profile['combat']['paused']=p['paused']
+        if p['paused']:
+            if 'sprinting' in profile['combat']:profile['combat']['sprinting']=False
+            if 'locomotion' in profile:profile['locomotion']['sprinting']=False
     elif action=='leave' and set(p)=={'player_id','action'}:
         c=profile['combat']
         if state['entities'][who]['location_id']!=ARENA or c['status'] not in ('active','dead') or (c['status']=='active' and c['player']['x']>=150):raise ValueError('Return requires safe gate or death')
         c['status']='returning';c['guard']=False;c['shots']=[]
+        if 'sprinting' in c:c['sprinting']=False
     elif action=='returned' and set(p)=={'player_id','action'}:
         c=profile['combat']
         if state['entities'][who]['location_id']!='farm' or c['status']!='returning':raise ValueError('Return has not arrived')
         if profile['vitals']['hp']['current']==0:profile['vitals']['hp']['current']=max(1,profile['vitals']['hp']['max']//2)
         c['status']='village';c['enemies']=[];c['effects']=[];c['guard']=False
+        if 'sprinting' in c:c['sprinting']=False
     else:raise ValueError('Invalid combat event action')
     validate_record(profile['combat'])

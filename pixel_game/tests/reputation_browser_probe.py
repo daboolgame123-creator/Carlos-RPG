@@ -6,6 +6,7 @@ import sys
 from threading import Thread
 import time
 from playwright.sync_api import sync_playwright
+from browser_clock import refresh_scene, click_route
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from run import GameHTTPServer
 from engine_bridge import EngineReadSession,WORLD,PLAYER
@@ -53,7 +54,7 @@ def main():
                 page.locator('#new-game').click();page.locator('#enter-village').click()
                 until(lambda:read('/api/character')['gear'] is not None)
                 command('time',cid,paused=True,speed=60)
-                page.locator('#refresh-scene').click()
+                refresh_scene(page)
                 until(lambda:'متوقف' in page.locator('#world-clock-status').inner_text())
             start('qa-freeze-start')
             # Buy actual delivered food through the existing market panel.
@@ -130,7 +131,7 @@ def main():
             # A real pending road blocks interactions, then current local
             # information changes on confirmed arrival without losing memory.
             page.locator('#close-reputation').click();page.set_viewport_size({'width':1440,'height':900})
-            page.locator('[data-route="bakery-market"]').click()
+            click_route(page,'[data-route="bakery-market"]')
             until(lambda:read('/api/scene')['player_travel'] is not None)
             page.keyboard.press('KeyR');until(lambda:'الوصول' in page.locator('#people-presence').inner_text())
             assert page.locator('#people-say').is_disabled();assert not read()['can_interact']

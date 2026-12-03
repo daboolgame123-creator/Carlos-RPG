@@ -1,0 +1,81 @@
+/* Shared pixel HUD. Every numeric fill comes from an accepted engine view. */
+.hud-symbols{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#game-shell{min-height:100dvh}
+#hud{--hud-gold:#d7bd7d;--hud-ink:#172923;--hud-border:#748266}
+#hud .hud-card{background:#132620e8;border:1px solid var(--hud-border);box-shadow:0 2px 0 #091b16,inset 0 0 0 2px #22392d;padding:9px 12px}
+#hud .character-panel{right:18px;top:18px;min-width:228px;max-width:300px;display:flex;gap:10px;align-items:center}
+#hud .character-panel canvas{width:32px;height:40px;flex-shrink:0;filter:drop-shadow(0 2px #101f17)}
+.hud-character-info{flex:1;min-width:0}.hud-identity{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:7px}
+#hud .hud-identity strong{font-size:12px;color:#f2d99c;line-height:1.4}#hud .hud-identity span{font-size:10px;color:#c1cdb9;margin:0;white-space:nowrap}
+.hud-meter{display:grid;grid-template-columns:28px minmax(50px,1fr) 56px;align-items:center;gap:6px;line-height:1.2;margin-top:5px}
+#hud .hud-meter>span{font-size:9px;margin:0;color:#c7d1bd}.hud-meter b{direction:ltr;font-size:9px;color:#e2e5ce;font-weight:400;text-align:left;white-space:nowrap}
+#hud .health-track{width:100%;height:6px;background:#0b1915;border:1px solid #3b4531;margin:0;overflow:hidden}
+#hud .health-track i{background:#c48265;box-shadow:inset 0 1px #e4ad83}
+.hud-meter progress{display:block;width:100%;height:6px;border:1px solid #3b4531;background:#0b1915;accent-color:#aabd79;appearance:none}
+.hud-meter progress::-webkit-progress-bar{background:#0b1915}.hud-meter progress::-webkit-progress-value{background:#aabd79;box-shadow:inset 0 1px #cad79c}
+.hud-mp progress::-webkit-progress-value{background:#9e9ac6;box-shadow:inset 0 1px #c9c3e8}.hud-xp progress::-webkit-progress-value{background:#ccb56b;box-shadow:inset 0 1px #e4d39c}
+.hud-mp progress{accent-color:#9e9ac6}.hud-xp progress{accent-color:#ccb56b}.hud-xp{margin-top:7px;opacity:.87}.hud-xp progress{height:4px}
+#hud .location-panel{left:18px;right:auto;top:18px;bottom:auto;transform:none;text-align:start;padding:9px 13px;max-width:270px;min-width:168px}
+#hud .location-panel .eyebrow{display:block;color:#b2c2a9;font-size:9px;letter-spacing:0;margin:0 0 4px}
+#hud .location-panel strong{display:block;font-size:12px;color:#eddaa4;font-weight:700}#hud .location-panel small{font-size:10px;color:#c4ceb9;margin-top:5px;line-height:1.5}
+#hud-clock-state{position:absolute;top:10px;left:10px;font-size:11px;color:#d9c184}
+#hud .hud-dock{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;pointer-events:auto;z-index:12;padding:8px 10px;background:#15251fea;border:1px solid #8a926a;box-shadow:0 3px 0 #0b1812,0 0 0 3px #26392ba8,inset 0 0 0 2px #263b2e;transition:opacity .15s}
+#hud .hud-dock button{position:relative;inset:auto;display:grid;place-items:center;width:48px;min-width:48px;max-width:none;height:46px;min-height:46px;padding:9px;margin:0;border:1px solid #687755;background:linear-gradient(#354a35 0 3px,#20372c 3px calc(100% - 3px),#12261d calc(100% - 3px));color:var(--hud-gold);box-shadow:inset 2px 0 #3b4e35,inset -2px 0 #14271d;overflow:visible}
+#hud .hud-dock button:hover,#hud .hud-dock button[aria-expanded=true]{border-color:#e5ca85;background:#3a4c32;color:#f5dfa2;transform:translateY(-2px)}
+#hud .hud-dock button:active{transform:translateY(1px)}#hud .hud-dock button:focus-visible{outline:2px solid #f4d68e;outline-offset:3px}
+.dock-icon{width:25px;height:25px;fill:currentColor;shape-rendering:crispEdges;pointer-events:none}.icon-shade{fill:#71825a}.dock-icon use{pointer-events:none}
+.dock-tooltip{position:absolute;bottom:calc(100% + 15px);left:50%;transform:translateX(-50%) translateY(4px);background:#15251ff5;border:1px solid #bdab75;padding:8px 10px;white-space:nowrap;font-size:11px;line-height:1.4;color:#eddfb8;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s,transform .12s}
+.dock-tooltip:after{content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:7px;height:7px;background:#15251f;border-right:1px solid #bdab75;border-bottom:1px solid #bdab75;transform:rotate(45deg)}
+.dock-tooltip kbd{font-size:10px;border:0;border-inline-start:1px solid #6e7953;background:none;margin-inline-start:6px;padding:0 5px;color:#c0cfac}
+.dock-button:hover .dock-tooltip,.dock-button:focus-visible .dock-tooltip{visibility:visible;opacity:1;transform:translateX(-50%) translateY(0)}
+.dock-button[data-points]:not([data-points=""]):after{content:attr(data-points);position:absolute;top:-5px;left:-5px;min-width:17px;min-height:17px;background:#d4bc7b;border:1px solid #f4dda0;color:#17271c;font-size:10px;display:grid;place-items:center;padding:1px 3px}
+#hud .interaction-prompt{bottom:103px;top:auto;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);min-height:38px;padding:9px 16px;font-size:12px;border:1px solid #beae77;background:#1a3327ee;box-shadow:0 2px 0 #10241a;text-wrap:balance}
+#hud .welcome{bottom:152px;min-width:0;width:max-content;max-width:calc(100% - 28px);padding:9px 14px;font-size:11px;line-height:1.7;background:#132b22db;border-color:#708060;pointer-events:none}
+.hud-rest-chip{position:absolute;bottom:152px;left:50%;transform:translateX(-50%);background:#20372bec;border:1px solid #9b9d6c;color:#ddd4a5;padding:7px 12px;font-size:11px;max-width:calc(100% - 28px);text-align:center}
+#local-busy{bottom:101px;left:18px;max-width:min(300px,calc(100% - 36px));padding:7px 11px;font-size:11px}
+body[data-panel-open=true] #hud .hud-dock{opacity:.45}
+/* Keep the original transition screen and loading indicator above the HUD. */
+#settings-dialog{width:min(440px,calc(100vw - 28px));max-height:84dvh;overflow:auto;background:#162c24;border:2px solid #a99867;box-shadow:0 0 0 4px #14241c,0 12px 50px #06130ec9}
+.settings-panel{padding:20px;display:grid;gap:17px}.settings-panel>header{display:flex;align-items:center;justify-content:space-between;gap:18px}.settings-panel h2{font-size:21px}.settings-panel .eyebrow{font-size:10px;margin:0 0 5px;letter-spacing:0}
+#close-settings{min-width:36px;width:36px;min-height:36px;height:36px;padding:0;font-size:24px;color:#d5c895;background:#20382b;border-color:#687655}
+#settings-dialog .read-controls{position:static;inset:auto;max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#settings-dialog .read-controls label{display:flex;align-items:center;background:none;padding:0;font-size:12px;color:#d6d5ba}
+#settings-dialog .read-controls select{width:100%;min-width:0;font-size:12px;background:#10271e;border-color:#6b7c57;min-height:38px;padding:6px}
+#settings-dialog .read-controls small{grid-column:1/-1;background:#10231b;border:1px solid #40533d;font-size:11px;padding:8px 10px;line-height:1.6}
+#settings-dialog .read-controls button{position:static;inset:auto;transform:none;font-size:12px;min-height:40px;padding:8px;max-width:none}
+.settings-details{border-block:1px solid #4d6147;padding-block:12px}.settings-details>summary{cursor:pointer;color:#cbd5b9;font-size:12px;line-height:1.7}
+#settings-dialog .travel-panel{position:static;inset:auto;max-width:none;width:auto;border:0;padding:12px 0;background:none}
+#settings-dialog .travel-panel strong{font-size:11px;color:#bfcaa8}#settings-dialog .travel-panel div{grid-template-columns:1fr 1fr;gap:7px}#settings-dialog .travel-panel button{font-size:11px;padding:7px;min-height:36px}
+#settings-dialog #engine-location,#settings-dialog #bridge-status{display:block;font-size:11px;line-height:1.8;margin-block:6px;color:#b2c4a6}
+#settings-dialog #exploration-bag{position:static;inset:auto;width:100%;max-width:none;border-color:#3f5a42;padding:9px;font-size:11px;background:#10251c;z-index:auto;margin-top:10px}
+#settings-dialog #exploration-bag summary{font-size:11px;line-height:1.7}#settings-dialog #combat-bag button{font-size:11px;min-height:36px;padding:7px}
+.settings-help{font-size:11px;line-height:1.9;color:#b2c2a6}.settings-help kbd{font-size:10px;padding:1px 4px}#settings-help{min-height:38px;font-size:12px;padding:7px;background:#21382a;border-color:#5e7150}
+#site-dialog .dialog-panel{width:min(460px,calc(100vw - 28px));padding:22px;text-align:start;gap:12px}#site-dialog h2{font-size:21px}#site-role{font-size:13px;color:#ddd4af}#site-status{font-size:12px;color:#b6c8ad;line-height:1.9}#site-actions{display:flex;flex-wrap:wrap;gap:8px}#site-actions button{font-size:12px;min-height:40px;padding:8px 12px;flex:1}#close-site{font-size:12px;min-height:38px;padding:8px}
+#help .dialog-panel{width:min(540px,calc(100vw - 28px));padding:23px;gap:12px;text-align:start;max-height:82dvh;overflow:auto}#help h2{font-size:21px}#help p{font-size:12px;line-height:1.9}#help .eyebrow{font-size:10px;margin:0}#help button{font-size:12px;min-height:38px;padding:8px}
+#person-dialog .dialog-panel{width:min(400px,calc(100vw - 28px));padding:22px;gap:12px}#person-dialog h2{font-size:21px}#person-dialog p,#person-dialog dl{font-size:12px}#person-dialog button{font-size:12px;min-height:38px;padding:8px}
+/* Normal panels fit a task; atlas and skill tree retain their larger workspace. */
+.character-sheet{width:min(760px,calc(100vw - 28px));max-height:82dvh;padding:20px;gap:10px}.character-sheet h2{font-size:20px}.character-sheet p{font-size:12px}.character-columns{gap:16px}#character-attributes article{padding:8px;gap:8px}#character-attributes small,.mastery-hint{font-size:11px}#character-attributes button{padding:5px;min-height:36px;min-width:38px}#character-mastery article,#character-baker article{padding:8px;font-size:12px}
+.economy-panel{width:min(780px,calc(100vw - 28px));max-height:83dvh;padding:20px;gap:12px}.economy-panel h2{font-size:21px}.economy-tabs button{font-size:12px;min-height:38px;padding:7px}.economy-panel #economy-content{max-height:54dvh;min-height:140px}.economy-panel .economy-stats p{padding:9px;font-size:12px}.economy-panel #economy-notice{font-size:12px}
+.gear-panel{width:min(980px,calc(100vw - 28px));max-height:85dvh;padding:17px}.gear-panel h2{font-size:21px}.gear-workspace{grid-template-columns:155px minmax(220px,1fr) minmax(250px,1fr);gap:10px}.gear-section{padding:10px}.gear-section h3{font-size:14px}.gear-portrait{min-height:85px;margin:9px 0}.gear-portrait img{width:72px;height:72px}.gear-panel p{font-size:12px}.gear-panel button{font-size:12px;min-height:37px;padding:6px}#gear-bag button{grid-template-rows:40px 1fr auto auto}#gear-bag img{max-height:40px}#gear-style{min-height:0}.gear-note{font-size:11px}
+#reputation-dialog{width:min(940px,calc(100vw - 28px));max-height:85dvh;padding:17px}#reputation-dialog h2{font-size:21px}#reputation-dialog h3{font-size:15px}#reputation-dialog p,#reputation-dialog label,#reputation-dialog small{font-size:12px}.people-layout{grid-template-columns:minmax(155px,.75fr) minmax(225px,1fr) minmax(210px,1fr);gap:10px}.people-layout>section{padding:10px}#reputation-dialog button{font-size:12px;padding:7px;min-height:37px}#people-history,#people-witnesses{max-height:330px;font-size:11px}.person-card{grid-template-columns:32px 1fr;gap:3px 6px}.person-card img,.person-silhouette{width:30px;height:38px}.person-card strong{font-size:12px}#reputation-dialog textarea{min-height:62px}
+/* Compact combat strip; the same HP/ST/MP remain in the shared HUD. */
+body[data-area=combat] #hud .character-panel{display:flex}body[data-area=combat] #hud .location-panel{top:18px;bottom:auto;left:18px}
+#hud #combat-hud{right:auto;left:50%;top:auto;bottom:105px;transform:translateX(-50%);width:min(620px,calc(100% - 28px));padding:8px 10px;background:#13271fe8;border-color:#788361;font-size:11px;line-height:1.5;display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+#combat-hud>h2,#combat-hud>p:has(#combat-hp),#combat-hud>p:has(#combat-st),#combat-hud>p:has(#combat-mp),#combat-hud>small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);margin:-1px;padding:0}
+#combat-hud #combat-enemies{font-size:10px;gap:10px;align-self:center;color:#d9c8a3}#combat-hud #combat-note{font-size:10px;color:#becaae;grid-column:1/-1;line-height:1.6}#combat-hud button{font-size:10px;min-height:28px;padding:4px 8px}#combat-hud .combat-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;grid-column:1/-1}#combat-hud .combat-abilities span{padding:5px 7px;border:1px solid #4a6146;background:#20372a;font-size:10px;line-height:1.5}
+@media(max-width:1000px){.gear-workspace{grid-template-columns:145px minmax(220px,1fr)}#gear-details{grid-column:1/-1}.people-layout{grid-template-columns:1fr 1fr}.people-ledger{grid-column:1/-1}}
+@media(max-width:600px){
+  /* The runtime matches the logical canvas aspect to this portrait viewport. */
+  body[data-screen=village] #world,body[data-screen=pause] #world{width:100%;height:100%;object-fit:fill}
+  #hud .character-panel{right:10px;top:10px;min-width:0;width:198px;padding:8px;gap:7px}#hud .character-panel canvas{width:24px;height:30px}.hud-identity{gap:6px;margin-bottom:5px}#hud .hud-identity strong{font-size:12px}#hud .hud-identity span{font-size:10px}.hud-meter{grid-template-columns:24px minmax(30px,1fr) 48px;gap:4px}.hud-meter b{font-size:9px}#hud .hud-meter>span{font-size:9px}
+  #hud .location-panel,body[data-area=combat] #hud .location-panel{left:10px;top:10px;bottom:auto;min-width:0;width:160px;max-width:calc(100% - 218px);padding:8px}#hud .location-panel strong{font-size:11px}#hud .location-panel small{font-size:9px;line-height:1.7}#hud .location-panel .eyebrow{font-size:8px}#hud-clock-state{font-size:10px;top:8px;left:7px}
+  #hud .hud-dock{bottom:12px;gap:5px;padding:7px}#hud .hud-dock button{width:43px;min-width:43px;height:43px;min-height:43px;padding:9px}.dock-icon{width:23px;height:23px}.dock-tooltip{font-size:10px;padding:7px 9px}.dock-button:first-child .dock-tooltip{left:auto;right:-8px;transform:translateY(0)}.dock-button:last-child .dock-tooltip{left:-8px;transform:translateY(0)}
+  #hud .interaction-prompt{bottom:90px;min-height:36px;padding:8px 12px;font-size:11px;max-width:calc(100% - 24px)}#hud .welcome,.hud-rest-chip{bottom:137px;font-size:10px;max-width:calc(100% - 24px)}#local-busy{top:124px;bottom:auto;left:12px;font-size:10px;max-width:calc(100% - 24px)}
+  .settings-panel{padding:16px;gap:14px}#settings-dialog{max-height:82dvh}.character-sheet{padding:15px}.character-columns{grid-template-columns:1fr;gap:12px}.economy-panel{padding:15px}.economy-panel h2,.character-sheet h2{font-size:18px}.economy-tabs{gap:5px}.economy-tabs button{font-size:10px;padding:6px;min-height:36px}
+  .gear-panel{padding:12px}.gear-workspace{grid-template-columns:1fr}.gear-loadout .gear-portrait{display:none}#gear-slots{grid-template-columns:repeat(3,minmax(0,1fr))}#gear-details{grid-column:auto}#gear-slots button{font-size:10px}#gear-item-title{font-size:15px}
+  #reputation-dialog{padding:12px}.people-layout{display:block}.people-layout>section{margin-block:9px}#people-list{grid-template-columns:1fr 1fr}.person-card{grid-template-columns:1fr}.person-card img,.person-silhouette{display:none}
+  #hud #combat-hud{bottom:89px;padding:7px 8px;gap:5px 8px}#combat-hud .combat-abilities span{font-size:9px;padding:5px}#combat-hud #combat-note{font-size:9px}
+}
+@media(max-height:540px){#hud .hud-dock{bottom:9px;padding:5px}#hud .hud-dock button{height:38px;min-height:38px;width:42px;min-width:42px}.dock-icon{width:22px;height:22px}#hud .interaction-prompt,#hud #combat-hud{bottom:75px}.hud-rest-chip,#hud .welcome{bottom:122px}.settings-panel{padding:13px}}
+@media(prefers-reduced-motion:reduce){#hud .hud-dock,#hud .hud-dock button,.dock-tooltip{transition:none}}

@@ -18,6 +18,7 @@ from play_village_ar import NPC_NAMES
 from play_village_career_genesis import prepare_career_bakery_genesis
 from walking import next_road
 from combat_service import CombatService
+from locomotion_service import VillageLocomotion
 from carlos_sim import DomainEvent
 from carlos_sim.pixel_combat import ARENA,ROAD
 from carlos_sim.store import InvalidEvent
@@ -28,6 +29,7 @@ from atlas_view import RoadAtlas
 from reputation_view import RoadFaces, FIELDS as SOCIAL_FIELDS
 from rest_control import RestControl
 from world_content import NAMES as CONTENT_NAMES
+from village_view import public_sight
 NPC_NAMES={**NPC_NAMES,**CONTENT_NAMES}
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
@@ -143,6 +145,7 @@ class EngineReadSession:
             self.gateway = PlayerGateway(self.store, self.clock,
                                          world_id=WORLD, player_id=PLAYER, engine=self.engine)
             self.combat=CombatService(self,WORLD,PLAYER)
+            self.locomotion=VillageLocomotion(self,WORLD,PLAYER)
             self.faces=RoadFaces(self,WORLD,PLAYER,names=NPC_NAMES)
             self.atlas.observe(self.gateway.inspect())
         except Exception:
@@ -207,6 +210,8 @@ class EngineReadSession:
             while len(self.motions)>32:
                 self.motions.popitem(last=False)
         self.follow_walk()
+        if self.navigation_mode!='manual' and 'locomotion' in after.rpg_profiles[PLAYER]:
+            if player_travel_signal(self.store.load(WORLD),PLAYER) is None:self.locomotion.sync_site()
         return result
 
     def follow_walk(self):
@@ -301,6 +306,7 @@ class EngineReadSession:
             self.gateway.move(command['route_id'], command_id=cid,
                               expected_revision=self.gateway.inspect().revision)
             self.walk_target=None;self.navigation_mode='auto'
+            self.locomotion.suspend()
             self.notice='بدأت رحلة فعلية؛ الوصول عند انتهاء زمن الطريق.'
         elif command.get('action') in ('walk','map_travel'):
             if self.store.load(WORLD).entities[PLAYER]['location_id']==ARENA:raise ValueError('Use arena return gate')
@@ -320,6 +326,7 @@ class EngineReadSession:
             # A new intention does not cancel the already committed journey.
             previous=(self.walk_target,self.navigation_mode)
             self.walk_target=command['site_id'];self.navigation_mode='map' if command['action']=='map_travel' else 'manual'
+            if command['action']=='map_travel':self.locomotion.suspend()
             try:self.follow_walk()
             except Exception:
                 self.walk_target,self.navigation_mode=previous
@@ -382,8 +389,9 @@ class EngineReadSession:
         if cv['transition'] or cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
         return self.snapshot()
 
-    def snapshot(self):
-        with self.store.read_consistent(WORLD):
+    def snapshot(self,*,verify=True):
+        read_scope=self.store.read_consistent if verify else self.store.read_latest
+        with read_scope(WORLD):
             view = self.gateway.local_people()
             status = self.gateway.status()
             scene = self.gateway.inspect()
@@ -442,11 +450,13 @@ class EngineReadSession:
                 'player_hp':dict(hp), 'player_level':profile.get('level'),
                 'economy':economy,'player_activity':scene.details.get('activity'),
                 'news_board':board,
-                'combat_view':self.combat.view(),
+                'combat_view':self.combat.view(state=state),
+                'movement_view':self.locomotion.view(state),
                 'location_id':view.details['location_id'],
                 'location_name':next((s['name'] for s in SITES
                                       if s['id'] == view.details['location_id']), 'موقع غير معروض'),
                 'sites':[dict(s) for s in SITES if s['id'] in state.locations], 'people':people,
+                'sight':public_sight(state,PLAYER,SITES,NPC_NAMES,display_position,manual=self.navigation_mode=='manual') if self.world_content else None,
                 'navigation':{'mode':self.navigation_mode,'target_id':self.walk_target,'pending':walking_pending},
                 'player_travel':journey, 'motions':[] if walking_pending else [m for m in self.motions.values() if m['origin']==view.details['location_id']],
                 'exits':[dict(r) for r in scene.details.get('exits',())],

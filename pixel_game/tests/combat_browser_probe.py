@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,math,subprocess,sys,time,urllib.request
 from playwright.sync_api import sync_playwright
+from browser_clock import select_world_speed, click_route
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts'
 
 def main():
@@ -80,10 +81,10 @@ def main():
                 if view['gear']['equipped'].get('weapon')!=wanted:
                     page.locator('#gear-action').click();until(lambda:view['gear']['equipped'].get('weapon')==wanted)
                 page.locator('#close-equipment').click()
-                page.locator('#time-speed').select_option('60');until(lambda:world['simulation']['speed']==60)
+                select_world_speed(page,'60');until(lambda:world['simulation']['speed']==60)
                 if world['location_id']=='market':
                     for route,dest in [('bakery-market','bakery'),('farm-bakery','farm')]:
-                        page.locator(f'[data-route="{route}"]').click();until(lambda:world['location_id']==dest and world['player_travel'] is None)
+                        click_route(page,f'[data-route="{route}"]');until(lambda:world['location_id']==dest and world['player_travel'] is None)
                 until(lambda:world['location_id']=='farm' and not world['navigation']['pending'])
                 speed=page.evaluate("async k=>(await import('/core.mjs')).CLASSES.find(x=>x.id===k).speed",kind)
                 page.wait_for_timeout(100)
@@ -95,11 +96,11 @@ def main():
                 assert not view.get('error'),view.get('error')
                 if kind=='mage':
                     # Real economy speed changes must not multiply attack/cooldown time.
-                    page.locator('#time-speed').select_option('3600');until(lambda:view['simulation']['speed']==3600)
+                    select_world_speed(page,'3600');until(lambda:view['simulation']['speed']==3600)
                     t=view['combat']['clock'];w=view['world_time'];wall=time.monotonic()
                     until(lambda:view['world_time']-w>=120,seconds=10)
                     assert 100<=view['combat']['clock']-t<=(time.monotonic()-wall)*1300+300
-                    page.locator('#time-speed').select_option('10')
+                    select_world_speed(page,'10')
                     page.keyboard.press('Escape');until(lambda:view['combat']['paused'])
                     t=view['combat']['clock'];page.wait_for_timeout(500);assert view['combat']['clock']==t
                     page.locator('#resume').click();until(lambda:not view['combat']['paused'])

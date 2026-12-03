@@ -1,5 +1,6 @@
 """Additional UI-only checks in the SAME progression-probe world and Chrome page."""
 import json
+from browser_clock import select_world_speed, pause_game, click_route
 
 
 class UnifiedChecks:
@@ -13,7 +14,7 @@ class UnifiedChecks:
         tested = []
         kinds = [kind for kind in ('warrior', 'ranger', 'mage', 'goblin') if kind != selected]
         for kind in kinds + [selected]:
-            page.locator('#pause-button').click()
+            pause_game(page)
             self.until(lambda: self.world['simulation']['paused'])
             page.locator('#change-class').click()
             page.locator(f'[data-class="{kind}"] button').click()
@@ -70,7 +71,7 @@ class UnifiedChecks:
         page = self.page
 
         def travel(destination):
-            page.locator('[data-route="bakery-market"]').click()
+            click_route(page,'[data-route="bakery-market"]')
             self.until(lambda: self.world['location_id'] == destination
                        and not self.world['player_travel'] and not self.world['navigation']['pending'])
 
@@ -130,7 +131,7 @@ class UnifiedChecks:
         page = self.page
         assert self.view['development'] == expected
         self.until(lambda: not self.world['simulation']['paused'])
-        page.locator('#time-speed').select_option('3600')
+        select_world_speed(page,'3600')
         self.until(lambda: self.world['simulation']['speed'] == 3600
                    and not self.world['simulation']['paused'])
         self.until(lambda: 14400 <= self.world['time_seconds'] < 21600, seconds=300)

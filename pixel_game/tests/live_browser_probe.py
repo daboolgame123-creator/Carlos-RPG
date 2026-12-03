@@ -5,7 +5,7 @@ import sys
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
-from browser_clock import set_world_clock
+from browser_clock import set_world_clock, select_world_speed, refresh_scene, click_route
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts'
@@ -36,7 +36,7 @@ def main():
                 button=page.locator(f'[data-class="{c}"] button');button.click();assert button.get_attribute('aria-pressed')=='true'
             page.screenshot(path=str(OUT/'03-classes.png'))
             page.locator('#enter-village').click()
-            page.locator('#bridge-status').filter(has_text='متصل').wait_for()
+            page.locator('#bridge-status').filter(has_text='متصل').wait_for(state='attached')
             def scene():
                 return page.evaluate("async()=>{const token=document.querySelector('meta[name=carlos-read-token]').content;return(await fetch('/api/scene',{headers:{'X-Carlos-Read':token}})).json()}")
             def until(predicate,seconds=30,interval=200):
@@ -77,7 +77,7 @@ def main():
             page.keyboard.down('ArrowLeft');page.wait_for_timeout(1700);page.keyboard.up('ArrowLeft')
             page.emulate_media(reduced_motion='no-preference');page.wait_for_timeout(100);blocked=frame()
             # Real idle NPC arrival/departure: Huda's scheduled delivery round.
-            page.locator('#time-speed').select_option('60')
+            select_world_speed(page,'60')
             set_world_clock(page,False)
             moving=until(lambda v:any(m['actor_id']=='huda' for m in v['motions']))
             assert moving['time_seconds']>baseline['time_seconds']
@@ -93,14 +93,14 @@ def main():
             pause_clock()
             # Explicit route still sends ONE adjacent trip. PIXEL-04's dedicated
             # gate suite walks through every actual named F gate in both ways.
-            start=scene();page.locator('[data-route="home-market"]').click()
+            start=scene();click_route(page,'[data-route="home-market"]')
             travelling=until(lambda v:v['player_travel'] is not None)
             trip=travelling['player_travel'];assert trip['origin']=='market'
             assert travelling['location_id'] is None
             page.wait_for_timeout(350);assert scene()['time_seconds']==travelling['time_seconds']
             set_world_clock(page,False)
             arrived=until(lambda v:v['player_travel'] is None and v['location_id']==trip['destination'])
-            page.locator('#engine-location').filter(has_text=arrived['location_name']).wait_for()
+            page.locator('#engine-location').filter(has_text=arrived['location_name']).wait_for(state='attached')
             assert arrived['time_seconds']>=trip['due']
             page.screenshot(path=str(OUT/'03-arrival.png'))
             page.keyboard.press('Escape');page.locator('#pause').wait_for(state='visible')
@@ -117,7 +117,7 @@ def main():
             pause_clock()
             # Let the genuine engine reach daylight; never inject a fake clock.
             if '--skip-daylight' not in sys.argv:
-                page.locator('#time-speed').select_option('3600')
+                select_world_speed(page,'3600')
                 until(lambda v:v['simulation']['speed']==3600)
                 set_world_clock(page,False)
                 daytime=until(lambda v:v['time_seconds']>=28800,seconds=180,interval=1000)
@@ -136,8 +136,8 @@ def main():
             page.keyboard.down('KeyD');page.wait_for_timeout(200);page.keyboard.up('KeyD');page.wait_for_timeout(100)
             assert frame()!=class_frame,'Changed class must remain mobile at the actual engine site'
             # Failure clears current information; successful refresh recovers.
-            page.route('**/api/scene',lambda r:r.abort());page.locator('#refresh-scene').click()
-            page.locator('#bridge-status').filter(has_text='تعذرت').wait_for()
+            page.route('**/api/scene',lambda r:r.abort());refresh_scene(page)
+            page.locator('#bridge-status').filter(has_text='تعذرت').wait_for(state='attached')
             prompt=page.locator('#inspect-person')
             assert prompt.is_visible() and prompt.is_disabled()
             assert prompt.inner_text()=='المعلومات · بانتظار تأكيد الاتصال'
@@ -145,8 +145,8 @@ def main():
             routes=page.locator('#travel-routes button')
             assert routes.count()>0 and page.locator('#travel-routes button:disabled').count()==routes.count()
             page.keyboard.press('KeyE');assert not page.locator('#person-dialog').evaluate('(e)=>e.open')
-            page.unroute('**/api/scene');page.locator('#refresh-scene').click()
-            page.locator('#bridge-status').filter(has_text='متصل').wait_for()
+            page.unroute('**/api/scene');refresh_scene(page)
+            page.locator('#bridge-status').filter(has_text='متصل').wait_for(state='attached')
             for size in [{'width':1024,'height':768},{'width':390,'height':844}]:
                 page.set_viewport_size(size);assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.screenshot(path=str(OUT/'03-narrow.png'))

@@ -73,8 +73,8 @@ def test_player_explicitly_mines_one_funded_unit_from_finite_reserve(tmp_path):
     with SQLiteEventStore(database) as store:
         _seed(store)
         opening = store.verify(WORLD)
-        assert opening.schema_version == SCHEMA_VERSION == 53
-        assert opening.rules_version == RULES_VERSION == 84
+        assert opening.schema_version == SCHEMA_VERSION == 54
+        assert opening.rules_version == RULES_VERSION == 85
         assert opening.entities[PLAYER]["controller"] == "player"
         assert PLAYER not in opening.npcs
         assert opening.production_jobs == {}
