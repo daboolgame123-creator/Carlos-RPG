@@ -71,6 +71,8 @@ jobs:
           $hash = (Get-FileHash -LiteralPath 'dist/Carlos-RPG.exe').Hash.ToLowerInvariant()
           "$hash  Carlos-RPG.exe" | Set-Content -LiteralPath 'dist/SHA256SUMS.txt' -Encoding ascii
           "Windows x64 executable verified from $env:GITHUB_SHA." >> $env:GITHUB_STEP_SUMMARY
+      - name: Verify local update and backup behavior
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File godot_game/tools/test-install-local.ps1
       - uses: actions/upload-artifact@v6
         with:
           name: Carlos-Godot-Windows-x64

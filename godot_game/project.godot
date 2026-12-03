@@ -3,6 +3,8 @@ config_version=5
 
 [application]
 config/name="Carlos RPG"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="CarlosRPG"
 run/main_scene="res://game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/max_fps=60

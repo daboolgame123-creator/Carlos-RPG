@@ -7,6 +7,9 @@ var _errors: Array[String] = []
 
 func run(game: Node) -> void:
 	_game = game
+	_expect(ProjectSettings.get_setting("application/config/use_custom_user_dir", false)
+		and ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG",
+		"player data directory is not configured independently")
 	_economy_rejections()
 	await _movement()
 	await _market_visit()
