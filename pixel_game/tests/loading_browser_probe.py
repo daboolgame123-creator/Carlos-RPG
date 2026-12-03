@@ -41,7 +41,12 @@ def main():
                 while time.monotonic()<deadline:
                     if test():return
                     page.wait_for_timeout(80)
-                raise AssertionError('Loading UI condition did not arrive: '+str(view.get('combat')))
+                raise AssertionError('Loading UI condition did not arrive: '+json.dumps({
+                    'combat':view.get('combat'),'location':view.get('location_id'),
+                    'world_time':view.get('world_time'),'traveling':view.get('traveling'),
+                    'transition':view.get('transition'),'simulation':view.get('simulation'),
+                    'bridge_error':server.bridge.error,'combat_error':server.bridge.combat.error,
+                    'locomotion_error':server.bridge.locomotion.error},ensure_ascii=False))
             until(lambda:bool(view.get('gear')))
             def axis(key,axis,target,positive):
                 page.locator('#world').focus();page.keyboard.down(key)
@@ -80,13 +85,18 @@ def main():
             assert page.locator('#pause').is_visible()
             page.screenshot(path=str(OUT/'performance-transition-paused.png'))
             page.locator('#resume').click()
-            until(lambda:view['combat']['status']=='active' and view['location_id']=='glade')
+            # ``status == active`` remains true during a combat pause; wait for
+            # the authoritative acknowledgments from both clocks before leave.
+            until(lambda:view['combat']['status']=='active' and view['location_id']=='glade'
+                  and not view['simulation']['paused'] and not view['combat']['paused']
+                  and not view['traveling'])
             until(lambda:page.locator('#area-transition').is_hidden())
             assert not view['traveling']
             page.locator('#combat-return').click()
-            until(lambda:view['combat']['status']=='returning')
+            until(lambda:view['combat']['status']=='returning' and view['traveling'])
             assert page.locator('#area-transition').is_visible()
-            until(lambda:view['combat']['status']=='village' and view['location_id']=='farm')
+            until(lambda:view['combat']['status']=='village' and view['location_id']=='farm'
+                  and not view['traveling'])
             until(lambda:page.locator('#area-transition').is_hidden() and page.locator('#local-busy').is_hidden())
             assert not errors,errors
             result={'chrome':browser.version,'slow_request_indicator':True,'no_percentage_or_pretend_arrival':True,
