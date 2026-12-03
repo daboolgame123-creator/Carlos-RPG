@@ -1,0 +1,38 @@
+{
+  "chrome": "152.0.7977.84",
+  "real_road_seconds": {
+    "market_bakery": 40,
+    "bakery_home": 130,
+    "home_farm": 190,
+    "farm_glade": 20
+  },
+  "no_early_arrival": true,
+  "confirmed_fog": true,
+  "read_only_atlas": true,
+  "session_reload_discovery": true,
+  "m_and_button": true,
+  "zoom_wheel_drag_keys_touch": true,
+  "mobile_width": 390,
+  "arrival_options_visible_disabled": true,
+  "existing_combat_gate_retained": true,
+  "keyboard_information_boundary_stable": true,
+  "second_leg_avatar_uses_confirmed_origin": true,
+  "map_commands": [
+    {
+      "command_id": "cef594f3-f25d-418d-98f0-613643797abc",
+      "action": "map_travel",
+      "site_id": "bakery"
+    },
+    {
+      "command_id": "3e18d615-7955-4ccf-9cf0-af93adf97b65",
+      "action": "map_travel",
+      "site_id": "home"
+    },
+    {
+      "command_id": "62fc6308-3267-4494-b916-6bb8c018e9f8",
+      "action": "map_travel",
+      "site_id": "farm"
+    }
+  ],
+  "page_errors": []
+}

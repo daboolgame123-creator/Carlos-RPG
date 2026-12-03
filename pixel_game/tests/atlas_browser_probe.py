@@ -82,10 +82,12 @@ def main():
             walk_x(475);until(lambda:information.is_disabled())
             opened()
             assert discovered()=={'market'}
-            assert {p['id'] for p in latest['places']}=={'market','bakery','home'}
+            assert {p['id'] for p in latest['places']}=={'market','bakery','home','iron_mine'}
+            assert next(p for p in latest['places'] if p['id']=='iron_mine')['discovered'] is False
+            assert not {'smithy','charcoal_kiln','lumberyard'} & {p['id'] for p in latest['places']}
             initial_revision=latest['revision'];page.wait_for_timeout(700)
             assert latest['revision']==initial_revision,'Map reads must not mutate the paused pulse fixture'
-            assert latest['simulation']['speed']==10
+            assert latest['simulation']['speed']==60
             fog=lambda:page.evaluate("()=>document.getElementById('atlas-fog').getContext('2d').getImageData(135,188,1,1).data[3]")
             assert fog()>0
             page.locator('#atlas-zoom-in').click()
@@ -108,8 +110,8 @@ def main():
             assert 'بانتظار تأكيد الوصول' in page.locator('#atlas-status').inner_text()
             page.keyboard.press('KeyM');assert page.locator('#atlas-dialog').is_hidden()
             until(lambda:page.locator('#arrival-status').is_visible())
-            assert page.locator('#travel-routes button').count()==2
-            assert page.locator('#travel-routes button:disabled').count()==2
+            assert page.locator('#travel-routes button').count()==3
+            assert page.locator('#travel-routes button:disabled').count()==3
             until(lambda:page.locator('#inspect-person').is_visible() and page.locator('#inspect-person').is_disabled())
             assert 'بانتظار تأكيد الوصول' in page.locator('#inspect-person').inner_text()
             page.locator('#world').focus();page.keyboard.press('KeyM')
