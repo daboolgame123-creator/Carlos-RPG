@@ -178,7 +178,8 @@ def main():
                     raise AssertionError(('Farm gate keyboard approach blocked',scene()['movement_view']))
                 finally:page.keyboard.up(key)
 
-            village_axis('KeyD','x',800);village_axis('KeyW','y',320);village_axis('KeyD','x',930)
+            # Walk around the farm-side trees, then cross the actual bridge gap.
+            village_axis('KeyD','x',870);village_axis('KeyW','y',320);village_axis('KeyD','x',930)
             page.locator('#enter-combat').wait_for(state='visible',timeout=8000)
             page.locator('#enter-combat').click()
 
