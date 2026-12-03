@@ -36,6 +36,8 @@ ASSETS = {
     "/news.mjs": ("news.mjs", "text/javascript; charset=utf-8"),
     "/roaming.mjs": ("roaming.mjs", "text/javascript; charset=utf-8"),
     "/combat.mjs": ("combat.mjs", "text/javascript; charset=utf-8"),
+    "/combat_frame.mjs": ("combat_frame.mjs", "text/javascript; charset=utf-8"),
+    "/loading.mjs": ("loading.mjs", "text/javascript; charset=utf-8"),
     "/character.mjs": ("character.mjs", "text/javascript; charset=utf-8"),
     "/clock.mjs": ("clock.mjs", "text/javascript; charset=utf-8"),
     "/atlas.mjs": ("atlas.mjs", "text/javascript; charset=utf-8"),
@@ -126,7 +128,7 @@ class GameHandler(BaseHTTPRequestHandler):
         self.connection.settimeout(3)
         try:
             command=json.loads(self.rfile.read(size))
-            result=(self.server.bridge.combat.input(command) if self.path=='/api/combat/input'
+            result=(self.server.bridge.combat.input(command,compact=self.headers.get('X-Carlos-Combat-View')=='frame-v1') if self.path=='/api/combat/input'
                     else self.server.bridge.control(command))
         except MarketCommandError as exc:
             self.send_payload(json.dumps({'market_error':exc.code}).encode(),

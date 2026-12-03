@@ -1,0 +1,12 @@
+{
+  "chrome": "158.0.8127.37",
+  "slow_request_indicator": true,
+  "no_percentage_or_pretend_arrival": true,
+  "rejected_request_cleans_both_indicators": true,
+  "actual_road_seconds": 20,
+  "Esc_freezes_actual_road": true,
+  "pause_controls_visible_above_transition": true,
+  "arrival_and_return_confirmed": true,
+  "mobile_width": 390,
+  "page_errors": []
+}

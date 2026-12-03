@@ -1,0 +1,102 @@
+{
+  "baseline_sha": "9fcdc1f8a66ae45ce6fb634649bc67c2eef6aad8",
+  "same_computer": true,
+  "identical_probe_and_interpreter": true,
+  "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "processor": "Intel64 Family 6 Model 69 Stepping 1, GenuineIntel",
+  "logical_cpus": 4,
+  "order": [
+    "baseline",
+    "candidate"
+  ],
+  "before": {
+    "chrome": "158.0.8127.37",
+    "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+    "viewport": [
+      1440,
+      900
+    ],
+    "travel_ack_ms": 2148.9413999952376,
+    "enter_active_ms": 7089.247700001579,
+    "combat_wall_seconds": 9.522998600034043,
+    "combat_clock_ms": 7300,
+    "combat_clock_per_wall_second": 766.5652707303668,
+    "input_response": {
+      "count": 37,
+      "median_ms": 203.4000000357628,
+      "p95_ms": 326.69999998807907,
+      "max_ms": 376.5
+    },
+    "input_bytes": {
+      "median": 33167,
+      "total": 1248233
+    },
+    "raf": {
+      "count": 572,
+      "median_ms": 16.700000000000728,
+      "p95_ms": 16.799999999999272,
+      "max_ms": 17.69999999999709
+    },
+    "draw": {
+      "count": 206,
+      "median_ms": 2.699999988079071,
+      "p95_ms": 3.399999976158142,
+      "max_ms": 7.199999988079071
+    },
+    "raf_over50ms": 0,
+    "long_tasks": {
+      "count": 0,
+      "median_ms": null,
+      "p95_ms": null,
+      "max_ms": null
+    },
+    "player_x": 397.0,
+    "errors": []
+  },
+  "after": {
+    "chrome": "158.0.8127.37",
+    "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+    "viewport": [
+      1440,
+      900
+    ],
+    "travel_ack_ms": 1230.032299994491,
+    "enter_active_ms": 3760.4888000059873,
+    "combat_wall_seconds": 8.104814199963585,
+    "combat_clock_ms": 7600,
+    "combat_clock_per_wall_second": 937.714278512905,
+    "input_response": {
+      "count": 74,
+      "median_ms": 22.80000001192093,
+      "p95_ms": 88.80000001192093,
+      "max_ms": 127.69999998807907
+    },
+    "input_bytes": {
+      "median": 14223.0,
+      "total": 1089822
+    },
+    "raf": {
+      "count": 487,
+      "median_ms": 16.69999999999891,
+      "p95_ms": 16.80000000000109,
+      "max_ms": 17.799999999999272
+    },
+    "draw": {
+      "count": 179,
+      "median_ms": 0.5999999642372131,
+      "p95_ms": 1.100000023841858,
+      "max_ms": 4
+    },
+    "raf_over50ms": 0,
+    "long_tasks": {
+      "count": 0,
+      "median_ms": null,
+      "p95_ms": null,
+      "max_ms": null
+    },
+    "player_x": 364.0,
+    "errors": []
+  },
+  "timing_threshold_is_not_a_test_gate": true
+}

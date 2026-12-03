@@ -21,6 +21,16 @@
 <main id="game-shell">
   <canvas id="world" width="640" height="360" tabindex="0" aria-label="قرية عين الصفا. تحرك بالأسهم أو مفاتيح W A S D، واضغط Escape للإيقاف."></canvas>
   <div class="vignette" aria-hidden="true"></div>
+  <section id="area-transition" hidden role="status" aria-live="polite" aria-label="حالة الانتقال">
+    <div class="transition-panel">
+      <p class="eyebrow">بين طرق العالم</p>
+      <div class="pixel-road" aria-hidden="true"><i></i><b></b><span></span></div>
+      <h2 id="transition-destination"></h2>
+      <p id="transition-status"></p>
+      <small>التفاعل بعد تأكيد الوصول · Esc للإيقاف</small>
+    </div>
+  </section>
+  <div id="local-busy" hidden role="status" aria-live="polite"><i aria-hidden="true"></i><span id="local-busy-label"></span></div>
   <div class="brand-corner">كارلوس <span>عالم تحيا فيه</span></div>
   <span class="version">الشخصية والإتقان · PIXEL-07</span>
 

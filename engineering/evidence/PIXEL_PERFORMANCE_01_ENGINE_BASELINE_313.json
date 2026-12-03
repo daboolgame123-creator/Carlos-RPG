@@ -1,0 +1,271 @@
+{
+  "python": "3.13.18 (main, Oct 26 2026, 14:10:48) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "steps": 40,
+  "source_root": "C:\\Users\\dell\\OneDrive\\Desktop\\Carlos-RPG\\.pixel-qa\\performance-parity-p3whrd6x\\baseline",
+  "timings": {
+    "initialization": {
+      "count": 1,
+      "median_ms": 1511.4107999834232,
+      "max_ms": 1511.4107999834232,
+      "total_ms": 1511.4107999834232
+    },
+    "enter_command": {
+      "count": 1,
+      "median_ms": 1945.7976999692619,
+      "max_ms": 1945.7976999692619,
+      "total_ms": 1945.7976999692619
+    },
+    "arrival_advance": {
+      "count": 1,
+      "median_ms": 1207.3935000225902,
+      "max_ms": 1207.3935000225902,
+      "total_ms": 1207.3935000225902
+    },
+    "arrival_combat_activation": {
+      "count": 1,
+      "median_ms": 971.0031999857165,
+      "max_ms": 971.0031999857165,
+      "total_ms": 971.0031999857165
+    },
+    "world_advance": {
+      "count": 40,
+      "median_ms": 93.59434997895733,
+      "max_ms": 223.75469998223707,
+      "total_ms": 3735.8879997045733
+    },
+    "input": {
+      "count": 40,
+      "median_ms": 31.20849997503683,
+      "max_ms": 56.297399976756424,
+      "total_ms": 1239.4012997392565
+    },
+    "combat_step": {
+      "count": 40,
+      "median_ms": 172.1935000095982,
+      "max_ms": 310.6557000428438,
+      "total_ms": 7117.081499949563
+    },
+    "character_view": {
+      "count": 40,
+      "median_ms": 22.21240001381375,
+      "max_ms": 32.102700031828135,
+      "total_ms": 856.7046000389382
+    },
+    "full_verify": {
+      "count": 1,
+      "median_ms": 557.3181000072509,
+      "max_ms": 557.3181000072509,
+      "total_ms": 557.3181000072509
+    }
+  },
+  "view_bytes": {
+    "median": 33083.0,
+    "max": 33084
+  },
+  "revision": 217,
+  "world_time": 160,
+  "combat_clock": 4000,
+  "state_sha256": "f2ad8beaf899276ff621a58ecaa6f6ed55b30764ca1e7762f15abeab79074b99",
+  "full_replay_matches": true,
+  "ledger_sha256": "abbe1e3ead628aa107cce10e13835051328d39a37572acc402bc57d731f98b87",
+  "snapshot_count": 4,
+  "money": {
+    "coin_copper": 6,
+    "food": 0
+  },
+  "profile": [
+    {
+      "file": "performance_engine_probe.py",
+      "line": 25,
+      "function": "measured",
+      "calls": 160,
+      "self_seconds": 0.004537800000000001,
+      "cumulative_seconds": 12.9500183
+    },
+    {
+      "file": "store.py",
+      "line": 149,
+      "function": "load",
+      "calls": 403,
+      "self_seconds": 0.0086891,
+      "cumulative_seconds": 9.1769931
+    },
+    {
+      "file": "store.py",
+      "line": 156,
+      "function": "_load",
+      "calls": 403,
+      "self_seconds": 0.12713870000000002,
+      "cumulative_seconds": 9.1417012
+    },
+    {
+      "file": "performance_engine_probe.py",
+      "line": 48,
+      "function": "<lambda>",
+      "calls": 40,
+      "self_seconds": 0.004662,
+      "cumulative_seconds": 7.116611600000001
+    },
+    {
+      "file": "combat_service.py",
+      "line": 62,
+      "function": "pump",
+      "calls": 40,
+      "self_seconds": 0.013516700000000001,
+      "cumulative_seconds": 7.111949600000001
+    },
+    {
+      "file": "domain.py",
+      "line": 248,
+      "function": "_decode_checked",
+      "calls": 1223,
+      "self_seconds": 0.5841747,
+      "cumulative_seconds": 6.6777853
+    },
+    {
+      "file": "store.py",
+      "line": 100,
+      "function": "_decode_state",
+      "calls": 806,
+      "self_seconds": 0.0076807,
+      "cumulative_seconds": 5.623026
+    },
+    {
+      "file": "combat_service.py",
+      "line": 19,
+      "function": "record",
+      "calls": 40,
+      "self_seconds": 0.009531900000000001,
+      "cumulative_seconds": 5.0350199
+    },
+    {
+      "file": "domain.py",
+      "line": 232,
+      "function": "from_dict",
+      "calls": 806,
+      "self_seconds": 0.0187374,
+      "cumulative_seconds": 4.2054833
+    },
+    {
+      "file": "domain.py",
+      "line": 17,
+      "function": "_thaw",
+      "calls": 1666602,
+      "self_seconds": 3.6187144000000004,
+      "cumulative_seconds": 3.8702948000000004
+    },
+    {
+      "file": "performance_engine_probe.py",
+      "line": 46,
+      "function": "<lambda>",
+      "calls": 40,
+      "self_seconds": 0.0045647000000000005,
+      "cumulative_seconds": 3.735513
+    },
+    {
+      "file": "engine_bridge.py",
+      "line": 118,
+      "function": "advance",
+      "calls": 40,
+      "self_seconds": 0.0120403,
+      "cumulative_seconds": 3.7309483
+    },
+    {
+      "file": "domain.py",
+      "line": 401,
+      "function": "apply_event",
+      "calls": 417,
+      "self_seconds": 0.022990200000000002,
+      "cumulative_seconds": 3.4611558000000002
+    },
+    {
+      "file": "store.py",
+      "line": 251,
+      "function": "append",
+      "calls": 80,
+      "self_seconds": 0.026832,
+      "cumulative_seconds": 3.1407614
+    },
+    {
+      "file": "living_world.py",
+      "line": 457,
+      "function": "advance",
+      "calls": 40,
+      "self_seconds": 0.022289,
+      "cumulative_seconds": 2.7823668
+    },
+    {
+      "file": "domain.py",
+      "line": 56,
+      "function": "canonical",
+      "calls": 4232,
+      "self_seconds": 0.046893300000000006,
+      "cumulative_seconds": 2.5665906
+    },
+    {
+      "file": "domain.py",
+      "line": 237,
+      "function": "_from_internal_projection",
+      "calls": 417,
+      "self_seconds": 0.0025034000000000002,
+      "cumulative_seconds": 2.4935428
+    },
+    {
+      "file": "store.py",
+      "line": 642,
+      "function": "snapshot",
+      "calls": 43,
+      "self_seconds": 0.0015448,
+      "cumulative_seconds": 2.1514547
+    },
+    {
+      "file": "combat_service.py",
+      "line": 82,
+      "function": "view",
+      "calls": 80,
+      "self_seconds": 0.0045563,
+      "cumulative_seconds": 2.0836586
+    },
+    {
+      "file": "domain.py",
+      "line": 187,
+      "function": "to_dict",
+      "calls": 1143,
+      "self_seconds": 0.0421792,
+      "cumulative_seconds": 2.0795441
+    },
+    {
+      "file": "domain.py",
+      "line": 35,
+      "function": "_freeze",
+      "calls": 648238,
+      "self_seconds": 1.4722714000000001,
+      "cumulative_seconds": 1.7306949
+    },
+    {
+      "file": "domain.py",
+      "line": 64,
+      "function": "_json_copy",
+      "calls": 2803,
+      "self_seconds": 0.010583,
+      "cumulative_seconds": 1.4714599000000002
+    },
+    {
+      "file": "domain.py",
+      "line": 60,
+      "function": "canonical_hash",
+      "calls": 1302,
+      "self_seconds": 0.0091184,
+      "cumulative_seconds": 1.3524952000000001
+    },
+    {
+      "file": "performance_engine_probe.py",
+      "line": 47,
+      "function": "<lambda>",
+      "calls": 40,
+      "self_seconds": 0.00024920000000000004,
+      "cumulative_seconds": 1.2390743000000002
+    }
+  ]
+}

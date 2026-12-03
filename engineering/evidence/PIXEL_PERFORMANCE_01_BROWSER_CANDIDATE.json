@@ -1,0 +1,604 @@
+{
+  "chrome": "158.0.8127.37",
+  "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+  "viewport": [
+    1440,
+    900
+  ],
+  "travel_ack_ms": 1230.032299994491,
+  "enter_active_ms": 3760.4888000059873,
+  "combat_wall_seconds": 8.104814199963585,
+  "combat_clock_ms": 7600,
+  "combat_clock_per_wall_second": 937.714278512905,
+  "input_response": {
+    "count": 74,
+    "median_ms": 22.80000001192093,
+    "p95_ms": 88.80000001192093,
+    "max_ms": 127.69999998807907
+  },
+  "input_bytes": {
+    "median": 14223.0,
+    "total": 1089822
+  },
+  "raf": {
+    "count": 487,
+    "median_ms": 16.69999999999891,
+    "p95_ms": 16.80000000000109,
+    "max_ms": 17.799999999999272
+  },
+  "draw": {
+    "count": 179,
+    "median_ms": 0.5999999642372131,
+    "p95_ms": 1.100000023841858,
+    "max_ms": 4
+  },
+  "raf_over50ms": 0,
+  "long_tasks": {
+    "count": 0,
+    "median_ms": null,
+    "p95_ms": null,
+    "max_ms": null
+  },
+  "network": [
+    {
+      "path": "/api/combat/input",
+      "ms": 23,
+      "bytes": 14061,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.899999976158142,
+      "bytes": 14061,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.600000023841858,
+      "bytes": 14061,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 22.19999998807907,
+      "bytes": 14061,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.600000023841858,
+      "bytes": 14063,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 47.5,
+      "bytes": 14066,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 19.700000047683716,
+      "bytes": 14066,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 29.399999976158142,
+      "bytes": 14066,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 68.10000002384186,
+      "bytes": 14062,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 45.59999996423721,
+      "bytes": 14067,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 26.5,
+      "bytes": 14067,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 32.5,
+      "bytes": 14067,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 24.900000035762787,
+      "bytes": 14067,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 17.69999998807907,
+      "bytes": 14066,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 15.600000023841858,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.299999952316284,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 27.100000023841858,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 80.09999996423721,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 19.900000035762787,
+      "bytes": 14066,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 23.69999998807907,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 22.69999998807907,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 15.600000023841858,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 16.5,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 23.299999952316284,
+      "bytes": 14066,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 23,
+      "bytes": 14070,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 25.399999976158142,
+      "bytes": 14069,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 15.399999976158142,
+      "bytes": 14155,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 18.700000047683716,
+      "bytes": 14155,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 19.400000035762787,
+      "bytes": 14155,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.19999998807907,
+      "bytes": 14084,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.80000001192093,
+      "bytes": 14084,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 13.199999988079071,
+      "bytes": 14228,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 13.899999976158142,
+      "bytes": 14228,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 22.900000035762787,
+      "bytes": 14228,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 14.099999964237213,
+      "bytes": 14155,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 21.5,
+      "bytes": 14085,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.899999976158142,
+      "bytes": 14228,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 18,
+      "bytes": 14298,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 14,
+      "bytes": 14298,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 17.399999976158142,
+      "bytes": 14225,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 23,
+      "bytes": 14153,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 24.30000001192093,
+      "bytes": 14223,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 18.19999998807907,
+      "bytes": 14223,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 21.200000047683716,
+      "bytes": 14223,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 24.600000023841858,
+      "bytes": 14150,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 18.600000023841858,
+      "bytes": 14080,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 24.099999964237213,
+      "bytes": 15920,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.399999976158142,
+      "bytes": 15920,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 18.69999998807907,
+      "bytes": 15920,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 25.599999964237213,
+      "bytes": 15847,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 40.30000001192093,
+      "bytes": 15776,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 19.399999976158142,
+      "bytes": 15849,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 22.600000023841858,
+      "bytes": 15775,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 29.899999976158142,
+      "bytes": 15775,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 25.80000001192093,
+      "bytes": 15702,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 20.599999964237213,
+      "bytes": 15702,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 24.600000023841858,
+      "bytes": 15775,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 25,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 30,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 48.69999998807907,
+      "bytes": 15633,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 127.69999998807907,
+      "bytes": 15633,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 127.30000001192093,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 25.100000023841858,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 45.60000002384186,
+      "bytes": 15633,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 21.899999976158142,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 12.600000023841858,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 25.80000001192093,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 13.300000011920929,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 31.100000023841858,
+      "bytes": 15633,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 88.80000001192093,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 23.600000023841858,
+      "bytes": 15704,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 97.40000003576279,
+      "bytes": 15633,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 13.200000047683716,
+      "bytes": 15633,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 26.099999964237213,
+      "bytes": 15633,
+      "status": 200
+    }
+  ],
+  "player_x": 364.0,
+  "errors": [],
+  "server_slow_operations": [
+    {
+      "operation": "GET",
+      "ms": 343.9055000199005
+    },
+    {
+      "operation": "POST",
+      "ms": 343.61519996309653
+    },
+    {
+      "operation": "GET",
+      "ms": 331.77040005102754
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 142.41549995495006
+    },
+    {
+      "operation": "POST",
+      "ms": 606.401700002607
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 172.74929996347055
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 210.67940001375973
+    },
+    {
+      "operation": "GET",
+      "ms": 460.6589000322856
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 268.9832999603823
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 335.1367000141181
+    },
+    {
+      "operation": "GET",
+      "ms": 577.8224999667145
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 347.5646000006236
+    },
+    {
+      "operation": "GET",
+      "ms": 561.1931000021286
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 332.5139000080526
+    },
+    {
+      "operation": "GET",
+      "ms": 857.6162000535987
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 498.59019997529685
+    },
+    {
+      "operation": "GET",
+      "ms": 545.4944999655709
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 156.17069997824728
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 120.47769996570423
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 183.39139997260645
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 202.36019999720156
+    },
+    {
+      "operation": "POST",
+      "ms": 114.82359998626634
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 285.6267999741249
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 366.52300000423566
+    },
+    {
+      "operation": "CombatService",
+      "ms": 112.5527000403963
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 140.79199999105185
+    },
+    {
+      "operation": "CombatService",
+      "ms": 198.09080002596602
+    },
+    {
+      "operation": "POST",
+      "ms": 110.77799997292459
+    }
+  ]
+}

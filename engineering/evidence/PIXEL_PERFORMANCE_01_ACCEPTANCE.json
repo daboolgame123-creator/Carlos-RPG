@@ -1,0 +1,247 @@
+{
+  "base_sha": "9fcdc1f8a66ae45ce6fb634649bc67c2eef6aad8",
+  "branch": "fix/pixel-performance",
+  "single_agent": true,
+  "owner_latest_instruction": "Finish existing measurements/checks/docs/push; no further optimization scope; record all long replies; stop after delivery",
+  "local_checks_complete": true,
+  "suites": [
+    {
+      "kind": "python_unit",
+      "python": "3.10",
+      "passed": 100,
+      "seconds": 616.064,
+      "complete": true,
+      "local_log": "pixel_game/artifacts/performance-unittest310-final.log"
+    },
+    {
+      "kind": "python_unit",
+      "python": "3.13",
+      "passed": 100,
+      "seconds": 563.304,
+      "complete": true,
+      "local_log": "pixel_game/artifacts/performance-unittest313-final.log"
+    },
+    {
+      "kind": "python_engine",
+      "python": "3.10",
+      "passed": 414,
+      "seconds": 576.28,
+      "complete": true,
+      "local_log": "pixel_game/artifacts/performance-pytest310-final.log"
+    },
+    {
+      "kind": "python_engine",
+      "python": "3.13",
+      "passed": 414,
+      "seconds": 532.6,
+      "complete": true,
+      "local_log": "pixel_game/artifacts/performance-pytest313-final.log"
+    }
+  ],
+  "javascript_passed": 122,
+  "benchmark": {
+    "baseline_sha": "9fcdc1f8a66ae45ce6fb634649bc67c2eef6aad8",
+    "same_computer": true,
+    "identical_probe_and_interpreter": true,
+    "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 69 Stepping 1, GenuineIntel",
+    "logical_cpus": 4,
+    "order": [
+      "baseline",
+      "candidate"
+    ],
+    "before": {
+      "chrome": "158.0.8127.37",
+      "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+      "viewport": [
+        1440,
+        900
+      ],
+      "travel_ack_ms": 2148.9413999952376,
+      "enter_active_ms": 7089.247700001579,
+      "combat_wall_seconds": 9.522998600034043,
+      "combat_clock_ms": 7300,
+      "combat_clock_per_wall_second": 766.5652707303668,
+      "input_response": {
+        "count": 37,
+        "median_ms": 203.4000000357628,
+        "p95_ms": 326.69999998807907,
+        "max_ms": 376.5
+      },
+      "input_bytes": {
+        "median": 33167,
+        "total": 1248233
+      },
+      "raf": {
+        "count": 572,
+        "median_ms": 16.700000000000728,
+        "p95_ms": 16.799999999999272,
+        "max_ms": 17.69999999999709
+      },
+      "draw": {
+        "count": 206,
+        "median_ms": 2.699999988079071,
+        "p95_ms": 3.399999976158142,
+        "max_ms": 7.199999988079071
+      },
+      "raf_over50ms": 0,
+      "long_tasks": {
+        "count": 0,
+        "median_ms": null,
+        "p95_ms": null,
+        "max_ms": null
+      },
+      "player_x": 397.0,
+      "errors": []
+    },
+    "after": {
+      "chrome": "158.0.8127.37",
+      "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+      "viewport": [
+        1440,
+        900
+      ],
+      "travel_ack_ms": 1230.032299994491,
+      "enter_active_ms": 3760.4888000059873,
+      "combat_wall_seconds": 8.104814199963585,
+      "combat_clock_ms": 7600,
+      "combat_clock_per_wall_second": 937.714278512905,
+      "input_response": {
+        "count": 74,
+        "median_ms": 22.80000001192093,
+        "p95_ms": 88.80000001192093,
+        "max_ms": 127.69999998807907
+      },
+      "input_bytes": {
+        "median": 14223.0,
+        "total": 1089822
+      },
+      "raf": {
+        "count": 487,
+        "median_ms": 16.69999999999891,
+        "p95_ms": 16.80000000000109,
+        "max_ms": 17.799999999999272
+      },
+      "draw": {
+        "count": 179,
+        "median_ms": 0.5999999642372131,
+        "p95_ms": 1.100000023841858,
+        "max_ms": 4
+      },
+      "raf_over50ms": 0,
+      "long_tasks": {
+        "count": 0,
+        "median_ms": null,
+        "p95_ms": null,
+        "max_ms": null
+      },
+      "player_x": 364.0,
+      "errors": []
+    },
+    "timing_threshold_is_not_a_test_gate": true
+  },
+  "schema": 53,
+  "rules": 83,
+  "data_invariants": {
+    "state_sha256": "f2ad8beaf899276ff621a58ecaa6f6ed55b30764ca1e7762f15abeab79074b99",
+    "ledger_sha256": "abbe1e3ead628aa107cce10e13835051328d39a37572acc402bc57d731f98b87",
+    "identical_on_python": [
+      "3.10",
+      "3.13"
+    ],
+    "full_verify_preserved": true,
+    "road_seconds": 20,
+    "combat_quantum_ms": 100,
+    "max_steps_per_pump": 2,
+    "input_ttl_ms": 500
+  },
+  "scope_limits": [
+    "No story/main/merge changes",
+    "No production dependency, schema or rules change",
+    "No new gameplay features",
+    "Fresh short world, not multiday benchmark"
+  ],
+  "response_tail_history": "PIXEL_PERFORMANCE_01_TAIL_HISTORY.json",
+  "source_sha256": {
+    "pixel_game/atlas.mjs": "8c3f9787fb0a5352b03ea8ef15b5ca82930dceaa18875699bac07c598c541b73",
+    "pixel_game/atlas_geometry.mjs": "ffcdd7f1ee9c0eb4ed83802ca8dbc54d8c8b17524ba9003c9768a5123c435bdb",
+    "pixel_game/bridge.mjs": "28f47a75d180fc8305906592e807289b456a566a97fc5b0e1bff8683b4fcd578",
+    "pixel_game/character.mjs": "78db257d6f3c61f3b9d85906a7ec32434bc87bfc748e39e5d77ec0d3ddcb0e90",
+    "pixel_game/clock.mjs": "0fbdeb8c21e14ba9db697377c54e89bd5da56fd8f4fca9dcd0cb356b07bcc9d7",
+    "pixel_game/combat.mjs": "ede7383ec1893e66aa1b219fb8d4ffef7b356bcccdb61b5f663ecc3f31eca519",
+    "pixel_game/combat_frame.mjs": "64f4700ca020f04e2cc939d100af4e5ef82e5ea61ec63b413ed969c66f1f5683",
+    "pixel_game/core.mjs": "54a3a0df4eafc510331227df86d9281918fdc00a58c075298a0af5626a45e58e",
+    "pixel_game/economy.mjs": "2cf177a8763fe3d2ba72d3852755986a286e16af3b94a0047616d44076f945cc",
+    "pixel_game/equipment.mjs": "5a4ffc4bffd2688c05408f1c58e902bd668114d266a8f19c13ce79fe9ca7f8d0",
+    "pixel_game/game.mjs": "53fb02b013ac728ef0bda1a90d739c71ec14d4e39b696aea9f765180655b8c9d",
+    "pixel_game/interaction.mjs": "1655da2c7cbb8689a1c535cb2fc34cf5d759fff4c98b863757667823f41bd4a6",
+    "pixel_game/loading.mjs": "812a41fad2860da6528485a22466c8d0fe2665f52b52e5f914d31d16090e04dc",
+    "pixel_game/market.mjs": "00a53bc62866c26d98ccd0b6fb81743684259ebf80b5459cfea4193423284aeb",
+    "pixel_game/navigation.mjs": "07d071039f4d37f7b99301316185aa2366cd1bf54a0ce8308176b23a9b3f29bc",
+    "pixel_game/news.mjs": "cc69e0924fbccd44600fc6270980e88841d3df6b4c24015fea4635071e1117d4",
+    "pixel_game/path_planner.mjs": "aacd1be9a401c733dd2d72c8edc80bcd8d70c84fb3ce4b4cde739cead504f4a7",
+    "pixel_game/path_worker.mjs": "5f667006e56a4a27d271f1cdc1e2a304d1aaec2e484aa2749c0379407fdb5a19",
+    "pixel_game/render.mjs": "2ebde6203482a6de39bd0d65cf3c638796ccfa5b6f0221954271d0316446e2bf",
+    "pixel_game/reputation.mjs": "adad39837aa6e066a485dabf87036c169fa91945bd4b2a250f2a4d92b9ab1281",
+    "pixel_game/roaming.mjs": "183b44bc76728f7a7278651a3337511cec10c90465a562dc8482f4e373330c83",
+    "pixel_game/skills.mjs": "cead37b7d26d42f10371d2be6e806f1ada97a5a620eda44ee0c0ea175093b929",
+    "pixel_game/workshop.mjs": "56fcaf447179b1dcc2c397cb44037015bfe21a3edb982054bb91fc73439a7f43",
+    "pixel_game/combat_service.py": "099e896cb146eba0f0a95ceb992e6bb1cab37e2237f2ff53290f8ada3fa2d500",
+    "pixel_game/engine_bridge.py": "000572d2d38913546b004f13bd80838a5af07eddc2678b9affeb4135d54691a1",
+    "pixel_game/run.py": "cf4fc916e1f042a0b90b69160e53c65c5fde2a97fc7831c6d64ce16c7fe8c15c",
+    "pixel_game/index.html": "2ee3c99477532bb33b739cfa5f84928fc8002520cdff4bd3a369b747ea56e0b7",
+    "pixel_game/style.css": "b06636b0ea45beaf68db4a119b27e5c3677ba0583b34738eb252804ce6ff51a4",
+    "simulation/src/carlos_sim/store.py": "e551fd86ebd5429ac813ccfbd7d21c40f00129b877e1d1e929b7d13761e3cca8",
+    "pixel_game/tests/combat_browser_probe.py": "139fac10ea387554191a9646f4359ef26863bee3397b1a44cef0a734f386f9d9",
+    "pixel_game/tests/loading_browser_probe.py": "ec684a972c030fa075946ca1bd3767067141d16ffe9a09ee056943e22ed09357",
+    "pixel_game/tests/loading.test.mjs": "9e4816ff87b9ebeba827c7a2f8d23d49c28f730b9f69b81860711133aa7d61be",
+    "pixel_game/tests/performance_browser_probe.py": "2b5d93ef2ddddddb2c17b3cdf6f4855c5110fe5e2695da0b7ead408c8b6cbbef",
+    "pixel_game/tests/performance_engine_probe.py": "5475eb385398e8138ecfef9d0fec506ea3f011ab2a209d86eb975f9862cf956e",
+    "pixel_game/tests/performance_parity_probe.py": "c4f044568eee511367bca74568719f6afb49efdff4d4940b1cb2786f90ec9fc8",
+    "pixel_game/tests/performance_comparison_probe.py": "689ccf739e39fc096d1168aeddad681af01c6c9ff64a7435e0a803559d9354fa",
+    "pixel_game/tests/test_combat_performance.py": "1d4bede4abff8de6ec842dcecb95df2f55a1a75f040ebf6be9ffd9a1f5b3618b",
+    "simulation/tests/test_pixel_performance_store.py": "fd11d6b7fc8116c1a95d9beacbb23ec9538d4304c9eb711ab07e1fb6450bf403",
+    ".github/workflows/pixel-rpg.yml": "8939ab7e93db73a679bbd8d1e9e841339c2fdffbd4f9fa69f587282b31725308",
+    ".github/workflows/simulation-tests.yml": "f9c26c3ba97dd0c2f1e7ccda33b3a130cb84f8468ab03fc535ebe1ca8ce7a870"
+  },
+  "ci": "Existing full Python3.10/3.13 workflows trigger on final push; links/status read once at delivery; no success claimed without observing it",
+  "review": "Owner review next; independent review deferred by owner; P0 production not approved",
+  "engine_test_modules": [
+    "test_pixel_performance_store",
+    "test_read_consistent",
+    "test_performance_integrity",
+    "test_projection_optimization",
+    "test_projection_performance",
+    "test_projection_p",
+    "test_player_needs_store",
+    "test_pixel_reputation_boundary",
+    "test_social",
+    "test_social_review",
+    "test_player_gifts_batch_07",
+    "test_player_gift_history_batch_08",
+    "test_player_conversations_batch_09",
+    "test_player_local_social_witness_batch_18",
+    "test_player_perception",
+    "test_pixel02_local_people",
+    "test_player_gateway",
+    "test_player_needs_compatibility_probe",
+    "test_play48_frozen_save_contract",
+    "test_play48x_version_transition_gate",
+    "test_pixel05_combat",
+    "test_pixel08b_equipment",
+    "test_pixel08c_durability",
+    "test_pixel09b_skills",
+    "test_pixel04_player_sale",
+    "test_player_market_batch_05",
+    "test_career_ui01b_work",
+    "test_player_needs_gateway"
+  ],
+  "commands": {
+    "engine": "cd simulation; python -m pytest -q tests/test_pixel_performance_store.py tests/test_read_consistent.py tests/test_performance_integrity.py tests/test_projection_optimization.py tests/test_projection_performance.py tests/test_projection_p.py tests/test_player_needs_store.py tests/test_pixel_reputation_boundary.py tests/test_social.py tests/test_social_review.py tests/test_player_gifts_batch_07.py tests/test_player_gift_history_batch_08.py tests/test_player_conversations_batch_09.py tests/test_player_local_social_witness_batch_18.py tests/test_player_perception.py tests/test_pixel02_local_people.py tests/test_player_gateway.py tests/test_player_needs_compatibility_probe.py tests/test_play48_frozen_save_contract.py tests/test_play48x_version_transition_gate.py tests/test_pixel05_combat.py tests/test_pixel08b_equipment.py tests/test_pixel08c_durability.py tests/test_pixel09b_skills.py tests/test_pixel04_player_sale.py tests/test_player_market_batch_05.py tests/test_career_ui01b_work.py tests/test_player_needs_gateway.py",
+    "interface": "python -m unittest discover -s pixel_game/tests -p test_*.py -v",
+    "browser": "python pixel_game/tests/combat_browser_probe.py; python pixel_game/tests/clock_browser_probe.py; python pixel_game/tests/loading_browser_probe.py",
+    "parity": "python pixel_game/tests/performance_parity_probe.py",
+    "comparison": "python pixel_game/tests/performance_comparison_probe.py"
+  }
+}

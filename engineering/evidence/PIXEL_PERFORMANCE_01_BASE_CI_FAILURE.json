@@ -1,0 +1,18 @@
+{
+  "sha": "9fcdc1f8a66ae45ce6fb634649bc67c2eef6aad8",
+  "interface_run": 47073496098,
+  "failed_job": 144138613934,
+  "python": "3.10",
+  "test": "pixel_game/tests/combat_browser_probe.py:125",
+  "failed_predicate": "sum of enemy HP must decrease, within unchanged 6 seconds",
+  "class": "ranger",
+  "combat_clock_ms": 19900,
+  "projectiles_created": 2,
+  "enemy_hp": {
+    "slime": 75,
+    "wolf": 100
+  },
+  "engine_error": null,
+  "source": "Decoded original GitHub job log; 3.13 interface and full regression47073495995 succeeded",
+  "repair": "Use observed rendered camera and moving target during the same700ms attack; require fresh village revision and unchanged70HP after return"
+}

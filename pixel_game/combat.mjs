@@ -1,7 +1,30 @@
 import {drawCharacter} from './render.mjs';
 import {CLASSES,cameraFor} from './core.mjs';
 import {simulationTime} from './bridge.mjs';
+import {mergeCombatFrame,combatPoseChanged} from './combat_frame.mjs';
 const $=id=>document.getElementById(id);
+export function paintCombatTerrain(canvas,zone,layout){
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=zone==='ruins'?'#575263':'#59784b';ctx.fillRect(0,0,960,640);
+    for(let y=32;y<640;y+=24)for(let x=16;x<960;x+=24){ctx.fillStyle=zone==='ruins'?((x+y)%48?'#635d71':'#464354'):((x+y)%48?'#63804d':'#4d7045');ctx.fillRect(x,y,3,7);}
+    for(let x=35;x<955;x+=31){
+      const y=53+(x*7%40);
+      ctx.fillStyle=zone==='ruins'?'#3d3845':'#345539';
+      ctx.fillRect(x,y,18,zone==='ruins'?32:19);
+      ctx.fillRect(x+2,599-y%27,19,21);
+      ctx.fillStyle=zone==='ruins'?'#827487':'#769755';
+      ctx.fillRect(x+2,y+2,12,5);
+    }
+    ctx.fillStyle='#a09265';ctx.fillRect(30,292,810,55);ctx.fillStyle='#73947b';ctx.fillRect(24,250,160,140);
+    ctx.fillStyle='#b7ca8b';ctx.fillRect(187,250,3,140);
+    ctx.font='11px Tahoma';ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#f0e2ac';ctx.fillText('مدخل آمن · E للقرية',105,278);
+    if(zone!=='ruins'){
+      ctx.fillStyle='#dbc17c';ctx.fillRect(891,284,7,76);ctx.fillRect(930,284,7,76);ctx.fillRect(891,284,46,7);
+      ctx.fillText('أطلال الحارس ←',888,272);
+    }
+    for(const o of layout.obstacles){ctx.fillStyle='#333f36';ctx.fillRect(o.x+4,o.y+5,o.w,o.h);ctx.fillStyle='#7a8272';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#a6a991';ctx.fillRect(o.x+4,o.y+3,o.w-10,5);}
+    return canvas;
+}
 export class CombatUI{
   constructor(canvas,token,command,onReturn){
     this.canvas=canvas;this.token=token;this.command=command;this.onReturn=onReturn;
@@ -29,6 +52,7 @@ export class CombatUI{
   clear(){this.keys.clear();this.mouse.attack=false;this.mouse.utility=false;this.pressed={attack:false,special:false,utility:false};}
   key(e){
     if(!this.active)return false;
+    if(this.inTransit){e.preventDefault();return true;}
     if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyQ'].includes(e.code)){
       e.preventDefault();this.keys.add(e.code);
       if(!e.repeat){if(e.code==='KeyQ')this.pressed.special=true;if(e.code==='Space')this.pressed.utility=true;}
@@ -39,11 +63,18 @@ export class CombatUI{
   }
   consume(view){
     if(!view||this.view&&view.revision<this.view.revision)return;
-    const was=this.active;this.previous=this.view;this.view=view;this.received=performance.now();
-    this.onCharacterView?.(view);
+    const compact=view.format==='carlos-combat-frame-v1';view=mergeCombatFrame(this.view,view);
+    const was=this.active,old=this.view,now=performance.now();
+    if(combatPoseChanged(old,view)){
+      this.previous=old;this.interpolationMs=Math.max(100,Math.min(250,now-this.received));this.received=now;
+    }
+    this.view=view;
+    if(!compact)this.onCharacterView?.(view);
     const points=view.development?.points??0;
     $('open-character').textContent=`الشخصية والإتقان · C${points?' · نقاط '+points:''}`;
-    this.active=Boolean(view.combat&&view.combat.status!=='village');
+    this.inTransit=Boolean(view.transition);
+    this.active=Boolean(this.inTransit||view.combat&&view.combat.status!=='village');
+    this.onView?.(view);
     document.body.dataset.area=this.active?'combat':'village';$('combat-hud').hidden=!this.active;
     if(was&&!this.active){document.querySelector('.location-panel .eyebrow').textContent='قرية عين الصفا';this.clear();this.onReturn();}
     const progress=view.progress;
@@ -98,11 +129,12 @@ export class CombatUI{
       ax:this.aim.x,ay:this.aim.y,attack:this.enabled&&(this.pressed.attack||this.mouse.attack),
       special:this.enabled&&(this.pressed.special||has('KeyQ')),utility:this.enabled&&(this.pressed.utility||this.mouse.utility||has('Space'))};
     this.pressed={attack:false,special:false,utility:false};
+    const done=this.busy?.begin('جارٍ تحديث القتال…')??(()=>{});
     try{
-      const r=await fetch('/api/combat/input',{method:'POST',headers:{'X-Carlos-Read':this.token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4000)});
+      const r=await fetch('/api/combat/input',{method:'POST',headers:{'X-Carlos-Read':this.token,'Content-Type':'application/json','X-Carlos-Combat-View':'frame-v1'},body:JSON.stringify(body),signal:AbortSignal.timeout(4000)});
       if(!r.ok)throw Error('combat read');this.consume(await r.json());
-    }catch{this.clear();$('combat-note').textContent='تعذر الاتصال؛ أوقفت الأزرار، جدّد الصفحة لاستعادة حالة المحرك.';}
-    finally{this.pending=false;}
+    }catch{this.clear();this.onUnavailable?.();$('combat-note').textContent='تعذر الاتصال؛ أوقفت الأزرار، جدّد الصفحة لاستعادة حالة المحرك.';}
+    finally{done();this.pending=false;}
   }
   target(){
     if(!this.pointer)return {};
@@ -111,31 +143,25 @@ export class CombatUI{
     return {target_x:Math.max(0,Math.min(960,(this.pointer.x-r.left)*this.canvas.width/r.width+this.camera.x)),
       target_y:Math.max(0,Math.min(640,(this.pointer.y-r.top)*this.canvas.height/r.height+this.camera.y))};
   }
+  terrainFor(view){
+    const key=JSON.stringify([view.combat.zone,view.layout.obstacles]);
+    this.terrains??=new Map();
+    if(!this.terrains.has(key)){
+      const canvas=document.createElement('canvas');canvas.width=960;canvas.height=640;
+      this.terrains.set(key,paintCombatTerrain(canvas,view.combat.zone,view.layout));
+      if(this.terrains.size>2)this.terrains.delete(this.terrains.keys().next().value);
+    }
+    return this.terrains.get(key);
+  }
   draw(now){
     const view=this.view;if(!this.active||!view)return;
     const c=view.combat,p={...c.player},old=this.previous?.combat;
-    const blend=Math.max(0,Math.min(1,(now-this.received)/100));
+    const blend=Math.max(0,Math.min(1,(now-this.received)/(this.interpolationMs??100)));
     if(old&&old.status===c.status&&old.zone===c.zone){p.x=old.player.x+(p.x-old.player.x)*blend;p.y=old.player.y+(p.y-old.player.y)*blend;}
     const ctx=this.canvas.getContext('2d'),camera=cameraFor(p);this.camera=camera;
     ctx.save();ctx.fillStyle='#435c42';ctx.fillRect(0,0,640,360);ctx.translate(-camera.x,-camera.y);
-    ctx.fillStyle=c.zone==='ruins'?'#575263':'#59784b';ctx.fillRect(0,0,960,640);
-    for(let y=32;y<640;y+=24)for(let x=16;x<960;x+=24){ctx.fillStyle=c.zone==='ruins'?((x+y)%48?'#635d71':'#464354'):((x+y)%48?'#63804d':'#4d7045');ctx.fillRect(x,y,3,7);}
-    for(let x=35;x<955;x+=31){
-      const y=53+(x*7%40);
-      ctx.fillStyle=c.zone==='ruins'?'#3d3845':'#345539';
-      ctx.fillRect(x,y,18,c.zone==='ruins'?32:19);
-      ctx.fillRect(x+2,599-y%27,19,21);
-      ctx.fillStyle=c.zone==='ruins'?'#827487':'#769755';
-      ctx.fillRect(x+2,y+2,12,5);
-    }
-    ctx.fillStyle='#a09265';ctx.fillRect(30,292,810,55);ctx.fillStyle='#73947b';ctx.fillRect(24,250,160,140);
-    ctx.fillStyle='#b7ca8b';ctx.fillRect(187,250,3,140);
-    ctx.font='11px Tahoma';ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#f0e2ac';ctx.fillText('مدخل آمن · E للقرية',105,278);
-    if(c.zone!=='ruins'){
-      ctx.fillStyle='#dbc17c';ctx.fillRect(891,284,7,76);ctx.fillRect(930,284,7,76);ctx.fillRect(891,284,46,7);
-      ctx.fillText('أطلال الحارس ←',888,272);
-    }
-    for(const o of view.layout.obstacles){ctx.fillStyle='#333f36';ctx.fillRect(o.x+4,o.y+5,o.w,o.h);ctx.fillStyle='#7a8272';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#a6a991';ctx.fillRect(o.x+4,o.y+3,o.w-10,5);}
+    ctx.drawImage(this.terrainFor(view),0,0);
+    ctx.font='11px Tahoma';ctx.textAlign='center';ctx.direction='rtl';
     for(const e of c.enemies){
       if(e.mode==='windup'){
         ctx.fillStyle=e.heavy?'#ed624b55':'#d5a45544';ctx.strokeStyle=e.heavy?'#ff775c':'#efd17c';ctx.lineWidth=2;

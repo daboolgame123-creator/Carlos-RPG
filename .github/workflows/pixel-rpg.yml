@@ -1,7 +1,7 @@
 name: Carlos pixel RPG local interface
 on:
   push:
-    branches: [feature/carlos-pixel-rpg, integration/pixel-unified, integration/world-map, integration/pixel-equipment, integration/pixel-durability, integration/pixel-skills, integration/world-reputation]
+    branches: [feature/carlos-pixel-rpg, integration/pixel-unified, integration/world-map, integration/pixel-equipment, integration/pixel-durability, integration/pixel-skills, integration/world-reputation, fix/pixel-performance]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,8 @@ jobs:
         run: python -m unittest discover -s pixel_game/tests -p "test_*.py" -v
       - name: Authoritative equipment and genuine monster loot
         run: python pixel_game/tests/equipment_ledger_probe.py
+      - name: Genuine performance baseline ledger and full-replay parity
+        run: python pixel_game/tests/performance_parity_probe.py
       - name: Genuine same-contract social save parity with 306a038
         run: python pixel_game/tests/reputation_save_probe.py
       - name: Install browser driver and test runner for QA only
@@ -43,6 +45,7 @@ jobs:
       - name: Actual Chrome player flow
         run: |
           python pixel_game/tests/clock_browser_probe.py
+          python pixel_game/tests/loading_browser_probe.py
           python pixel_game/tests/reputation_browser_probe.py
           python pixel_game/tests/atlas_browser_probe.py
           python pixel_game/tests/equipment_browser_probe.py

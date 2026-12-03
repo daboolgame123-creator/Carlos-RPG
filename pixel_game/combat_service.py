@@ -17,16 +17,15 @@ class CombatService:
         self.watching=bool(c and (c['status']!='village' or state.entities[self.player]['location_id']==ARENA
                                   or (trip and trip[2]['destination']==ARENA)))
     def record(self,action,**data):
-        state=self.s.store.load(self.world);self.serial+=1
+        return self._record_from(self.s.store.load(self.world),action,**data)
+    def _record_from(self,state,action,**data):
+        self.serial+=1
         result=self.s.store.append(self.world,f'combat-{state.revision}-{self.serial}',state.revision,[
-            DomainEvent('PlayerCombatAction',self.player,'Authoritative combat rule',state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True)
+            DomainEvent('PlayerCombatAction',self.player,'Authoritative combat rule',state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True,checkpoint=True,previous_checkpoint=self.checkpoint)
         # Existing verified snapshots bound normal load cost. Full verify still
         # replays every combat input in tests/return, no separate save or DB.
-        self.s.store.snapshot(self.world)
         # Only discard this service's previous DERIVED checkpoint, never events
         # or village checkpoints. Latest snapshot remains checksum-validated.
-        if self.checkpoint is not None:
-            self.s.store.db.execute('DELETE FROM snapshots WHERE world_id=? AND revision=?',(self.world,self.checkpoint))
         self.checkpoint=result.revision
         return result
     def repair(self,cid,data):
@@ -52,13 +51,12 @@ class CombatService:
             return self.s.store.load(self.world)
         state=self.s.store.load(self.world)
         reason='Authoritative equipment repair' if action=='repair' else 'Authoritative skill acquisition'
-        result=self.s.store.append(self.world,key,state.revision,[DomainEvent('PlayerCombatAction',self.player,reason,state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True)
-        self.s.store.snapshot(self.world)
+        result=self.s.store.append(self.world,key,state.revision,[DomainEvent('PlayerCombatAction',self.player,reason,state.time,{'player_id':self.player,'action':action,**data})],rpg_authorized=True,checkpoint=True)
         return result
-    def input(self,value):
+    def input(self,value,*,compact=False):
         self.buttons=validate_input(value);self.input_at=time.monotonic()
         for k in self.pressed:self.pressed[k]=self.pressed[k] or self.buttons[k]
-        return self.view()
+        return self.view(compact=compact)
     def pump(self,now=None):
         if self.error or not self.watching:return
         now=time.monotonic() if now is None else now
@@ -66,20 +64,20 @@ class CombatService:
         self.last=now
         state=self.s.store.load(self.world);c=state.rpg_profiles[self.player].get('combat')
         if c and c['status']=='returning' and not player_travel_signal(state,self.player) and state.entities[self.player]['location_id']=='farm':
-            self.record('returned');self.watching=False;return
+            self._record_from(state,'returned');self.watching=False;return
         if c and c['status']=='village' and state.entities[self.player]['location_id']==ARENA and not player_travel_signal(state,self.player):
-            self.record('explore_enter');self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed};self.credit=0.;return
+            self._record_from(state,'explore_enter');self.buttons=dict(IDLE);self.pressed={k:False for k in self.pressed};self.credit=0.;return
         if not c or c['status']!='active' or c['paused']:
             self.credit=0.;return
         self.credit=min(.25,self.credit+min(.25,max(0.,elapsed)))
         for _ in range(min(2,int((self.credit+1e-9)/.1))):
             buttons=({**self.buttons,**{k:self.buttons[k] or self.pressed[k] for k in self.pressed}}
                      if now-self.input_at<.5 else dict(IDLE))
-            current=self.s.store.load(self.world).rpg_profiles[self.player]['combat']
+            current=state.rpg_profiles[self.player]['combat']
             if current['status']!='active':self.credit=0.;break
-            self.record('explore_step',milliseconds=100,input=buttons);self.credit=max(0.,self.credit-.1)
+            state=self._record_from(state,'explore_step',milliseconds=100,input=buttons);self.credit=max(0.,self.credit-.1)
             self.pressed={k:False for k in self.pressed}
-    def view(self):
+    def view(self,*,compact=False):
         state=self.s.store.load(self.world);p=state.rpg_profiles[self.player]
         from carlos_sim.domain import _thaw
         from carlos_sim.pixel_progression import view as development_view
@@ -88,15 +86,26 @@ class CombatService:
         from carlos_sim.pixel_skills import view as skills_view
         # Quote reads immutable collections; avoid copying the entire world and
         # event-derived economic history on every combat/character poll.
-        gear=decorate(vars(state),self.player,equipment_view(p,traveling=player_travel_signal(state,self.player) is not None))
-        return {'revision':state.revision,'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
+        trip=player_travel_signal(state,self.player)
+        gear=decorate(vars(state),self.player,equipment_view(p,traveling=trip is not None))
+        transition=None
+        if trip is not None and trip[2]['route_id']==ROAD:
+            transition={**{key:trip[2][key] for key in ('route_id','origin','destination')},
+                        'start':trip[2]['started_at'],'due':trip[1]['due']}
+        view={'revision':state.revision,'combat':_thaw(p.get('combat')),'vitals':_thaw(p['vitals']),
                 'development':_thaw(development_view(p)),
-                'gear':gear,'skills':skills_view(vars(state),self.player),
+                'gear':gear,
                 'progress':{k:_thaw(p[k]) for k in ('level','xp_current','xp_goal','inventory','equipment')},
-                'items':_thaw(ITEMS),'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
+                'world_time':state.time,'simulation':{'speed':self.s.speed,'paused':self.s.paused,'lagging':self.s.lagging},
                 'error':'توقف القتال بسبب خطأ في المحرك؛ أعد تشغيل التجربة.' if self.error else None,
-                'classes':_thaw(CLASSES),'layout':_thaw(LAYOUT),'location_id':state.entities[self.player]['location_id'],
-                'traveling':player_travel_signal(state,self.player) is not None}
+                'location_id':state.entities[self.player]['location_id'],
+                'traveling':trip is not None,'transition':transition}
+        if compact:
+            # Definitions and the closed skill tree are fetched by the existing
+            # full character endpoint when opened, not sent ten times a second.
+            return {'format':'carlos-combat-frame-v1',**view}
+        return {**view,'items':_thaw(ITEMS),'classes':_thaw(CLASSES),
+                'layout':_thaw(LAYOUT),'skills':skills_view(vars(state),self.player)}
     def command(self,action,data):
         state=self.s.store.load(self.world)
         if action=='combat_class':

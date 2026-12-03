@@ -1,0 +1,39 @@
+{
+  "chrome": "158.0.8127.37",
+  "classes": [
+    {
+      "class": "mage",
+      "primary_damage": true,
+      "special_cooldown": true,
+      "utility": true
+    },
+    {
+      "class": "ranger",
+      "primary_damage": true,
+      "special_cooldown": true,
+      "utility": true
+    },
+    {
+      "class": "goblin",
+      "primary_damage": true,
+      "special_cooldown": true,
+      "utility": true
+    },
+    {
+      "class": "warrior",
+      "primary_damage": true,
+      "special_cooldown": true,
+      "utility": true
+    }
+  ],
+  "speed_independent": true,
+  "pause_resume": true,
+  "heavy_warning_seen": true,
+  "death_and_actual_return": true,
+  "player_cash_preserved": 6,
+  "page_errors": [],
+  "aim_uses_actual_rendered_camera": true,
+  "maximum_camera_offset_pixels": 16.0,
+  "primary_attack_hold_ms": 700,
+  "damage_timeout_seconds": 6
+}

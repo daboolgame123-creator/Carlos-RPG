@@ -2,6 +2,8 @@
 from __future__ import annotations
 import json
 import sqlite3
+from collections import OrderedDict
+from hashlib import sha256
 from pathlib import Path
 from typing import Sequence
 from collections.abc import Mapping
@@ -26,6 +28,9 @@ class SQLiteEventStore:
     def __init__(self, path: str | Path):
         self.db = sqlite3.connect(str(path), isolation_level=None)
         self._active_worlds: set[str] = set()
+        # Only reuse an immutable decode of the exact bytes+hash just read from
+        # SQLite. Never cache a head/revision lookup or bypass event replay.
+        self._decoded_states = OrderedDict()
         self._read_projection = ContextVar(
             f"carlos_sqlite_read_projection_{id(self)}", default=None)
         self.db.execute("PRAGMA foreign_keys=ON")
@@ -76,6 +81,7 @@ class SQLiteEventStore:
 
     def close(self) -> None:
         self._active_worlds.clear()
+        self._decoded_states.clear()
         self.db.close()
 
     def __enter__(self): return self
@@ -98,13 +104,22 @@ class SQLiteEventStore:
         return row
 
     def _decode_state(self, payload: str, expected_hash: str) -> WorldState:
+        key = (payload, expected_hash)
+        cached = self._decoded_states.get(key)
+        if cached is not None:
+            self._decoded_states.move_to_end(key)
+            return cached
         try:
             d = json.loads(payload)
             if canonical_hash(d) != expected_hash:
                 raise IntegrityError("state hash mismatch")
-            return WorldState.from_dict(d)
+            state = WorldState.from_dict(d)
         except (ValueError, TypeError, json.JSONDecodeError) as exc:
             raise IntegrityError("invalid stored state") from exc
+        self._decoded_states[key] = state
+        if len(self._decoded_states) > 4:
+            self._decoded_states.popitem(last=False)
+        return state
 
     @contextmanager
     def _read_transaction(self):
@@ -128,7 +143,8 @@ class SQLiteEventStore:
         Repeated load/verify calls in the scope reuse this state. The SQLite
         transaction stays open until the caller has finished projecting its
         response, so head, snapshot and event-history queries see one database
-        revision. No state is cached after the scope exits.
+        revision. The scoped projection is released on exit. Exact immutable
+        decodes may be reused, but every independent load reads SQL rows anew.
         """
         active = self._read_projection.get()
         if active is not None:
@@ -248,16 +264,24 @@ class SQLiteEventStore:
             raise IntegrityError(str(exc)) from exc
         return state
 
-    def append(self, world_id: str, command_id: str, expected_revision: int, events: Sequence[DomainEvent], *, bootstrap: bool = False, clock_authorized: bool = False, npc_authorized: bool = False, action_authorized: bool = False, movement_authorized: bool = False, social_authorized: bool = False, assistance_authorized: bool = False, consumption_authorized: bool = False, survival_authorized: bool = False, rpg_authorized: bool = False, production_authorized: bool = False, market_authorized: bool = False, loan_authorized: bool = False, taking_authorized: bool = False, claim_authorized: bool = False, complaint_authorized: bool = False, permission_authorized: bool = False, claim_transfer_authorized: bool = False, injury_authorized: bool = False, recovery_authorized: bool = False, gift_authorized: bool = False, agriculture_authorized: bool = False, supply_authorized: bool = False, hydrology_authorized: bool = False) -> WorldState:
+    def append(self, world_id: str, command_id: str, expected_revision: int, events: Sequence[DomainEvent], *, bootstrap: bool = False, clock_authorized: bool = False, npc_authorized: bool = False, action_authorized: bool = False, movement_authorized: bool = False, social_authorized: bool = False, assistance_authorized: bool = False, consumption_authorized: bool = False, survival_authorized: bool = False, rpg_authorized: bool = False, production_authorized: bool = False, market_authorized: bool = False, loan_authorized: bool = False, taking_authorized: bool = False, claim_authorized: bool = False, complaint_authorized: bool = False, permission_authorized: bool = False, claim_transfer_authorized: bool = False, injury_authorized: bool = False, recovery_authorized: bool = False, gift_authorized: bool = False, agriculture_authorized: bool = False, supply_authorized: bool = False, hydrology_authorized: bool = False, checkpoint: bool = False, previous_checkpoint: int | None = None) -> WorldState:
         """Commit events atomically. bootstrap is a trusted setup-only capability.
 
         Never expose this method or its bootstrap switch to untrusted callers.
         A future application authorization layer must guard the capability.
+        checkpoint only persists the validated derived state in the same commit;
+        previous_checkpoint retires one caller-tracked derived checkpoint there.
+        Neither option changes event/command identity or grants a capability.
         """
         if self._read_projection.get() is not None:
             raise InvalidEvent("writes are forbidden inside a consistent read scope")
+        if type(checkpoint) is not bool:
+            raise ValueError("checkpoint must be boolean")
         if not isinstance(command_id,str) or not command_id or type(expected_revision) is not int or expected_revision < 0 or not events:
             raise ValueError("command ID, expected revision and nonempty event batch required")
+        if previous_checkpoint is not None and (not checkpoint or type(previous_checkpoint) is not int
+                                               or not 0 <= previous_checkpoint <= expected_revision):
+            raise ValueError("a previous derived checkpoint requires an atomic replacement")
         if type(bootstrap) is not bool or type(clock_authorized) is not bool or type(npc_authorized) is not bool or type(action_authorized) is not bool or type(movement_authorized) is not bool or type(social_authorized) is not bool or type(assistance_authorized) is not bool or type(consumption_authorized) is not bool or type(survival_authorized) is not bool or type(rpg_authorized) is not bool or type(production_authorized) is not bool or type(market_authorized) is not bool or type(loan_authorized) is not bool or type(taking_authorized) is not bool or type(claim_authorized) is not bool or type(complaint_authorized) is not bool or type(permission_authorized) is not bool or type(claim_transfer_authorized) is not bool or type(injury_authorized) is not bool or type(recovery_authorized) is not bool or type(gift_authorized) is not bool or type(agriculture_authorized) is not bool or type(supply_authorized) is not bool or type(hydrology_authorized) is not bool:
             raise ValueError("capability flags must be boolean")
         if any(e.event_type == "PlayerNeedsInitialized" for e in events) and not bootstrap:
@@ -633,6 +657,14 @@ class SQLiteEventStore:
             self.db.execute("UPDATE worlds SET revision=?,sim_time=? WHERE id=? AND revision=?",(state.revision,state.time,world_id,expected_revision))
             if self.db.execute("SELECT changes()").fetchone()[0] != 1:
                 raise RevisionConflict("concurrent update")
+            if checkpoint:
+                # The event reducer has already validated this exact state.
+                # Persist its derived checkpoint in the SAME atomic commit,
+                # without loading and replaying the just-written events again.
+                self._write_snapshot(state)
+                if previous_checkpoint is not None:
+                    self.db.execute("DELETE FROM snapshots WHERE world_id=? AND revision=?",
+                                    (world_id, previous_checkpoint))
             self.db.execute("COMMIT")
             return state
         except Exception:
@@ -645,13 +677,17 @@ class SQLiteEventStore:
         self.db.execute("BEGIN IMMEDIATE")
         try:
             state = self.load(world_id)
-            d = state.to_dict()
-            self.db.execute("INSERT OR REPLACE INTO snapshots VALUES(?,?,?,?)", (world_id,state.revision,canonical(d),canonical_hash(d)))
+            self._write_snapshot(state)
             self.db.execute("COMMIT")
             return state
         except Exception:
             self.db.execute("ROLLBACK")
             raise
+
+    def _write_snapshot(self, state: WorldState) -> None:
+        payload = canonical(state.to_dict())
+        self.db.execute("INSERT OR REPLACE INTO snapshots VALUES(?,?,?,?)",
+                        (state.world_id, state.revision, payload, sha256(payload.encode('utf-8')).hexdigest()))
 
     def verify(self, world_id: str) -> WorldState:
         """Rebuild from genesis and compare to the latest snapshot-based projection."""

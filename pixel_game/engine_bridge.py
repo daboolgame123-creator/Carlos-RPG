@@ -120,6 +120,7 @@ class EngineReadSession:
         if type(seconds) is not int or not 1 <= seconds <= 300:
             raise ValueError('Clock step must be 1..300 seconds')
         before = self.store.load(WORLD)
+        before_trip = player_travel_signal(before,PLAYER)
         # Split this SAME bounded pulse at a real due event so accelerated
         # walking chains add no idle time between legs and no extra world time.
         trip=player_travel_signal(before,PLAYER) if self.walk_target is not None else None
@@ -135,7 +136,9 @@ class EngineReadSession:
                                      expected_revision=before.revision)
         # Existing verified SQLite checkpoints bound the replay tail; no cache
         # of mutable world state, migration, or weakening of final full replay.
-        if self.serial%12==0:
+        # A confirmed arrival is a natural checkpoint boundary. Otherwise the
+        # entry command repeatedly replays the entire completed road's tail.
+        if self.serial%12==0 or before_trip and before_trip[1]['due']<=result.state.time:
             self.store.snapshot(WORLD)
         after = result.state
         if player_travel_signal(after,PLAYER) is None and after.entities[PLAYER]['location_id'] not in self.atlas.visited:
@@ -325,7 +328,7 @@ class EngineReadSession:
         cv=self.combat.view()
         if command.get('action') in ('character_allocate','time','equipment_setup','equipment_equip','equipment_remove','equipment_repair','skill_acquire'):
             return {'player_only':True,'time_seconds':cv['world_time'],**cv}
-        if cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
+        if cv['transition'] or cv['combat'] and cv['combat']['status']!='village':return {'combat_only':True,**cv}
         return self.snapshot()
 
     def snapshot(self):

@@ -1,0 +1,221 @@
+{
+  "scope": "All observed long input replies retained; final sample is not a universal bound",
+  "exploratory_before_atomic_retirement": {
+    "input_response": {
+      "count": 76,
+      "median_ms": 20.349999994039536,
+      "p95_ms": 155.60000002384186,
+      "max_ms": 1956.1000000238419
+    },
+    "enter_active_ms": 3529.813200002536,
+    "combat_clock_per_wall_second": 800.0170243615223
+  },
+  "paired_before_atomic_retirement": {
+    "chrome": "158.0.8127.37",
+    "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+    "viewport": [
+      1440,
+      900
+    ],
+    "travel_ack_ms": 1519.9651999864727,
+    "enter_active_ms": 3164.683800016064,
+    "combat_wall_seconds": 8.999829199980013,
+    "combat_clock_ms": 8100,
+    "combat_clock_per_wall_second": 900.0170803261453,
+    "input_response": {
+      "count": 73,
+      "median_ms": 24.5,
+      "p95_ms": 203.60000002384186,
+      "max_ms": 557.6000000238419
+    },
+    "input_bytes": {
+      "median": 15633,
+      "total": 1090019
+    },
+    "raf": {
+      "count": 541,
+      "median_ms": 16.69999999999891,
+      "p95_ms": 16.80000000000109,
+      "max_ms": 17.900000000001455
+    },
+    "draw": {
+      "count": 200,
+      "median_ms": 0.5499999821186066,
+      "p95_ms": 1.100000023841858,
+      "max_ms": 5.399999976158142
+    },
+    "raf_over50ms": 0,
+    "long_tasks": {
+      "count": 0,
+      "median_ms": null,
+      "p95_ms": null,
+      "max_ms": null
+    },
+    "player_x": 386.0,
+    "errors": []
+  },
+  "diagnostic_before_atomic_retirement": {
+    "input_response": {
+      "count": 79,
+      "median_ms": 20.899999976158142,
+      "p95_ms": 79.10000002384186,
+      "max_ms": 216.30000001192093
+    },
+    "server_slow_operations": [
+      {
+        "operation": "GET",
+        "ms": 308.51319996872917
+      },
+      {
+        "operation": "POST",
+        "ms": 372.8504999889992
+      },
+      {
+        "operation": "GET",
+        "ms": 365.2103000204079
+      },
+      {
+        "operation": "GET",
+        "ms": 415.6337000313215
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 135.01070003258064
+      },
+      {
+        "operation": "POST",
+        "ms": 703.4505000337958
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 194.40110004507005
+      },
+      {
+        "operation": "GET",
+        "ms": 504.3782999855466
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 252.256799954921
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 304.04770001769066
+      },
+      {
+        "operation": "GET",
+        "ms": 584.4116000225767
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 323.734300036449
+      },
+      {
+        "operation": "GET",
+        "ms": 583.3967999788001
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 381.3156000105664
+      },
+      {
+        "operation": "GET",
+        "ms": 676.3694999972358
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 408.9885999565013
+      },
+      {
+        "operation": "POST",
+        "ms": 476.37899999972433
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 376.7649999936111
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 111.61910003283992
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 118.01650002598763
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 148.1144999852404
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 214.05020001111552
+      },
+      {
+        "operation": "EngineReadSession",
+        "ms": 153.997800021898
+      },
+      {
+        "operation": "CombatService",
+        "ms": 122.42359999800101
+      },
+      {
+        "operation": "CombatService",
+        "ms": 148.5038999817334
+      },
+      {
+        "operation": "CombatService",
+        "ms": 149.6284999884665
+      },
+      {
+        "operation": "CombatService",
+        "ms": 108.60119998687878
+      }
+    ],
+    "combat_clock_per_wall_second": 1002.2659058535386
+  },
+  "final_paired_sample": {
+    "chrome": "158.0.8127.37",
+    "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+    "viewport": [
+      1440,
+      900
+    ],
+    "travel_ack_ms": 1230.032299994491,
+    "enter_active_ms": 3760.4888000059873,
+    "combat_wall_seconds": 8.104814199963585,
+    "combat_clock_ms": 7600,
+    "combat_clock_per_wall_second": 937.714278512905,
+    "input_response": {
+      "count": 74,
+      "median_ms": 22.80000001192093,
+      "p95_ms": 88.80000001192093,
+      "max_ms": 127.69999998807907
+    },
+    "input_bytes": {
+      "median": 14223.0,
+      "total": 1089822
+    },
+    "raf": {
+      "count": 487,
+      "median_ms": 16.69999999999891,
+      "p95_ms": 16.80000000000109,
+      "max_ms": 17.799999999999272
+    },
+    "draw": {
+      "count": 179,
+      "median_ms": 0.5999999642372131,
+      "p95_ms": 1.100000023841858,
+      "max_ms": 4
+    },
+    "raf_over50ms": 0,
+    "long_tasks": {
+      "count": 0,
+      "median_ms": null,
+      "p95_ms": null,
+      "max_ms": null
+    },
+    "player_x": 364.0,
+    "errors": []
+  },
+  "remaining": "Full verified scene reads, world pulses and one-thread service still cost real time; no multiday-session or different-device benchmark"
+}

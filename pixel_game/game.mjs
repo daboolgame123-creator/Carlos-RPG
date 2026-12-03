@@ -15,10 +15,12 @@ import {EquipmentPanel} from './equipment.mjs';
 import {SkillsPanel} from './skills.mjs';
 import {ReputationPanel} from './reputation.mjs';
 import {nearbyStable,nearArenaGate} from './interaction.mjs';
+import {TransitionPanel,BusyIndicator} from './loading.mjs';
 
 const $=id=>document.getElementById(id);
 const keys=new Set(),world=$('world'),renderer=createRenderer(world);
 const paths=new PathPlanner();
+const transition=new TransitionPanel(),busy=new BusyIndicator();
 let screen='menu',selected=CLASSES[0],player=createPlayer(selected.id),last=0,welcomeTime=0;
 let scene=null,nearest=null,reading=false,requestSerial=0,lastApplied=0;
 let receivedAt=0,previousClock=0,edgeExit=null,travelOrigin=null,inspectedId=null;
@@ -31,7 +33,7 @@ const token=document.querySelector('meta[name="carlos-read-token"]').content;
 const clockControls=new ClockControls(payload=>command(payload),value=>{$('time-speed').value=String(value.speed);});
 const economyPanel=new EconomyPanel(payload=>command(payload));
 const newsPanel=new NewsPanel();
-const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';readScene();});
+const combat=new CombatUI(world,token,payload=>command(payload),()=>{travelMode='auto';if(!reading){connected=false;updateLocalView();readScene(true);}});
 const character=new CharacterPanel(payload=>command(payload),()=>readCharacter());
 const skills=new SkillsPanel(payload=>command(payload),()=>readCharacter());
 const reputation=new ReputationPanel(payload=>command(payload),()=>readRelationships(),()=>$('open-economy').click());
@@ -58,6 +60,9 @@ combat.onCharacterView=view=>{
 $('open-character').onclick=()=>{keys.clear();combat.clear();combat.enabled=false;character.open();readCharacter();};
 $('character-dialog').addEventListener('close',()=>{keys.clear();combat.enabled=screen==='village';world.focus();if(!combat.active)readScene();});
 let arenaPending=false;
+combat.busy=busy;
+combat.onView=view=>{transition.consume(view);if(combat.active)arenaPending=false;};
+combat.onUnavailable=()=>transition.unavailable();
 $('enter-combat').onclick=()=>{
   keys.clear();travelMode='auto';arenaPending=true;return command({action:'combat_enter'}).then(ok=>{if(!ok)arenaPending=false;return ok;});
 };
@@ -119,6 +124,7 @@ function applyScene(result,ticket){
   if(old?.player_travel&&scene.player_travel&&
       (old.player_travel.route_id!==scene.player_travel.route_id||old.player_travel.start!==scene.player_travel.start))travelOrigin=null;
   connected=true;paths.prime(scene,travelOrigin);
+  if(travelMode==='auto'||transition.state.phase)transition.consume(scene);
   combat.consume(scene.combat_view);
   if(combat.active)arenaPending=false;
   // A new view follows confirmed engine travel until actual keyboard input.
@@ -153,6 +159,7 @@ function applyScene(result,ticket){
   updateLocalView();
 }
 function connectionFailed(){
+  transition.unavailable();
   connected=false;nearest=null;if(scene)scene={...scene,people:[],motions:[]};
   $('inspect-person').hidden=false;$('inspect-person').disabled=true;$('inspect-person').textContent='المعلومات · بانتظار تأكيد الاتصال';$('open-news').hidden=true;
   $('sim-time').textContent='وقت المحاكاة غير متاح';$('hud-health').textContent='صحة المحرك غير متاحة';
@@ -165,12 +172,13 @@ function connectionFailed(){
 async function readAtlas(){
   if(readingAtlas||!atlas.dialog.open||pendingControl)return;
   readingAtlas=true;const ticket=++atlasRequest;
+  const done=busy.begin('جارٍ تحديث الأطلس…');
   try{
     const response=await fetch('/api/atlas',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
     if(!response.ok)throw Error('atlas read');const view=await response.json();
     if(ticket===atlasRequest&&atlas.dialog.open)atlas.update(view);
   }catch{if(ticket===atlasRequest)atlas.unavailable();}
-  finally{readingAtlas=false;}
+  finally{done();readingAtlas=false;}
 }
 async function beginAtlasTravel(action){
   if(action.kind==='gate'){
@@ -182,27 +190,29 @@ async function beginAtlasTravel(action){
   pendingTravel=true;atlasRequest++;updateLocalView();
   return command({action:'map_travel',site_id:action.site_id});
 }
-async function readScene(){
+async function readScene(showBusy=false){
   if(reading||pendingControl||$('character-dialog').open||equipment.dialog.open||skills.dialog.open||combat.active)return;
   const ticket=++requestSerial;reading=true;$('refresh-scene').disabled=true;
+  const done=showBusy?busy.begin('جارٍ تحديث المشهد…'):()=>{};
   try{
     const response=await fetch('/api/scene',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
     if(!response.ok)throw new Error('read failed');
     applyScene(await response.json(),ticket);
   }catch{
     if(ticket>=lastApplied)connectionFailed();
-  }finally{reading=false;$('refresh-scene').disabled=false;}
+  }finally{done();reading=false;$('refresh-scene').disabled=false;}
 }
 let readingRelationships=false;
 async function readRelationships(){
   if(readingRelationships||pendingControl||!reputation.dialog.open)return;
   readingRelationships=true;
+  const done=busy.begin('جارٍ تحديث الوجوه والسجل…');
   try{
     const response=await fetch('/api/relationships',{headers:{'X-Carlos-Read':token},cache:'no-store',credentials:'same-origin'});
     if(!response.ok)throw Error('relationships read');
     reputation.consume(await response.json());updateLocalView();
   }catch{reputation.unavailable();}
-  finally{readingRelationships=false;}
+  finally{done();readingRelationships=false;}
 }
 function updateClockStatus(simulation){
   clockControls.observe(simulation);
@@ -226,20 +236,27 @@ function applyPlayerView(view,ticket){
 let readingCharacter=false;
 async function readCharacter(){
   if(readingCharacter||pendingControl)return;readingCharacter=true;const ticket=++requestSerial;
+  const done=busy.begin('جارٍ تحديث الشخصية…');
   try{
     const response=await fetch('/api/character',{headers:{'X-Carlos-Read':token},cache:'no-store'});
     if(!response.ok)throw Error('character read');applyPlayerView(await response.json(),ticket);
     character.loading=false;if($('character-dialog').open)character.render();
   }catch{$('character-notice').textContent='تعذر تحديث الشخصية؛ تحقق من الاتصال.';if(equipment.dialog.open)equipment.unavailable();if(skills.dialog.open)skills.unavailable();}
-  finally{readingCharacter=false;}
+  finally{done();readingCharacter=false;}
 }
 function command(payload){
+  const destination=payload.action==='combat_enter'?'glade':payload.action==='combat_leave'?'farm':
+    payload.action==='combat_ruins'?'ruins':payload.action==='map_travel'?payload.site_id:
+    payload.action==='travel'?scene?.exits?.find(exit=>exit.route_id===payload.route_id)?.destination:null;
+  if(destination)transition.request(destination);
+  const done=busy.begin(destination?'جارٍ تأكيد الطريق…':'جارٍ تأكيد العملية…');
   controlQueue=controlQueue.then(async()=>{
     pendingControl=true;const ticket=++requestSerial;
     try{
       const response=await fetch('/api/control',{method:'POST',headers:{'X-Carlos-Read':token,'Content-Type':'application/json'},
         body:JSON.stringify({command_id:crypto.randomUUID(),...payload}),cache:'no-store',credentials:'same-origin'});
       if(!response.ok){
+        if(destination)transition.finish();
         const rejection=await response.json().catch(()=>null);
         const message=marketError(rejection?.market_error)??'رفض المحرك الطلب؛ تحقق من الحضور والكمية والرصيد والمدخلات المتاحة.';
         $('bridge-status').textContent=message;economyPanel.feedback(message);return false;
@@ -250,7 +267,7 @@ function command(payload){
       else if(data.combat_only){combat.consume(data);lastApplied=ticket;updateClockStatus(data.simulation);}else applyScene(data,ticket);
       if(data.relationships)reputation.consume(data.relationships);
       return true;
-    }catch{connectionFailed();return false;}finally{pendingControl=false;if(['travel','map_travel'].includes(payload.action)){pendingTravel=false;updateLocalView();}}
+    }catch{if(destination)transition.finish();connectionFailed();return false;}finally{done();pendingControl=false;if(['travel','map_travel'].includes(payload.action)){pendingTravel=false;updateLocalView();}}
   });return controlQueue;
 }
 function setTime(paused,speed=clockControls.value.speed){return clockControls.set(paused,speed);}
@@ -274,7 +291,7 @@ function inspectPerson(){
   $('person-dialog').showModal();
   updatePerson();
 }
-$('refresh-scene').onclick=()=>combat.active?combat.poll():readScene();
+$('refresh-scene').onclick=()=>combat.active?combat.poll():readScene(true);
 $('inspect-person').onclick=inspectPerson;
 $('close-person').onclick=()=>$('person-dialog').close();
 $('person-dialog').addEventListener('close',()=>{keys.clear();if(screen==='village')world.focus();});
@@ -285,6 +302,7 @@ logo.fillStyle='#6b5939';logo.fillText('كارلوس',120,65);logo.fillStyle='#e
 for(let x=20;x<220;x+=20){logo.fillStyle='#fff0b933';logo.fillRect(x,22,3,2);}
 
 function show(next,focusId){
+  if(next==='menu'||next==='selection')transition.finish();
   keys.clear();screen=next;document.body.dataset.screen=next;
   if(next!=='village'&&$('news-dialog').open)$('news-dialog').close();
   $('menu').hidden=next!=='menu';$('selection').hidden=next!=='selection';
@@ -316,7 +334,7 @@ $('enter-village').onclick=async()=>{
   scene=null;visibleScene=null;nearest=null;edgeExit=null;travelOrigin=null;routeSignature='';gates=[];regionId=null;travelMode='auto';walkRequested=null;
   const portrait=$('hud-portrait').getContext('2d');portrait.clearRect(0,0,32,40);drawCharacter(portrait,16,38,selected);
   welcomeTime=performance.now();$('welcome').classList.remove('faded');show('village','world');
-  await readScene();await setTime(false);
+  await readScene(true);await setTime(false);
   combat.enabled=true;
   if(!combat.active){await command({action:'combat_class',class_id:selected.id});await command({action:'equipment_setup'});}
   else await command({action:'combat_pause',paused:false});

@@ -1,0 +1,34 @@
+{
+  "chrome": "158.0.8127.37",
+  "old_scene_speed": 60,
+  "pending_selection_preserved": true,
+  "acknowledged_speed": 3600,
+  "esc_freezes_both_clocks": true,
+  "refreshes_keep_3600": 3,
+  "queued_commands": [
+    {
+      "paused": false,
+      "speed": 600
+    },
+    {
+      "paused": false,
+      "speed": 3600
+    },
+    {
+      "paused": true,
+      "speed": 3600
+    },
+    {
+      "paused": false,
+      "speed": 3600
+    }
+  ],
+  "rejected_speed_reconciled": true,
+  "commands": [
+    {
+      "paused": false,
+      "speed": 3600
+    }
+  ],
+  "page_errors": []
+}

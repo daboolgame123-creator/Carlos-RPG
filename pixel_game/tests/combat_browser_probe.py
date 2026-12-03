@@ -1,6 +1,6 @@
 """Actual Chrome combat through keys/mouse/visible gate; no engine test hooks."""
 from pathlib import Path
-import json,subprocess,sys,time,urllib.request
+import json,math,subprocess,sys,time,urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts'
 
@@ -17,7 +17,7 @@ def main():
             page.add_init_script("""(()=>{const f=CanvasRenderingContext2D.prototype.fillRect;
               CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
               if(this.canvas.id==='world'&&this.fillStyle==='#d5c484'&&w===18&&h===1)window.__avatar={x:x+9,y:y-6};return f.call(this,x,y,w,h);};})()""")
-            world={};view={};errors=[];windup=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            world={};view={};errors=[];windup=[];camera_offsets=[];page.on('pageerror',lambda e:errors.append(str(e)))
             def capture(r):
                 if r.status!=200:return
                 if r.url.endswith('/api/scene') or r.url.endswith('/api/control'):
@@ -50,11 +50,20 @@ def main():
                     hold(key,min(300,max(20,(abs(delta)-1)/speed*1000)))
             def aim_enemy():
                 c=view['combat'];p=c['player'];enemy=next(e for e in c['enemies'] if e['hp']>0)
-                camera={'x':max(0,min(320,round(p['x']-320))),'y':max(0,min(280,round(p['y']-180)))}
+                # Aim in the camera actually drawn, not the newer engine pose.
+                # Dodge interpolation can put those cameras a full body apart.
+                camera=page.evaluate('window.__combatCamera')
+                assert camera and camera['class_id']==c['class_id'],'Actual rendered camera required'
+                camera_offsets.append(math.hypot(camera['x']-max(0,min(320,round(p['x']-320))),camera['y']-max(0,min(280,round(p['y']-180)))))
                 box=page.locator('#world').bounding_box()
                 page.mouse.move(box['x']+(enemy['x']-camera['x'])*box['width']/640,box['y']+(enemy['y']-camera['y'])*box['height']/360)
             page.goto('http://127.0.0.1:8766/')
             page.wait_for_function("()=>typeof document.getElementById('new-game').onclick==='function'")
+            page.evaluate('''async()=>{
+              const {CombatUI}=await import('/combat.mjs'),draw=CombatUI.prototype.draw;
+              CombatUI.prototype.draw=function(now){const result=draw.call(this,now);
+                window.__combatCamera={...this.camera,class_id:this.view?.combat?.class_id};return result;};
+            }''')
             page.locator('#new-game').click()
             results=[]
             for kind in ['mage','ranger','goblin','warrior']:
@@ -121,7 +130,11 @@ def main():
                         for key in keys:page.keyboard.up(key)
                         page.wait_for_timeout(100)
                 enemy_hp=sum(e['hp'] for e in view['combat']['enemies'])
-                aim_enemy();page.mouse.down();page.wait_for_timeout(700);page.mouse.up()
+                aim_enemy();page.mouse.down();attack_until=time.monotonic()+.7
+                try:
+                    while time.monotonic()<attack_until:
+                        aim_enemy();page.wait_for_timeout(max(0,min(50,(attack_until-time.monotonic())*1000)))
+                finally:page.mouse.up()
                 until(lambda:sum(e['hp'] for e in view['combat']['enemies'])<enemy_hp,seconds=6)
                 if kind=='goblin':assert view['combat']['stealth_until']==0
                 aim_enemy();hold('KeyQ',250)
@@ -141,13 +154,16 @@ def main():
                     page.keyboard.down('KeyA');until(lambda:view['combat']['player']['x']<130,seconds=12);page.keyboard.up('KeyA')
                 page.locator('#combat-return').click()
                 until(lambda:view['combat']['status']=='village',seconds=45)
+                returned_revision=view['revision']
+                if kind=='warrior':assert view['vitals']['hp']['current']==70
                 page.locator('#combat-hud').wait_for(state='hidden')
-                until(lambda:world['location_id']=='farm' and world['player_travel'] is None)
+                until(lambda:world['location_id']=='farm' and world['player_travel'] is None and world['revision']>=returned_revision)
                 assert world['economy']['balances']['coin_copper']==6
                 if kind=='warrior':assert world['player_hp']['current']==70
             assert any(windup) and windup,'Heavy warning must actually have appeared'
             assert not errors,errors
-            summary={'chrome':browser.version,'classes':results,'speed_independent':True,'pause_resume':True,'heavy_warning_seen':True,'death_and_actual_return':True,'player_cash_preserved':6,'page_errors':errors}
+            summary={'chrome':browser.version,'classes':results,'speed_independent':True,'pause_resume':True,'heavy_warning_seen':True,'death_and_actual_return':True,'player_cash_preserved':6,'page_errors':errors,
+                     'aim_uses_actual_rendered_camera':True,'maximum_camera_offset_pixels':max(camera_offsets),'primary_attack_hold_ms':700,'damage_timeout_seconds':6}
             (OUT/'05-chrome.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
             print(json.dumps(summary,ensure_ascii=False),flush=True)
             page.remove_listener('response',capture);browser.close()

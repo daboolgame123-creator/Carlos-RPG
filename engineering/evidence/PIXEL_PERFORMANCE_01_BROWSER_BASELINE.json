@@ -1,0 +1,550 @@
+{
+  "chrome": "158.0.8127.37",
+  "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+  "viewport": [
+    1440,
+    900
+  ],
+  "travel_ack_ms": 2148.9413999952376,
+  "enter_active_ms": 7089.247700001579,
+  "combat_wall_seconds": 9.522998600034043,
+  "combat_clock_ms": 7300,
+  "combat_clock_per_wall_second": 766.5652707303668,
+  "input_response": {
+    "count": 37,
+    "median_ms": 203.4000000357628,
+    "p95_ms": 326.69999998807907,
+    "max_ms": 376.5
+  },
+  "input_bytes": {
+    "median": 33167,
+    "total": 1248233
+  },
+  "raf": {
+    "count": 572,
+    "median_ms": 16.700000000000728,
+    "p95_ms": 16.799999999999272,
+    "max_ms": 17.69999999999709
+  },
+  "draw": {
+    "count": 206,
+    "median_ms": 2.699999988079071,
+    "p95_ms": 3.399999976158142,
+    "max_ms": 7.199999988079071
+  },
+  "raf_over50ms": 0,
+  "long_tasks": {
+    "count": 0,
+    "median_ms": null,
+    "p95_ms": null,
+    "max_ms": null
+  },
+  "network": [
+    {
+      "path": "/api/combat/input",
+      "ms": 300.30000001192093,
+      "bytes": 33073,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 184.20000004768372,
+      "bytes": 33073,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 309,
+      "bytes": 33077,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 191.5,
+      "bytes": 33077,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 237.4000000357628,
+      "bytes": 33077,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 137.80000001192093,
+      "bytes": 33079,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 280.5999999642372,
+      "bytes": 33075,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 221.19999998807907,
+      "bytes": 33079,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 37.89999997615814,
+      "bytes": 33082,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 276.89999997615814,
+      "bytes": 33078,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 326.69999998807907,
+      "bytes": 33082,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 261.69999998807907,
+      "bytes": 33082,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 286.4000000357628,
+      "bytes": 33082,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 287.80000001192093,
+      "bytes": 33082,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 261,
+      "bytes": 33077,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 204.60000002384186,
+      "bytes": 33086,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 180.39999997615814,
+      "bytes": 33239,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 239,
+      "bytes": 33167,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 128.89999997615814,
+      "bytes": 33310,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 167.29999995231628,
+      "bytes": 33310,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 167.80000001192093,
+      "bytes": 33094,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 203.4000000357628,
+      "bytes": 33235,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 83.5,
+      "bytes": 33162,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 246,
+      "bytes": 34932,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 162.89999997615814,
+      "bytes": 34932,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 152.19999998807907,
+      "bytes": 34788,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 154.80000001192093,
+      "bytes": 34787,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 104.70000004768372,
+      "bytes": 34714,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 180.30000001192093,
+      "bytes": 34787,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 202.4000000357628,
+      "bytes": 34716,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 81.80000001192093,
+      "bytes": 34645,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 376.5,
+      "bytes": 34716,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 250,
+      "bytes": 34645,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 247.4000000357628,
+      "bytes": 34716,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 227.5,
+      "bytes": 34716,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 165.4000000357628,
+      "bytes": 34645,
+      "status": 200
+    },
+    {
+      "path": "/api/combat/input",
+      "ms": 174.60000002384186,
+      "bytes": 34716,
+      "status": 200
+    }
+  ],
+  "player_x": 397.0,
+  "errors": [],
+  "server_slow_operations": [
+    {
+      "operation": "GET",
+      "ms": 586.5600999677554
+    },
+    {
+      "operation": "POST",
+      "ms": 766.101399960462
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 1518.5740999877453
+    },
+    {
+      "operation": "POST",
+      "ms": 2396.3443999527954
+    },
+    {
+      "operation": "POST",
+      "ms": 152.0905999932438
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 134.14719997672364
+    },
+    {
+      "operation": "GET",
+      "ms": 489.87119999947026
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 242.08450003061444
+    },
+    {
+      "operation": "POST",
+      "ms": 806.5866000251845
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 307.9996000160463
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 444.68909996794537
+    },
+    {
+      "operation": "GET",
+      "ms": 831.2541000195779
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 399.89659999264404
+    },
+    {
+      "operation": "GET",
+      "ms": 664.0222999849357
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 363.58359997393563
+    },
+    {
+      "operation": "GET",
+      "ms": 631.2405000207946
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 472.23270003451034
+    },
+    {
+      "operation": "GET",
+      "ms": 728.1121999840252
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 490.0459999917075
+    },
+    {
+      "operation": "POST",
+      "ms": 662.0806999853812
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 162.02370001701638
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 166.14350001327693
+    },
+    {
+      "operation": "GET",
+      "ms": 572.4684000015259
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 230.83220003172755
+    },
+    {
+      "operation": "GET",
+      "ms": 629.5211999677122
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 248.15890000900254
+    },
+    {
+      "operation": "GET",
+      "ms": 723.1569000286981
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 585.1950999931432
+    },
+    {
+      "operation": "CombatService",
+      "ms": 530.7561000226997
+    },
+    {
+      "operation": "GET",
+      "ms": 632.3607999947853
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 100.4763999953866
+    },
+    {
+      "operation": "CombatService",
+      "ms": 205.73699998203665
+    },
+    {
+      "operation": "CombatService",
+      "ms": 173.98089997004718
+    },
+    {
+      "operation": "CombatService",
+      "ms": 231.6211999859661
+    },
+    {
+      "operation": "CombatService",
+      "ms": 185.56670000543818
+    },
+    {
+      "operation": "CombatService",
+      "ms": 166.0145999630913
+    },
+    {
+      "operation": "CombatService",
+      "ms": 192.31610000133514
+    },
+    {
+      "operation": "CombatService",
+      "ms": 245.92110002413392
+    },
+    {
+      "operation": "CombatService",
+      "ms": 131.18039997061715
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 103.15779998200014
+    },
+    {
+      "operation": "CombatService",
+      "ms": 217.09089999785647
+    },
+    {
+      "operation": "CombatService",
+      "ms": 263.07529996847734
+    },
+    {
+      "operation": "CombatService",
+      "ms": 230.93939997488633
+    },
+    {
+      "operation": "CombatService",
+      "ms": 218.76999997766688
+    },
+    {
+      "operation": "CombatService",
+      "ms": 205.18789999186993
+    },
+    {
+      "operation": "CombatService",
+      "ms": 183.32599999848753
+    },
+    {
+      "operation": "CombatService",
+      "ms": 157.15869999257848
+    },
+    {
+      "operation": "CombatService",
+      "ms": 195.2181999804452
+    },
+    {
+      "operation": "CombatService",
+      "ms": 165.62529996735975
+    },
+    {
+      "operation": "CombatService",
+      "ms": 186.61590002011508
+    },
+    {
+      "operation": "CombatService",
+      "ms": 157.08370000356808
+    },
+    {
+      "operation": "CombatService",
+      "ms": 182.08350002532825
+    },
+    {
+      "operation": "CombatService",
+      "ms": 150.21019999403507
+    },
+    {
+      "operation": "CombatService",
+      "ms": 160.31359997577965
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 118.56600001920015
+    },
+    {
+      "operation": "CombatService",
+      "ms": 132.3594999848865
+    },
+    {
+      "operation": "CombatService",
+      "ms": 157.18900004867464
+    },
+    {
+      "operation": "CombatService",
+      "ms": 168.5869000502862
+    },
+    {
+      "operation": "CombatService",
+      "ms": 144.34519998030737
+    },
+    {
+      "operation": "CombatService",
+      "ms": 138.53140000719577
+    },
+    {
+      "operation": "CombatService",
+      "ms": 177.30069998651743
+    },
+    {
+      "operation": "CombatService",
+      "ms": 160.3461999911815
+    },
+    {
+      "operation": "CombatService",
+      "ms": 158.04360003676265
+    },
+    {
+      "operation": "EngineReadSession",
+      "ms": 106.05430003488436
+    },
+    {
+      "operation": "CombatService",
+      "ms": 266.1019999650307
+    },
+    {
+      "operation": "CombatService",
+      "ms": 179.1096000233665
+    },
+    {
+      "operation": "CombatService",
+      "ms": 228.16529998090118
+    },
+    {
+      "operation": "CombatService",
+      "ms": 189.78310003876686
+    },
+    {
+      "operation": "CombatService",
+      "ms": 158.84649998042732
+    },
+    {
+      "operation": "CombatService",
+      "ms": 201.38179999776185
+    }
+  ]
+}
