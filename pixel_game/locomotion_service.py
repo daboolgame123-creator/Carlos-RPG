@@ -37,6 +37,12 @@ class VillageLocomotion:
         state=self.s.store.load(self.world);profile=state.rpg_profiles[self.player]
         if 'locomotion' not in profile:return
         actual=state.entities[self.player]['location_id']
+        if actual not in SITES and site_id is None:
+            # Combat and wilderness locations have their own authoritative
+            # pose. Stop village intent at the boundary; do not treat them as
+            # missing village anchors or pause the shared world clock.
+            self.suspend()
+            return
         if site_id is None:site_id=actual
         if site_id!=actual or site_id not in SITES or player_travel_signal(state,self.player):
             raise ValueError('Confirmed village anchor required')

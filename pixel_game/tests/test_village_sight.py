@@ -60,5 +60,26 @@ class VillageSightTests(unittest.TestCase):
                     self.assertTrue(all(clear_segment((a['x'],a['y']),(b['x'],b['y'])) for a,b in zip(points,points[1:])))
         self.assertEqual(self.s.store.verify(WORLD).to_dict(),before)
 
+    def test_combat_gate_suspends_village_anchor_and_allows_confirmed_return(self):
+        self.s.control({'action':'walk','site_id':'farm','command_id':'sight-farm'})
+        self.s.advance(100)  # Market-to-farm roads retain their real due times.
+        self.assertEqual(self.s.store.load(WORLD).entities[PLAYER]['location_id'],'farm')
+        self.s.locomotion.input({'mx':1,'my':0,'sprint':False})
+
+        self.s.control({'action':'combat_enter','command_id':'sight-enter-wilderness'})
+        self.s.advance(20)
+        self.s.combat.pump()
+        self.assertEqual(self.s.store.load(WORLD).entities[PLAYER]['location_id'],'glade')
+        self.assertEqual(self.s.store.load(WORLD).rpg_profiles[PLAYER]['combat']['status'],'active')
+        self.assertIsNone(self.s.error)
+
+        self.s.control({'action':'combat_leave','command_id':'sight-return-wilderness'})
+        self.s.advance(20)
+        self.s.combat.pump()
+        state=self.s.store.load(WORLD)
+        self.assertEqual(state.entities[PLAYER]['location_id'],'farm')
+        self.assertEqual(state.rpg_profiles[PLAYER]['combat']['status'],'village')
+        self.assertIsNone(self.s.error)
+
 
 if __name__=='__main__':unittest.main()
