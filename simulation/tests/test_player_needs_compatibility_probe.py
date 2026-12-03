@@ -44,7 +44,7 @@ def test_authentic_player_save_is_rejected_unchanged_and_original_reader_reopens
     assert report["migration"] is False
 
 
-@pytest.mark.parametrize("schema,rules", [(49, 78), (50, 79), (50, 80), (51, 80), (50, 81), (51, 81), (51, 82), (52, 81), (52, 82), (52, 83), (53, 82), (53, 84), (54, 83)])
+@pytest.mark.parametrize("schema,rules", [(49, 78), (50, 79), (50, 80), (51, 80), (50, 81), (51, 81), (51, 82), (52, 81), (52, 82), (52, 83), (53, 82), (53, 83), (54, 84)])
 def test_probe_rejects_candidate_version_drift(probe, predecessor, monkeypatch, schema, rules):
     monkeypatch.setattr(probe, "SCHEMA_VERSION", schema)
     monkeypatch.setattr(probe, "RULES_VERSION", rules)

@@ -143,6 +143,9 @@ function applyScene(result,ticket){
   $('hud-level').textContent=Number.isSafeInteger(scene.player_level)?`المستوى ${scene.player_level}`:'المستوى غير مهيأ في المحرك';
   $('bridge-status').textContent=scene.simulation.error??(scene.simulation.paused?'متصل · الزمن متوقف':scene.simulation.lagging?'متصل · السرعة محدودة بقدرة الجهاز':'متصل · السكان يتصرفون عبر المحرك');
   updateClockStatus(scene.simulation);
+  $('time-speed').disabled=Boolean(scene.economy?.rest);
+  $('rest-summary').hidden=!scene.economy?.rest;
+  $('rest-summary').textContent=scene.economy?.rest?`استراحة · متبقٍ ${scene.economy.rest.remaining_seconds}ث · الإلغاء من الحقيبة`:'';
   $('engine-location').textContent=scene.player_travel?`في الطريق إلى ${scene.sites.find(s=>s.id===scene.player_travel.destination)?.name??''} · متبقٍ ${Math.max(0,scene.player_travel.due-scene.time_seconds)}ث`:`موضع المحرك: ${scene.location_name}`;
   const signature=JSON.stringify([scene.exits,scene.player_travel?.route_id]);
   if(locallyPresent(scene,regionId,travelMode)&&signature!==routeSignature){
@@ -419,11 +422,11 @@ function frame(now){
     if(confirmed&&nearest&&!boardNear)$('inspect-person').textContent=`E · معلومات ${nearest.name}`;
   }
   if(scene){
-    $('sim-time').textContent=simulationTime(scene.time_seconds)+` · ${daylight(scene.time_seconds).label}`;
+    $('sim-time').textContent=simulationTime(scene.time_seconds,scene.clock_origin_seconds??0)+` · ${daylight(scene.time_seconds+(scene.clock_origin_seconds??0)).label}`;
     $('map-location').textContent=travelMode==='manual'?scene.sites.find(s=>s.id===regionId)?.name??'داخل القرية':scene.player_travel?'على الطريق':scene.location_name;
   }
   // Cap scenery drawing at 30 FPS; movement still follows elapsed time.
-  if(now-previousRender>=1000/30){renderer.draw(player,reduceMotion.matches||screen==='pause'?0:now,!['village','pause'].includes(screen),visibleScene?visibleActors(visibleScene,simTime,paths.peek):[],nearest?.id,simTime,scene&&!scene.player_travel?{site:scene.sites.find(s=>s.id===scene.location_id),gates,selected:edgeExit?.route_id}:null);previousRender=now;}
+  if(now-previousRender>=1000/30){renderer.draw(player,reduceMotion.matches||screen==='pause'?0:now,!['village','pause'].includes(screen),visibleScene?visibleActors(visibleScene,simTime,paths.peek):[],nearest?.id,simTime,{site:scene&&!scene.player_travel?scene.sites.find(s=>s.id===scene.location_id):null,gates,selected:edgeExit?.route_id,clockOrigin:scene?.clock_origin_seconds??0,worldContent:Boolean(scene?.sites.some(s=>s.id==='iron_mine'))});previousRender=now;}
   requestAnimationFrame(frame);
 }
 show('menu');requestAnimationFrame(frame);

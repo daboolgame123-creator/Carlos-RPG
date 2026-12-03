@@ -11,7 +11,7 @@ from hashlib import sha256
 import json
 
 SCHEMA_VERSION = 53
-RULES_VERSION = 83
+RULES_VERSION = 84
 
 
 def _thaw(value: Any) -> Any:
@@ -763,7 +763,8 @@ def apply_event(state: WorldState, event: DomainEvent, *, bootstrap: bool = Fals
         if "__player_forage" in d["scheduled"][p["id"]]["payload"]:
             raise ValueError("cannot cancel a timed player forage without an explicit policy")
         if "__player_rest" in d["scheduled"][p["id"]]["payload"]:
-            raise ValueError("cannot cancel a timed player rest without an explicit policy")
+            if (bootstrap or e.actor_id is not None or not action_authorized or not movement_authorized):
+                raise ValueError("player rest cancellation requires dedicated trusted action")
         if "__environment_cycle" in d["scheduled"][p["id"]]["payload"]:
             raise ValueError("cannot cancel an environmental renewal cycle")
         if "__production_job" in d["scheduled"][p["id"]]["payload"]:

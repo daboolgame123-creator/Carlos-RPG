@@ -37,7 +37,9 @@ export class EconomyPanel{
       if(action==='eat')this.onAction({action,resource:b.dataset.resource});
       if(action==='work'&&!b.disabled)this.startWork(b);
       if(action==='withdraw')this.marketAction({action,offer_id:b.dataset.offer});
-      if(action==='rest')this.onAction({action});
+      if(action==='rest'&&!b.disabled)this.onAction({action,seconds:Number(this.content.querySelector('[data-field="rest-duration"]').value)});
+      if(action==='rest_cancel'&&!b.disabled)this.onAction({action});
+      if(action==='deposit'&&!b.disabled)this.marketAction({action,recipe_id:b.dataset.recipe,resource:b.dataset.resource,quantity:Number(b.dataset.quantity)});
     });
   }
   async startWork(button){
@@ -91,7 +93,7 @@ export class EconomyPanel{
     const market=this.tab==='buy'||this.tab==='sell';
     const signature=market?marketSignature(this.tab,scene):JSON.stringify(this.tab==='work'?
       [this.tab,scene.location_id,e.contracts,e.jobs,tradeBlocked(scene),this.submitting,scene.simulation.paused]:
-      [this.tab,e.balances,e.needs,e.vitals?.st,scene.player_hp,e.equipment_configured,tradeBlocked(scene)]);
+      [this.tab,e.balances,e.needs,e.vitals?.st,scene.player_hp,e.equipment_configured,tradeBlocked(scene),e.rest]);
     if(signature===this.signature){
       if(this.tab==='work')this.updateWorkProgress(scene.time_seconds);
       return;
@@ -108,7 +110,9 @@ export class EconomyPanel{
         html+=`<article><div class="market-item-title">${itemIcon(resource)}<div><strong>${esc(item(resource))}</strong><span>الكمية: ${quantity}</span></div></div>${['food','bread'].includes(resource)?`<button data-economy-action="eat" data-resource="${esc(resource)}"${unavailable}>تناول وحدة</button>`:''}</article>`;
       }
       if(!Object.entries(e.balances).some(([r,q])=>r!=='coin_copper'&&q>0))html+='<p class="empty-state">الحقيبة خالية من المواد حاليًا.</p>';
-      html+=`</div>${e.equipment_configured?'<button data-economy-action="equipment">الحقيبة والمعدات · I</button>':''}<p class="economy-hint">${e.equipment_configured?'المعدات مسجلة في حقيبة المعدات.':'المعدات غير مهيأة بعد.'} التحمل المسجل: ${amount(e.vitals?.st?.current)} / ${amount(e.vitals?.st?.max)}؛ وهو منفصل عن التعب البدني.</p><button data-economy-action="rest"${unavailable}>استرح بزمن الراحة الفعلي</button>`;
+      html+=`</div>${e.equipment_configured?'<button data-economy-action="equipment">الحقيبة والمعدات · I</button>':''}<p class="economy-hint">${e.equipment_configured?'المعدات مسجلة في حقيبة المعدات.':'المعدات غير مهيأة بعد.'} التحمل المسجل: ${amount(e.vitals?.st?.current)} / ${amount(e.vitals?.st?.max)}؛ وهو منفصل عن التعب البدني.</p>`;
+      html+=e.rest?`<section class="rest-status" role="status"><strong>تستريح الآن · متبقٍ ${e.rest.remaining_seconds}ث</strong><progress aria-label="تقدم الاستراحة" max="${e.rest.duration_seconds}" value="${e.rest.duration_seconds-e.rest.remaining_seconds}"></progress><p>سرعة تلقائية ×3600 · تعود بعدها ×${e.rest.previous_speed??scene.simulation.speed}</p><button data-economy-action="rest_cancel">إلغاء الاستراحة</button></section>`:
+        `<label>مدة الاستراحة <select data-field="rest-duration" aria-label="مدة الاستراحة">${[[1800,'نصف ساعة'],[3600,'ساعة'],[7200,'ساعتان'],[14400,'أربع ساعات'],[28800,'ثماني ساعات']].map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select></label><p class="economy-hint">تُسرّع الساعة تلقائيًا. التعافي عند اكتمال المدة؛ الإلغاء يعيد السرعة دون تعافٍ مبكر.</p><button data-economy-action="rest"${unavailable}>ابدأ الاستراحة</button>`;
     }
     if(market)html=marketMarkup(this.tab,scene);
     if(this.tab==='work')html=workshopMarkup(scene,tradeBlocked(scene),this.submitting);

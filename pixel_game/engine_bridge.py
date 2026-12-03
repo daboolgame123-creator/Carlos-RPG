@@ -26,10 +26,14 @@ from workshop_view import configure_village_shifts, local_contracts, own_jobs
 from news_view import BOARD_SITE, MarketBoard
 from atlas_view import RoadAtlas
 from reputation_view import RoadFaces, FIELDS as SOCIAL_FIELDS
+from rest_control import RestControl
+from world_content import NAMES as CONTENT_NAMES
+NPC_NAMES={**NPC_NAMES,**CONTENT_NAMES}
 
 PROFESSIONS = {'baker':'خباز', 'farmer':'مزارع', 'merchant':'تاجر',
                'guard':'حارس', 'courier':'ناقل', 'explorer':'مستكشف',
                'resident':'من سكان القرية'}
+PROFESSIONS.update(miner='عامل منجم',blacksmith='حداد',woodcutter='حطاب',charcoal_burner='عامل فحم')
 ACTIVITIES = {'resting':'يستريح', 'working':'يعمل', 'foraging':'يجمع الطعام',
               'producing':'ينتج في موقع العمل'}
 # These are authored view anchors, NOT physical engine coordinates or routes.
@@ -39,16 +43,31 @@ SITES = (
     {'id':'well', 'name':'البئر', 'x':480, 'y':350, 'radius':76},
     {'id':'farm', 'name':'المزرعة', 'x':700, 'y':546, 'radius':100},
     {'id':'home', 'name':'المنزل', 'x':223, 'y':482, 'radius':84},
+    {'id':'iron_mine','name':'منجم الحديد','x':815,'y':190,'radius':64},
+    {'id':'smithy','name':'الحدادة','x':690,'y':238,'radius':65},
+    {'id':'charcoal_kiln','name':'فرن الفحم','x':350,'y':235,'radius':62},
+    {'id':'lumberyard','name':'ساحة الحطابين','x':100,'y':340,'radius':68},
 )
 LOCAL_SLOTS = ((518,432), (400,373), (548,352), (401,456))
-ACTOR_ORDER=sorted(p[0] for p in PEOPLE)
+# Preserve every original resident's anchor for legacy sessions and parity.
+ACTOR_ORDER=sorted(p[0] for p in PEOPLE)+sorted(CONTENT_NAMES)
 
 def display_position(who,site_id):
     i=ACTOR_ORDER.index(who) if who in ACTOR_ORDER else sum(map(ord,who))%9
     if site_id=='market':
-        slots=LOCAL_SLOTS+((440,500),(548,490),(376,420))
+        slots=LOCAL_SLOTS+((440,500),(548,490),(376,420),
+                           (588,420),(590,456),(480,476),(358,456),(376,500))
         return slots[i%len(slots)]
     site=next(s for s in SITES if s['id']==site_id)
+    if i>=len(PEOPLE):
+        # Extending the old three-column grid put actors in the lumberyard
+        # tree and beside the smithy's tree. These separate authored anchors
+        # are collision-safe at all village sites, without changing the map.
+        offsets=((44,12),(44,28),(44,44),(-44,12),(-44,28))
+        if site_id=='well':
+            offsets=((44,12),(66,12),(88,12),(-44,12),(-66,12))
+        dx,dy=offsets[(i-len(PEOPLE))%len(offsets)]
+        return site['x']+dx,site['y']+dy
     return site['x']+(i%3-1)*22,site['y']+12+(i//3)*16
 
 
@@ -64,9 +83,13 @@ def market_start(events):
 
 
 class EngineReadSession:
-    def __init__(self, *, economic_play=False):
+    def __init__(self, *, economic_play=False, world_content=False):
         if type(economic_play) is not bool:raise ValueError('economic_play must be trusted boolean')
         self.economic_play=economic_play
+        if type(world_content) is not bool or world_content and not economic_play:
+            raise ValueError('world content requires trusted economic play')
+        self.world_content=world_content
+        self.clock_origin_seconds=21600 if world_content else 0
         self.notice=None
         self.news_board=MarketBoard()
         self.atlas=RoadAtlas()
@@ -74,7 +97,8 @@ class EngineReadSession:
         self.walk_serial=0
         self.navigation_mode='auto'
         self.temporary = TemporaryDirectory(prefix='carlos-pixel03-')
-        self.paused, self.speed = True, 10
+        self.paused, self.speed = True, 60 if world_content else 10
+        self.rest_control=RestControl(self,WORLD,PLAYER)
         self.last_wall = time.monotonic()
         self.credit = 0.0
         self.serial = 0
@@ -88,6 +112,14 @@ class EngineReadSession:
                 if economic_play:
                     prepare_career_bakery_genesis(events)
                     configure_village_shifts(events)
+                    if world_content:
+                        from world_content import configure_world_content
+                        configure_world_content(events)
+                        for i,event in enumerate(events):
+                            if event.event_type=='NPCRoutineConfigured' and event.data['npc_id'] in {'nora','basim'}:
+                                events[i]=replace(event,data={**event.data,
+                                    'work_start':(event.data['work_start']-21600)%86400,
+                                    'work_end':(event.data['work_end']-21600)%86400})
                     events.extend([
                         DomainEvent('LocationCreated',None,'PIXEL-05 declared arena',0,{'id':ARENA,'name':'فسحة البرية'}),
                         DomainEvent('RouteCreated',None,'PIXEL-05 existing travel contract',0,{'id':ROAD,'a':'farm','b':ARENA,'seconds':20})])
@@ -103,7 +135,11 @@ class EngineReadSession:
                 decision_cooldown=3600, navigation_enabled=True,
                 routines_enabled=True, survival_enabled=True,
                 consumption_enabled=True, supply_enabled=True,
-                economic_enabled=True, agriculture_enabled=True,adaptive_market_enabled=economic_play)
+                economic_enabled=True, agriculture_enabled=True,adaptive_market_enabled=economic_play,
+                multi_professional_markets_enabled=world_content,
+                compound_procurement_enabled=world_content,
+                professional_full_life_enabled=world_content,
+                retry_known_supplier_enabled=world_content)
             self.gateway = PlayerGateway(self.store, self.clock,
                                          world_id=WORLD, player_id=PLAYER, engine=self.engine)
             self.combat=CombatService(self,WORLD,PLAYER)
@@ -141,6 +177,7 @@ class EngineReadSession:
         if self.serial%12==0 or before_trip and before_trip[1]['due']<=result.state.time:
             self.store.snapshot(WORLD)
         after = result.state
+        self.rest_control.finish_if_due(after)
         if player_travel_signal(after,PLAYER) is None and after.entities[PLAYER]['location_id'] not in self.atlas.visited:
             self.atlas.observe(self.gateway.inspect())
         # A stationary observer can witness the start of a local departure.
@@ -204,6 +241,8 @@ class EngineReadSession:
         limit=30 if self.combat.watching else 300
         self.lagging=self.credit>limit
         seconds=min(limit,int(self.credit))
+        rest=self.rest_control.view(self.store.load(WORLD)) if self.rest_control.previous is not None else None
+        if rest:seconds=min(seconds,rest['remaining_seconds'])
         self.credit=min(self.credit,limit)-seconds
         if seconds:
             try:
@@ -245,9 +284,15 @@ class EngineReadSession:
                 raise ValueError('Invalid clock control')
             if self.error and not command['paused']:
                 raise ValueError('Engine stopped; restart the isolated session')
+            if self.rest_control.previous is not None and command['speed']!=3600:
+                raise ValueError('Cancel rest before changing its automatic speed')
             self.paused,self.speed=command['paused'],command['speed']
             self.last_wall=time.monotonic()
             self.credit=0
+        elif command.get('action')=='rest_cancel':
+            if set(command)!={'action','command_id'}:raise ValueError('Invalid rest cancellation')
+            self.rest_control.cancel(cid)
+            self.last_wall=time.monotonic()
         elif command.get('action')=='travel':
             if set(command)!={'action','command_id','route_id'} or type(command['route_id']) is not str:
                 raise ValueError('Invalid travel control')
@@ -280,7 +325,7 @@ class EngineReadSession:
                 self.walk_target,self.navigation_mode=previous
                 raise
             self.motions.clear()
-        elif command.get('action') in ('buy','sell','withdraw','eat','work','rest'):
+        elif command.get('action') in ('buy','sell','withdraw','eat','work','rest','deposit'):
             action=command['action']
             state=self.store.load(WORLD)
             if self.walk_pending(state):
@@ -290,12 +335,13 @@ class EngineReadSession:
                 raise ValueError('Walking destination has no confirmed local arrival')
             fields={
                 'buy':{'offer_id','quantity','unit_price'},'sell':{'resource','quantity','unit_price'},
-                'withdraw':{'offer_id'},'eat':{'resource'},'work':{'recipe_id'},'rest':set(),
+                'withdraw':{'offer_id'},'eat':{'resource'},'work':{'recipe_id'},'rest':{'seconds'} if 'seconds' in command else set(),
+                'deposit':{'recipe_id','resource','quantity'},
             }[action]
             if set(command)!=fields|{'action','command_id'}:raise ValueError('Invalid economy command fields')
             for field in ('quantity','unit_price'):
                 if field in fields and (type(command[field]) is not int or not 1<=command[field]<=1000):raise ValueError('Positive bounded integer required')
-            for field in fields-{'quantity','unit_price'}:
+            for field in fields-{'quantity','unit_price','seconds'}:
                 if type(command[field]) is not str or not 1<=len(command[field])<=64:raise ValueError('Invalid economy identifier')
             kw={'command_id':cid,'expected_revision':self.gateway.inspect().revision}
             if action in ('buy','sell','withdraw'):
@@ -315,8 +361,13 @@ class EngineReadSession:
                 self.gateway.eat(command['resource'],**kw);self.notice='تناولت وحدة من طعامك المملوك؛ حُدثت احتياجاتك في المحرك.'
             elif action=='work':
                 self.gateway.work(command['recipe_id'],**kw);self.notice='بدأ العمل؛ الأجر يُعرض مدفوعًا بعد تسجيل إيصال فعلي.'
+            elif action=='deposit':
+                self.gateway.deposit_material(command['recipe_id'],command['resource'],command['quantity'],**kw)
+                self.notice='أُودعت المواد المملوكة فعليًا في الورشة.'
             else:
-                self.gateway.rest(**kw);self.notice='بدأت الراحة بزمنها الفعلي.'
+                self.rest_control.start(cid,command.get('seconds',1800))
+                self.last_wall=time.monotonic()
+                self.notice='بدأت الاستراحة؛ الزمن مسرّع تلقائيًا ويمكن إلغاؤها.'
         else:
             raise ValueError('Unsupported action')
         self.commands[cid]=signature
@@ -382,12 +433,12 @@ class EngineReadSession:
                  'inventory_configured':'armory' in state.rpg_profiles[PLAYER],
                  'equipment_configured':'armory' in state.rpg_profiles[PLAYER],
                  'vitals':profile.get('vitals',{}),
-                 'notice':self.notice}
+                 'rest':self.rest_control.view(state), 'notice':self.notice}
         board = (self.news_board.read(state, economy, people, PLAYER)
                  if view.status == 'present' and view.details['location_id'] == BOARD_SITE
                  and not (walking_pending or journey or economy['activity']) else None)
         return {'format':'carlos-pixel-read-v1', 'read_only':True,
-                'time_seconds':view.time, 'revision':view.revision,
+                'time_seconds':view.time, 'clock_origin_seconds':self.clock_origin_seconds, 'revision':view.revision,
                 'player_hp':dict(hp), 'player_level':profile.get('level'),
                 'economy':economy,'player_activity':scene.details.get('activity'),
                 'news_board':board,
@@ -395,9 +446,9 @@ class EngineReadSession:
                 'location_id':view.details['location_id'],
                 'location_name':next((s['name'] for s in SITES
                                       if s['id'] == view.details['location_id']), 'موقع غير معروض'),
-                'sites':[dict(s) for s in SITES], 'people':people,
+                'sites':[dict(s) for s in SITES if s['id'] in state.locations], 'people':people,
                 'navigation':{'mode':self.navigation_mode,'target_id':self.walk_target,'pending':walking_pending},
-                'player_travel':journey, 'motions':[] if walking_pending else list(self.motions.values()),
+                'player_travel':journey, 'motions':[] if walking_pending else [m for m in self.motions.values() if m['origin']==view.details['location_id']],
                 'exits':[dict(r) for r in scene.details.get('exits',())],
                 'simulation':{'paused':self.paused,'speed':self.speed,
                               'lagging':self.lagging,
@@ -410,6 +461,7 @@ class EngineReadSession:
             state=self.store.load(WORLD)
             view=self.atlas.project(state,PLAYER,target=self.walk_target,paused=self.paused,speed=self.speed)
             view['activity']=scene.details.get('activity')
+            view['clock_origin_seconds']=self.clock_origin_seconds
             return view
 
     def relationships_view(self):

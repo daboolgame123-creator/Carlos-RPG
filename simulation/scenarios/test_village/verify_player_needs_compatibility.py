@@ -74,8 +74,8 @@ def verify(predecessor: Path) -> dict:
         raise ValueError("predecessor simulation source must be unchanged")
     # Match the independent release oracle in tests/release_contract.py;
     # the frozen WEB-03 writer and its source-version assertions stay unchanged.
-    if (SCHEMA_VERSION, RULES_VERSION) != (53, 83):
-        raise AssertionError("candidate must use the approved PIXEL-09B version (53/83)")
+    if (SCHEMA_VERSION, RULES_VERSION) != (53, 84):
+        raise AssertionError("candidate must use the PIXEL-WORLD-01 version (53/84)")
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join((
         str(predecessor / "simulation" / "src"),

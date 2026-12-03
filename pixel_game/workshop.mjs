@@ -15,11 +15,11 @@ export function workProgress(start,due,time){
   return {remaining:Math.max(0,due-time), elapsed:Math.max(0,Math.min(due-start,time-start))};
 }
 
-function recipeMarkup(contract, blocked){
+function recipeMarkup(contract, blocked, balances={}){
   const materials = contract.inputs.map(input =>
     `<li>${itemIcon(input.resource)}<div><strong>${esc(name(input.resource))}</strong>
       <span>مطلوب ${input.required} · في الورشة ${stock(input.available)}</span>
-      ${input.missing > 0 ? `<span class="workshop-missing">ناقص ${input.missing}</span>` : ''}</div></li>`
+      ${input.missing > 0 ? `<span class="workshop-missing">ناقص ${input.missing}</span>` : ''}</div>${input.missing>0&&(balances[input.resource]??0)>0?`<button data-economy-action="deposit" data-recipe="${esc(contract.recipe_id)}" data-resource="${esc(input.resource)}" data-quantity="${Math.min(input.missing,balances[input.resource])}"${blocked?' disabled':''}>أودع من حقيبتك</button>`:''}</li>`
   ).join('');
   const tool = contract.tool;
   const output = contract.output;
@@ -54,8 +54,8 @@ export function workshopMarkup(scene, blocked, submitting){
   return `<div class="workshop-board">
     <div class="workshop-banner">${art('anvil',48)}<div><h3>ورشة عين الصفا</h3><p>${esc(scene.location_name)} · عقود العمل</p></div></div>
     ${blocked ? `<p class="economy-hint">${esc(blocked)}</p>` : ''}
-    ${contracts.map(contract => recipeMarkup(contract,blocked || submitting)).join('')}
-    ${contracts.length ? '' : '<p class="empty-state">لا عقد عمل متاح لك هنا. زر المخبز لعقد الخباز.</p>'}
+    ${contracts.map(contract => recipeMarkup(contract,blocked || submitting,scene.economy.balances)).join('')}
+    ${contracts.length ? '' : '<p class="empty-state">لا عقد عمل متاح لك هنا. ابحث في المخبز أو المنجم أو الحدادة أو ساحة الحطابين.</p>'}
     ${jobs.length ? `<h4>سجل عملك</h4><div class="economy-list">${[...jobs].reverse().map(job => jobMarkup(job,scene.time_seconds)).join('')}</div>` : ''}
     ${scene.simulation?.paused && jobs.some(job=>job.status==='running') ? '<p class="economy-hint">الزمن متوقف. استأنفه من لوحة القرية لإكمال العمل.</p>' : ''}
   </div>`;

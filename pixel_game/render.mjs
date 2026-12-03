@@ -164,6 +164,19 @@ export function createRenderer(canvas){
   return {terrain,draw(player,time,menu=false,people=[],selectedId=null,simulationSeconds=43200,region=null){
     const camera=menu?{x:70,y:100}:cameraFor(player,canvas.width,canvas.height);
     ctx.save();ctx.translate(-camera.x,-camera.y);ctx.drawImage(terrain,0,0);
+    if(region?.worldContent){
+      // Authored scenery marks real engine sites; no resource counts implied.
+      rect(ctx,789,140,54,37,'#626d65');rect(ctx,800,147,31,29,'#202d2c');
+      rect(ctx,797,143,5,33,'#8c714b');rect(ctx,830,143,5,33,'#8c714b');rect(ctx,795,142,42,5,'#b09a6a');
+      for(const [x,y]of [[805,163],[818,165]])rect(ctx,x,y,5,4,'#a9b5b2');
+      rect(ctx,327,195,45,28,'#626b59');rect(ctx,337,201,23,19,'#49352b');rect(ctx,343,211,10,7,'#d38d48');
+      rect(ctx,82,314,32,9,'#8f6f47');rect(ctx,89,306,32,8,'#a28251');
+      rect(ctx,679,224,23,6,'#667d79');rect(ctx,686,229,9,6,'#526764');
+      ctx.font='10px Tahoma';ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#f1dfac';
+      for(const [label,x,y]of [['منجم الحديد',815,134],['الحدادة',690,235],['فرن الفحم',350,189],['ساحة الحطابين',100,300]]){
+        const width=ctx.measureText(label).width+8;rect(ctx,x-width/2,y-10,width,14,'#20352de8');ctx.fillStyle='#f1dfac';ctx.fillText(label,x,y);
+      }
+    }
     if(!menu&&region?.site){
       for(const g of region.gates){
         rect(ctx,g.x-9,g.y-5,18,10,g.route_id===region.selected?'#ebc875':'#94b7a0');
@@ -179,7 +192,7 @@ export function createRenderer(canvas){
     // Restrained water sparkle; visual only.
     for(let i=0;i<12;i++){const y=(i*51+Math.floor(time/220)%24)%640;rect(ctx,888+i%3*22,y,7,1,'#abc7b1');}
     if(!menu){
-      const light=daylight(simulationSeconds);
+      const light=daylight(simulationSeconds+(region?.clockOrigin??0));
       if(light.darkness>0){
         rect(ctx,camera.x,camera.y,canvas.width,canvas.height,`rgba(13,24,56,${light.darkness})`);
         if(light.warmth>0)rect(ctx,camera.x,camera.y,canvas.width,canvas.height,`rgba(238,153,83,${light.warmth})`);

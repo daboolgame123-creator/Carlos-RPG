@@ -126,7 +126,7 @@ class PlayerGateway:
         Like inspect(), this neither advances time nor records an observation.
         """
         public_roles = frozenset(('baker', 'farmer', 'merchant', 'guard',
-                                  'courier', 'explorer', 'resident'))
+                                  'courier', 'explorer', 'resident', 'miner', 'blacksmith', 'woodcutter', 'charcoal_burner'))
         with self.store.read_consistent(self.world_id):
             scene = self.inspect()
             state = self._state()
@@ -550,9 +550,11 @@ class PlayerGateway:
         if player_rest_signal(state, self.player_id) is not None:
             raise ValueError('player busy resting; wait for completion')
 
-    def rest(self, *, command_id: str, expected_revision: int) -> PlayerCommandResult:
+    def rest(self, *, command_id: str, expected_revision: int, seconds: int = 1800) -> PlayerCommandResult:
         """Start explicit, location-locked rest; recovery occurs at its due tick."""
-        from .player_needs import REST_SECONDS
+        from .player_needs import valid_rest_duration
+        if not valid_rest_duration(seconds):
+            raise ValueError('rest duration must be 1800..28800 in half-hour steps')
         cid = self._command_id(command_id)
         state = self._state(expected_revision)
         if self.store.db.execute(
@@ -564,7 +566,7 @@ class PlayerGateway:
             raise ValueError('cannot rest while travelling')
         if self.player_id not in state.player_needs:
             raise ValueError('player needs are not configured for this world')
-        due = state.time + REST_SECONDS
+        due = state.time + seconds
         if due > 2**63 - 1:
             raise ValueError('world time would overflow')
         site = state.entities[self.player_id]['location_id']
@@ -584,7 +586,21 @@ class PlayerGateway:
             [event], movement_authorized=True, action_authorized=True)
         return PlayerCommandResult(
             saved.world_id, saved.time, saved.revision, 'resting',
-            {'site_id': site, 'remaining_seconds': REST_SECONDS})
+            {'site_id': site, 'remaining_seconds': seconds})
+
+    def cancel_rest(self, *, command_id: str, expected_revision: int) -> PlayerCommandResult:
+        """Cancel only this player's rest, with no early recovery or refund."""
+        from .player_needs import player_rest_signal
+        cid = self._command_id(command_id)
+        state = self._state(expected_revision)
+        signal = player_rest_signal(state, self.player_id)
+        if signal is None:
+            raise ValueError('player is not resting')
+        saved = self.store.append(self.world_id, 'player-rest-cancel:' + cid,
+            expected_revision, [DomainEvent('ScheduledEventCancelled', None,
+                'human explicitly cancelled own local rest', state.time, {'id': signal[0]})],
+            movement_authorized=True, action_authorized=True)
+        return PlayerCommandResult(saved.world_id, saved.time, saved.revision, 'rest_cancelled', {})
 
     def check_food(self) -> PlayerCommandResult:
         """See only a qualitative food source at the player's actual site."""

@@ -8,8 +8,9 @@ export function mappedSite(player,sites){
   return sites.filter(s=>Math.hypot(s.x-player.x,s.y-player.y)<=s.radius)
     .sort((a,b)=>a.radius-b.radius)[0]??null;
 }
-export function simulationTime(seconds){
+export function simulationTime(seconds,origin=0){
   if(!Number.isSafeInteger(seconds)||seconds<0)return 'غير متاح';
+  seconds+=origin;
   const pad=n=>String(n).padStart(2,'0');
   return `اليوم ${Math.floor(seconds/86400)+1} · ${pad(Math.floor(seconds/3600)%24)}:${pad(Math.floor(seconds/60)%60)}:${pad(seconds%60)}`;
 }

@@ -2,7 +2,8 @@
 // Camera bounds and anchored zoom follow the pixel_world_map atlas prototype.
 export const ATLAS_SIZE={width:720,height:480};
 export const ATLAS_POINTS={market:{x:286,y:291},bakery:{x:135,y:188},home:{x:141,y:331},
-  farm:{x:410,y:367},well:{x:286,y:257},glade:{x:650,y:170}};
+  farm:{x:410,y:367},well:{x:286,y:257},glade:{x:650,y:170},
+  iron_mine:{x:563,y:122},smithy:{x:470,y:182},charcoal_kiln:{x:225,y:155},lumberyard:{x:65,y:247}};
 
 export function boundedPan(x,y,scale,width,height){
   const clamp=(value,art,available)=>art<=available?(available-art)/2:Math.max(available-art,Math.min(0,value));

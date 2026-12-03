@@ -66,6 +66,9 @@ export function journeyPosition(trip,sites,seconds,origin=null,resolvePath=visua
 export function visibleActors(scene,seconds,resolvePath=visualPath){
   const actors=new Map(scene.people.map(p=>[p.id,p]));
   for(const motion of scene.motions??[]){
+    // A witnessed departure belongs to the site where it was seen. A later
+    // arrival elsewhere must not keep drawing that previous site's traveller.
+    if(scene.location_id&&motion.origin!==scene.location_id)continue;
     if(seconds<motion.start||seconds>=motion.due)continue;
     const p=journeyPosition(motion,scene.sites,seconds,null,resolvePath);
     if(p)actors.set(motion.actor_id,{id:motion.actor_id,name:motion.name,...p,walkDistance:p.distance});

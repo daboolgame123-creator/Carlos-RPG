@@ -1,4 +1,4 @@
-"""Bidirectional, genuine 306a038 reader/writer parity; no migration or stamps."""
+"""Genuine social behavior parity and fail-closed Rules83/84 save boundary."""
 import io
 import json
 import os
@@ -17,14 +17,21 @@ sys.path.insert(0,str(Path(sys.argv[1])/'pixel_game'))
 from engine_bridge import EngineReadSession,WORLD,PLAYER
 from carlos_sim import SQLiteEventStore
 def digest(state):
-    return hashlib.sha256(json.dumps(state.to_dict(),sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
+    data=state.to_dict()
+    # Only the declared release stamp differs; all social/world facts must match.
+    data.pop('rules_version')
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
 path=Path(sys.argv[2])
-if sys.argv[3]=='read':
+if sys.argv[3]=='refuse':
+    from carlos_sim.store import UnsupportedVersion
     before=hashlib.sha256(path.read_bytes()).hexdigest()
     with SQLiteEventStore(path) as db:
-        state=db.verify(WORLD)
-        result={'state_sha256':digest(state),'revision':state.revision}
+        for read in (db.load,db.verify):
+            try:read(WORLD)
+            except UnsupportedVersion:pass
+            else:raise AssertionError('Incompatible save accepted')
     assert hashlib.sha256(path.read_bytes()).hexdigest()==before,'Reader changed the source file'
+    result={'rejected_unchanged':True}
 else:
     s=EngineReadSession(economic_play=True)
     try:
@@ -63,11 +70,11 @@ def main():
         previous=run(old,directory/'old.sqlite','base')
         candidate=run(ROOT,directory/'new.sqlite','current')
         assert previous==candidate,'Adapter changed the existing engine contract'
-        assert run(old,directory/'new.sqlite','read')==candidate
-        assert run(ROOT,directory/'old.sqlite','read')==previous
-        result={'base_sha':BASE,'schema':53,'rules':83,**candidate,
-                'genuine_base_and_adapter_writes_equal':True,'base_reads_candidate_unchanged':True,
-                'candidate_reads_base_unchanged':True,'events':'explicit sight, offer_help speech, owned copper gift'}
+        assert run(old,directory/'new.sqlite','refuse')=={'rejected_unchanged':True}
+        assert run(ROOT,directory/'old.sqlite','refuse')=={'rejected_unchanged':True}
+        result={'base_sha':BASE,'schema':53,'rules':84,**candidate,
+                'social_facts_equal_except_declared_rules_stamp':True,'base_refuses_candidate_unchanged':True,
+                'candidate_refuses_base_unchanged':True,'events':'explicit sight, offer_help speech, owned copper gift'}
         out=ROOT/'pixel_game/artifacts';out.mkdir(exist_ok=True)
         (out/'reputation-save-parity.json').write_text(json.dumps(result,indent=2),encoding='utf8')
         print(json.dumps(result),flush=True)

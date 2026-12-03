@@ -27,6 +27,12 @@ test('rendered travellers require actual witnessed motion and disappear when it 
   assert.equal(visibleActors(scene,90).length,0);assert.equal(visibleActors(scene,120)[0].id,'adel');
   assert.equal(visibleActors(scene,140).length,0);assert.equal(visibleActors({...scene,motions:[]},120).length,0);
 });
+test('a witnessed old-site departure is hidden after the observer travels elsewhere',()=>{
+  const scene={location_id:'bakery',sites,people:[],motions:[
+    {id:'trip',actor_id:'adel',name:'عادل',origin:'market',destination:'home',start:100,due:190}]};
+  assert.equal(visibleActors(scene,150).length,0);
+  assert.equal(visibleActors({...scene,location_id:'market'},150).length,1);
+});
 test('the six-hour night repeats, with smooth dawn and dusk boundaries',()=>{
   const at=(hour,offset=0)=>daylight(hour*3600+offset);
   assert.equal(at(0).label,'ليل');

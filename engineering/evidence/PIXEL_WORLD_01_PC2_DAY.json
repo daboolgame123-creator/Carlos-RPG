@@ -1,0 +1,1113 @@
+{
+  "python": "3.14.1",
+  "world_content": true,
+  "elapsed_seconds": 86400,
+  "npc_count": 12,
+  "copper_initial": 36,
+  "copper_final": 36,
+  "hourly_player_visibility": [
+    {
+      "time_seconds": 3600,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 7200,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 10800,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 14400,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 18000,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 21600,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 1
+    },
+    {
+      "time_seconds": 25200,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 28800,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 32400,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 36000,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 39600,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 43200,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 46800,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 50400,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 54000,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 57600,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 61200,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 64800,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 68400,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 72000,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 75600,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 79200,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 82800,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    },
+    {
+      "time_seconds": 86400,
+      "local_people": [
+        "adel",
+        "layla",
+        "omar",
+        "salma"
+      ],
+      "active_journeys": 0
+    }
+  ],
+  "npcs": {
+    "adel": {
+      "final_location": "market",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 25,
+      "rest_actions": 22,
+      "production_jobs": 0,
+      "completed_jobs": 0,
+      "routine": null,
+      "sampled_stationary_sites": [
+        "market"
+      ]
+    },
+    "basim": {
+      "final_location": "bakery",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 16,
+      "rest_actions": 16,
+      "production_jobs": 4,
+      "completed_jobs": 4,
+      "routine": {
+        "home_id": "home",
+        "work_end": 28800,
+        "work_start": 0,
+        "workplace_id": "bakery"
+      },
+      "sampled_stationary_sites": [
+        "bakery"
+      ]
+    },
+    "burner_rashid": {
+      "final_location": "charcoal_kiln",
+      "journeys": 4,
+      "completed_journeys": 4,
+      "actions": 15,
+      "rest_actions": 15,
+      "production_jobs": 2,
+      "completed_jobs": 2,
+      "routine": {
+        "home_id": "home",
+        "work_end": 43200,
+        "work_start": 0,
+        "workplace_id": "charcoal_kiln"
+      },
+      "sampled_stationary_sites": [
+        "charcoal_kiln"
+      ]
+    },
+    "huda": {
+      "final_location": "well",
+      "journeys": 18,
+      "completed_journeys": 18,
+      "actions": 24,
+      "rest_actions": 20,
+      "production_jobs": 0,
+      "completed_jobs": 0,
+      "routine": null,
+      "sampled_stationary_sites": [
+        "well"
+      ]
+    },
+    "layla": {
+      "final_location": "market",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 25,
+      "rest_actions": 22,
+      "production_jobs": 0,
+      "completed_jobs": 0,
+      "routine": null,
+      "sampled_stationary_sites": [
+        "market"
+      ]
+    },
+    "miner_sami": {
+      "final_location": "iron_mine",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 15,
+      "rest_actions": 15,
+      "production_jobs": 1,
+      "completed_jobs": 1,
+      "routine": {
+        "home_id": "home",
+        "work_end": 43200,
+        "work_start": 0,
+        "workplace_id": "iron_mine"
+      },
+      "sampled_stationary_sites": [
+        "iron_mine"
+      ]
+    },
+    "miner_yusuf": {
+      "final_location": "iron_mine",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 15,
+      "rest_actions": 15,
+      "production_jobs": 1,
+      "completed_jobs": 1,
+      "routine": {
+        "home_id": "home",
+        "work_end": 43200,
+        "work_start": 0,
+        "workplace_id": "iron_mine"
+      },
+      "sampled_stationary_sites": [
+        "iron_mine"
+      ]
+    },
+    "nora": {
+      "final_location": "farm",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 17,
+      "rest_actions": 17,
+      "production_jobs": 1,
+      "completed_jobs": 1,
+      "routine": {
+        "home_id": "home",
+        "work_end": 21600,
+        "work_start": 79200,
+        "workplace_id": "farm"
+      },
+      "sampled_stationary_sites": [
+        "farm"
+      ]
+    },
+    "omar": {
+      "final_location": "market",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 25,
+      "rest_actions": 22,
+      "production_jobs": 0,
+      "completed_jobs": 0,
+      "routine": null,
+      "sampled_stationary_sites": [
+        "market"
+      ]
+    },
+    "salma": {
+      "final_location": "market",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 16,
+      "rest_actions": 16,
+      "production_jobs": 0,
+      "completed_jobs": 0,
+      "routine": null,
+      "sampled_stationary_sites": [
+        "market"
+      ]
+    },
+    "smith_hassan": {
+      "final_location": "smithy",
+      "journeys": 6,
+      "completed_journeys": 6,
+      "actions": 15,
+      "rest_actions": 15,
+      "production_jobs": 1,
+      "completed_jobs": 1,
+      "routine": {
+        "home_id": "home",
+        "work_end": 43200,
+        "work_start": 0,
+        "workplace_id": "smithy"
+      },
+      "sampled_stationary_sites": [
+        "smithy"
+      ]
+    },
+    "woodcutter_faris": {
+      "final_location": "lumberyard",
+      "journeys": 0,
+      "completed_journeys": 0,
+      "actions": 15,
+      "rest_actions": 15,
+      "production_jobs": 3,
+      "completed_jobs": 3,
+      "routine": {
+        "home_id": "home",
+        "work_end": 43200,
+        "work_start": 0,
+        "workplace_id": "lumberyard"
+      },
+      "sampled_stationary_sites": [
+        "lumberyard"
+      ]
+    }
+  },
+  "anchors": [
+    {
+      "id": "adel",
+      "site": "bakery",
+      "x": 190,
+      "y": 240
+    },
+    {
+      "id": "adel",
+      "site": "charcoal_kiln",
+      "x": 328,
+      "y": 247
+    },
+    {
+      "id": "adel",
+      "site": "farm",
+      "x": 678,
+      "y": 558
+    },
+    {
+      "id": "adel",
+      "site": "home",
+      "x": 201,
+      "y": 494
+    },
+    {
+      "id": "adel",
+      "site": "iron_mine",
+      "x": 793,
+      "y": 202
+    },
+    {
+      "id": "adel",
+      "site": "lumberyard",
+      "x": 78,
+      "y": 352
+    },
+    {
+      "id": "adel",
+      "site": "market",
+      "x": 518,
+      "y": 432
+    },
+    {
+      "id": "adel",
+      "site": "smithy",
+      "x": 668,
+      "y": 250
+    },
+    {
+      "id": "adel",
+      "site": "well",
+      "x": 458,
+      "y": 362
+    },
+    {
+      "id": "basim",
+      "site": "bakery",
+      "x": 212,
+      "y": 240
+    },
+    {
+      "id": "basim",
+      "site": "charcoal_kiln",
+      "x": 350,
+      "y": 247
+    },
+    {
+      "id": "basim",
+      "site": "farm",
+      "x": 700,
+      "y": 558
+    },
+    {
+      "id": "basim",
+      "site": "home",
+      "x": 223,
+      "y": 494
+    },
+    {
+      "id": "basim",
+      "site": "iron_mine",
+      "x": 815,
+      "y": 202
+    },
+    {
+      "id": "basim",
+      "site": "lumberyard",
+      "x": 100,
+      "y": 352
+    },
+    {
+      "id": "basim",
+      "site": "market",
+      "x": 400,
+      "y": 373
+    },
+    {
+      "id": "basim",
+      "site": "smithy",
+      "x": 690,
+      "y": 250
+    },
+    {
+      "id": "basim",
+      "site": "well",
+      "x": 480,
+      "y": 362
+    },
+    {
+      "id": "burner_rashid",
+      "site": "bakery",
+      "x": 256,
+      "y": 240
+    },
+    {
+      "id": "burner_rashid",
+      "site": "charcoal_kiln",
+      "x": 394,
+      "y": 247
+    },
+    {
+      "id": "burner_rashid",
+      "site": "farm",
+      "x": 744,
+      "y": 558
+    },
+    {
+      "id": "burner_rashid",
+      "site": "home",
+      "x": 267,
+      "y": 494
+    },
+    {
+      "id": "burner_rashid",
+      "site": "iron_mine",
+      "x": 859,
+      "y": 202
+    },
+    {
+      "id": "burner_rashid",
+      "site": "lumberyard",
+      "x": 144,
+      "y": 352
+    },
+    {
+      "id": "burner_rashid",
+      "site": "market",
+      "x": 588,
+      "y": 420
+    },
+    {
+      "id": "burner_rashid",
+      "site": "smithy",
+      "x": 734,
+      "y": 250
+    },
+    {
+      "id": "burner_rashid",
+      "site": "well",
+      "x": 524,
+      "y": 362
+    },
+    {
+      "id": "huda",
+      "site": "bakery",
+      "x": 234,
+      "y": 240
+    },
+    {
+      "id": "huda",
+      "site": "charcoal_kiln",
+      "x": 372,
+      "y": 247
+    },
+    {
+      "id": "huda",
+      "site": "farm",
+      "x": 722,
+      "y": 558
+    },
+    {
+      "id": "huda",
+      "site": "home",
+      "x": 245,
+      "y": 494
+    },
+    {
+      "id": "huda",
+      "site": "iron_mine",
+      "x": 837,
+      "y": 202
+    },
+    {
+      "id": "huda",
+      "site": "lumberyard",
+      "x": 122,
+      "y": 352
+    },
+    {
+      "id": "huda",
+      "site": "market",
+      "x": 548,
+      "y": 352
+    },
+    {
+      "id": "huda",
+      "site": "smithy",
+      "x": 712,
+      "y": 250
+    },
+    {
+      "id": "huda",
+      "site": "well",
+      "x": 502,
+      "y": 362
+    },
+    {
+      "id": "layla",
+      "site": "bakery",
+      "x": 190,
+      "y": 256
+    },
+    {
+      "id": "layla",
+      "site": "charcoal_kiln",
+      "x": 328,
+      "y": 263
+    },
+    {
+      "id": "layla",
+      "site": "farm",
+      "x": 678,
+      "y": 574
+    },
+    {
+      "id": "layla",
+      "site": "home",
+      "x": 201,
+      "y": 510
+    },
+    {
+      "id": "layla",
+      "site": "iron_mine",
+      "x": 793,
+      "y": 218
+    },
+    {
+      "id": "layla",
+      "site": "lumberyard",
+      "x": 78,
+      "y": 368
+    },
+    {
+      "id": "layla",
+      "site": "market",
+      "x": 401,
+      "y": 456
+    },
+    {
+      "id": "layla",
+      "site": "smithy",
+      "x": 668,
+      "y": 266
+    },
+    {
+      "id": "layla",
+      "site": "well",
+      "x": 458,
+      "y": 378
+    },
+    {
+      "id": "miner_sami",
+      "site": "bakery",
+      "x": 256,
+      "y": 256
+    },
+    {
+      "id": "miner_sami",
+      "site": "charcoal_kiln",
+      "x": 394,
+      "y": 263
+    },
+    {
+      "id": "miner_sami",
+      "site": "farm",
+      "x": 744,
+      "y": 574
+    },
+    {
+      "id": "miner_sami",
+      "site": "home",
+      "x": 267,
+      "y": 510
+    },
+    {
+      "id": "miner_sami",
+      "site": "iron_mine",
+      "x": 859,
+      "y": 218
+    },
+    {
+      "id": "miner_sami",
+      "site": "lumberyard",
+      "x": 144,
+      "y": 368
+    },
+    {
+      "id": "miner_sami",
+      "site": "market",
+      "x": 590,
+      "y": 456
+    },
+    {
+      "id": "miner_sami",
+      "site": "smithy",
+      "x": 734,
+      "y": 266
+    },
+    {
+      "id": "miner_sami",
+      "site": "well",
+      "x": 546,
+      "y": 362
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "bakery",
+      "x": 256,
+      "y": 272
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "charcoal_kiln",
+      "x": 394,
+      "y": 279
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "farm",
+      "x": 744,
+      "y": 590
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "home",
+      "x": 267,
+      "y": 526
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "iron_mine",
+      "x": 859,
+      "y": 234
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "lumberyard",
+      "x": 144,
+      "y": 384
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "market",
+      "x": 480,
+      "y": 476
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "smithy",
+      "x": 734,
+      "y": 282
+    },
+    {
+      "id": "miner_yusuf",
+      "site": "well",
+      "x": 568,
+      "y": 362
+    },
+    {
+      "id": "nora",
+      "site": "bakery",
+      "x": 212,
+      "y": 256
+    },
+    {
+      "id": "nora",
+      "site": "charcoal_kiln",
+      "x": 350,
+      "y": 263
+    },
+    {
+      "id": "nora",
+      "site": "farm",
+      "x": 700,
+      "y": 574
+    },
+    {
+      "id": "nora",
+      "site": "home",
+      "x": 223,
+      "y": 510
+    },
+    {
+      "id": "nora",
+      "site": "iron_mine",
+      "x": 815,
+      "y": 218
+    },
+    {
+      "id": "nora",
+      "site": "lumberyard",
+      "x": 100,
+      "y": 368
+    },
+    {
+      "id": "nora",
+      "site": "market",
+      "x": 440,
+      "y": 500
+    },
+    {
+      "id": "nora",
+      "site": "smithy",
+      "x": 690,
+      "y": 266
+    },
+    {
+      "id": "nora",
+      "site": "well",
+      "x": 480,
+      "y": 378
+    },
+    {
+      "id": "omar",
+      "site": "bakery",
+      "x": 234,
+      "y": 256
+    },
+    {
+      "id": "omar",
+      "site": "charcoal_kiln",
+      "x": 372,
+      "y": 263
+    },
+    {
+      "id": "omar",
+      "site": "farm",
+      "x": 722,
+      "y": 574
+    },
+    {
+      "id": "omar",
+      "site": "home",
+      "x": 245,
+      "y": 510
+    },
+    {
+      "id": "omar",
+      "site": "iron_mine",
+      "x": 837,
+      "y": 218
+    },
+    {
+      "id": "omar",
+      "site": "lumberyard",
+      "x": 122,
+      "y": 368
+    },
+    {
+      "id": "omar",
+      "site": "market",
+      "x": 548,
+      "y": 490
+    },
+    {
+      "id": "omar",
+      "site": "smithy",
+      "x": 712,
+      "y": 266
+    },
+    {
+      "id": "omar",
+      "site": "well",
+      "x": 502,
+      "y": 378
+    },
+    {
+      "id": "salma",
+      "site": "bakery",
+      "x": 190,
+      "y": 272
+    },
+    {
+      "id": "salma",
+      "site": "charcoal_kiln",
+      "x": 328,
+      "y": 279
+    },
+    {
+      "id": "salma",
+      "site": "farm",
+      "x": 678,
+      "y": 590
+    },
+    {
+      "id": "salma",
+      "site": "home",
+      "x": 201,
+      "y": 526
+    },
+    {
+      "id": "salma",
+      "site": "iron_mine",
+      "x": 793,
+      "y": 234
+    },
+    {
+      "id": "salma",
+      "site": "lumberyard",
+      "x": 78,
+      "y": 384
+    },
+    {
+      "id": "salma",
+      "site": "market",
+      "x": 376,
+      "y": 420
+    },
+    {
+      "id": "salma",
+      "site": "smithy",
+      "x": 668,
+      "y": 282
+    },
+    {
+      "id": "salma",
+      "site": "well",
+      "x": 458,
+      "y": 394
+    },
+    {
+      "id": "smith_hassan",
+      "site": "bakery",
+      "x": 168,
+      "y": 240
+    },
+    {
+      "id": "smith_hassan",
+      "site": "charcoal_kiln",
+      "x": 306,
+      "y": 247
+    },
+    {
+      "id": "smith_hassan",
+      "site": "farm",
+      "x": 656,
+      "y": 558
+    },
+    {
+      "id": "smith_hassan",
+      "site": "home",
+      "x": 179,
+      "y": 494
+    },
+    {
+      "id": "smith_hassan",
+      "site": "iron_mine",
+      "x": 771,
+      "y": 202
+    },
+    {
+      "id": "smith_hassan",
+      "site": "lumberyard",
+      "x": 56,
+      "y": 352
+    },
+    {
+      "id": "smith_hassan",
+      "site": "market",
+      "x": 358,
+      "y": 456
+    },
+    {
+      "id": "smith_hassan",
+      "site": "smithy",
+      "x": 646,
+      "y": 250
+    },
+    {
+      "id": "smith_hassan",
+      "site": "well",
+      "x": 436,
+      "y": 362
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "bakery",
+      "x": 168,
+      "y": 256
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "charcoal_kiln",
+      "x": 306,
+      "y": 263
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "farm",
+      "x": 656,
+      "y": 574
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "home",
+      "x": 179,
+      "y": 510
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "iron_mine",
+      "x": 771,
+      "y": 218
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "lumberyard",
+      "x": 56,
+      "y": 368
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "market",
+      "x": 376,
+      "y": 500
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "smithy",
+      "x": 646,
+      "y": 266
+    },
+    {
+      "id": "woodcutter_faris",
+      "site": "well",
+      "x": 414,
+      "y": 362
+    }
+  ],
+  "replay_equal": true,
+  "integrity_check": "ok",
+  "state_hash": "8ec80ab21c8b142dc8580c6e850bad9dbb2de58c2ed60180dc8b2cb4b80d4611",
+  "wall_seconds": 667.49,
+  "audit_notes": [
+    "All 288 real 300-second pulses checked all 12 NPC entities, active journeys, locations and conserved copper.",
+    "24 hourly player scenes exactly matched authoritative co-located non-travelling NPC presence; no private fields were exported.",
+    "Stationary-site lists are sampled every 300 seconds and do not enumerate every completed route endpoint. Journey totals cover every authoritative travel record.",
+    "The runner was improved during this run to distinguish sampled stationary sites from all visited sites; runtime assertions and the world-content genesis were unchanged."
+  ],
+  "totals": {
+    "journeys": 28,
+    "completed_journeys": 28,
+    "actions": 223,
+    "rest_actions": 210,
+    "production_jobs": 13,
+    "completed_jobs": 13
+  },
+  "base_commit": "c67d2ac9ce9b37a02645fb6e6b46bd37b7d44a21",
+  "execution_state": "local uncommitted candidate; final exact-commit CI remains a separate gate"
+}

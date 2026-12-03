@@ -9,6 +9,8 @@ from walking import road_chain
 
 LABELS={'market':'ساحة السوق','bakery':'المخبز','home':'المنزل',
         'farm':'المزرعة','well':'البئر',ARENA:'فسحة البرية'}
+from world_content import PLACE_NAMES
+LABELS.update(PLACE_NAMES)
 
 
 class RoadAtlas:

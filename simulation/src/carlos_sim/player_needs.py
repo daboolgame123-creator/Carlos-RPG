@@ -17,6 +17,11 @@ FATIGUE_SECONDS_PER_POINT = 600
 HUNGER_RELIEF_PER_FOOD = 35
 REST_SECONDS = 1800
 REST_FATIGUE_RELIEF = 20
+MAX_REST_SECONDS = 28800
+
+
+def valid_rest_duration(seconds):
+    return type(seconds) is int and REST_SECONDS <= seconds <= MAX_REST_SECONDS and seconds % REST_SECONDS == 0
 
 _FIELDS = {"hunger", "fatigue", "hunger_seconds", "fatigue_seconds"}
 
@@ -91,7 +96,7 @@ def validate_player_rest_schedules(state: dict[str, Any]) -> None:
                 or state["entities"][who]["location_id"] != site
                 or type(start) is not int
                 or not 0 <= start <= state["time"] <= schedule["due"]
-                or schedule["due"] - start != REST_SECONDS
+                or not valid_rest_duration(schedule["due"] - start)
                 or schedule["interrupt"]
                 or not ident.startswith("player-rest:" + who + ":")
                 or _in_transit(state, who)):
@@ -141,7 +146,7 @@ def complete_player_rest(state: dict[str, Any], signal_id: str,
     schedule = state["scheduled"].get(signal_id)
     if (schedule is None or schedule["due"] != now or state["time"] != now
             or schedule["payload"] != {"__player_rest": data}
-            or now - data["started_at"] != REST_SECONDS):
+            or not valid_rest_duration(now - data["started_at"])):
         raise ValueError("rest completion requires its actual due signal")
     who, site = data["player_id"], data["site_id"]
     if (who not in state["player_needs"]
@@ -150,4 +155,4 @@ def complete_player_rest(state: dict[str, Any], signal_id: str,
             or _in_transit(state, who)):
         raise ValueError("resting player must remain physically at the rest site")
     needs = state["player_needs"][who]
-    needs["fatigue"] = max(0, needs["fatigue"] - REST_FATIGUE_RELIEF)
+    needs["fatigue"] = max(0, needs["fatigue"] - REST_FATIGUE_RELIEF * ((now - data["started_at"]) // REST_SECONDS))

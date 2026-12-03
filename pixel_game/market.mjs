@@ -3,6 +3,7 @@ const names = {
   food:'طعام', bread:'خبز', grain:'قمح', wood:'خشب', water:'ماء', seed:'بذور',
   plank:'ألواح', iron:'حديد', iron_ore:'خام حديد', charcoal:'فحم',
   herbs:'أعشاب', leather:'جلود', coin_copper:'نحاسية',
+  iron_fitting:'مشغولة حديدية',iron_ore_reserve:'احتياطي خام الحديد',standing_timber:'أشجار قائمة',pickaxe:'معول تعدين',anvil:'سندان',kiln_tool:'أداة فرن الفحم',axe:'فأس',
 };
 const icons = {
   food:'bread', bread:'bread', grain:'wheat', seed:'wheat', wood:'wood', plank:'wood',

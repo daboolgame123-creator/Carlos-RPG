@@ -78,7 +78,7 @@ class GameHTTPServer(HTTPServer):
 
     def serve_forever(self, poll_interval=.5):
         from engine_bridge import EngineReadSession
-        self.bridge = EngineReadSession(economic_play=True)
+        self.bridge = EngineReadSession(economic_play=True,world_content=True)
         try:
             super().serve_forever(.1)
         finally:

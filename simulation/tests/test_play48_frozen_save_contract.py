@@ -32,12 +32,13 @@ FROZEN = [(45, 63, 'b397f40d01a314197f2e22f26f1d27bf64eeed3f'),
           (50, 79, '341d7bebdf56a7ffe53b58297316843d0bee7a58'),
           (50, 80, '49fede9d44477a3a29b1c31489d960e123d32982'),
           (51, 81, '255456be0d1bbd6e4e24e6334003602f258ed0b9'),
-          (52, 82, '64ff8b91c7a598a74224416f257199ac6e1f841a')]
+          (52, 82, '64ff8b91c7a598a74224416f257199ac6e1f841a'),
+          (53, 83, 'c67d2ac9ce9b37a02645fb6e6b46bd37b7d44a21')]
 
 
 @pytest.mark.parametrize('schema,rules,sha', FROZEN)
 def test_authentic_frozen_writer_refusal_and_original_reader(tmp_path, schema, rules, sha):
-    assert (SCHEMA_VERSION, RULES_VERSION) == (53, 83)
+    assert (SCHEMA_VERSION, RULES_VERSION) == (53, 84)
     repo = Path(__file__).resolve().parents[2]
     archive = subprocess.check_output(['git', 'archive', '--format=zip', sha, 'simulation'], cwd=repo)
     old = tmp_path / f'writer-{rules}'
