@@ -79,6 +79,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_caravan_paths.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify funded production recovery and manual smith maintenance
+        run: |
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_recovery.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify the exported game on Windows
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'carlos-verify.log'

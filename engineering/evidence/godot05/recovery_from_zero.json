@@ -1,0 +1,149 @@
+{
+  "after": {
+    "completed": {
+      "bake": 14,
+      "chop": 20,
+      "farm": 12,
+      "mine": 15,
+      "smith": 12
+    },
+    "consumed": {
+      "bread": 88,
+      "gel": 0,
+      "grain": 28,
+      "hide": 0,
+      "iron_ore": 57,
+      "seed": 12,
+      "tools": 12,
+      "water": 12,
+      "wood": 69
+    },
+    "events": 1140,
+    "explained": {
+      "bread": 36,
+      "copper": 624,
+      "gel": 0,
+      "grain": 24,
+      "hide": 0,
+      "iron_ore": 129,
+      "seed": 5,
+      "tools": 0,
+      "water": 84,
+      "wood": 130
+    },
+    "initial": {
+      "bread": 36,
+      "copper": 624,
+      "gel": 0,
+      "grain": 24,
+      "hide": 0,
+      "iron_ore": 129,
+      "seed": 5,
+      "tools": 0,
+      "water": 84,
+      "wood": 130
+    },
+    "live": {
+      "bread": 4,
+      "copper": 624,
+      "gel": 0,
+      "grain": 44,
+      "hide": 0,
+      "iron_ore": 102,
+      "seed": 5,
+      "tools": 0,
+      "water": 72,
+      "wood": 101
+    },
+    "maintenance_completed": 3,
+    "meals": 88,
+    "orders_completed": 17,
+    "produced": {
+      "bread": 56,
+      "gel": 0,
+      "grain": 48,
+      "hide": 0,
+      "iron_ore": 30,
+      "seed": 12,
+      "tools": 12,
+      "water": 0,
+      "wood": 40
+    },
+    "valid": true,
+    "wages": 161
+  },
+  "before": {
+    "completed": {
+      "bake": 4,
+      "chop": 8,
+      "farm": 8,
+      "mine": 8,
+      "smith": 4
+    },
+    "consumed": {
+      "bread": 52,
+      "gel": 0,
+      "grain": 8,
+      "hide": 0,
+      "iron_ore": 24,
+      "seed": 8,
+      "tools": 3,
+      "water": 8,
+      "wood": 24
+    },
+    "events": 553,
+    "explained": {
+      "bread": 36,
+      "copper": 624,
+      "gel": 0,
+      "grain": 24,
+      "hide": 0,
+      "iron_ore": 129,
+      "seed": 5,
+      "tools": 0,
+      "water": 84,
+      "wood": 130
+    },
+    "initial": {
+      "bread": 36,
+      "copper": 624,
+      "gel": 0,
+      "grain": 24,
+      "hide": 0,
+      "iron_ore": 129,
+      "seed": 5,
+      "tools": 0,
+      "water": 84,
+      "wood": 130
+    },
+    "live": {
+      "bread": 0,
+      "copper": 624,
+      "gel": 0,
+      "grain": 48,
+      "hide": 0,
+      "iron_ore": 121,
+      "seed": 5,
+      "tools": 1,
+      "water": 76,
+      "wood": 122
+    },
+    "maintenance_completed": 0,
+    "meals": 52,
+    "orders_completed": 0,
+    "produced": {
+      "bread": 16,
+      "gel": 0,
+      "grain": 32,
+      "hide": 0,
+      "iron_ore": 16,
+      "seed": 8,
+      "tools": 4,
+      "water": 0,
+      "wood": 16
+    },
+    "valid": true,
+    "wages": 68
+  },
+  "physical_order_facts": 34
+}

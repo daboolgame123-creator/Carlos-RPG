@@ -21,6 +21,11 @@ const MERCHANTS := {&"oak": &"salma", &"willow": &"layla"}
 const THINK_HOURS := 0.025
 const REACH := 34.0
 const LEDGER_LIMIT := 256
+const ORDER_HISTORY_LIMIT := 64
+const PROCESSING_FEE := 1
+const MAINTENANCE_INPUTS := {&"iron_ore": 1, &"wood": 1}
+const MAINTENANCE_HOURS := 1.0
+const MAINTENANCE_WAGE := 1
 const PRICE_BASE := {
 	&"oak": {&"iron_ore": 6, &"grain": 7, &"wood": 7, &"gel": 4, &"hide": 6, &"bread": 4, &"tools": 9},
 	&"willow": {&"iron_ore": 10, &"grain": 3, &"wood": 4, &"gel": 4, &"hide": 6, &"bread": 5, &"tools": 13},
@@ -53,8 +58,14 @@ var caravans: Dictionary = {}
 var _caravans_enabled := false
 var _next_prices := 7.7
 var player_tool_uses: Dictionary = {}
+var orders: Dictionary = {}
+var manual_maintenance: Dictionary = {}
+var orders_completed := 0
+var maintenance_completed := 0
+var _next_order_id := 1
+var _recovery_enabled := false
 
-func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_caravans := false) -> void:
+func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_caravans := false, enable_recovery := false) -> void:
 	assert(not _configured, "Economic genesis may only be applied once")
 	_configured = true
 	trade = market
@@ -63,6 +74,7 @@ func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_ca
 	_last_player_need = start_hour
 	_next_think = start_hour
 	_caravans_enabled = enable_caravans
+	_recovery_enabled = enable_recovery and enable_caravans
 	_next_prices = start_hour
 	for item in GOODS:
 		produced[item] = 0
@@ -81,7 +93,8 @@ func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_ca
 		var bag := _bag()
 		bag[&"bread"] = 2
 		people[id] = {"copper": 6, "inventory": bag, "hunger": 0.0, "last_need": start_hour,
-			"profession": &"trade", "job": {}, "haul": {}, "next_attempt": start_hour, "next_food_trip": start_hour}
+			"profession": &"trade", "job": {}, "haul": {}, "next_attempt": start_hour, "next_food_trip": start_hour,
+			"order_id": 0}
 	for profession in RECIPES:
 		var recipe: Dictionary = RECIPES[profession]
 		people[recipe.worker].profession = profession
@@ -227,6 +240,12 @@ func _try_work(id: StringName, profession: StringName) -> void:
 	if now < person.next_attempt or not model.at_work or not _working(model):
 		return
 	person.next_attempt = now + 0.25
+	if _recovery_enabled and person.order_id > 0:
+		_start_order_work(id)
+		return
+	if _recovery_enabled and profession == &"smith" and employer.tool_uses <= 0 \
+		and employer.inventory[&"tools"] <= 0 and _begin_maintenance(id):
+		return
 	if person.hunger >= 8.0 and person.inventory[&"bread"] == 0 \
 		and (not _caravans_enabled or now >= person.next_food_trip):
 		_start_haul(id, profession)
@@ -264,22 +283,47 @@ func _advance_job(id: StringName) -> void:
 	var job: Dictionary = person.job
 	var recipe: Dictionary = RECIPES[job.profession]
 	var employer: Dictionary = sites[job.profession]
+	var order_id: int = job.get("order_id", 0)
+	var order: Dictionary = orders.get(order_id, {})
 	if not residents[id].at_work or not _working(residents[id]):
-		var target: Dictionary = trade.sources if recipe.source else employer.inventory
+		var target: Dictionary = order.inventory if order_id > 0 else (trade.sources if recipe.source else employer.inventory)
 		_put(target, job.inputs)
-		employer.copper += job.wage
+		if order_id > 0:
+			order.cash += job.wage
+			order.state = &"ready"
+		else:
+			employer.copper += job.wage
 		if job.tool_reserved:
 			_refund_tool(job.profession, false)
+		manual_maintenance.erase(id)
 		person.job = {}
 		_record(recipe.village, &"work_cancelled", {"worker": id, "profession": job.profession})
 		return
 	if now < job.due:
 		return
-	_transform(job.inputs, recipe.outputs, employer.inventory)
+	if job.get("manual", false):
+		_transform(job.inputs, {}, employer.inventory)
+		employer.tool_uses += 4
+		person.copper += job.wage
+		paid_wages += job.wage
+		person.job = {}
+		manual_maintenance.erase(id)
+		maintenance_completed += 1
+		if order_id > 0:
+			order.state = &"ready"
+			order.manual = false
+		_record(recipe.village, &"maintenance_completed", {"worker": id, "profession": &"smith",
+			"inputs": job.inputs.duplicate(), "wage": job.wage, "tool_cycles": 4, "order_id": order_id})
+		return
+	var destination: Dictionary = order.inventory if order_id > 0 else employer.inventory
+	_transform(job.inputs, recipe.outputs, destination)
 	person.copper += job.wage
 	paid_wages += job.wage
 	completed[job.profession] += 1
 	person.job = {}
+	if order_id > 0:
+		order.state = &"produced"
+		order.custody = &"site"
 	_record(recipe.village, &"production", {"worker": id, "profession": job.profession,
 		"inputs": job.inputs.duplicate(), "outputs": recipe.outputs.duplicate(), "wage": job.wage})
 	_start_haul(id, job.profession)
@@ -300,6 +344,12 @@ func _start_haul(id: StringName, profession: StringName) -> void:
 	var copper: int = mini(24, employer.copper)
 	employer.copper -= copper
 	person.haul = {"profession": profession, "stage": &"out", "inventory": cargo, "copper": copper}
+	if _recovery_enabled and person.order_id > 0:
+		var order: Dictionary = orders[person.order_id]
+		if order.state == &"produced":
+			order.state = &"delivering"
+			order.custody = &"worker"
+			person.haul.order_id = person.order_id
 	residents[id].follow_delivery(_delivery_route(id, true))
 	_record(recipe.village, &"departure", {"worker": id, "destination": &"market", "goods": cargo.duplicate()})
 
@@ -320,6 +370,8 @@ func _advance_haul(id: StringName) -> void:
 				model.follow_delivery(_delivery_route(id, false))
 			return
 		var local: Dictionary = trade.villages[recipe.village]
+		if _recovery_enabled:
+			_deliver_order(id, haul)
 		for item in trade.RESOURCES:
 			var price: int = local.sell[item]
 			var quantity: int = mini(haul.inventory[item], int(local.merchant_copper / maxi(1, price)))
@@ -331,7 +383,9 @@ func _advance_haul(id: StringName) -> void:
 			haul.copper += quantity * price
 			_record(recipe.village, &"local_delivery", {"worker": id, "resource": item, "quantity": quantity, "copper": quantity * price})
 		_shop_person(id, recipe.village)
-		if not recipe.source:
+		if _recovery_enabled:
+			_place_order(id, haul)
+		if not recipe.source and person.order_id == 0:
 			for item in recipe.inputs:
 				if item not in trade.RESOURCES:
 					continue
@@ -345,7 +399,7 @@ func _advance_haul(id: StringName) -> void:
 				haul.copper -= quantity * price
 				local.merchant_copper += quantity * price
 				_record(recipe.village, &"input_purchase", {"worker": id, "resource": item, "quantity": quantity, "copper": quantity * price})
-		if _caravans_enabled and sites[haul.profession].tool_uses <= 1 and sites[haul.profession].inventory[&"tools"] == 0:
+		if _caravans_enabled and person.order_id == 0 and sites[haul.profession].tool_uses <= 1 and sites[haul.profession].inventory[&"tools"] == 0:
 			var price: int = local.buy[&"tools"]
 			if local.stock[&"tools"] > 0 and haul.copper >= price:
 				local.stock[&"tools"] -= 1
@@ -362,6 +416,16 @@ func _advance_haul(id: StringName) -> void:
 		var employer: Dictionary = sites[haul.profession]
 		_put(employer.inventory, haul.inventory)
 		employer.copper += haul.copper
+		if _recovery_enabled and person.order_id > 0:
+			var order: Dictionary = orders[person.order_id]
+			if order.state == &"carrying_inputs":
+				order.state = &"ready"
+				order.custody = &"site"
+			elif order.state == &"delivering":
+				# A closed stall sent the carrier back with the buyer's goods.
+				# Keep ownership and retry the real delivery next working day.
+				order.state = &"produced"
+				order.custody = &"site"
 		_record(recipe.village, &"arrival", {"worker": id, "destination": haul.profession, "goods": haul.inventory.duplicate()})
 		person.haul = {}
 		# Avoid continuous empty-market shuttling; wait at the site before retry.
@@ -630,6 +694,151 @@ func _refund_tool(profession: StringName, own: bool) -> void:
 	else:
 		sites[profession].tool_uses += 1
 
+func _place_order(id: StringName, haul: Dictionary) -> bool:
+	var person: Dictionary = people[id]
+	var profession: StringName = person.profession
+	if person.order_id != 0 or profession not in [&"bake", &"smith"]:
+		return false
+	var recipe: Dictionary = RECIPES[profession]
+	var village: StringName = recipe.village
+	if residents[id].position.distance_to(MARKETS[village]) > REACH \
+		or not residents[MERCHANTS[village]].at_work:
+		return false
+	var local: Dictionary = trade.villages[village]
+	var output: StringName = &"bread" if profession == &"bake" else &"tools"
+	# One real batch and one active contract per worksite. This is a local
+	# reseller's stock order, not a guarantee that every resident can afford it.
+	if local.stock[output] >= (8 if profession == &"bake" else 2):
+		return false
+	var employer: Dictionary = sites[profession]
+	var inputs: Dictionary = recipe.inputs.duplicate()
+	var maintenance := false
+	var supplied_tool := false
+	if employer.tool_uses <= 0 and employer.inventory[&"tools"] == 0:
+		if profession == &"smith":
+			maintenance = true
+			_put(inputs, MAINTENANCE_INPUTS)
+		else:
+			inputs[&"tools"] = 1
+			supplied_tool = true
+	var fee: int = recipe.wage + PROCESSING_FEE + (MAINTENANCE_WAGE if maintenance else 0)
+	if local.merchant_copper < fee or not _has(local.stock, inputs):
+		return false
+	var material_value := 0
+	for item in inputs:
+		material_value += inputs[item] * local.buy[item]
+	_take(local.stock, inputs)
+	local.merchant_copper -= fee
+	var identifier := _next_order_id
+	_next_order_id += 1
+	orders[identifier] = {"id": identifier, "worker": id, "profession": profession, "buyer": village,
+		"placed": now, "state": &"carrying_inputs", "custody": &"worker", "inventory": inputs.duplicate(),
+		"cash": fee, "wage": recipe.wage, "processing_fee": PROCESSING_FEE,
+		"material_value": material_value, "batch_cost": material_value + fee,
+		"inputs": inputs.duplicate(), "outputs": recipe.outputs.duplicate(),
+		"manual": maintenance, "supplied_tool": supplied_tool, "delivered": -1.0}
+	person.order_id = identifier
+	haul.order_id = identifier
+	_trim_orders()
+	_record(village, &"order_placed", {"worker": id, "order_id": identifier, "profession": profession,
+		"inputs": inputs.duplicate(), "outputs": recipe.outputs.duplicate(), "escrow": fee,
+		"material_value": material_value, "batch_cost": material_value + fee})
+	trade.changed.emit()
+	return true
+
+func _start_order_work(id: StringName) -> bool:
+	var person: Dictionary = people[id]
+	if not person.job.is_empty() or not residents[id].at_work or not _working(residents[id]):
+		return false
+	var order: Dictionary = orders[person.order_id]
+	if order.state == &"produced" and order.custody == &"site":
+		_start_haul(id, order.profession)
+		return true
+	if order.state != &"ready" or order.custody != &"site":
+		return false
+	var profession: StringName = order.profession
+	var employer: Dictionary = sites[profession]
+	if order.manual and employer.tool_uses <= 0:
+		return _begin_maintenance(id, order.id)
+	if employer.tool_uses <= 0 and employer.inventory[&"tools"] == 0 and order.inventory.get(&"tools", 0) > 0:
+		# Buyer-provided tool is installed as a genuine input service, not
+		# quietly transferred to the producer's saleable personal inventory.
+		order.inventory[&"tools"] -= 1
+		consumed[&"tools"] += 1
+		employer.tool_uses += 4
+		_record(order.buyer, &"tool_used", {"worker": id, "order_id": order.id, "resource": &"tools", "quantity": 1})
+	var recipe: Dictionary = RECIPES[profession]
+	if not _has(order.inventory, recipe.inputs) or order.cash < recipe.wage \
+		or not _reserve_tool(profession, false, id):
+		return false
+	_take(order.inventory, recipe.inputs)
+	order.cash -= recipe.wage
+	order.state = &"working"
+	person.job = {"profession": profession, "due": now + recipe.duration,
+		"inputs": recipe.inputs.duplicate(), "wage": recipe.wage, "tool_reserved": true, "order_id": order.id}
+	_record(order.buyer, &"work_started", {"worker": id, "profession": profession,
+		"order_id": order.id, "due": person.job.due})
+	return true
+
+func _deliver_order(id: StringName, haul: Dictionary) -> bool:
+	var person: Dictionary = people[id]
+	var identifier: int = haul.get("order_id", 0)
+	if identifier <= 0 or not orders.has(identifier):
+		return false
+	var order: Dictionary = orders[identifier]
+	var village: StringName = order.buyer
+	if order.state != &"delivering" or order.custody != &"worker" \
+		or residents[id].position.distance_to(MARKETS[village]) > REACH \
+		or not residents[MERCHANTS[village]].at_work:
+		return false
+	var goods: Dictionary = order.inventory.duplicate()
+	_put(trade.villages[village].stock, goods)
+	order.inventory.clear()
+	# The remaining actual processing fee travels back with the carrier;
+	# no cash appears at the distant workshop when the buyer receives goods.
+	haul.copper += order.cash
+	order.cash = 0
+	order.state = &"delivered"
+	order.custody = &"buyer"
+	order.delivered = now
+	orders_completed += 1
+	person.order_id = 0
+	_record(village, &"order_delivered", {"worker": id, "order_id": identifier,
+		"profession": order.profession, "outputs": goods, "processing_fee": order.processing_fee})
+	trade.changed.emit()
+	return true
+
+func _begin_maintenance(id: StringName, order_id := 0) -> bool:
+	var person: Dictionary = people[id]
+	var employer: Dictionary = sites[&"smith"]
+	if person.profession != &"smith" or not person.job.is_empty() or not residents[id].at_work \
+		or not _working(residents[id]) or employer.tool_uses > 0:
+		return false
+	var owner: Dictionary = orders[order_id] if order_id > 0 else employer
+	var cash_key: String = "cash" if order_id > 0 else "copper"
+	if not _has(owner.inventory, MAINTENANCE_INPUTS) or owner[cash_key] < MAINTENANCE_WAGE:
+		return false
+	_take(owner.inventory, MAINTENANCE_INPUTS)
+	owner[cash_key] -= MAINTENANCE_WAGE
+	person.job = {"profession": &"smith", "due": now + MAINTENANCE_HOURS,
+		"inputs": MAINTENANCE_INPUTS.duplicate(), "wage": MAINTENANCE_WAGE,
+		"tool_reserved": false, "order_id": order_id, "manual": true}
+	# Descriptor for UI/persistence; inventory and wage live only in person.job.
+	manual_maintenance[id] = {"worker": id, "due": person.job.due, "order_id": order_id}
+	if order_id > 0:
+		owner.state = &"maintenance"
+	_record(&"oak", &"maintenance_started", {"worker": id, "due": person.job.due, "order_id": order_id})
+	return true
+
+func _trim_orders() -> void:
+	if orders.size() <= ORDER_HISTORY_LIMIT:
+		return
+	for identifier in orders.keys():
+		if orders.size() <= ORDER_HISTORY_LIMIT:
+			return
+		if orders[identifier].state == &"delivered":
+			orders.erase(identifier)
+
 func _working(model) -> bool:
 	var hour := fposmod(now, 24.0)
 	return hour >= model.definition.start_hour and hour < model.definition.end_hour
@@ -687,6 +896,9 @@ func live_totals() -> Dictionary:
 		result[&"copper"] += caravan.copper
 		_put(result, caravan.inventory)
 		result[&"bread"] += caravan.food
+	for order in orders.values():
+		result[&"copper"] += order.cash
+		_put(result, order.inventory)
 	return result
 
 func audit() -> Dictionary:
@@ -700,7 +912,8 @@ func audit() -> Dictionary:
 	valid = valid and _owners_nonnegative()
 	return {"valid": valid, "initial": _initial.duplicate(), "live": live,
 		"explained": explained, "produced": produced.duplicate(), "consumed": consumed.duplicate(),
-		"completed": completed.duplicate(), "wages": paid_wages, "meals": meals, "events": _sequence}
+		"completed": completed.duplicate(), "wages": paid_wages, "meals": meals, "events": _sequence,
+		"orders_completed": orders_completed, "maintenance_completed": maintenance_completed}
 
 func _owners_nonnegative() -> bool:
 	if not _nonnegative(trade.player) or not _nonnegative(trade.sources) or trade.used_gel < 0:
@@ -723,6 +936,9 @@ func _owners_nonnegative() -> bool:
 		return false
 	for caravan in caravans.values():
 		if caravan.copper < 0 or caravan.food < 0 or not _nonnegative(caravan.inventory) or not _nonnegative(caravan.costs):
+			return false
+	for order in orders.values():
+		if order.cash < 0 or not _nonnegative(order.inventory):
 			return false
 	return _nonnegative(player_tool_uses)
 

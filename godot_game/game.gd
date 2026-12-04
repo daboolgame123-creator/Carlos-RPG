@@ -84,7 +84,7 @@ func _ready() -> void:
 		resident.configure(load("res://residents/%s.tres" % id))
 		residents[resident.definition.id] = resident
 		add_child(resident)
-	economy.configure(trade, residents, clock.hours, true)
+	economy.configure(trade, residents, clock.hours, true, true)
 	economy.fact.connect(news.accept_fact)
 	trade.transaction.connect(_trade_fact)
 	player.add_child(_work_view)
