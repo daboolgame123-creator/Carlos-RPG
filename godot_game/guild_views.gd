@@ -51,14 +51,7 @@ func sync(delta: float) -> void:
 			view.collision_layer = 0
 			view.collision_mask = 0
 			view.reset_physics_interpolation()
-			var title := Label.new()
-			title.text = model.get("title", "جابر · المسؤول")
-			title.position = Vector2(-28, -47)
-			title.size = Vector2(72, 15)
-			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			title.add_theme_font_override("font", _game.hud._font)
-			title.add_theme_font_size_override("font_size", 9)
-			view.add_child(title)
+			view.add_nameplate(model.get("title", "جابر · المسؤول"), _game.hud._font)
 			_views[id] = view
 			if id != &"clerk":
 				var effect := WeaponEffect.new()

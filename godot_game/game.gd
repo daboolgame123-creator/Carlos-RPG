@@ -624,14 +624,7 @@ func _sync_caravan_views(_delta: float) -> void:
 			var cargo_view := WorkActivity.new()
 			view.add_child(cargo_view)
 			cargo_view.set_activity(&"trade")
-			var title := Label.new()
-			title.text = model.title
-			title.position = Vector2(-25, -45)
-			title.size = Vector2(50, 12)
-			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			title.add_theme_font_override("font", hud._font)
-			title.add_theme_font_size_override("font_size", 9)
-			view.add_child(title)
+			view.add_nameplate(model.title, hud._font)
 			view.reset_physics_interpolation()
 			_caravan_views[id] = view
 		var actor: Actor = _caravan_views[id]
@@ -686,6 +679,12 @@ func _start_session() -> void:
 	session_menu.close()
 	clock.set_process(true)
 	_light.color = clock.daylight()
+	_activate_player_camera()
+
+func _activate_player_camera() -> void:
+	# A replacement session can enter the tree while the old camera is current.
+	_camera.make_current()
+	_camera.reset_smoothing()
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
@@ -745,6 +744,8 @@ func _replace_session(mode: StringName, state: Dictionary = {}) -> Node:
 	if get_tree().current_scene == self:
 		get_tree().current_scene = replacement
 	get_parent().remove_child(self)
+	# Reclaim the viewport after the previous camera has actually left it.
+	replacement._activate_player_camera()
 	queue_free()
 	return replacement
 

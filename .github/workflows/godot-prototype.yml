@@ -2,7 +2,7 @@ name: Carlos Godot Windows prototype
 
 on:
   push:
-    branches: [prototype/godot-rpg]
+    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates]
     paths:
       - 'godot_game/**'
       - '.github/workflows/godot-prototype.yml'
@@ -83,7 +83,16 @@ jobs:
         run: |
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_recovery.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify guild contracts and persistent journeys
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-guild-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_guild.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_guild_saves.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify persistent saves and New Continue normal exit
+        timeout-minutes: 4
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-save-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd

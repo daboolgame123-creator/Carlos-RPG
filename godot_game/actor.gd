@@ -52,6 +52,25 @@ func drive(direction: Vector2, speed: float, delta: float) -> void:
 	if moving or was_moving or was_animated or not direction.is_zero_approx():
 		queue_redraw()
 
+func add_nameplate(display_name: String, font: Font) -> Label:
+	var label := Label.new()
+	label.name = "Nameplate"
+	# World coordinates must not mirror with the UI locale; Arabic text still
+	# uses its own writing direction and shaping.
+	label.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	label.text_direction = Control.TEXT_DIRECTION_RTL
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", 9)
+	label.text = display_name
+	add_child(label)
+	label.resized.connect(func() -> void:
+		label.position = Vector2(-label.size.x * 0.5, -34.0 - label.size.y))
+	label.reset_size()
+	label.position = Vector2(-label.size.x * 0.5, -34.0 - label.size.y)
+	return label
+
 func strike() -> void:
 	swing = 0.24
 	attack_facing = facing
