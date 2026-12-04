@@ -7,6 +7,7 @@ signal equipment_requested
 signal news_requested
 signal session_requested
 signal guild_requested
+signal progression_requested
 
 const INK := Color("#132720f5")
 const PANEL := Color("#172d24")
@@ -42,6 +43,9 @@ var _health_number: Label
 var _balance: Label
 var _goods: Label
 var _weapon: Label
+var _player_name: Label
+var _experience: ProgressBar
+var _level := 1
 var _copper := 0
 var _ore := 0
 var _hint_card: Panel
@@ -108,7 +112,15 @@ func _update_balance() -> void:
 
 
 func show_weapon(title: String) -> void:
-	_weapon.text = title
+	_weapon.text = "%s · م%d" % [title, _level]
+
+func show_progression(character_name: String, track: Dictionary) -> void:
+	_level = track.level
+	_player_name.text = "%s · %d" % [character_name, track.level]
+	_player_name.tooltip_text = "%s · المستوى %d · الخبرة %d / %d · التطور C" % [character_name, track.level, track.xp, track.needed]
+	_experience.max_value = track.needed
+	_experience.value = track.xp
+	_experience.tooltip_text = "الخبرة %d / %d" % [track.xp, track.needed]
 
 func show_place(place: String, day: int, time: String) -> void:
 	_place.text = place
@@ -200,7 +212,9 @@ func _build_status() -> void:
 
 	var player := _panel(_chrome, Rect2(454, 8, 178, 53))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
-	_label(player, Rect2(76, 4, 62, 16), "كارلوس", 12, GOLD)
+	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
+	_player_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_player_name.mouse_filter = Control.MOUSE_FILTER_STOP
 	_health_number = _label(player, Rect2(8, 4, 62, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_health_number.text_direction = Control.TEXT_DIRECTION_LTR
 	_health = ProgressBar.new()
@@ -212,6 +226,14 @@ func _build_status() -> void:
 	_health.add_theme_stylebox_override("fill", _style(Color("#be765b"), Color("#dfa780"), false))
 	_health.position = Vector2(8, 23)
 	_health.size = Vector2(130, 6)
+	_experience = ProgressBar.new()
+	player.add_child(_experience)
+	_experience.show_percentage = false
+	_experience.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+	_experience.position = Vector2(8, 30)
+	_experience.size = Vector2(130, 2)
+	_experience.add_theme_stylebox_override("background", _style(INSET, INSET, false))
+	_experience.add_theme_stylebox_override("fill", _style(GOLD, GOLD, false))
 	_balance = _label(player, Rect2(73, 33, 98, 16), "", 11, GOLD)
 	_weapon = _label(player, Rect2(8, 33, 61, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_goods = Label.new()
@@ -224,14 +246,14 @@ func _build_status() -> void:
 	_performance_card.hide()
 
 func _build_controls() -> void:
-	# Five compact navigation buttons; movement hints are available on demand.
-	var dock := _panel(_chrome, Rect2(424, 323, 208, 29), INK, EDGE)
+	var dock := _panel(_chrome, Rect2(390, 323, 242, 29), INK, EDGE)
 	_dock_item(dock, &"equipment", 4, "الحقيبة والعتاد · I", "M4 5H12V14H4Z M6 5V2H10V5 M4 8H12 M7 8V10H9V8", func() -> void: equipment_requested.emit())
 	_dock_item(dock, &"atlas", 38, "أطلس الطريق · M", "M2 4L6 2L10 4L14 2V12L10 14L6 12L2 14Z M6 2V12 M10 4V14", func() -> void: atlas_requested.emit())
 	_dock_item(dock, &"guild", 72, "النقابة · G", "M3 2H13V8L8 14L3 8Z M5 5L11 10 M11 5L5 10", func() -> void: guild_requested.emit())
 	_dock_item(dock, &"news", 106, "أخبار السوق · N", "M4 2H12V13H4Z M6 5H10 M6 8H10 M6 11H9", func() -> void: news_requested.emit())
 	_dock_item(dock, &"session", 140, "الحفظ والقائمة · Esc", "M3 4H13 M3 8H13 M3 12H13", func() -> void: session_requested.emit())
-	var help := _button(dock, Rect2(174, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
+	_dock_item(dock, &"progression", 174, "تطور الشخصية وإتقان الأسلحة · C", "M2 12L6 8L9 10L14 3 M10 3H14V7", func() -> void: progression_requested.emit())
+	var help := _button(dock, Rect2(208, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
 	_help_card = _panel(_chrome, Rect2(420, 202, 212, 116), PANEL, BRASS)

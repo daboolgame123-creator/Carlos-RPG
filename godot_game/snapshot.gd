@@ -8,6 +8,7 @@ const Combat = preload("res://combat.gd")
 const Projectile = preload("res://projectile.gd")
 const Weapons = preload("res://weapons.gd")
 const LocalNews = preload("res://local_news.gd")
+const Progression = preload("res://progression.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -95,6 +96,7 @@ func capture(game: Node) -> Dictionary:
 				"aim": threat.actor._warn_aim, "loot_visible": threat.actor.loot_visible}
 		combat.threats.append(saved)
 	var extensions := {}
+	extensions[&"progression"] = game.progression.state.duplicate(true)
 	var modules: Variant = game.get("persistence_modules")
 	if modules is Dictionary:
 		for name in modules:
@@ -118,7 +120,20 @@ func validate(state: Dictionary) -> Dictionary:
 		or not _num(state.clock.economy_elapsed, 0.0, 0.25):
 		return _bad("SNAPSHOT_CLOCK_INVALID")
 	var hour: float = state.clock.hours
-	if not _pose(state.player, 8) or not _inside(state.player.position):
+	if not _combat_valid(state.combat):
+		return _bad("SNAPSHOT_COMBAT_INVALID")
+	if not state.extensions is Dictionary:
+		return _bad("SNAPSHOT_EXTENSION_INVALID")
+	var growth: Variant = state.extensions.get(&"progression", {})
+	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
+		or not Progression.validate(growth, state.combat.threats)):
+		return _bad("SNAPSHOT_PROGRESSION_INVALID")
+	var health: int = 8 + growth.attributes[&"vitality"] * 2 if state.extensions.has(&"progression") else 8
+	var arrow_damage: int = Progression.profile_for(growth, &"bow").damage if state.extensions.has(&"progression") else 2
+	for shot in state.combat.shots:
+		if shot.damage > arrow_damage:
+			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
+	if not _pose(state.player, health) or not _inside(state.player.position):
 		return _bad("SNAPSHOT_PLAYER_INVALID")
 	if not _trade_valid(state.trade, hour):
 		return _bad("SNAPSHOT_TRADE_INVALID")
@@ -126,8 +141,6 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_ECONOMY_INVALID")
 	if not _caravans_valid(state.caravans, state.economy.now):
 		return _bad("SNAPSHOT_CARAVAN_INVALID")
-	if not _combat_valid(state.combat):
-		return _bad("SNAPSHOT_COMBAT_INVALID")
 	if not _news_valid(state.news, state.economy._sequence, hour):
 		return _bad("SNAPSHOT_NEWS_INVALID")
 	if not _shape(state.world, ["genesis", "discovered", "selected_resource", "market_village", "current_region"]) \
@@ -144,6 +157,8 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
+		if name == &"progression":
+			continue
 		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
 		var checked: Variant = _module_models[name].validate_save(state.extensions[name])
@@ -169,6 +184,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
+		if name == &"progression":
+			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
 	for name in target_modules:
@@ -216,6 +233,10 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		for field in THREAT_FIELDS:
 			game.combat.threats[index][field] = data[field]
 		game.combat.threats[index].actor = null
+	if state.extensions.has(&"progression"):
+		game.progression.state = state.extensions[&"progression"].duplicate(true)
+	else:
+		game.progression.initialize(game.combat.threats)
 	game.news.entries = state.news.entries.duplicate(true)
 	game.news._seen = state.news.seen.duplicate(true)
 	game._world_genesis = state.world.genesis.duplicate(true)
@@ -273,6 +294,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._minute = ""
 	game._hint = ""
 	game._update_inventory()
+	game._progression_changed()
 	game._update_context()
 	return {"ok": true, "error": ""}
 
@@ -525,7 +547,7 @@ func _combat_valid(data: Variant) -> bool:
 	for shot in data.shots:
 		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not _inside(shot.position) \
 			or not _direction(shot.direction) or not _num(shot.range_left, 0, 254.001) or shot.speed != 340.0 \
-			or shot.damage != 2 or shot.finished != false:
+			or not _integer(shot.damage, 5) or shot.damage < 2 or shot.finished != false:
 			return false
 	for index in data.threats.size():
 		var threat: Variant = data.threats[index]

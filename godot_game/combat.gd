@@ -53,6 +53,10 @@ var _pending_weapon: StringName = &""
 var _pending_direction := Vector2.DOWN
 var _pending_time := 0.0
 var road_claims: Dictionary = {}
+var progression: RefCounted
+
+func weapon_profile(id: StringName) -> Dictionary:
+	return progression.weapon_profile(id) if progression != null else Weapons.DATA[id]
 
 
 func _ready() -> void:
@@ -95,7 +99,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	if _attack_cooldown > 0.0 or player.hp == 0:
 		return
 	var aim := player.facing if direction.is_zero_approx() or not direction.is_finite() else direction.normalized()
-	var weapon: Dictionary = Weapons.DATA[weapon_id]
+	var weapon: Dictionary = weapon_profile(weapon_id)
 	player.facing = aim
 	_attack_cooldown = weapon.cooldown
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
@@ -300,7 +304,7 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 
 
 func _resolve_attack(id: StringName, aim: Vector2) -> void:
-	var weapon: Dictionary = Weapons.DATA[id]
+	var weapon: Dictionary = weapon_profile(id)
 	if id == &"bow":
 		var arrow := Projectile.new()
 		arrow.direction = aim
@@ -320,7 +324,7 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		if offset.length_squared() > weapon.range * weapon.range or aim.dot(offset.normalized()) < weapon.cone:
 			continue
 		if not _blocked(player.global_position, actor.global_position):
-			_damage(threat, actor, weapon.damage)
+			_damage(threat, actor, weapon.damage, id)
 
 
 func _step_projectiles(delta: float) -> void:
@@ -330,22 +334,32 @@ func _step_projectiles(delta: float) -> void:
 		if hit is MonsterActor:
 			for threat in threats:
 				if threat.actor == hit and hit.hp > 0:
-					_damage(threat, hit, shot.damage)
+					_damage(threat, hit, shot.damage, &"bow")
 					break
 		if shot.finished:
 			_shots.remove_at(index)
 			shot.queue_free()
 
 
-func _damage(threat: Dictionary, actor: MonsterActor, amount: int) -> void:
-	actor.hurt(amount)
-	threat.hp = actor.hp
-	if actor.hp > 0:
-		return
-	actor.disable_collisions()
-	actor.velocity = Vector2.ZERO
-	actor.show_loot(threat.loot)
-	_notify("سقط %s. اقترب من الغنيمة لالتقاطها." % SPECIES[threat.kind].name)
+func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword") -> void:
+	damage_threat(threat, actor, amount, weapon)
+
+func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"") -> bool:
+	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
+	if before <= 0 or amount <= 0:
+		return false
+	var after := maxi(0, before - amount)
+	if is_instance_valid(actor):
+		actor.hurt(before - after)
+	threat.hp = after
+	if progression != null:
+		progression.record_damage(threat, before, after, weapon)
+	if after == 0 and is_instance_valid(actor):
+		actor.disable_collisions()
+		actor.velocity = Vector2.ZERO
+		actor.show_loot(threat.loot)
+		_notify("سقط %s. اقترب من الغنيمة لالتقاطها." % SPECIES[threat.kind].name)
+	return true
 
 
 func _clear_attacks() -> void:

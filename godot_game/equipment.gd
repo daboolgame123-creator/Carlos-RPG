@@ -28,6 +28,7 @@ var _feedback: Label
 var _heal: Button
 var _bread: Button
 var _equip_buttons: Dictionary[StringName, Button] = {}
+var _damage_labels: Dictionary[StringName, Label] = {}
 
 
 func _ready() -> void:
@@ -53,7 +54,7 @@ func _ready() -> void:
 		_icon(card, Rect2(6, 6, 26, 26), ICONS[id])
 		_label(card, Rect2(36, 4, 85, 22), profile.title, 14, GOLD)
 		_label(card, Rect2(6, 31, 116, 17), profile.style, 10, TEXT)
-		_label(card, Rect2(6, 49, 116, 15), "ضرر %d" % profile.damage, 10, MUTED)
+		_damage_labels[id] = _label(card, Rect2(6, 49, 116, 15), "ضرر %d" % profile.damage, 10, MUTED)
 		_equip_buttons[id] = _button(card, Rect2(6, 67, 116, 21), "",
 			func() -> void: _equip(id))
 
@@ -104,6 +105,7 @@ func refresh() -> void:
 	for index in Weapons.IDS.size():
 		var id := Weapons.IDS[index]
 		var button: Button = _equip_buttons[id]
+		_damage_labels[id].text = "ضرر %d" % _combat.weapon_profile(id).damage
 		button.disabled = id == _combat.weapon_id
 		button.text = "مجهّز" if button.disabled else "جهّز · %d" % (index + 1)
 	_heal.disabled = inventory[&"gel"] == 0 or _combat.player.hp in [0, _combat.player.max_hp]

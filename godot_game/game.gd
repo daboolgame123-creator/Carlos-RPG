@@ -21,6 +21,8 @@ const Guild = preload("res://guild.gd")
 const GuildAdapter = preload("res://guild_combat_adapter.gd")
 const GuildPanel = preload("res://guild_panel.gd")
 const GuildViews = preload("res://guild_views.gd")
+const Progression = preload("res://progression.gd")
+const ProgressionPanel = preload("res://progression_panel.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -41,6 +43,9 @@ var trade := Trade.new()
 var hud := Hud.new()
 var stream := Stream.new()
 var combat := Combat.new()
+var progression := Progression.new()
+var progression_panel := ProgressionPanel.new()
+var initial_character_name := "كارلوس"
 var probe := Probe.new()
 var economy := Economy.new()
 var livelihood := Livelihood.new()
@@ -98,6 +103,7 @@ const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
 	_bind_input()
+	progression.initialize(combat.threats, initial_character_name)
 	add_child(_light)
 	add_child(clock)
 	clock.set_process(false)
@@ -122,6 +128,9 @@ func _ready() -> void:
 	player.add_child(_work_view)
 
 	add_child(hud)
+	add_child(progression_panel)
+	hud.progression_requested.connect(_toggle_progression)
+	progression.changed.connect(_progression_changed)
 	add_child(guild_panel)
 	guild_panel.join_requested.connect(_guild_join)
 	guild_panel.accept_requested.connect(_guild_accept)
@@ -149,6 +158,7 @@ func _ready() -> void:
 	combat.hud = hud
 	combat.on_defeat = _return_to_village
 	combat.inventory = trade.player
+	combat.progression = progression
 	combat.inventory_changed.connect(_update_inventory)
 	add_child(combat)
 	_world_genesis = _world_explained()
@@ -211,15 +221,15 @@ func _physics_process(delta: float) -> void:
 	if not session_started or session_menu.is_open():
 		return
 	var direction := Vector2.ZERO
-	var speed := Actor.WALK
+	var speed := progression.walk_speed()
 	if not _modal_open():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if Input.is_action_pressed(&"run"):
-			speed = Actor.RUN
+			speed = progression.run_speed()
 	player.drive(direction, speed, delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open():
+		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
@@ -298,6 +308,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_news()
 	elif event.is_action_pressed(&"guild"):
 		_toggle_guild()
+	elif event.is_action_pressed(&"progression"):
+		_toggle_progression()
 	elif event.is_action_pressed(&"equip_sword"):
 		_equip(&"sword")
 	elif event.is_action_pressed(&"equip_axe"):
@@ -323,6 +335,8 @@ func _input(event: InputEvent) -> void:
 				_resume_session()
 		elif news_panel.is_open():
 			news_panel.close()
+		elif progression_panel.is_open():
+			progression_panel.close()
 		elif guild_panel.is_open():
 			guild_panel.close()
 		elif livelihood.is_open():
@@ -340,6 +354,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
+	progression_panel.close()
 	guild_panel.close()
 	news_panel.close()
 	livelihood.close()
@@ -348,6 +363,7 @@ func _toggle_atlas() -> void:
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
+	progression_panel.close()
 	guild_panel.close()
 	news_panel.close()
 	livelihood.close()
@@ -376,6 +392,7 @@ func _bind_input() -> void:
 	_add_action(&"news", [KEY_N])
 	_add_action(&"save_game", [KEY_F5])
 	_add_action(&"guild", [KEY_G])
+	_add_action(&"progression", [KEY_C])
 	_add_action(&"equip_sword", [KEY_1])
 	_add_action(&"equip_axe", [KEY_2])
 	_add_action(&"equip_bow", [KEY_3])
@@ -466,6 +483,7 @@ func _market_action(action: StringName) -> void:
 				hud.notify("لا يوجد عرض مفتوح لهذه المادة.")
 
 func _update_inventory() -> void:
+	hud.show_progression(progression.state.name, progression.character_track())
 	if is_instance_valid(equipment):
 		equipment.refresh()
 	hud.show_weapon({&"sword": "سيف", &"axe": "فأس", &"bow": "قوس"}[combat.weapon_id])
@@ -519,6 +537,7 @@ func _update_context() -> void:
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	progression_panel.close()
 	if guild != null:
 		guild.abandon(player.position)
 	guild_panel.close()
@@ -601,7 +620,7 @@ func world_audit() -> Dictionary:
 		"initial": _world_genesis.duplicate(), "explained": current}
 
 func _modal_open() -> bool:
-	return session_menu.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return session_menu.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _sync_caravan_views(_delta: float) -> void:
 	for id in economy.caravans:
@@ -647,6 +666,7 @@ func _sync_caravan_views(_delta: float) -> void:
 			actor.queue_redraw()
 
 func _toggle_news() -> void:
+	progression_panel.close()
 	guild_panel.close()
 	if news_panel.is_open():
 		news_panel.close()
@@ -710,7 +730,7 @@ func _session_action(action: StringName) -> void:
 			var result := save_now()
 			session_menu.feedback("حُفظ العالم." if result.ok else _save_error_text(result.error))
 		&"new":
-			_replace_session(&"fresh")
+			_replace_session(&"fresh", {}, session_menu.character_name())
 		&"continue":
 			_finish_save()
 			var saved: Dictionary = _save_store.read()
@@ -727,7 +747,7 @@ func _session_action(action: StringName) -> void:
 			_quitting = true
 			get_tree().quit()
 
-func _replace_session(mode: StringName, state: Dictionary = {}) -> Node:
+func _replace_session(mode: StringName, state: Dictionary = {}, character_name := "كارلوس") -> Node:
 	_finish_save()
 	if mode == &"resume":
 		var checked: Dictionary = _snapshot.validate(state)
@@ -736,6 +756,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}) -> Node:
 			return null
 	var replacement: Node = load("res://game.tscn").instantiate()
 	replacement.boot_mode = mode
+	replacement.initial_character_name = character_name
 	replacement.incoming_snapshot = state.duplicate(true)
 	replacement.persistence_enabled = persistence_enabled
 	replacement.test_persistence_override = test_persistence_override
@@ -795,7 +816,24 @@ func _initialize_persistence_modules() -> void:
 	guild.notice.connect(_guild_notice)
 	persistence_modules[&"guild"] = guild
 
+func _toggle_progression() -> void:
+	hud.close_market()
+	news_panel.close()
+	livelihood.close()
+	equipment.close()
+	atlas.close()
+	guild_panel.close()
+	_interact_pending = false
+	_attack_pending = false
+	progression_panel.toggle()
+
+func _progression_changed() -> void:
+	# Increasing vitality raises the cap only; it never heals or resurrects.
+	player.max_hp = progression.max_health()
+	_update_inventory()
+
 func _toggle_guild() -> void:
+	progression_panel.close()
 	if guild_panel.is_open():
 		guild_panel.close()
 		return

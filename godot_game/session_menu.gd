@@ -3,6 +3,7 @@ extends CanvasLayer
 signal action_requested(action: StringName)
 
 const Hud = preload("res://hud.gd")
+const Progression = preload("res://progression.gd")
 var _skin: Hud
 var _overlay: ColorRect
 var _title: Label
@@ -15,6 +16,7 @@ var _resume: Button
 var _confirm_new := false
 var _in_session := false
 var _exit_without_save := false
+var _name: LineEdit
 
 func _ready() -> void:
 	layer = 40
@@ -25,7 +27,7 @@ func _ready() -> void:
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := _skin._panel(_overlay, Rect2(169, 64, 302, 232), Hud.PANEL, Hud.BRASS)
+	var panel := _skin._panel(_overlay, Rect2(169, 48, 302, 264), Hud.PANEL, Hud.BRASS)
 	_title = _skin._label(panel, Rect2(12, 7, 278, 29), "كارلوس · إقليم الطريق", 18, Hud.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_message = _skin._label(panel, Rect2(12, 39, 278, 46), "", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -35,12 +37,25 @@ func _ready() -> void:
 	_save = _skin._button(panel, Rect2(12, 129, 135, 28), "احفظ الآن", func() -> void: action_requested.emit(&"save"))
 	_quit = _skin._button(panel, Rect2(12, 165, 278, 29), "خروج", func() -> void: action_requested.emit(&"quit_without_save" if _exit_without_save else &"quit"))
 	_skin._label(panel, Rect2(12, 202, 278, 19), "يتوقف الزمن في هذه القائمة.", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_name = LineEdit.new()
+	panel.add_child(_name)
+	_name.position = Vector2(12, 228)
+	_name.size = Vector2(278, 25)
+	_name.add_theme_font_override("font", _skin._font)
+	_name.add_theme_font_size_override("font_size", 12)
+	_name.text_direction = Control.TEXT_DIRECTION_AUTO
+	_name.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_name.max_length = 24
+	_name.placeholder_text = "اسم شخصيتك البشرية"
+	_name.text = "كارلوس"
+	_name.hide()
 	_overlay.hide()
 
 func open_menu(in_session: bool, has_save: bool, message := "") -> void:
 	_in_session = in_session
 	_overlay.color = Color("#07100c80") if in_session else Color("#07100ce8")
 	_confirm_new = false
+	_name.hide()
 	_exit_without_save = false
 	_resume.disabled = not in_session
 	_save.disabled = not in_session
@@ -60,12 +75,20 @@ func offer_unsaved_exit(message: String) -> void:
 	_quit.text = "خروج دون حفظ التغييرات"
 
 func _request_new() -> void:
-	if not _confirm_new and (_in_session or not _continue.disabled):
+	if not _confirm_new:
 		_confirm_new = true
-		_new.text = "ابدأ عالمًا جديدًا"
-		_message.text = "سيصبح العالم الجديد خانة المتابعة عند حفظه. اضغط مرة أخرى للبدء."
+		_new.text = "أنشئ الشخصية"
+		_message.text = "اختر اسمك أدناه؛ إنسان بلا فئة ثابتة. سيصبح العالم الجديد خانة المتابعة عند حفظه."
+		_name.show()
+		_name.grab_focus()
+		return
+	if not Progression.valid_name(character_name()):
+		_message.text = "أدخل اسمًا من 1 إلى 24 حرفًا دون محارف تحكم."
 		return
 	action_requested.emit(&"new")
+
+func character_name() -> String:
+	return _name.text.strip_edges()
 
 func is_open() -> bool:
 	return _overlay != null and _overlay.visible
