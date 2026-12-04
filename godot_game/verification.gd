@@ -39,8 +39,8 @@ func _world_totals() -> Dictionary:
 func _compact_interface() -> void:
 	var hud = _game.hud
 	await _ticks(2)
-	_expect(hud._chrome.visible and hud._dock_buttons.size() == 7, "compact HUD dock missing")
-	for id in [&"equipment", &"atlas", &"guild", &"news", &"session", &"progression", &"help"]:
+	_expect(hud._chrome.visible and hud._dock_buttons.size() == 8, "compact HUD dock missing")
+	for id in [&"equipment", &"atlas", &"guild", &"news", &"session", &"progression", &"mount", &"help"]:
 		_expect(hud._dock_buttons.has(id), "compact HUD action missing: %s" % id)
 	var occupied := 0.0
 	for child in hud._chrome.get_children():
@@ -48,6 +48,12 @@ func _compact_interface() -> void:
 			occupied += child.size.x * child.size.y
 			_expect(Rect2(0, 0, 640, 360).encloses(child.get_global_rect()), "HUD control escaped viewport")
 	_expect(occupied < 0.10 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
+	hud._dock_buttons[&"mount"].pressed.emit()
+	await _ticks(2)
+	_expect(_game.mount_panel.is_open() and not hud._chrome.visible, "horse icon failed to open transport")
+	await _tap(KEY_ESCAPE)
+	await _ticks(2)
+	_expect(not _game.mount_panel.is_open() and hud._chrome.visible, "closing transport did not restore HUD")
 	hud._dock_buttons[&"help"].pressed.emit()
 	_expect(hud._help_card.visible, "control help not available")
 	await _tap(KEY_ESCAPE)
