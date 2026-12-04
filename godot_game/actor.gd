@@ -1,6 +1,11 @@
 extends CharacterBody2D
 
 signal motion_changed
+signal damaged(amount: int)
+
+const DamageNumbers = preload("res://damage_numbers.gd")
+var damage_numbers: Node2D
+var strike_reach := 26.0
 
 const ROLE_PLAYER := &"player"
 const ROLE_WOLF := &"wolf"
@@ -71,15 +76,28 @@ func add_nameplate(display_name: String, font: Font) -> Label:
 	label.position = Vector2(-label.size.x * 0.5, -34.0 - label.size.y)
 	return label
 
-func strike() -> void:
+func strike(reach := 26.0) -> void:
 	swing = 0.24
+	strike_reach = reach
 	attack_facing = facing
 	queue_redraw()
 
 func hurt(amount: int) -> void:
-	hp = maxi(0, hp - amount)
+	var actual := mini(hp, maxi(0, amount))
+	if actual <= 0: return
+	hp -= actual
+	show_damage(actual)
+	damaged.emit(actual)
 	flash = 0.20
 	queue_redraw()
+
+func show_damage(actual: int) -> void:
+	if actual <= 0: return
+	if not is_instance_valid(damage_numbers):
+		damage_numbers = DamageNumbers.new()
+		damage_numbers.incoming = role == ROLE_PLAYER
+		add_child(damage_numbers)
+	damage_numbers.add_damage(actual)
 
 func _draw() -> void:
 	draw_rect(Rect2(-10, -2, 20, 5), Color(0.05, 0.09, 0.1, 0.38))
@@ -156,13 +174,13 @@ func _draw_swing() -> void:
 	var progress := 1.0 - swing / 0.24
 	var center := Vector2(0, -9)
 	var angle := attack_facing.angle() + lerpf(-1.0, 1.0, progress)
-	var radius := 26.0 if role == ROLE_PLAYER else 19.0
+	var radius := strike_reach if role == ROLE_PLAYER else 19.0
 	var glow := Color("#ffd983") if role == ROLE_PLAYER else Color("#e68975")
 	draw_arc(center, radius, angle - 0.65, angle + 0.25, 8, glow, 3.0)
 	draw_arc(center, radius - 4.0, angle - 0.42, angle + 0.29, 7, Color("#fff4d5"), 2.0)
 	if role == ROLE_PLAYER:
 		draw_line(center + Vector2.from_angle(angle) * 5.0,
-			center + Vector2.from_angle(angle) * 22.0, Color("#e5eced"), 2.0)
+			center + Vector2.from_angle(angle) * (radius - 4.0), Color("#e5eced"), 2.0)
 
 func _pix(x: float, y: float, width: float, height: float, color: Color) -> void:
 	draw_rect(Rect2(x, y, width, height), color)

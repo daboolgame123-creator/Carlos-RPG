@@ -1,6 +1,7 @@
 extends Node
 
 signal inventory_changed
+signal player_attacked
 signal rejected(code: StringName)
 var last_error: StringName = &""
 
@@ -139,9 +140,10 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	var weapon: Dictionary = weapon_profile(weapon_id)
 	player.facing = aim
 	_attack_cooldown = weapon.cooldown
+	player_attacked.emit()
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
 	if weapon.windup == 0.0:
-		player.strike()
+		player.strike(weapon.range)
 		_resolve_attack(weapon_id, aim)
 	else:
 		_pending_weapon = weapon_id
@@ -154,6 +156,7 @@ func tick(delta: float) -> bool:
 		lifecycle.advance(current_hour(), player.global_position)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_effect.advance(delta, weapon_id, player.facing)
+	sync_weapon_view()
 	if _pending_weapon != &"":
 		_pending_time -= delta
 		if _pending_time <= 0.0:
@@ -237,7 +240,7 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var offset := target - actor.global_position
 	var distance := offset.length_squared()
 	var eligible: bool = territory.has_point(target) and target.distance_squared_to(threat.home) <= profile.leash * profile.leash
-	var facing := offset.normalized()
+	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
 
 	threat.cooldown = maxf(0.0, threat.cooldown - delta)
 	if threat.kind == &"armored": actor.show_guard(threat.windup <= 0.0 and threat.cooldown <= 0.35)
@@ -265,7 +268,10 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 
 	threat.engaged = true
 	var within_reach: bool = distance <= profile.reach * profile.reach
-	if threat.kind == &"archer" and distance < 90.0 * 90.0: within_reach = false
+	if threat.kind == &"archer" and distance < 90.0 * 90.0:
+		# A corner is not permanent immunity: retreat if possible, otherwise
+		# shoot after the same readable, locked-direction windup.
+		within_reach = not _can_retreat(threat, actor, facing, delta)
 	if within_reach and threat.cooldown <= 0.0:
 		actor.facing = facing
 		actor.drive(Vector2.ZERO, 0.0, delta)
@@ -334,8 +340,29 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 	if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 		heading = Vector2.ZERO
 	actor.drive(heading, speed, delta)
-	if threat.kind == &"goblin" and threat.cooldown > 0.0:
+	if threat.kind == &"archer" or (threat.kind == &"goblin" and threat.cooldown > 0.0):
 		actor.facing = facing
+		actor.queue_redraw()
+
+func _can_retreat(threat: Dictionary, actor: MonsterActor, facing: Vector2, delta: float) -> bool:
+	var motion: Vector2 = -facing * SPECIES[&"archer"].speed * delta
+	var destination := actor.global_position + motion
+	var territory: Rect2 = TERRITORIES[threat.region]
+	return territory.has_point(destination) and destination.distance_squared_to(threat.home) <= pow(SPECIES[&"archer"].leash, 2) \
+		and not actor.test_move(actor.global_transform, motion)
+
+func sync_weapon_view() -> void:
+	if weapon_id == &"": return
+	var profile := weapon_profile(weapon_id)
+	_effect.set_reach(profile.range)
+	player.strike_reach = profile.range
+
+func player_threatened() -> bool:
+	for threat in all_threats():
+		if threat.hp > 0 and threat.engaged and not road_claims.has(threat.id): return true
+	for shot in enemy_shots:
+		if shot.position.distance_squared_to(player.position + AIM_OFFSET) < 250.0 * 250.0: return true
+	return _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:

@@ -11,6 +11,7 @@ const LocalNews = preload("res://local_news.gd")
 const Progression = preload("res://progression.gd")
 const Armory = preload("res://armory.gd")
 const Lifecycle = preload("res://monster_lifecycle.gd")
+const Recovery = preload("res://recovery.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -101,6 +102,7 @@ func capture(game: Node) -> Dictionary:
 				"aim": threat.actor._warn_aim, "loot_visible": threat.actor.loot_visible}
 		combat.threats.append(saved)
 	var extensions := {}
+	extensions[&"recovery"] = game.recovery.state.duplicate()
 	extensions[&"progression"] = game.progression.state.duplicate(true)
 	extensions[&"armory"] = game.armory.state.duplicate(true)
 	var recurrent: Dictionary = game.lifecycle.state.duplicate(true)
@@ -137,6 +139,8 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_COMBAT_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
+	if state.extensions.has(&"recovery") and not Recovery.validate(state.extensions[&"recovery"]):
+		return _bad("SNAPSHOT_RECOVERY_INVALID")
 	var growth: Variant = state.extensions.get(&"progression", {})
 	var has_lifecycle: bool = state.extensions.has(&"lifecycle")
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
@@ -198,7 +202,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery"]:
 			continue
 		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -230,7 +234,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -258,6 +262,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.clock.hours = state.clock.hours
 	game._economy_elapsed = state.clock.economy_elapsed
 	_restore(game.player, state.player)
+	game.recovery.state = state.extensions.get(&"recovery", Recovery.new().state).duplicate()
+	if is_instance_valid(game.player.damage_numbers): game.player.damage_numbers.entries.clear()
 	for id in PEOPLE:
 		var resident = game.residents[id]
 		var data: Dictionary = state.residents[id]
@@ -362,6 +368,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._sync_caravan_views(0.0)
 	game.player.reset_physics_interpolation()
 	game.player.queue_redraw()
+	game.combat.sync_weapon_view()
 	game.combat._effect.queue_redraw()
 	game.combat._enemy_view.queue_redraw()
 	game.hud.show_speed(game.clock.rate)

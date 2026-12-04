@@ -13,6 +13,15 @@ var _direction := Vector2.DOWN
 var _tell := 0.0
 var _duration := 0.0
 var _reach := 0.0
+var idle_reach := 39.0
+
+func set_reach(reach: float) -> void:
+	if not is_equal_approx(idle_reach, reach):
+		idle_reach = reach
+		queue_redraw()
+
+func sword_length() -> float:
+	return maxf(10.0, idle_reach - 29.0)
 
 
 func begin(id: StringName, aim: Vector2, duration: float, tell: float, reach: float) -> void:
@@ -52,8 +61,8 @@ func _draw() -> void:
 			draw_rect(Rect2(-2, -2, 9, 4), OUTLINE)
 			draw_rect(Rect2(1, -1, 6, 2), STEEL)
 		&"sword":
-			draw_rect(Rect2(-2, -2, 14, 4), OUTLINE)
-			draw_rect(Rect2(2, -1, 10, 2), STEEL)
+			draw_rect(Rect2(-2, -2, sword_length() + 4.0, 4), OUTLINE)
+			draw_rect(Rect2(2, -1, sword_length(), 2), STEEL)
 			draw_rect(Rect2(0, -3, 2, 6), GOLD)
 		&"axe":
 			draw_rect(Rect2(-4, -1, 14, 2), WOOD)

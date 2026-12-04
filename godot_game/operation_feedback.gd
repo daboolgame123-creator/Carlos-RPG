@@ -26,3 +26,9 @@ static func message(code: StringName) -> String:
 static func button(control: Button, code: StringName) -> void:
 	control.disabled = code != &""
 	control.tooltip_text = message(code)
+	control.set_meta(&"rejection_code", code)
+	if not control.has_meta(&"rejection_bound"):
+		control.set_meta(&"rejection_bound", true)
+		control.gui_input.connect(func(event: InputEvent) -> void:
+			if control.disabled and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+				control.get_tree().call_group(&"operation_feedback", &"reject", control.get_meta(&"rejection_code")))

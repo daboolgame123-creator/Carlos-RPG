@@ -2,6 +2,7 @@ extends RefCounted
 
 signal changed
 signal notice(text: String)
+signal actor_damaged(id: StringName, amount: int)
 
 const Weapons = preload("res://weapons.gd")
 const HALL := Vector2(800, 254)
@@ -369,9 +370,13 @@ func _hurt_target(id: StringName, damage: int) -> void:
 			adapter.hurt_player(damage)
 		_player_hp = maxi(0, _player_hp - damage)
 	elif members.has(id):
+		var before: int = members[id].hp
 		members[id].hp = maxi(0, members[id].hp - damage)
+		if before > members[id].hp: actor_damaged.emit(id, before - members[id].hp)
 	else:
+		var before: int = caravan_condition[id].hp
 		caravan_condition[id].hp = maxi(0, caravan_condition[id].hp - damage)
+		if before > caravan_condition[id].hp: actor_damaged.emit(id, before - caravan_condition[id].hp)
 		if caravan_condition[id].hp == 0:
 			caravan_condition[id].paused = true
 

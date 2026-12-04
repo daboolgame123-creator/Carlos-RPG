@@ -47,7 +47,7 @@ func disable_collisions() -> void:
 
 
 func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
-	if is_equal_approx(_warn_time, remaining):
+	if is_equal_approx(_warn_time, remaining) and _warn_aim == aim and _warn_duration == duration:
 		return
 	_warn_time = remaining
 	_warn_duration = duration

@@ -1,3 +1,8 @@
+## CARLOS-GODOT-06E
+
+E1_LOCAL_VERIFIED / E1_CI_PENDING / E2_BLOCKED_BY_E1. [Plan](../../engineering/CARLOS_GODOT_06E_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06E_REPORT.md).
+
+---
 ## CARLOS-GODOT-06D — الوحوش والحياة والزمن والأسباب
 
 اعتمد المالك06C عند2cc77104 وأذن06D فقط. وكيل واحد:رامٍ يحافظ على المسافة

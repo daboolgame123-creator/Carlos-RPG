@@ -80,6 +80,7 @@ var _performance: Label
 
 func _ready() -> void:
 	layer = 10
+	add_to_group(&"operation_feedback")
 	_font.font_names = PackedStringArray(["Tahoma", "Noto Sans Arabic", "Segoe UI", "DejaVu Sans"])
 	_root = Control.new()
 	add_child(_root)
@@ -142,6 +143,9 @@ func notify(message: String) -> void:
 	_toast.text = message
 	_toast_card.show()
 	_toast_timer.start()
+
+func reject(code: StringName) -> void:
+	notify(Feedback.message(code))
 
 
 func is_market_open() -> bool:
@@ -335,7 +339,16 @@ func _build_market() -> void:
 	_buy_button = _button(panel, Rect2(242, 174, 108, 25), "", func() -> void: market_action.emit(&"buy"))
 
 func _build_toast() -> void:
-	_toast_card = _panel(_root, Rect2(136, 61, 368, 24), INK, BRASS)
+	var foreground := CanvasLayer.new()
+	foreground.layer = 50
+	add_child(foreground)
+	var host := Control.new()
+	foreground.add_child(host)
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_toast_card = _panel(host, Rect2(136, 61, 368, 24), INK, BRASS)
+	_toast_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast = _label(
 		_toast_card, Rect2(7, 1, 354, 22), "", 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER
 	)

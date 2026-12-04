@@ -27,6 +27,8 @@ const Armory = preload("res://armory.gd")
 const Weapons = preload("res://weapons.gd")
 const MonsterLifecycle = preload("res://monster_lifecycle.gd")
 const Feedback = preload("res://operation_feedback.gd")
+const Recovery = preload("res://recovery.gd")
+var recovery := Recovery.new()
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -127,6 +129,8 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	player.damaged.connect(recovery.interrupt)
+	combat.player_attacked.connect(recovery.interrupt)
 	for id in PEOPLE:
 		var resident := Resident.new()
 		resident.configure(load("res://residents/%s.tres" % id))
@@ -263,6 +267,10 @@ func _physics_process(delta: float) -> void:
 	if player.hp <= 0:
 		combat._clear_attacks()
 		_return_to_village()
+	var threatened: bool = combat.player_threatened()
+	for enemy in guild.enemy_ai.values():
+		threatened = threatened or enemy.target == &"player"
+	if recovery.advance(player, delta, threatened): _update_inventory()
 	_update_context()
 
 func _world_step(delta: float, combat_delta: float) -> void:
@@ -850,6 +858,9 @@ func _initialize_persistence_modules() -> void:
 	guild.configure(economy, guild_adapter, clock.hours)
 	guild.changed.connect(_guild_changed)
 	guild.notice.connect(_guild_notice)
+	guild.actor_damaged.connect(func(id: StringName, amount: int) -> void:
+		var view: Variant = guild_views._views.get(id, _caravan_views.get(id))
+		if is_instance_valid(view): view.show_damage(amount))
 	persistence_modules[&"guild"] = guild
 	lifecycle = MonsterLifecycle.new()
 	lifecycle.configure(combat, clock.hours, _can_respawn)
@@ -897,11 +908,12 @@ func _market_reason(village: StringName) -> StringName:
 	return &""
 
 func _operation_rejected(code: StringName) -> void:
-	hud.notify(Feedback.message(code))
+	hud.reject(code)
 
 func _armory_changed() -> void:
 	combat.weapon_id = armory.equipped_family()
 	combat._effect.advance(0.0, combat.weapon_id, player.facing)
+	combat.sync_weapon_view()
 	_update_inventory()
 	progression_panel.refresh()
 
