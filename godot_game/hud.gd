@@ -5,6 +5,7 @@ signal resource_requested(resource: StringName)
 signal atlas_requested
 signal equipment_requested
 signal news_requested
+signal session_requested
 
 const INK := Color("#132720f5")
 const PANEL := Color("#172d24")
@@ -221,6 +222,7 @@ func _build_controls() -> void:
 	_weapon = _label(weapon_panel, Rect2(8, 2, 169, 20), "", 12, GOLD)
 	_label(weapon_panel, Rect2(8, 22, 169, 18), "زر أيسر أو Space للهجوم", 10, MUTED)
 	_button(_root, Rect2(12, 174, 119, 26), "أخبار السوق · N", func() -> void: news_requested.emit())
+	_button(_root, Rect2(12, 207, 119, 26), "حفظ وقائمة · Esc", func() -> void: session_requested.emit())
 
 	_hint_card = _panel(_root, Rect2(125, 274, 390, 29), INK, BRASS)
 	_hint = _label(

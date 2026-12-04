@@ -14,6 +14,9 @@ const Livelihood = preload("res://livelihood.gd")
 const WorkActivity = preload("res://work_activity.gd")
 const LocalNews = preload("res://local_news.gd")
 const NewsPanel = preload("res://news_panel.gd")
+const Snapshot = preload("res://snapshot.gd")
+const SaveStore = preload("res://save_store.gd")
+const SessionMenu = preload("res://session_menu.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -64,11 +67,31 @@ var _minute := ""
 var _economy_elapsed := 0.0
 var _player_was_working := false
 var _world_genesis: Dictionary = {}
+var boot_mode: StringName = &"menu"
+var incoming_snapshot: Dictionary = {}
+var persistence_enabled := true
+var test_persistence_override := false
+var force_boot_menu := false
+var save_directory := "user://saves"
+var persistence_modules: Dictionary = {}
+var session_started := false
+var load_result: Dictionary = {"ok": true, "error": ""}
+var session_menu := SessionMenu.new()
+var _snapshot := Snapshot.new()
+var _save_store: RefCounted
+var _save_thread: Thread
+var _last_save_result: Dictionary = {}
+var _autosave_elapsed := 0.0
+var _quitting := false
+var save_capture_max_usec := 0
+var autosaves_completed := 0
+const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
 	_bind_input()
 	add_child(_light)
 	add_child(clock)
+	clock.set_process(false)
 	_actors.y_sort_enabled = true
 	add_child(_actors)
 	player = preload("res://actor.tscn").instantiate()
@@ -93,6 +116,7 @@ func _ready() -> void:
 	add_child(news_panel)
 	news.changed.connect(_news_changed)
 	hud.news_requested.connect(_toggle_news)
+	hud.session_requested.connect(_open_session_menu)
 	add_child(livelihood)
 	livelihood.work_requested.connect(_begin_work)
 	livelihood.work_cancelled.connect(_cancel_work)
@@ -134,12 +158,38 @@ func _ready() -> void:
 	_camera.limit_bottom = int(bounds.end.y)
 	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	player.add_child(_camera)
+	var arguments := OS.get_cmdline_user_args()
+	if "--benchmark" in arguments and "--benchmark-saves" in arguments:
+		test_persistence_override = true
+		save_directory = "user://saves/tests/benchmark-%d" % OS.get_process_id()
+	_initialize_persistence_modules()
+	_snapshot.configure_modules(persistence_modules)
+	_save_store = SaveStore.new(_snapshot.validate, save_directory)
+	add_child(session_menu)
+	session_menu.action_requested.connect(_session_action)
+	var automated := DisplayServer.get_name() == "headless" or "--verify" in arguments or "--benchmark" in arguments
+	if automated and not test_persistence_override:
+		persistence_enabled = false
+	if boot_mode == &"resume":
+		load_result = _snapshot.apply_validated(self, incoming_snapshot)
+		if load_result.ok:
+			_start_session()
+		else:
+			_open_session_menu(_save_error_text(load_result.error))
+	elif boot_mode == &"fresh" or (automated and not force_boot_menu):
+		_start_session()
+	else:
+		_open_session_menu()
 	_update_inventory()
 	_update_context()
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
+	if persistence_enabled:
+		get_tree().auto_accept_quit = false
 
 func _physics_process(delta: float) -> void:
+	if not session_started or session_menu.is_open():
+		return
 	var direction := Vector2.ZERO
 	var speed := Actor.WALK
 	if not _modal_open():
@@ -186,6 +236,9 @@ func _physics_process(delta: float) -> void:
 	_update_context()
 
 func _process(delta: float) -> void:
+	_poll_save()
+	if not session_started:
+		return
 	stream.update_position(player.position)
 	_light.color = clock.daylight()
 	atlas.update_player(player.position, discovered)
@@ -193,8 +246,15 @@ func _process(delta: float) -> void:
 	if _perf_visible and _status_elapsed >= 0.5:
 		_status_elapsed = 0.0
 		hud.show_performance(probe.performance_text())
+	if persistence_enabled and not session_menu.is_open():
+		_autosave_elapsed += delta
+		if _autosave_elapsed >= AUTOSAVE_SECONDS and _save_thread == null:
+			_autosave_elapsed = 0.0
+			_save_async()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not session_started or session_menu.is_open():
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _modal_open():
 			_attack_direction = (get_global_mouse_position() - player.position - Vector2(0, -12)).normalized()
@@ -221,10 +281,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		_status_elapsed = 0.5
 		if not _perf_visible:
 			hud.show_performance("")
+	elif event.is_action_pressed(&"save_game"):
+		if persistence_enabled:
+			var result := save_now()
+			hud.notify("حُفظ العالم." if result.ok else _save_error_text(result.error))
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"dismiss"):
-		if news_panel.is_open():
+		if session_menu.is_open():
+			if session_started:
+				_resume_session()
+		elif news_panel.is_open():
 			news_panel.close()
 		elif livelihood.is_open():
 			livelihood.close()
@@ -234,6 +301,8 @@ func _input(event: InputEvent) -> void:
 			atlas.close()
 		elif hud.is_market_open():
 			hud.close_market()
+		elif session_started:
+			_open_session_menu()
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
@@ -269,6 +338,7 @@ func _bind_input() -> void:
 	_add_action(&"dismiss", [KEY_ESCAPE])
 	_add_action(&"equipment", [KEY_I])
 	_add_action(&"news", [KEY_N])
+	_add_action(&"save_game", [KEY_F5])
 	_add_action(&"equip_sword", [KEY_1])
 	_add_action(&"equip_axe", [KEY_2])
 	_add_action(&"equip_bow", [KEY_3])
@@ -481,7 +551,7 @@ func world_audit() -> Dictionary:
 		"initial": _world_genesis.duplicate(), "explained": current}
 
 func _modal_open() -> bool:
-	return hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return session_menu.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _sync_caravan_views(_delta: float) -> void:
 	for id in economy.caravans:
@@ -561,3 +631,138 @@ func _news_changed(village: StringName) -> void:
 func _trade_fact(village: StringName, kind: StringName, resource: StringName, quantity: int, copper: int) -> void:
 	news.accept_fact({"village": village, "kind": kind, "hour": clock.hours,
 		"details": {"resource": resource, "quantity": quantity, "copper": copper}})
+
+func _start_session() -> void:
+	session_started = true
+	session_menu.close()
+	clock.set_process(true)
+	_light.color = clock.daylight()
+	_camera.force_update_scroll()
+
+func _open_session_menu(message := "") -> void:
+	clock.set_process(false)
+	_interact_pending = false
+	_attack_pending = false
+	session_menu.open_menu(session_started, _save_store.has_save(), message)
+
+func _resume_session() -> void:
+	if session_started:
+		session_menu.close()
+		clock.set_process(true)
+
+func _session_action(action: StringName) -> void:
+	match action:
+		&"resume":
+			_resume_session()
+		&"save":
+			var result := save_now()
+			session_menu.feedback("حُفظ العالم." if result.ok else _save_error_text(result.error))
+		&"new":
+			_replace_session(&"fresh")
+		&"continue":
+			_finish_save()
+			var saved: Dictionary = _save_store.read()
+			if not saved.ok:
+				session_menu.feedback(_save_error_text(saved.error))
+				return
+			var replacement := _replace_session(&"resume", saved.state)
+			if replacement != null and saved.get("recovered", false):
+				replacement.hud.notify("استُعيدت النسخة الاحتياطية للحفظ.")
+		&"quit":
+			_request_quit()
+		&"quit_without_save":
+			_finish_save()
+			_quitting = true
+			get_tree().quit()
+
+func _replace_session(mode: StringName, state: Dictionary = {}) -> Node:
+	_finish_save()
+	if mode == &"resume":
+		var checked: Dictionary = _snapshot.validate(state)
+		if not checked.ok:
+			session_menu.feedback(_save_error_text(checked.error))
+			return null
+	var replacement: Node = load("res://game.tscn").instantiate()
+	replacement.boot_mode = mode
+	replacement.incoming_snapshot = state.duplicate(true)
+	replacement.persistence_enabled = persistence_enabled
+	replacement.test_persistence_override = test_persistence_override
+	replacement.save_directory = save_directory
+	get_parent().add_child(replacement)
+	if not replacement.load_result.ok:
+		session_menu.feedback(_save_error_text(replacement.load_result.error))
+		replacement.queue_free()
+		return null
+	if get_tree().current_scene == self:
+		get_tree().current_scene = replacement
+	get_parent().remove_child(self)
+	queue_free()
+	return replacement
+
+func save_now() -> Dictionary:
+	if not persistence_enabled or not session_started:
+		return {"ok": false, "error": "لم تبدأ جلسة قابلة للحفظ."}
+	_finish_save()
+	var state: Dictionary = _snapshot.capture(self)
+	_last_save_result = _save_store.write(state)
+	return _last_save_result
+
+func _save_async() -> void:
+	if not persistence_enabled or not session_started:
+		return
+	var capture_started := Time.get_ticks_usec()
+	var state: Dictionary = _snapshot.capture(self)
+	save_capture_max_usec = maxi(save_capture_max_usec, Time.get_ticks_usec() - capture_started)
+	_save_thread = Thread.new()
+	var error := _save_thread.start(func() -> Dictionary: return _save_store.write(state))
+	if error != OK:
+		_save_thread = null
+		hud.notify("تعذّر بدء الحفظ التلقائي.")
+
+func _poll_save() -> void:
+	if _save_thread != null and not _save_thread.is_alive():
+		_finish_save()
+		if not _last_save_result.get("ok", false):
+			hud.notify(_save_error_text(_last_save_result.get("error", "خطأ كتابة")))
+
+func _finish_save() -> void:
+	if _save_thread != null:
+		var result = _save_thread.wait_to_finish()
+		_last_save_result = result if result is Dictionary else {"ok": false, "error": "لم تكتمل كتابة الحفظ."}
+		if _last_save_result.get("ok", false):
+			autosaves_completed += 1
+		_save_thread = null
+
+func _initialize_persistence_modules() -> void:
+	# Trusted optional systems create fresh, replacement-bound models here.
+	# Their saved values are applied after the core world has been validated.
+	pass
+
+func _save_error_text(error: String) -> String:
+	print("CARLOS_SAVE_ERROR ", error)
+	if "VERSION" in error:
+		return "هذا الحفظ يحتاج إصدارًا آخر من اللعبة. بقيت ملفاتك كما هي."
+	if "UNAVAILABLE" in error or "NOT_READABLE" in error:
+		return "لا توجد نسخة محفوظة سليمة يمكن متابعتها."
+	if "WRITE_FAILED" in error or "PUBLISH_FAILED" in error:
+		return "تعذّرت الكتابة إلى مجلد الحفظ. أعد المحاولة."
+	return "تعذّر التحقق من الحفظ. لم أغيّر العالم الحالي."
+
+func _request_quit() -> void:
+	if _quitting:
+		return
+	if persistence_enabled and session_started:
+		var result := save_now()
+		if not result.ok:
+			_open_session_menu("تعذّر الحفظ، أبقيت اللعبة مفتوحة: %s" % result.error)
+			session_menu.offer_unsaved_exit("تعذّر حفظ التغييرات. يمكنك إعادة الحفظ أو الخروج دونها.")
+			return
+	_quitting = true
+	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and persistence_enabled:
+		_request_quit()
+
+func _exit_tree() -> void:
+	_finish_save()

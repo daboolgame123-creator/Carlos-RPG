@@ -155,6 +155,8 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	result["activation_max_ms"] = snappedf(_game.stream.activation_max_ms, 0.01)
 	result["economy_tick_max_ms"] = snappedf(_game.economy_tick_max_usec / 1000.0, 0.001)
 	result["economy_audit_valid"] = _game.world_audit().valid
+	result["save_capture_max_ms"] = snappedf(_game.save_capture_max_usec / 1000.0, 0.001)
+	result["autosaves_completed"] = _game.autosaves_completed
 	result["caravan_journeys"] = _game.economy.caravans.values().map(func(model): return model.journeys)
 	result["spikes"] = spikes
 	if not _logic_changes.is_empty():

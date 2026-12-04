@@ -1,0 +1,679 @@
+extends RefCounted
+
+const Codec = preload("res://save_codec.gd")
+const Economy = preload("res://economy.gd")
+const Trade = preload("res://market.gd")
+const Resident = preload("res://resident.gd")
+const Combat = preload("res://combat.gd")
+const Projectile = preload("res://projectile.gd")
+const Weapons = preload("res://weapons.gd")
+const LocalNews = preload("res://local_news.gd")
+const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
+const VILLAGES := [&"oak", &"willow"]
+const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
+const ECONOMY_FIELDS := ["people", "sites", "ledger", "produced", "consumed", "completed", "paid_wages", "meals",
+	"player_job", "player_hunger", "_last_player_need", "now", "_next_think", "_player_position", "_initial", "_sequence",
+	"_caravans_enabled", "_next_prices", "player_tool_uses", "orders", "manual_maintenance", "orders_completed",
+	"maintenance_completed", "_next_order_id", "_recovery_enabled"]
+const CARAVAN_FIELDS := ["id", "title", "position", "inventory", "copper", "food", "hunger", "last_need", "village",
+	"destination", "traveling", "arrival_pending", "route", "waypoint", "quotes", "costs", "last_plan", "next_decision",
+	"journeys", "sales", "purchases", "profit", "distance_traveled"]
+const POSE_FIELDS := ["position", "velocity", "facing", "moving", "running", "stride", "swing", "attack_facing", "flash", "max_hp", "hp", "home"]
+const EFFECT_FIELDS := ["time_left", "_weapon", "_facing", "_attack", "_direction", "_tell", "_duration", "_reach"]
+const THREAT_FIELDS := ["id", "region", "kind", "home", "position", "hp", "cooldown", "windup", "aim", "lunge", "step_clock", "engaged", "loot"]
+const SHOT_FIELDS := ["position", "direction", "speed", "range_left", "damage", "finished"]
+const ROOT_FIELDS := ["format", "rules", "clock", "player", "trade", "residents", "economy", "caravans", "combat", "news", "world", "extensions"]
+const ORDER_FIELDS := ["id", "worker", "profession", "buyer", "placed", "state", "custody", "inventory", "cash", "wage",
+	"processing_fee", "material_value", "batch_cost", "inputs", "outputs", "manual", "supplied_tool", "delivered"]
+
+# Prepared once on the main thread from trusted project resources. validate()
+# subsequently uses only these immutable plain values and the supplied state.
+var _routes: Dictionary = {}
+var _professions: Dictionary = {}
+var _initial: Dictionary = {}
+var _world_initial: Dictionary = {}
+var _threat_templates: Array = []
+var _bounds: Array[Rect2] = []
+var _places: Array = []
+var _module_models: Dictionary = {}
+
+func _init() -> void:
+	var models := {}
+	for id in PEOPLE:
+		var model := Resident.new()
+		model.configure(load("res://residents/%s.tres" % id))
+		_routes[id] = model.definition.route.duplicate()
+		models[id] = model
+	var economy := Economy.new()
+	economy.configure(Trade.new(), models, 7.7, true, true)
+	_initial = economy._initial.duplicate(true)
+	_world_initial = _initial.duplicate(true)
+	for id in PEOPLE:
+		_professions[id] = economy.people[id].profession
+	var combat := Combat.new()
+	for threat in combat.threats:
+		_threat_templates.append(_fields(threat, THREAT_FIELDS))
+	for item in combat.loot_reserve():
+		_world_initial[item] += combat.loot_reserve()[item]
+	combat.free()
+	for model in models.values():
+		model.free()
+	for id in [&"oak", &"forest", &"willow", &"hollow"]:
+		var region: Resource = load("res://regions/%s.tres" % id)
+		_bounds.append(region.bounds)
+		_places.append(id)
+		for place in region.places:
+			_places.append(place.id)
+
+func configure_modules(modules: Dictionary) -> void:
+	_module_models = modules.duplicate()
+
+func capture(game: Node) -> Dictionary:
+	var residents := {}
+	for id in PEOPLE:
+		var resident = game.residents[id]
+		residents[id] = {"position": resident.position, "waypoint": resident._waypoint,
+			"delivery_route": resident.delivery_route.duplicate(), "delivery_waypoint": resident._delivery_waypoint,
+			"activity": resident.activity}
+	var caravans := {}
+	for id in game.economy.caravans:
+		caravans[id] = _fields(game.economy.caravans[id], CARAVAN_FIELDS)
+	var combat := {"weapon_id": game.combat.weapon_id, "attack_cooldown": game.combat._attack_cooldown,
+		"pending_weapon": game.combat._pending_weapon, "pending_direction": game.combat._pending_direction,
+		"pending_time": game.combat._pending_time, "effect": _fields(game.combat._effect, EFFECT_FIELDS),
+		"shots": [], "threats": []}
+	for shot in game.combat._shots:
+		combat.shots.append(_fields(shot, SHOT_FIELDS))
+	for threat in game.combat.threats:
+		var saved := _fields(threat, THREAT_FIELDS)
+		saved.pose = {}
+		if is_instance_valid(threat.actor):
+			saved.position = threat.actor.position
+			saved.hp = threat.actor.hp
+			saved.pose = _fields(threat.actor, POSE_FIELDS)
+			saved.pose.warning = {"time": threat.actor._warn_time, "duration": threat.actor._warn_duration,
+				"aim": threat.actor._warn_aim, "loot_visible": threat.actor.loot_visible}
+		combat.threats.append(saved)
+	var extensions := {}
+	var modules: Variant = game.get("persistence_modules")
+	if modules is Dictionary:
+		for name in modules:
+			if name == &"guild" and modules[name].has_method("capture_save"):
+				extensions[name] = modules[name].capture_save()
+	return {"format": 1, "rules": &"CARLOS_GODOT_05", "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
+		"player": _fields(game.player, POSE_FIELDS), "trade": _fields(game.trade, ["player", "used_gel", "villages", "sources"]),
+		"residents": residents, "economy": _fields(game.economy, ECONOMY_FIELDS), "caravans": caravans,
+		"combat": combat, "news": {"entries": game.news.entries.duplicate(true), "seen": game.news._seen.duplicate(true)},
+		"world": {"genesis": game._world_genesis.duplicate(true), "discovered": game.discovered.duplicate(),
+			"selected_resource": game.selected_resource, "market_village": game.market_village, "current_region": game.current_region},
+		"extensions": extensions}
+
+func validate(state: Dictionary) -> Dictionary:
+	var plain := Codec.check_plain(state)
+	if not plain.ok:
+		return plain
+	if not _shape(state, ROOT_FIELDS) or state.format != 1 or state.rules != &"CARLOS_GODOT_05":
+		return _bad("SNAPSHOT_VERSION_OR_ROOT_INVALID")
+	if not _shape(state.clock, ["hours", "economy_elapsed"]) or not _num(state.clock.hours, 7.7, 10000000.0) \
+		or not _num(state.clock.economy_elapsed, 0.0, 0.25):
+		return _bad("SNAPSHOT_CLOCK_INVALID")
+	var hour: float = state.clock.hours
+	if not _pose(state.player, 8) or not _inside(state.player.position):
+		return _bad("SNAPSHOT_PLAYER_INVALID")
+	if not _trade_valid(state.trade, hour):
+		return _bad("SNAPSHOT_TRADE_INVALID")
+	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour):
+		return _bad("SNAPSHOT_ECONOMY_INVALID")
+	if not _caravans_valid(state.caravans, state.economy.now):
+		return _bad("SNAPSHOT_CARAVAN_INVALID")
+	if not _combat_valid(state.combat):
+		return _bad("SNAPSHOT_COMBAT_INVALID")
+	if not _news_valid(state.news, state.economy._sequence, hour):
+		return _bad("SNAPSHOT_NEWS_INVALID")
+	if not _shape(state.world, ["genesis", "discovered", "selected_resource", "market_village", "current_region"]) \
+		or state.world.genesis != _world_initial or not state.world.discovered is Array \
+		or state.world.discovered.size() > _places.size() or state.world.selected_resource not in Trade.RESOURCES \
+		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow"]:
+		return _bad("SNAPSHOT_WORLD_INVALID")
+	var seen := {}
+	for place in state.world.discovered:
+		if place not in _places or seen.has(place):
+			return _bad("SNAPSHOT_DISCOVERY_INVALID")
+		seen[place] = true
+	if not state.extensions is Dictionary:
+		return _bad("SNAPSHOT_EXTENSION_INVALID")
+	var extra := {}
+	for name in state.extensions:
+		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
+			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
+		var checked: Variant = _module_models[name].validate_save(state.extensions[name])
+		if not checked is Dictionary or not checked.get("ok", false):
+			return _bad("SNAPSHOT_EXTENSION_INVALID")
+		var totals: Variant = checked.get("totals", {})
+		if not _bag(totals, true, false):
+			return _bad("SNAPSHOT_EXTENSION_TOTALS_INVALID")
+		_add(extra, totals)
+	var actual := _explained(state)
+	_add(actual, extra)
+	if actual != _world_initial:
+		return _bad("SNAPSHOT_CONSERVATION_INVALID")
+	return {"ok": true, "error": ""}
+
+func apply_validated(game: Node, state: Dictionary) -> Dictionary:
+	var checked := validate(state)
+	if not checked.ok:
+		return checked
+	# The caller constructs a paused replacement scene. All validation above
+	# finishes before any mutation; the currently played scene is untouched.
+	for resident in game.residents.values():
+		resident.unbind()
+	for actor in game._caravan_views.values():
+		actor.get_parent().remove_child(actor)
+		actor.queue_free()
+	game._caravan_views.clear()
+	for id in [&"forest", &"hollow"]:
+		game.combat.set_region_active(id, false)
+	game.combat._clear_attacks()
+	_restore(game.trade, state.trade)
+	_restore(game.economy, state.economy)
+	game.economy._configured = true
+	game.economy.trade = game.trade
+	game.economy.residents = game.residents
+	game.combat.inventory = game.trade.player
+	game.clock.hours = state.clock.hours
+	game._economy_elapsed = state.clock.economy_elapsed
+	_restore(game.player, state.player)
+	for id in PEOPLE:
+		var resident = game.residents[id]
+		var data: Dictionary = state.residents[id]
+		resident.position = data.position
+		resident._waypoint = data.waypoint
+		resident.delivery_route = data.delivery_route.duplicate()
+		resident._delivery_waypoint = data.delivery_waypoint
+		resident.activity = data.activity
+	for id in state.caravans:
+		_restore(game.economy.caravans[id], state.caravans[id])
+	game.combat.weapon_id = state.combat.weapon_id
+	game.combat._attack_cooldown = state.combat.attack_cooldown
+	game.combat._pending_weapon = state.combat.pending_weapon
+	game.combat._pending_direction = state.combat.pending_direction
+	game.combat._pending_time = state.combat.pending_time
+	_restore(game.combat._effect, state.combat.effect)
+	for index in state.combat.threats.size():
+		var data: Dictionary = state.combat.threats[index]
+		game.combat.threats[index].clear()
+		for field in THREAT_FIELDS:
+			game.combat.threats[index][field] = data[field]
+		game.combat.threats[index].actor = null
+	game.news.entries = state.news.entries.duplicate(true)
+	game.news._seen = state.news.seen.duplicate(true)
+	game._world_genesis = state.world.genesis.duplicate(true)
+	game.discovered.assign(state.world.discovered)
+	game.selected_resource = state.world.selected_resource
+	game.market_village = state.world.market_village
+	game.current_region = state.world.current_region
+	game._player_was_working = not game.economy.player_job.is_empty()
+	game._interact_pending = false
+	game._attack_pending = false
+	game._attack_direction = Vector2.ZERO
+	# Scene callbacks may reset old actor state while unloading. The old actors
+	# have already been removed, and restored models are bound only afterwards.
+	var region: Resource = game.stream.region_at(game.player.position)
+	game.stream.ensure_region(region.id)
+	for resident in game.residents.values():
+		if game.stream.loaded.has(resident.definition.region):
+			resident.bind(game._actors)
+	for id in [&"forest", &"hollow"]:
+		if game.stream.loaded.has(id):
+			game.combat.set_region_active(id, true)
+	for index in state.combat.threats.size():
+		var actor: Variant = game.combat.threats[index].actor
+		var data: Dictionary = state.combat.threats[index]
+		if is_instance_valid(actor) and not data.pose.is_empty():
+			for field in POSE_FIELDS:
+				actor.set(field, data.pose[field])
+			actor.show_warning(data.pose.warning.time, data.pose.warning.duration, data.pose.warning.aim)
+			actor.show_loot(data.pose.warning.loot_visible)
+			actor.queue_redraw()
+	for data in state.combat.shots:
+		var shot := Projectile.new()
+		_restore(shot, data)
+		game.combat.add_child(shot)
+		shot.reset_physics_interpolation()
+		game.combat._shots.append(shot)
+	for name in _module_models:
+		# Missing B-era guild data explicitly means a zero-asset initial module.
+		_module_models[name].apply_save(state.extensions.get(name, {}))
+	game._sync_caravan_views(0.0)
+	game.player.reset_physics_interpolation()
+	game.player.queue_redraw()
+	game.combat._effect.queue_redraw()
+	game._minute = ""
+	game._hint = ""
+	game._update_inventory()
+	game._update_context()
+	return {"ok": true, "error": ""}
+
+func _trade_valid(data: Variant, hour: float) -> bool:
+	if not _shape(data, ["player", "used_gel", "villages", "sources"]) or not _bag(data.player, true, true) \
+		or not _integer(data.used_gel) or not _bag(data.sources, false, true, Trade.RESOURCES) \
+		or not _shape(data.villages, VILLAGES):
+		return false
+	for village in VILLAGES:
+		var local: Variant = data.villages[village]
+		if not _shape(local, ["merchant_copper", "buyer_copper", "stock", "bought", "buy", "sell", "offers", "buyer_since"]) \
+			or not _integer(local.merchant_copper) or not _integer(local.buyer_copper) \
+			or not _bag(local.stock, false, true, Trade.RESOURCES) or not _bag(local.bought, false, true, Trade.RESOURCES) \
+			or not _bag(local.buy, false, true, Trade.RESOURCES) or not _bag(local.sell, false, true, Trade.RESOURCES) \
+			or not local.offers is Dictionary or not _num(local.buyer_since, -1.0, hour + 0.001):
+			return false
+		for item in Trade.RESOURCES:
+			if local.buy[item] < 1 or local.sell[item] < 1 or local.buy[item] > 1000 or local.sell[item] > 1000:
+				return false
+		for item in local.offers:
+			if item not in Trade.RESOURCES or not _num(local.offers[item], 0.0, hour + 0.001):
+				return false
+	return true
+
+func _economy_valid(data: Dictionary, resident_data: Variant, hour: float) -> bool:
+	if not _num(data.now, 7.7, hour + 0.001) or hour - data.now > 0.1 \
+		or data._initial != _initial or data._caravans_enabled != true or data._recovery_enabled != true \
+		or not _shape(data.people, PEOPLE) or not _shape(resident_data, PEOPLE) \
+		or not _shape(data.sites, Economy.RECIPES.keys()) or not _bag(data.produced, false, true) \
+		or not _bag(data.consumed, false, true) or not _bag(data.completed, false, true, Economy.RECIPES.keys()) \
+		or not _bag(data.player_tool_uses, false, true, Economy.RECIPES.keys()):
+		return false
+	for key in ["paid_wages", "meals", "_sequence", "orders_completed", "maintenance_completed"]:
+		if not _integer(data[key], 1000000000):
+			return false
+	if not _integer(data._next_order_id, 1000000000) or data._next_order_id < 1 \
+		or not _num(data.player_hunger, 0, 100) or not _num(data._last_player_need, 0, data.now) \
+		or not _num(data._next_think, data.now - 0.1, data.now + 0.1) \
+		or not _num(data._next_prices, data.now - 0.1, data.now + 1.01) \
+		or not data._player_position is Vector2 or not _inside(data._player_position) \
+		or not _job_valid(data.player_job, data.now, true):
+		return false
+	for profession in Economy.RECIPES:
+		var site: Variant = data.sites[profession]
+		if not _shape(site, ["copper", "inventory", "tool_uses"]) or not _integer(site.copper) \
+			or not _bag(site.inventory, false, true) or not _integer(site.tool_uses, 16):
+			return false
+	for id in PEOPLE:
+		var person: Variant = data.people[id]
+		var resident: Variant = resident_data[id]
+		if not _shape(person, ["copper", "inventory", "hunger", "last_need", "profession", "job", "haul", "next_attempt", "next_food_trip", "order_id"]) \
+			or not _integer(person.copper) or not _bag(person.inventory, false, true) \
+			or not _num(person.hunger, 0, 100) or not _num(person.last_need, 0, data.now) \
+			or person.profession != _professions[id] or not _job_valid(person.job, data.now, false) \
+			or not _num(person.next_attempt, 0, data.now + 24.0) or not _num(person.next_food_trip, 0, data.now + 24.0) \
+			or not _integer(person.order_id, 1000000000) or not person.haul is Dictionary \
+			or (not person.job.is_empty() and not person.haul.is_empty()):
+			return false
+		if not _shape(resident, ["position", "waypoint", "delivery_route", "delivery_waypoint", "activity"]) \
+			or not resident.position is Vector2 or not _inside(resident.position) \
+			or not _index(resident.waypoint, _routes[id].size()) or resident.activity not in ACTIVITY \
+			or not resident.delivery_route is PackedVector2Array:
+			return false
+		if resident.delivery_route.is_empty():
+			if resident.delivery_waypoint != 0 or not person.haul.is_empty():
+				return false
+		else:
+			if person.haul.is_empty() or not _index(resident.delivery_waypoint, resident.delivery_route.size()):
+				return false
+			if not _shape(person.haul, ["profession", "stage", "inventory", "copper"], ["order_id"]) \
+				or person.haul.stage not in [&"out", &"back"] or resident.delivery_route != _delivery_path(id, person.haul.stage):
+				return false
+			for point in resident.delivery_route:
+				if not _inside(point):
+					return false
+		if not person.job.is_empty() and person.job.profession != person.profession:
+			return false
+		if not person.haul.is_empty():
+			if not _shape(person.haul, ["profession", "stage", "inventory", "copper"], ["order_id"]) \
+				or person.haul.profession != person.profession or person.haul.stage not in [&"out", &"back"] \
+				or not _bag(person.haul.inventory, false, true) or not _integer(person.haul.copper) \
+				or not _integer(person.haul.get("order_id", 0), 1000000000):
+				return false
+	if not _orders_valid(data):
+		return false
+	if not data.ledger is Array or data.ledger.size() > Economy.LEDGER_LIMIT:
+		return false
+	var previous := 0
+	for entry in data.ledger:
+		if not _shape(entry, ["sequence", "hour", "village", "kind", "details"]) \
+			or not _integer(entry.sequence, data._sequence) or entry.sequence <= previous \
+			or not _num(entry.hour, 0, data.now) or entry.village not in [&"", &"oak", &"willow"] \
+			or typeof(entry.kind) not in [TYPE_STRING, TYPE_STRING_NAME] or not entry.details is Dictionary:
+			return false
+		previous = entry.sequence
+	return true
+
+func _job_valid(job: Variant, hour: float, player: bool) -> bool:
+	if not job is Dictionary:
+		return false
+	if job.is_empty():
+		return true
+	var keys := ["profession", "due", "inputs", "wage", "tool_reserved"]
+	if player:
+		keys.append("own")
+	if not _shape(job, keys, [] if player else ["manual", "order_id"]) or not Economy.RECIPES.has(job.profession) \
+		or not _num(job.due, hour - 0.1, hour + 2.01) or not _bag(job.inputs, false, false) \
+		or not _integer(job.wage, 3) or not job.tool_reserved is bool:
+		return false
+	var manual: Variant = job.get("manual", false)
+	if not manual is bool or (manual and (player or job.profession != &"smith")):
+		return false
+	var inputs: Dictionary = Economy.MAINTENANCE_INPUTS if manual else Economy.RECIPES[job.profession].inputs
+	var duration: float = Economy.MAINTENANCE_HOURS if manual else Economy.RECIPES[job.profession].duration
+	if job.inputs != inputs or job.due > hour + duration + 0.01:
+		return false
+	var wage: int = Economy.MAINTENANCE_WAGE if manual else Economy.RECIPES[job.profession].wage
+	if player:
+		if not job.own is bool:
+			return false
+		wage = 0 if job.own else wage
+	return job.wage == wage and job.tool_reserved == (not manual) and _integer(job.get("order_id", 0), 1000000000)
+
+func _orders_valid(data: Dictionary) -> bool:
+	if not data.orders is Dictionary or data.orders.size() > Economy.ORDER_HISTORY_LIMIT or not data.manual_maintenance is Dictionary:
+		return false
+	var active := {}
+	for identifier in data.orders:
+		var order: Variant = data.orders[identifier]
+		if not _integer(identifier, data._next_order_id - 1) or identifier < 1 or not _shape(order, ORDER_FIELDS) \
+			or order.id != identifier or order.worker not in PEOPLE or order.profession not in [&"bake", &"smith"] \
+			or Economy.RECIPES[order.profession].worker != order.worker or order.buyer != Economy.RECIPES[order.profession].village \
+			or not _num(order.placed, 0, data.now) or not _num(order.delivered, -1, data.now) \
+			or not _bag(order.inventory, false, false) or not _bag(order.inputs, false, false) \
+			or order.outputs != Economy.RECIPES[order.profession].outputs or not order.manual is bool or not order.supplied_tool is bool:
+			return false
+		for key in ["cash", "wage", "processing_fee", "material_value", "batch_cost"]:
+			if not _integer(order[key]):
+				return false
+		if order.wage != Economy.RECIPES[order.profession].wage or order.processing_fee != Economy.PROCESSING_FEE:
+			return false
+		if order.state == &"delivered":
+			if order.custody != &"buyer" or not order.inventory.is_empty() or order.cash != 0 or order.delivered < order.placed:
+				return false
+		else:
+			if active.has(order.worker) or data.people[order.worker].order_id != identifier or order.delivered != -1.0:
+				return false
+			active[order.worker] = true
+			var expected_custody := &"worker" if order.state in [&"carrying_inputs", &"delivering"] else &"site"
+			if order.state not in [&"carrying_inputs", &"ready", &"working", &"maintenance", &"produced", &"delivering"] \
+				or order.custody != expected_custody:
+				return false
+			var person: Dictionary = data.people[order.worker]
+			if order.state in [&"working", &"maintenance"] and (person.job.is_empty() or person.job.get("order_id", 0) != identifier):
+				return false
+			if order.state in [&"carrying_inputs", &"delivering"] and (person.haul.is_empty() or person.haul.get("order_id", 0) != identifier):
+				return false
+	for id in PEOPLE:
+		var person: Dictionary = data.people[id]
+		if person.order_id > 0 and (not data.orders.has(person.order_id) or data.orders[person.order_id].worker != id \
+			or data.orders[person.order_id].state == &"delivered"):
+			return false
+		if not person.job.is_empty() and person.job.get("order_id", 0) > 0 and person.job.order_id != person.order_id:
+			return false
+		var manual: bool = not person.job.is_empty() and person.job.get("manual", false)
+		if data.manual_maintenance.has(id) != manual:
+			return false
+		if manual:
+			var descriptor: Variant = data.manual_maintenance[id]
+			if not _shape(descriptor, ["worker", "due", "order_id"]) or descriptor.worker != id \
+				or descriptor.due != person.job.due or descriptor.order_id != person.job.order_id:
+				return false
+	for id in data.manual_maintenance:
+		if id not in PEOPLE:
+			return false
+	return true
+
+func _caravans_valid(data: Variant, hour: float) -> bool:
+	if not _shape(data, [&"basil", &"nadia"]):
+		return false
+	for id in data:
+		var caravan: Variant = data[id]
+		if not _shape(caravan, CARAVAN_FIELDS) or caravan.id != id \
+			or caravan.title != ("باسل" if id == &"basil" else "نادية") \
+			or not caravan.position is Vector2 or not _inside(caravan.position) \
+			or not _bag(caravan.inventory, false, true) or not _bag(caravan.costs, false, true) \
+			or not _integer(caravan.copper) or not _integer(caravan.food, 1000) \
+			or not _num(caravan.hunger, 0, 100) or not _num(caravan.last_need, 0, hour) \
+			or caravan.village not in VILLAGES or caravan.destination not in VILLAGES \
+			or not caravan.traveling is bool or not caravan.arrival_pending is bool \
+			or not caravan.route is PackedVector2Array or not caravan.quotes is Dictionary \
+			or not caravan.last_plan is Dictionary or not _num(caravan.next_decision, 0, hour + 1.0) \
+			or not _num(caravan.distance_traveled, 0, 1000000000.0) or not _num(caravan.profit, -1000000000.0, 1000000000.0):
+			return false
+		var size := 0
+		for amount in caravan.inventory.values():
+			size += amount
+		if size > 8:
+			return false
+		for key in ["journeys", "sales", "purchases"]:
+			if not _integer(caravan[key], 1000000000):
+				return false
+		if caravan.route.is_empty():
+			if caravan.traveling or caravan.waypoint != 0:
+				return false
+		else:
+			var road := PackedVector2Array([Economy.MARKETS[&"oak"], Vector2(354, 306), Vector2(2436, 306),
+				Vector2(2436, -270), Vector2(1890, -270), Economy.MARKETS[&"willow"]])
+			var reverse := road.duplicate()
+			reverse.reverse()
+			if caravan.route != road and caravan.route != reverse:
+				return false
+			if caravan.route[-1] != Economy.MARKETS[caravan.destination] \
+				or (caravan.traveling and caravan.route[0] != Economy.MARKETS[caravan.village]):
+				return false
+			if not _index(caravan.waypoint, caravan.route.size()) or caravan.waypoint < 1:
+				return false
+			if caravan.traveling:
+				var closest := Geometry2D.get_closest_point_to_segment(caravan.position, caravan.route[caravan.waypoint - 1], caravan.route[caravan.waypoint])
+				if closest.distance_to(caravan.position) > 0.1 or caravan.village == caravan.destination:
+					return false
+		if not caravan.traveling and (caravan.village != caravan.destination \
+			or caravan.position.distance_to(Economy.MARKETS[caravan.village]) > 0.1):
+			return false
+		if caravan.arrival_pending and caravan.traveling:
+			return false
+		for village in caravan.quotes:
+			var quote: Variant = caravan.quotes[village]
+			if village not in VILLAGES or not _shape(quote, ["hour", "buy", "sell", "stock", "demand"]) \
+				or not _num(quote.hour, 0, hour) or not _bag(quote.buy, false, true, Trade.RESOURCES) \
+				or not _bag(quote.sell, false, true, Trade.RESOURCES) or not _bag(quote.stock, false, true, Trade.RESOURCES) \
+				or not _bag(quote.demand, false, true, Trade.RESOURCES):
+				return false
+	return true
+
+func _combat_valid(data: Variant) -> bool:
+	if not _shape(data, ["weapon_id", "attack_cooldown", "pending_weapon", "pending_direction", "pending_time", "effect", "shots", "threats"]) \
+		or data.weapon_id not in Weapons.IDS or data.pending_weapon not in [&"", &"sword", &"axe", &"bow"] \
+		or not _num(data.attack_cooldown, 0, 2.0) or not _num(data.pending_time, -0.1, 1.0) \
+		or not _direction(data.pending_direction) or not _shape(data.effect, EFFECT_FIELDS) \
+		or not data.shots is Array or data.shots.size() > 64 or not data.threats is Array or data.threats.size() != _threat_templates.size():
+		return false
+	var effect: Dictionary = data.effect
+	if effect._weapon not in Weapons.IDS or effect._attack not in [&"", &"sword", &"axe", &"bow"] \
+		or not _direction(effect._facing) or not _direction(effect._direction):
+		return false
+	for key in ["time_left", "_tell", "_duration", "_reach"]:
+		if not _num(effect[key], 0, 300.0):
+			return false
+	for shot in data.shots:
+		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not _inside(shot.position) \
+			or not _direction(shot.direction) or not _num(shot.range_left, 0, 254.001) or shot.speed != 340.0 \
+			or shot.damage != 2 or shot.finished != false:
+			return false
+	for index in data.threats.size():
+		var threat: Variant = data.threats[index]
+		var template: Dictionary = _threat_templates[index]
+		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
+			or threat.kind != template.kind or threat.home != template.home or not threat.position is Vector2 \
+			or not Combat.TERRITORIES[threat.region].has_point(threat.position) \
+			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
+			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:
+			return false
+		for key in ["cooldown", "windup", "lunge", "step_clock"]:
+			if not _num(threat[key], 0, 1000000000.0):
+				return false
+		if not threat.pose.is_empty():
+			if not _pose(threat.pose, Combat.SPECIES[threat.kind].hp, true) or threat.pose.position != threat.position \
+				or threat.pose.hp != threat.hp or not _shape(threat.pose.warning, ["time", "duration", "aim", "loot_visible"]) \
+				or not _num(threat.pose.warning.time, 0, 2) or not _num(threat.pose.warning.duration, 0.001, 2) \
+				or not _direction(threat.pose.warning.aim) or not threat.pose.warning.loot_visible is bool:
+				return false
+	return true
+
+func _news_valid(data: Variant, sequence: int, hour: float) -> bool:
+	if not _shape(data, ["entries", "seen"]) or not _shape(data.entries, VILLAGES) or not data.seen is Dictionary:
+		return false
+	for village in data.seen:
+		if village not in VILLAGES or not _integer(data.seen[village], sequence):
+			return false
+	for village in VILLAGES:
+		if not data.entries[village] is Array or data.entries[village].size() > LocalNews.LIMIT:
+			return false
+		for entry in data.entries[village]:
+			if not _shape(entry, ["hour", "message", "kind", "sequence"]) or not _num(entry.hour, 0, hour) \
+				or not entry.message is String or entry.message.length() > 2048 or entry.kind not in LocalNews.PUBLIC_KINDS \
+				or not _num(entry.sequence, -1, sequence):
+				return false
+	return true
+
+func _explained(state: Dictionary) -> Dictionary:
+	var result: Dictionary = state.trade.player.duplicate()
+	result[&"gel"] += state.trade.used_gel
+	_add(result, state.trade.sources)
+	for local in state.trade.villages.values():
+		result[&"copper"] += local.merchant_copper + local.buyer_copper
+		_add(result, local.stock)
+		_add(result, local.bought)
+		for item in local.offers:
+			result[item] += 1
+	var economy: Dictionary = state.economy
+	for person in economy.people.values():
+		result[&"copper"] += person.copper
+		_add(result, person.inventory)
+		if not person.job.is_empty():
+			result[&"copper"] += person.job.wage
+			_add(result, person.job.inputs)
+		if not person.haul.is_empty():
+			result[&"copper"] += person.haul.copper
+			_add(result, person.haul.inventory)
+	for site in economy.sites.values():
+		result[&"copper"] += site.copper
+		_add(result, site.inventory)
+	if not economy.player_job.is_empty():
+		result[&"copper"] += economy.player_job.wage
+		_add(result, economy.player_job.inputs)
+	for caravan in state.caravans.values():
+		result[&"copper"] += caravan.copper
+		result[&"bread"] += caravan.food
+		_add(result, caravan.inventory)
+	for order in economy.orders.values():
+		result[&"copper"] += order.cash
+		_add(result, order.inventory)
+	for item in Economy.GOODS:
+		result[item] += economy.consumed[item] - economy.produced[item]
+	for threat in state.combat.threats:
+		if threat.loot:
+			result[Combat.SPECIES[threat.kind].loot] += 1
+	return result
+
+func _pose(value: Variant, max_hp: int, warning := false) -> bool:
+	if not _shape(value, POSE_FIELDS + (["warning"] if warning else [])) or value.max_hp != max_hp \
+		or not _integer(value.hp, max_hp) or not value.position is Vector2 or not value.velocity is Vector2 \
+		or not value.home is Vector2 or not _direction(value.facing) or not _direction(value.attack_facing) \
+		or not value.moving is bool or not value.running is bool:
+		return false
+	return _num(value.stride, 0, 24) and _num(value.swing, 0, 1) and _num(value.flash, 0, 1) and value.velocity.length() <= 500.0
+
+func _inside(position: Vector2) -> bool:
+	for bounds in _bounds:
+		if bounds.grow(0.1).has_point(position):
+			return true
+	return false
+
+func _delivery_path(id: StringName, stage: StringName) -> PackedVector2Array:
+	var profession: StringName = _professions[id]
+	if not Economy.RECIPES.has(profession):
+		return PackedVector2Array()
+	var village: StringName = Economy.RECIPES[profession].village
+	var original: PackedVector2Array = _routes[id]
+	var road_y := 306.0 if village == &"oak" else -270.0
+	var market: Vector2 = Economy.MARKETS[village]
+	var path := PackedVector2Array([original[-1]])
+	for index in range(original.size() - 2, -1, -1):
+		path.append(original[index])
+		if absf(original[index].y - road_y) < 1.0:
+			break
+	path.append(Vector2(market.x, road_y))
+	path.append(market)
+	if stage == &"back":
+		path.reverse()
+	return path
+
+func _bag(value: Variant, copper := false, complete := false, names: Array = []) -> bool:
+	if not value is Dictionary:
+		return false
+	var expected: Array = Economy.GOODS.duplicate() if names.is_empty() else names.duplicate()
+	if copper:
+		expected.append(&"copper")
+	if complete and not _shape(value, expected):
+		return false
+	for key in value:
+		if key not in expected or not _integer(value[key]):
+			return false
+	return true
+
+func _shape(value: Variant, mandatory: Array, optional: Array = []) -> bool:
+	if not value is Dictionary:
+		return false
+	for key in mandatory:
+		if not value.has(key):
+			return false
+	for key in value:
+		if key not in mandatory and key not in optional:
+			return false
+	return true
+
+func _integer(value: Variant, maximum := 1000000) -> bool:
+	return typeof(value) == TYPE_INT and value >= 0 and value <= maximum
+
+func _num(value: Variant, minimum: float, maximum: float) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and value >= minimum - 0.000001 and value <= maximum + 0.000001
+
+func _direction(value: Variant) -> bool:
+	return value is Vector2 and value.is_finite() and value.length_squared() <= 1.01
+
+func _index(value: Variant, size: int) -> bool:
+	return typeof(value) == TYPE_INT and value >= 0 and value < size
+
+func _fields(source: Variant, names: Array) -> Dictionary:
+	var result := {}
+	for field in names:
+		result[field] = source[field] if source is Dictionary else source.get(field)
+	return result.duplicate(true)
+
+func _restore(target: Object, fields: Dictionary) -> void:
+	for field in fields:
+		var value: Variant = fields[field]
+		if value is Dictionary:
+			target.set(field, value.duplicate(true))
+		elif value is Array:
+			# Preserve explicitly typed Arrays declared by the model scripts.
+			var existing: Variant = target.get(field)
+			if existing is Array:
+				existing.assign(value.duplicate(true))
+			else:
+				target.set(field, value.duplicate(true))
+		else:
+			target.set(field, value)
+
+func _add(target: Dictionary, source: Dictionary) -> void:
+	for item in source:
+		target[item] = target.get(item, 0) + source[item]
+
+func _bad(reason: String) -> Dictionary:
+	return {"ok": false, "error": reason}

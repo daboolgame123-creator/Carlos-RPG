@@ -1,0 +1,26 @@
+{
+	"bytes": 101944,
+	"caravans": {
+		"basil": {
+			"position": "(727.0, 306.0)",
+			"traveling": true
+		},
+		"nadia": {
+			"position": "(2263.0, -270.0)",
+			"traveling": true
+		}
+	},
+	"copper": 624,
+	"format": 1,
+	"hour": 35.684999999999,
+	"orders": [
+		{
+			"custody": "site",
+			"id": 1,
+			"state": "working"
+		}
+	],
+	"rules": "CARLOS_GODOT_05",
+	"sha256": "ef6fbd60a8cf56ce79538bce47403023d4a9c238e375e8afd4a61dd5da52cb9c",
+	"stage": "B before guild implementation"
+}

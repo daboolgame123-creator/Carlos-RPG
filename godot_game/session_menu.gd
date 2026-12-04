@@ -1,0 +1,73 @@
+extends CanvasLayer
+
+signal action_requested(action: StringName)
+
+const Hud = preload("res://hud.gd")
+var _skin: Hud
+var _overlay: ColorRect
+var _title: Label
+var _message: Label
+var _continue: Button
+var _new: Button
+var _save: Button
+var _quit: Button
+var _resume: Button
+var _confirm_new := false
+var _in_session := false
+var _exit_without_save := false
+
+func _ready() -> void:
+	layer = 40
+	_skin = get_parent().hud
+	_overlay = ColorRect.new()
+	_overlay.color = Color("#07100ce8")
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := _skin._panel(_overlay, Rect2(143, 35, 354, 285), Hud.PANEL, Hud.BRASS)
+	_title = _skin._label(panel, Rect2(17, 11, 320, 36), "كارلوس · إقليم الطريق", 22, Hud.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_message = _skin._label(panel, Rect2(18, 50, 318, 52), "", 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_resume = _skin._button(panel, Rect2(185, 110, 151, 36), "متابعة اللعب", func() -> void: action_requested.emit(&"resume"))
+	_continue = _skin._button(panel, Rect2(18, 110, 151, 36), "متابعة المحفوظة", func() -> void: action_requested.emit(&"continue"))
+	_new = _skin._button(panel, Rect2(185, 154, 151, 36), "لعبة جديدة", _request_new)
+	_save = _skin._button(panel, Rect2(18, 154, 151, 36), "احفظ الآن", func() -> void: action_requested.emit(&"save"))
+	_quit = _skin._button(panel, Rect2(18, 202, 318, 36), "خروج", func() -> void: action_requested.emit(&"quit_without_save" if _exit_without_save else &"quit"))
+	_skin._label(panel, Rect2(18, 246, 318, 21), "يتوقف الزمن في هذه القائمة.", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_overlay.hide()
+
+func open_menu(in_session: bool, has_save: bool, message := "") -> void:
+	_in_session = in_session
+	_confirm_new = false
+	_exit_without_save = false
+	_resume.disabled = not in_session
+	_save.disabled = not in_session
+	_continue.disabled = not has_save
+	_new.text = "لعبة جديدة"
+	_quit.text = "احفظ واخرج" if in_session else "خروج"
+	_title.text = "كارلوس · استراحة" if in_session else "كارلوس · إقليم الطريق"
+	_message.text = message if not message.is_empty() else ("الحفظ تلقائي دوريًا وعند الخروج الطبيعي." if in_session else "عالم مستقل، وحياة تبدأ بقرارك.")
+	_overlay.show()
+
+func feedback(message: String) -> void:
+	_message.text = message
+
+func offer_unsaved_exit(message: String) -> void:
+	_message.text = message
+	_exit_without_save = true
+	_quit.text = "خروج دون حفظ التغييرات"
+
+func _request_new() -> void:
+	if not _confirm_new and (_in_session or not _continue.disabled):
+		_confirm_new = true
+		_new.text = "ابدأ عالمًا جديدًا"
+		_message.text = "سيصبح العالم الجديد خانة المتابعة عند حفظه. اضغط مرة أخرى للبدء."
+		return
+	action_requested.emit(&"new")
+
+func is_open() -> bool:
+	return _overlay != null and _overlay.visible
+
+func close() -> void:
+	_overlay.hide()
