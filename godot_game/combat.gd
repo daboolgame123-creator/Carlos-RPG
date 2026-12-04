@@ -52,6 +52,7 @@ var _attack_cooldown := 0.0
 var _pending_weapon: StringName = &""
 var _pending_direction := Vector2.DOWN
 var _pending_time := 0.0
+var road_claims: Dictionary = {}
 
 
 func _ready() -> void:
@@ -121,6 +122,8 @@ func tick(delta: float) -> bool:
 	for threat in threats:
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
+			continue
+		if road_claims.has(threat.id):
 			continue
 		hurt = _tick_threat(threat, actor, delta) or hurt
 		if player.hp == 0:

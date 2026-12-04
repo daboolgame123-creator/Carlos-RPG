@@ -25,6 +25,7 @@ func _run() -> void:
 	_snapshot = Snapshot.new()
 	_directory = "user://saves/tests/verify-%d" % Time.get_ticks_usec()
 	var game = _paused_game()
+	_snapshot.configure_modules(game.persistence_modules)
 	var state: Dictionary = _snapshot.capture(game)
 	var valid: Dictionary = _snapshot.validate(state)
 	_expect(valid.ok, "fresh snapshot refused: %s" % valid.error)
@@ -113,8 +114,12 @@ func _ticks(game, hours: float) -> void:
 		game.clock.hours += 0.025
 		for model in game.residents.values():
 			model.advance(fposmod(game.clock.hours, 24.0), 0.5)
+		if game.persistence_modules.has(&"guild"):
+			game.persistence_modules[&"guild"].tick_travel_and_combat(0.5, game.clock.hours, game.player.position, game.player.hp)
 		game.economy.advance_travel(0.5)
 		game.economy.advance(game.clock.hours)
+		if game.persistence_modules.has(&"guild"):
+			game.persistence_modules[&"guild"].advance(game.clock.hours)
 	game._update_context()
 
 func _autonomous_roundtrips(game) -> void:

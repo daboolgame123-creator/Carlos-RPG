@@ -149,6 +149,8 @@ func validate(state: Dictionary) -> Dictionary:
 		var checked: Variant = _module_models[name].validate_save(state.extensions[name])
 		if not checked is Dictionary or not checked.get("ok", false):
 			return _bad("SNAPSHOT_EXTENSION_INVALID")
+		if not state.extensions[name].is_empty() and not _num(state.extensions[name].get("now", -1), state.economy.now - 0.1, state.clock.hours + 0.001):
+			return _bad("SNAPSHOT_EXTENSION_CLOCK_INVALID")
 		var totals: Variant = checked.get("totals", {})
 		if not _bag(totals, true, false):
 			return _bad("SNAPSHOT_EXTENSION_TOTALS_INVALID")
@@ -163,6 +165,15 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	var checked := validate(state)
 	if not checked.ok:
 		return checked
+	var target_modules: Variant = game.get("persistence_modules")
+	if not target_modules is Dictionary:
+		target_modules = {}
+	for name in state.extensions:
+		if not target_modules.has(name):
+			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
+	for name in target_modules:
+		if name != &"guild" or not target_modules[name].has_method("apply_save"):
+			return _bad("SNAPSHOT_TARGET_MODULE_INVALID")
 	# The caller constructs a paused replacement scene. All validation above
 	# finishes before any mutation; the currently played scene is untouched.
 	for resident in game.residents.values():
@@ -226,24 +237,35 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for id in [&"forest", &"hollow"]:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
-	for index in state.combat.threats.size():
-		var actor: Variant = game.combat.threats[index].actor
-		var data: Dictionary = state.combat.threats[index]
-		if is_instance_valid(actor) and not data.pose.is_empty():
-			for field in POSE_FIELDS:
-				actor.set(field, data.pose[field])
-			actor.show_warning(data.pose.warning.time, data.pose.warning.duration, data.pose.warning.aim)
-			actor.show_loot(data.pose.warning.loot_visible)
-			actor.queue_redraw()
 	for data in state.combat.shots:
 		var shot := Projectile.new()
 		_restore(shot, data)
 		game.combat.add_child(shot)
 		shot.reset_physics_interpolation()
 		game.combat._shots.append(shot)
-	for name in _module_models:
+	for name in target_modules:
 		# Missing B-era guild data explicitly means a zero-asset initial module.
-		_module_models[name].apply_save(state.extensions.get(name, {}))
+		# Apply belongs to the replacement world. The validator may be bound
+		# to a different, still running session and must never mutate that one.
+		var applied: Variant = target_modules[name].apply_save(state.extensions.get(name, {}))
+		if not applied is Dictionary or not applied.get("ok", false):
+			return _bad("SNAPSHOT_EXTENSION_APPLY_FAILED")
+	# Optional combat owners may synchronize a restored claim. Restore the
+	# captured presentation timers afterwards so loading advances no frame.
+	for index in state.combat.threats.size():
+		var actor: Variant = game.combat.threats[index].actor
+		var data: Dictionary = state.combat.threats[index]
+		# A newly claimed enemy can have a pending AI intent which has not yet
+		# synchronized to the core at this frame boundary. Preserve that exact
+		# separation until the next normal tick, while keeping the claim itself.
+		for field in THREAT_FIELDS:
+			game.combat.threats[index][field] = data[field]
+		if is_instance_valid(actor) and not data.pose.is_empty():
+			for field in POSE_FIELDS:
+				actor.set(field, data.pose[field])
+			actor.show_warning(data.pose.warning.time, data.pose.warning.duration, data.pose.warning.aim)
+			actor.show_loot(data.pose.warning.loot_visible)
+			actor.queue_redraw()
 	game._sync_caravan_views(0.0)
 	game.player.reset_physics_interpolation()
 	game.player.queue_redraw()

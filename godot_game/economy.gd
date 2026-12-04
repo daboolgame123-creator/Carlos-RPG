@@ -64,6 +64,11 @@ var orders_completed := 0
 var maintenance_completed := 0
 var _next_order_id := 1
 var _recovery_enabled := false
+# Optional session modules may hold a genuine departure or stop travel during
+# an actual encounter. With no module installed both paths retain their rules.
+var departure_gate: Callable
+var travel_gate: Callable
+var pending_departures: Dictionary = {}
 
 func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_caravans := false, enable_recovery := false) -> void:
 	assert(not _configured, "Economic genesis may only be applied once")
@@ -508,7 +513,8 @@ func advance_travel(real_delta: float) -> void:
 	# Only addition/multiplication and a handful of existing road waypoints.
 	# Decisions, stock scans and event publication stay on the due-time tick.
 	for caravan in caravans.values():
-		caravan.advance(real_delta)
+		if not travel_gate.is_valid() or travel_gate.call(caravan):
+			caravan.advance(real_delta)
 
 func caravan_route(origin: StringName, destination: StringName) -> PackedVector2Array:
 	if origin == destination or origin not in MARKETS or destination not in MARKETS:
@@ -555,6 +561,12 @@ func _advance_caravan(caravan) -> void:
 		caravan.arrival_pending = false
 		_record(village, &"caravan_arrival", {"worker": caravan.id, "title": caravan.title,
 			"goods": caravan.inventory.duplicate(), "copper": caravan.copper})
+	if pending_departures.has(caravan.id):
+		var waiting: Dictionary = pending_departures[caravan.id]
+		if now >= waiting.due:
+			pending_departures.erase(caravan.id)
+			_depart_caravan(caravan, waiting.target, true)
+		return
 	if now < caravan.next_decision or not residents[MERCHANTS[village]].at_work:
 		return
 	caravan.next_decision = now + 0.5
@@ -658,8 +670,13 @@ func _caravan_buy(caravan, village: StringName, other: StringName) -> void:
 		"expected_profit": best_profit, "quote_hour": quote.hour})
 	trade.changed.emit()
 
-func _depart_caravan(caravan, target: StringName) -> void:
+func _depart_caravan(caravan, target: StringName, gate_satisfied := false) -> void:
 	var origin: StringName = caravan.village
+	if not gate_satisfied and departure_gate.is_valid():
+		var due: float = departure_gate.call(caravan, target, now)
+		if due > now:
+			pending_departures[caravan.id] = {"target": target, "due": due}
+			return
 	if not caravan.begin_journey(target, caravan_route(origin, target)):
 		return
 	_record(origin, &"caravan_departure", {"worker": caravan.id, "title": caravan.title,

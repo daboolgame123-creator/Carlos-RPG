@@ -33,11 +33,7 @@ func run(game: Node) -> void:
 	get_tree().quit(0 if _errors.is_empty() else 1)
 
 func _world_totals() -> Dictionary:
-	var result: Dictionary = _game.economy.audited_totals()
-	var reserve: Dictionary = _game.combat.loot_reserve()
-	for resource in reserve:
-		result[resource] = result.get(resource, 0) + reserve[resource]
-	return result
+	return _game._world_explained()
 
 func _equipment_and_mouse() -> void:
 	await _tap(KEY_I)

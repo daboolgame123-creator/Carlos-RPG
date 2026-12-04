@@ -17,6 +17,10 @@ const NewsPanel = preload("res://news_panel.gd")
 const Snapshot = preload("res://snapshot.gd")
 const SaveStore = preload("res://save_store.gd")
 const SessionMenu = preload("res://session_menu.gd")
+const Guild = preload("res://guild.gd")
+const GuildAdapter = preload("res://guild_combat_adapter.gd")
+const GuildPanel = preload("res://guild_panel.gd")
+const GuildViews = preload("res://guild_views.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -77,6 +81,11 @@ var persistence_modules: Dictionary = {}
 var session_started := false
 var load_result: Dictionary = {"ok": true, "error": ""}
 var session_menu := SessionMenu.new()
+var guild: RefCounted
+var guild_adapter := GuildAdapter.new()
+var guild_panel := GuildPanel.new()
+var guild_views := GuildViews.new()
+var _guild_revision := 0
 var _snapshot := Snapshot.new()
 var _save_store: RefCounted
 var _save_thread: Thread
@@ -113,10 +122,16 @@ func _ready() -> void:
 	player.add_child(_work_view)
 
 	add_child(hud)
+	add_child(guild_panel)
+	guild_panel.join_requested.connect(_guild_join)
+	guild_panel.accept_requested.connect(_guild_accept)
+	guild_panel.reject_requested.connect(_guild_reject)
+	guild_panel.abandon_requested.connect(_guild_abandon)
 	add_child(news_panel)
 	news.changed.connect(_news_changed)
 	hud.news_requested.connect(_toggle_news)
 	hud.session_requested.connect(_open_session_menu)
+	hud.guild_requested.connect(_toggle_guild)
 	add_child(livelihood)
 	livelihood.work_requested.connect(_begin_work)
 	livelihood.work_cancelled.connect(_cancel_work)
@@ -163,6 +178,9 @@ func _ready() -> void:
 		test_persistence_override = true
 		save_directory = "user://saves/tests/benchmark-%d" % OS.get_process_id()
 	_initialize_persistence_modules()
+	add_child(guild_views)
+	guild_views.configure(self)
+	guild_views.sync(0.0)
 	_snapshot.configure_modules(persistence_modules)
 	_save_store = SaveStore.new(_snapshot.validate, save_directory)
 	add_child(session_menu)
@@ -173,6 +191,7 @@ func _ready() -> void:
 	if boot_mode == &"resume":
 		load_result = _snapshot.apply_validated(self, incoming_snapshot)
 		if load_result.ok:
+			guild_views.sync(0.0)
 			_start_session()
 		else:
 			_open_session_menu(_save_error_text(load_result.error))
@@ -199,7 +218,7 @@ func _physics_process(delta: float) -> void:
 	player.drive(direction, speed, delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open():
+		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
@@ -209,14 +228,20 @@ func _physics_process(delta: float) -> void:
 
 	for resident in residents.values():
 		resident.advance(clock.hour, delta)
+	guild.tick_travel_and_combat(delta, clock.hours, player.position, player.hp)
+	if player.hp <= 0:
+		combat._clear_attacks()
+		_return_to_village()
 	economy.advance_travel(delta)
 	_sync_caravan_views(delta)
+	guild_views.sync(delta)
 	_economy_elapsed += delta
 	if _economy_elapsed >= 0.15:
 		_economy_elapsed = 0.0
 		economy.set_player_presence(player.position)
 		var economy_started := Time.get_ticks_usec()
 		economy.advance(clock.hours)
+		guild.advance(clock.hours)
 		economy_tick_max_usec = maxi(economy_tick_max_usec, Time.get_ticks_usec() - economy_started)
 		for id in residents:
 			residents[id].set_activity(economy.activity_for(id))
@@ -225,6 +250,7 @@ func _physics_process(delta: float) -> void:
 			hud.notify("انتهى العمل. راجع حقيبتك ورصيدك.")
 		_player_was_working = pending
 		_refresh_livelihood()
+		_refresh_guild()
 		_update_inventory()
 		for village in BUYERS:
 			var buyer_present: bool = residents[BUYERS[village]].position.distance_to(MARKET_SPOTS[village]) <= REACH
@@ -268,6 +294,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_equipment()
 	elif event.is_action_pressed(&"news"):
 		_toggle_news()
+	elif event.is_action_pressed(&"guild"):
+		_toggle_guild()
 	elif event.is_action_pressed(&"equip_sword"):
 		_equip(&"sword")
 	elif event.is_action_pressed(&"equip_axe"):
@@ -293,6 +321,8 @@ func _input(event: InputEvent) -> void:
 				_resume_session()
 		elif news_panel.is_open():
 			news_panel.close()
+		elif guild_panel.is_open():
+			guild_panel.close()
 		elif livelihood.is_open():
 			livelihood.close()
 		elif equipment.is_open():
@@ -306,6 +336,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
+	guild_panel.close()
 	news_panel.close()
 	livelihood.close()
 	equipment.close()
@@ -313,6 +344,7 @@ func _toggle_atlas() -> void:
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
+	guild_panel.close()
 	news_panel.close()
 	livelihood.close()
 	hud.close_market()
@@ -339,6 +371,7 @@ func _bind_input() -> void:
 	_add_action(&"equipment", [KEY_I])
 	_add_action(&"news", [KEY_N])
 	_add_action(&"save_game", [KEY_F5])
+	_add_action(&"guild", [KEY_G])
 	_add_action(&"equip_sword", [KEY_1])
 	_add_action(&"equip_axe", [KEY_2])
 	_add_action(&"equip_bow", [KEY_3])
@@ -372,6 +405,9 @@ func _near(spot: Vector2) -> bool:
 func _interact() -> void:
 	if hud.is_market_open():
 		hud.close_market()
+		return
+	if player.position.distance_to(Guild.HALL) <= Guild.JOIN_REACH:
+		_toggle_guild()
 		return
 	# The baker works beside the stall. At his bench, E must reach the job
 	# rather than always selecting the overlapping market interaction radius.
@@ -472,11 +508,16 @@ func _update_context() -> void:
 				hint = "E  ·  %s — عمل أو إنتاج" % Livelihood.TITLES[profession]
 	if hint.is_empty() and combat.has_loot_nearby():
 		hint = "E  ·  جمع الغنيمة"
+	if player.position.distance_to(Guild.HALL) <= Guild.JOIN_REACH:
+		hint = "G أو E  ·  نقابة درب القريتين"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	if guild != null:
+		guild.abandon(player.position)
+	guild_panel.close()
 	news_panel.close()
 	economy.cancel_player_work()
 	livelihood.close()
@@ -543,15 +584,20 @@ func _world_explained() -> Dictionary:
 	var reserve: Dictionary = combat.loot_reserve()
 	for resource in reserve:
 		result[resource] = result.get(resource, 0) + reserve[resource]
+	if guild != null:
+		var extra: Dictionary = guild.wallet_escrow_totals()
+		for resource in extra:
+			result[resource] = result.get(resource, 0) + extra[resource]
 	return result
 
 func world_audit() -> Dictionary:
 	var current := _world_explained()
-	return {"valid": current == _world_genesis and economy._owners_nonnegative(),
+	var guild_ok: bool = guild == null or guild.validate_save(guild.capture_save()).get("ok", false)
+	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok,
 		"initial": _world_genesis.duplicate(), "explained": current}
 
 func _modal_open() -> bool:
-	return session_menu.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return session_menu.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _sync_caravan_views(_delta: float) -> void:
 	for id in economy.caravans:
@@ -589,6 +635,8 @@ func _sync_caravan_views(_delta: float) -> void:
 			view.reset_physics_interpolation()
 			_caravan_views[id] = view
 		var actor: Actor = _caravan_views[id]
+		if guild != null:
+			actor.modulate = Color("#86817d") if guild.caravan_condition[id].hp <= 0 else Color.WHITE
 		var movement: Vector2 = model.position - actor.position
 		var was_moving := actor.moving
 		actor.moving = movement.length_squared() > 0.001
@@ -602,6 +650,7 @@ func _sync_caravan_views(_delta: float) -> void:
 			actor.queue_redraw()
 
 func _toggle_news() -> void:
+	guild_panel.close()
 	if news_panel.is_open():
 		news_panel.close()
 		return
@@ -734,9 +783,63 @@ func _finish_save() -> void:
 		_save_thread = null
 
 func _initialize_persistence_modules() -> void:
-	# Trusted optional systems create fresh, replacement-bound models here.
-	# Their saved values are applied after the core world has been validated.
-	pass
+	guild_adapter.configure(combat)
+	guild = Guild.new()
+	guild.configure(economy, guild_adapter, clock.hours)
+	guild.changed.connect(_guild_changed)
+	guild.notice.connect(_guild_notice)
+	persistence_modules[&"guild"] = guild
+
+func _toggle_guild() -> void:
+	if guild_panel.is_open():
+		guild_panel.close()
+		return
+	if player.position.distance_to(Guild.HALL) > Guild.JOIN_REACH:
+		hud.notify("مقر النقابة في عين السنديان، إلى الشرق من السوق.")
+		return
+	hud.close_market()
+	news_panel.close()
+	livelihood.close()
+	equipment.close()
+	atlas.close()
+	guild_panel.open_board()
+	_refresh_guild()
+
+func _refresh_guild() -> void:
+	if guild != null and guild_panel.is_node_ready() and guild_panel.is_open():
+		var history: Array = guild.reports.map(func(record: Dictionary): return record.text)
+		history.append_array(guild.journal)
+		guild_panel.refresh(guild.board_entries(), guild.player_member, guild.player_trust,
+			guild.player_contract, history, _guild_revision, clock.hours)
+
+func _guild_changed() -> void:
+	_guild_revision += 1
+	_refresh_guild()
+
+func _guild_notice(message: String) -> void:
+	hud.notify(message)
+
+func _guild_join() -> void:
+	if guild.join(player.position):
+		guild_panel.feedback("أصبحت عضوًا. يمكنك قبول المهام أو مواصلة استكشافك بحرية.")
+	_refresh_guild()
+
+func _guild_accept(identifier: int) -> void:
+	if guild.accept(identifier, player.position):
+		guild_panel.feedback("قابل القافلة عند سوق السنديان قبل الانطلاق، ثم سر برفقتها.")
+	else:
+		guild_panel.feedback("تعذّر القبول؛ قد يكون مغامر آخر تولى المهمة أو انتهى موعدها.")
+	_refresh_guild()
+
+func _guild_reject(identifier: int) -> void:
+	if guild.reject(identifier):
+		guild_panel.feedback("رُفض العرض دون عقوبة. يبقى متاحًا لغيرك.")
+	_refresh_guild()
+
+func _guild_abandon() -> void:
+	if guild.abandon(player.position):
+		guild_panel.feedback("انتهت مرافقتك؛ أُعيد الحجز إلى صاحب العقد ولم تُدفع مكافأة.")
+	_refresh_guild()
 
 func _save_error_text(error: String) -> String:
 	print("CARLOS_SAVE_ERROR ", error)
