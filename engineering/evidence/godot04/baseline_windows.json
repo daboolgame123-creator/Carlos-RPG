@@ -1,0 +1,30 @@
+{
+  "activation_max_ms": 6.66,
+  "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+  "crossed_regions": true,
+  "duration_sec": 63.997,
+  "fps": 60.0,
+  "frames": 3840,
+  "godot": "4.7.2-stable (official)",
+  "max_ms": 24.72,
+  "motion_logic_p50_ms": 16.28,
+  "motion_logic_p95_ms": 16.43,
+  "motion_samples": 36,
+  "next_draw_p50_ms": 19.78,
+  "next_draw_p95_ms": 23.3,
+  "p95_ms": 18.02,
+  "refresh_hz": 40.1193618774414,
+  "regions_loaded_peak": 3,
+  "rendered_change_samples": 36,
+  "renderer": "gl_compatibility",
+  "returned_to_oak": true,
+  "spikes": [],
+  "stalls": 0,
+  "visited_regions": [
+    "oak",
+    "forest",
+    "willow",
+    "hollow"
+  ],
+  "window": "(1280, 720)"
+}

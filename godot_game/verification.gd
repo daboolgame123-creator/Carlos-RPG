@@ -8,6 +8,11 @@ var _initial_totals: Dictionary
 func run(game: Node) -> void:
 	_game = game
 	_initial_totals = _world_totals()
+	_game.economy.people[&"hazem"].copper -= 7
+	_game.economy.sites[&"mine"].copper += 7
+	_expect(not _game.world_audit().valid, "world audit hid a negative personal wallet behind balanced global cash")
+	_game.economy.people[&"hazem"].copper += 7
+	_game.economy.sites[&"mine"].copper -= 7
 	_expect(ProjectSettings.get_setting("application/config/use_custom_user_dir", false)
 		and ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG",
 		"player data directory is not configured independently")
@@ -149,10 +154,34 @@ func _oak_trade_and_gather() -> void:
 	wallet = _game.trade.player[&"copper"]
 	_game.hud.market_action.emit(&"buy")
 	_expect(_game.trade.player[&"copper"] == wallet, "accepted action outside market panel")
+	await _news_checks()
 	await _go(Vector2(354, 306))
 	await _go(Vector2(585, 306))
 	await _go(Vector2(585, 235))
 	await _produce(&"mine", &"iron_ore", 2)
+	await _tap(KEY_N)
+	_expect(not _game.news_panel.is_open(), "remote local-news access accepted")
+
+func _news_checks() -> void:
+	var rows: Array = _game.news.rows(&"oak")
+	_expect(not rows.is_empty(), "real local trade did not publish news")
+	var kinds: Array = rows.map(func(row: Dictionary): return row.kind)
+	_expect(&"player_buy" in kinds and &"player_sell" in kinds, "player purchases/sales missing from public local news")
+	var old_size := rows.size()
+	_game.news.accept_fact({"sequence": 999999, "village": &"oak", "kind": &"meal", "hour": _game.clock.hours,
+		"details": {"worker": &"hazem", "quantity": 1}})
+	_expect(_game.news.rows(&"oak").size() == old_size, "private needs leaked into local news")
+	_game.news.accept_fact({"village": &"missing", "kind": &"caravan_buy", "details": {}})
+	_expect(_game.news.rows(&"missing").is_empty(), "unknown-village news accepted")
+	await _tap(KEY_N)
+	_expect(_game.news_panel.is_open(), "N failed to open local news near market")
+	var point: Vector2 = _game.player.position
+	var hour: float = _game.clock.hours
+	await _hold(&"move_right", 6)
+	_expect(_game.player.position.is_equal_approx(point) and _game.clock.hours > hour, "news modal movement/world clock")
+	_expect(Rect2(Vector2.ZERO, Vector2(640, 360)).encloses(_game.news_panel._records.get_parent().get_global_rect()), "news scroll escaped viewport")
+	await _tap(KEY_ESCAPE)
+	_expect(not _game.news_panel.is_open(), "news Escape close")
 
 func _produce(profession: StringName, resource: StringName, amount: int) -> void:
 	var before: int = _game.trade.player[resource]

@@ -12,6 +12,8 @@ const Equipment = preload("res://equipment.gd")
 const Economy = preload("res://economy.gd")
 const Livelihood = preload("res://livelihood.gd")
 const WorkActivity = preload("res://work_activity.gd")
+const LocalNews = preload("res://local_news.gd")
+const NewsPanel = preload("res://news_panel.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -36,6 +38,11 @@ var probe := Probe.new()
 var economy := Economy.new()
 var livelihood := Livelihood.new()
 var _work_view := WorkActivity.new()
+var news := LocalNews.new()
+var news_panel := NewsPanel.new()
+var _news_village: StringName = &"oak"
+var _caravan_views: Dictionary = {}
+var economy_tick_max_usec := 0
 var atlas: CanvasLayer
 var equipment: CanvasLayer
 var player: Actor
@@ -77,10 +84,15 @@ func _ready() -> void:
 		resident.configure(load("res://residents/%s.tres" % id))
 		residents[resident.definition.id] = resident
 		add_child(resident)
-	economy.configure(trade, residents, clock.hours)
+	economy.configure(trade, residents, clock.hours, true)
+	economy.fact.connect(news.accept_fact)
+	trade.transaction.connect(_trade_fact)
 	player.add_child(_work_view)
 
 	add_child(hud)
+	add_child(news_panel)
+	news.changed.connect(_news_changed)
+	hud.news_requested.connect(_toggle_news)
 	add_child(livelihood)
 	livelihood.work_requested.connect(_begin_work)
 	livelihood.work_cancelled.connect(_cancel_work)
@@ -105,7 +117,7 @@ func _ready() -> void:
 		combat.warm_up()
 	equipment = Equipment.new()
 	add_child(equipment)
-	equipment.configure(combat, trade)
+	equipment.configure(combat, trade, economy)
 	equipment.changed.connect(_update_inventory)
 	stream.z_index = -10
 	stream.activated.connect(_region_activated)
@@ -130,28 +142,32 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
 	var speed := Actor.WALK
-	if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
+	if not _modal_open():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if Input.is_action_pressed(&"run"):
 			speed = Actor.RUN
 	player.drive(direction, speed, delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
+		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
-		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
+		if not _modal_open():
 			combat.attack(_attack_direction)
 		_attack_direction = Vector2.ZERO
 
 	for resident in residents.values():
 		resident.advance(clock.hour, delta)
+	economy.advance_travel(delta)
+	_sync_caravan_views(delta)
 	_economy_elapsed += delta
 	if _economy_elapsed >= 0.15:
 		_economy_elapsed = 0.0
 		economy.set_player_presence(player.position)
+		var economy_started := Time.get_ticks_usec()
 		economy.advance(clock.hours)
+		economy_tick_max_usec = maxi(economy_tick_max_usec, Time.get_ticks_usec() - economy_started)
 		for id in residents:
 			residents[id].set_activity(economy.activity_for(id))
 		var pending: bool = not economy.player_job.is_empty()
@@ -180,7 +196,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
+		if not _modal_open():
 			_attack_direction = (get_global_mouse_position() - player.position - Vector2(0, -12)).normalized()
 			_attack_pending = true
 		return
@@ -190,6 +206,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_attack_pending = true
 	elif event.is_action_pressed(&"equipment"):
 		_toggle_equipment()
+	elif event.is_action_pressed(&"news"):
+		_toggle_news()
 	elif event.is_action_pressed(&"equip_sword"):
 		_equip(&"sword")
 	elif event.is_action_pressed(&"equip_axe"):
@@ -206,7 +224,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"dismiss"):
-		if livelihood.is_open():
+		if news_panel.is_open():
+			news_panel.close()
+		elif livelihood.is_open():
 			livelihood.close()
 		elif equipment.is_open():
 			equipment.close()
@@ -217,12 +237,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
+	news_panel.close()
 	livelihood.close()
 	equipment.close()
 	hud.close_market()
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
+	news_panel.close()
 	livelihood.close()
 	hud.close_market()
 	atlas.close()
@@ -246,6 +268,7 @@ func _bind_input() -> void:
 	_add_action(&"diagnostics", [KEY_F3])
 	_add_action(&"dismiss", [KEY_ESCAPE])
 	_add_action(&"equipment", [KEY_I])
+	_add_action(&"news", [KEY_N])
 	_add_action(&"equip_sword", [KEY_1])
 	_add_action(&"equip_axe", [KEY_2])
 	_add_action(&"equip_bow", [KEY_3])
@@ -371,7 +394,7 @@ func _update_context() -> void:
 	var hint := ""
 	for village in MARKET_SPOTS:
 		if _near(MARKET_SPOTS[village]):
-			hint = "E  ·  السوق" if residents[MERCHANTS[village]].at_work else "E  ·  السوق، التاجر في الطريق"
+			hint = "E  ·  السوق   ·   N  أخبار" if residents[MERCHANTS[village]].at_work else "E  ·  السوق، التاجر في الطريق"
 	for profession in WORKERS:
 		if _near(residents[WORKERS[profession]].definition.route[-1]):
 			var near_bench: bool = player.position.distance_to(residents[WORKERS[profession]].definition.route[-1]) <= 18.0
@@ -384,6 +407,7 @@ func _update_context() -> void:
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	news_panel.close()
 	economy.cancel_player_work()
 	livelihood.close()
 	equipment.close()
@@ -405,8 +429,8 @@ func _open_work(profession: StringName) -> void:
 		inputs.append("%s ×%d" % [RESOURCE_NAMES.get(resource, str(resource)), recipe.inputs[resource]])
 	for resource in recipe.get("outputs", {}):
 		outputs.append("%s ×%d" % [RESOURCE_NAMES.get(resource, str(resource)), recipe.outputs[resource]])
-	var description := "المواد: %s\nالناتج: %s\nالمدة %.0f ثانية · الأجر %d نحاس، أو إنتاج لحسابك." % [
-		"، ".join(inputs), "، ".join(outputs), recipe.duration * WorldClock.SECONDS_PER_HOUR, recipe.wage]
+	var description := "%s: %s\nالناتج: %s\nالمدة %.0f ثانية · الأجر %d نحاس، أو إنتاج لحسابك." % [
+		"المصدر المحدود" if recipe.source else "المواد", "، ".join(inputs), "، ".join(outputs), recipe.duration * WorldClock.SECONDS_PER_HOUR, recipe.wage]
 	livelihood.open_site(profession, description)
 	_refresh_livelihood()
 
@@ -453,4 +477,87 @@ func _world_explained() -> Dictionary:
 
 func world_audit() -> Dictionary:
 	var current := _world_explained()
-	return {"valid": current == _world_genesis, "initial": _world_genesis.duplicate(), "explained": current}
+	return {"valid": current == _world_genesis and economy._owners_nonnegative(),
+		"initial": _world_genesis.duplicate(), "explained": current}
+
+func _modal_open() -> bool:
+	return hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+
+func _sync_caravan_views(_delta: float) -> void:
+	for id in economy.caravans:
+		var model = economy.caravans[id]
+		var region: Resource = stream.region_at(model.position)
+		if not stream.loaded.has(region.id):
+			if _caravan_views.has(id):
+				var old: Node = _caravan_views[id]
+				_actors.remove_child(old)
+				old.queue_free()
+				_caravan_views.erase(id)
+			continue
+		if not _caravan_views.has(id):
+			var view: Actor = preload("res://actor.tscn").instantiate()
+			view.role = id
+			view.tint = Color("#9c6954") if id == economy.caravans.keys()[0] else Color("#5e8091")
+			view.light = Color("#dfc68a")
+			view.position = model.position
+			_actors.add_child(view)
+			# Authoritative travel follows tested road geometry. This disposable
+			# view must never collide with gates for an unloaded player region.
+			view.collision_layer = 0
+			view.collision_mask = 0
+			var cargo_view := WorkActivity.new()
+			view.add_child(cargo_view)
+			cargo_view.set_activity(&"trade")
+			var title := Label.new()
+			title.text = model.title
+			title.position = Vector2(-25, -45)
+			title.size = Vector2(50, 12)
+			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			title.add_theme_font_override("font", hud._font)
+			title.add_theme_font_size_override("font_size", 9)
+			view.add_child(title)
+			view.reset_physics_interpolation()
+			_caravan_views[id] = view
+		var actor: Actor = _caravan_views[id]
+		var movement: Vector2 = model.position - actor.position
+		var was_moving := actor.moving
+		actor.moving = movement.length_squared() > 0.001
+		if actor.moving:
+			actor.facing = movement.normalized()
+			actor.stride = fposmod(actor.stride + movement.length(), 24.0)
+		elif was_moving:
+			actor.stride = 0.0
+		actor.position = model.position
+		if actor.moving or was_moving:
+			actor.queue_redraw()
+
+func _toggle_news() -> void:
+	if news_panel.is_open():
+		news_panel.close()
+		return
+	for village in MARKET_SPOTS:
+		if _near(MARKET_SPOTS[village]):
+			_news_village = village
+			hud.close_market()
+			atlas.close()
+			equipment.close()
+			livelihood.close()
+			_refresh_news()
+			return
+	hud.notify("اقترب من سوق القرية لقراءة لوحتها المحلية.")
+
+func _refresh_news() -> void:
+	var prices: Array[String] = []
+	var local: Dictionary = trade.villages[_news_village]
+	for resource in [&"grain", &"wood", &"iron_ore", &"bread", &"tools"]:
+		prices.append("%s %d/%d" % [RESOURCE_NAMES[resource], local.buy[resource], local.sell[resource]])
+	news_panel.open_board("السنديان" if _news_village == &"oak" else "السنابل", news.rows(_news_village),
+		"شراء / بيع بالنحاس: " + " · ".join(prices))
+
+func _news_changed(village: StringName) -> void:
+	if news_panel.is_open() and village == _news_village:
+		_refresh_news()
+
+func _trade_fact(village: StringName, kind: StringName, resource: StringName, quantity: int, copper: int) -> void:
+	news.accept_fact({"village": village, "kind": kind, "hour": clock.hours,
+		"details": {"resource": resource, "quantity": quantity, "copper": copper}})

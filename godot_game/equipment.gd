@@ -19,12 +19,14 @@ const MUTED := Color("#bdc9af")
 
 var _combat: Combat
 var _trade
+var _economy
 var _font := SystemFont.new()
 var _overlay: ColorRect
 var _bag: Label
 var _summary: Label
 var _feedback: Label
 var _heal: Button
+var _bread: Button
 var _equip_buttons: Dictionary[StringName, Button] = {}
 
 
@@ -58,14 +60,17 @@ func _ready() -> void:
 	var bag := _panel(panel, Rect2(14, 193, 466, 72), INSET, EDGE)
 	_label(bag, Rect2(300, 5, 156, 20), "الحقيبة", 14, GOLD)
 	_bag = _label(bag, Rect2(9, 26, 447, 19), "", 12, TEXT)
+	_bag.add_theme_font_size_override("font_size", 11)
 	_heal = _button(bag, Rect2(8, 6, 100, 21), "استخدم الهلام", _consume)
+	_bread = _button(bag, Rect2(116, 6, 105, 21), "تناول خبزًا", _consume_bread)
 	_feedback = _label(bag, Rect2(9, 47, 447, 17), "", 11, MUTED)
 	refresh()
 
 
-func configure(combat: Combat, trade: RefCounted) -> void:
+func configure(combat: Combat, trade: RefCounted, economy = null) -> void:
 	_combat = combat
 	_trade = trade
+	_economy = economy
 	if is_node_ready():
 		refresh()
 
@@ -94,7 +99,6 @@ func refresh() -> void:
 	_bag.text = "نحاس %d · خام %d · قمح %d · خشب %d · هلام %d · جلد %d · خبز %d · أدوات %d" % [
 		inventory[&"copper"], inventory[&"iron_ore"], inventory[&"grain"], inventory[&"wood"],
 		inventory[&"gel"], inventory[&"hide"], inventory.get(&"bread", 0), inventory.get(&"tools", 0)]
-	_bag.add_theme_font_size_override("font_size", 11)
 	_summary.text = "السلاح المجهّز: %s   ·   الصحة %d/%d" % [
 		Weapons.DATA[_combat.weapon_id].title, _combat.player.hp, _combat.player.max_hp]
 	for index in Weapons.IDS.size():
@@ -103,6 +107,9 @@ func refresh() -> void:
 		button.disabled = id == _combat.weapon_id
 		button.text = "مجهّز" if button.disabled else "جهّز · %d" % (index + 1)
 	_heal.disabled = inventory[&"gel"] == 0 or _combat.player.hp in [0, _combat.player.max_hp]
+	_bread.disabled = inventory.get(&"bread", 0) < 1 or _economy == null or _economy.player_hunger <= 0.0
+	if _economy != null:
+		_summary.text += "   ·   الجوع %.0f/100" % _economy.player_hunger
 
 
 func _equip(id: StringName) -> void:
@@ -117,6 +124,12 @@ func _equip(id: StringName) -> void:
 func _consume() -> void:
 	if _trade.use_gel(_combat.player):
 		_feedback.text = "استخدمت هلامًا واستعدت من صحتك."
+		refresh()
+		changed.emit()
+
+func _consume_bread() -> void:
+	if _economy != null and _economy.eat_player_bread():
+		_feedback.text = "تناولت رغيفًا من حقيبتك وخفّ جوعك."
 		refresh()
 		changed.emit()
 

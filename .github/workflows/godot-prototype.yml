@@ -73,6 +73,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_activity.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify autonomous caravans and unloaded-region travel
+        run: |
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_caravans.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_caravan_paths.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify the exported game on Windows
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'carlos-verify.log'

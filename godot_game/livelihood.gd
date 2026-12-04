@@ -38,7 +38,7 @@ func _ready() -> void:
 	_description.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_summary = _skin._label(panel, Rect2(16, 122, 426, 34), "", 12, Hud.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_feedback = _skin._label(panel, Rect2(16, 158, 426, 31), "", 12, Hud.GOLD)
+	_feedback = _skin._label(panel, Rect2(136, 158, 306, 33), "", 12, Hud.GOLD)
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_paid = _skin._button(panel, Rect2(306, 201, 136, 31), "عمل بأجر", func() -> void: work_requested.emit(_profession, false))
 	_own = _skin._button(panel, Rect2(161, 201, 137, 31), "إنتاج لحسابي", func() -> void: work_requested.emit(_profession, true))
