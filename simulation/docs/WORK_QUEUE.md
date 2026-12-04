@@ -1,6 +1,6 @@
 ## CARLOS-GODOT-06E
 
-E1_CI_PASS (d89c787b / CI47402625454); E2_LOCAL_VERIFIED (117 checks); FINAL_CI_AND_DESKTOP_PENDING. [Plan](../../engineering/CARLOS_GODOT_06E_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06E_REPORT.md).
+CLOSED_TECHNICALLY / READY_FOR_OWNER_TRIAL. E1: d89c787b / CI47402625454; E2: ae0f4fdb / CI47406728381 SUCCESS. 125 combat repairs + 117 mount checks; Windows x4: 60 FPS, max23.29ms. Desktop updated; latest primary/backup saves preserved. Stop for owner trial. [Plan](../../engineering/CARLOS_GODOT_06E_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06E_REPORT.md).
 
 ---
 ## CARLOS-GODOT-06D — الوحوش والحياة والزمن والأسباب

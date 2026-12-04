@@ -1,0 +1,20 @@
+{
+    "mount_targeted_checks":  117,
+    "performance":  "performance-mounted-x4.json",
+    "e1_ci":  47402625454,
+    "e1_targeted_checks":  125,
+    "guild_saves_checks":  106,
+    "latest_owner_copies_verified":  2,
+    "e1_sha":  "d89c787ba87c306899396b382b09b379c54966b7",
+    "prior_lifecycle_checks":  100,
+    "review":  "AUTHOR_SELF_REVIEW",
+    "original_save_files_written_by_tests":  false,
+    "source_sha":  "ae0f4fdb505eb54a54c6318dbe225d6830bb12a9",
+    "scope":  "06E",
+    "owner_progress_changed_by_running_06d":  true,
+    "owner_trial":  "PENDING",
+    "local_export_probe":  "CARLOS_VERIFY PASS",
+    "prior_saves_checks":  95,
+    "final_source_ci":  47406728381,
+    "preinstall_owner_copies_verified":  2
+}
