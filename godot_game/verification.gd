@@ -39,7 +39,9 @@ func _world_totals() -> Dictionary:
 func _compact_interface() -> void:
 	var hud = _game.hud
 	await _ticks(2)
-	_expect(hud._chrome.visible and hud._dock_buttons.size() == 6, "compact HUD dock missing")
+	_expect(hud._chrome.visible and hud._dock_buttons.size() == 7, "compact HUD dock missing")
+	for id in [&"equipment", &"atlas", &"guild", &"news", &"session", &"progression", &"help"]:
+		_expect(hud._dock_buttons.has(id), "compact HUD action missing: %s" % id)
 	var occupied := 0.0
 	for child in hud._chrome.get_children():
 		if child is Control and child.visible and child != hud._hint_card and child != hud._performance_card:
@@ -62,6 +64,18 @@ func _compact_interface() -> void:
 	await _tap(KEY_ESCAPE)
 	await _ticks(2)
 	_expect(hud._chrome.visible and not _game.equipment.is_open(), "closing bag did not restore HUD")
+	hud._dock_buttons[&"progression"].pressed.emit()
+	await _ticks(2)
+	_expect(_game.progression_panel.is_open() and not hud._chrome.visible, "progression icon failed to open a single window")
+	var point: Vector2 = _game.player.position
+	await _hold(&"move_left", 4)
+	_expect(_game.player.position.is_equal_approx(point), "progression modal leaked movement")
+	await _tap(KEY_ESCAPE)
+	await _ticks(2)
+	_expect(hud._chrome.visible and not _game.progression_panel.is_open(), "closing progression did not restore HUD")
+	await _tap(KEY_C)
+	_expect(_game.progression_panel.is_open(), "C failed to open progression")
+	await _tap(KEY_ESCAPE)
 
 func _equipment_and_mouse() -> void:
 	await _tap(KEY_I)

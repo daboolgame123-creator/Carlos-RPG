@@ -1,0 +1,18 @@
+﻿[
+    {
+        "core_equal":  true,
+        "name":  "world.carlos",
+        "conserved_copper":  624,
+        "guild_equal":  true,
+        "valid":  true,
+        "hours":  146.048038449873
+    },
+    {
+        "core_equal":  true,
+        "name":  "world.backup.carlos",
+        "conserved_copper":  624,
+        "guild_equal":  true,
+        "valid":  true,
+        "hours":  145.303068099872
+    }
+]
