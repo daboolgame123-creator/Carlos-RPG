@@ -3,9 +3,11 @@ extends Node
 const Economy = preload("res://market.gd")
 var _game: Node
 var _errors: Array[String] = []
+var _initial_totals: Dictionary
 
 func run(game: Node) -> void:
 	_game = game
+	_initial_totals = _world_totals()
 	_expect(ProjectSettings.get_setting("application/config/use_custom_user_dir", false)
 		and ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG",
 		"player data directory is not configured independently")
@@ -14,16 +16,71 @@ func run(game: Node) -> void:
 	await _oak_trade_and_gather()
 	await _atlas()
 	await _atlas_list_bounds()
+	await _equipment_and_mouse()
 	await _region_journey()
 	await _return_and_routines()
 	_expect(_game.stream.max_loaded <= 3, "loaded the entire region graph")
-	_expect(_game.trade.totals() == {&"copper": 56, &"iron_ore": 6, &"grain": 9, &"wood": 7},
-		"integration changed total resources")
+	_expect(_world_totals() == _initial_totals, "world loot and trade conservation")
 	if _errors.is_empty():
-		print("CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, escrow, bridges, 4 regions, streaming, discovery, atlas, combat, round trip")
+		print("CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, aimed input, equipment, loot, bridges, 4 regions, atlas, combat, round trip")
 	else:
 		printerr("CARLOS_VERIFY FAIL: ", _errors)
 	get_tree().quit(0 if _errors.is_empty() else 1)
+
+func _world_totals() -> Dictionary:
+	var result: Dictionary = _game.trade.totals()
+	var reserve: Dictionary = _game.combat.loot_reserve()
+	for resource in reserve:
+		result[resource] = result.get(resource, 0) + reserve[resource]
+	return result
+
+func _equipment_and_mouse() -> void:
+	await _tap(KEY_I)
+	_expect(_game.equipment.is_open(), "I failed to open equipment")
+	var point: Vector2 = _game.player.position
+	await _hold(&"move_left", 4)
+	_expect(_game.player.position.is_equal_approx(point), "equipment modal leaked movement")
+	_game.equipment._equip_buttons[&"axe"].pressed.emit()
+	_expect(_game.combat.weapon_id == &"axe", "equipment button did not equip axe")
+	await _tap(KEY_ESCAPE)
+	_expect(not _game.equipment.is_open(), "equipment Escape close")
+	await _tap(KEY_3)
+	_expect(_game.combat.weapon_id == &"bow", "weapon shortcut 3")
+	var motion := InputEventMouseMotion.new()
+	motion.position = _game.player.get_global_transform_with_canvas().origin + Vector2(120, -12)
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	Input.flush_buffered_events()
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.position = motion.position
+	mouse.global_position = motion.position
+	mouse.pressed = true
+	Input.parse_input_event(mouse)
+	Input.flush_buffered_events()
+	_expect(_game._attack_pending and _game._attack_direction.x > 0.8, "left mouse pointer aim routing")
+	await _ticks(2)
+	_expect(not _game.combat.equip(&"sword"), "weapon switch reset a pending bow shot")
+	mouse = InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	Input.parse_input_event(mouse)
+	Input.flush_buffered_events()
+	await _ticks(50)
+	await _tap(KEY_1)
+	_expect(_game.combat.weapon_id == &"sword", "weapon shortcut 1")
+	_game.combat.attack(Vector2.RIGHT)
+	_game.player.facing = Vector2.UP
+	_expect(_game.player.attack_facing == Vector2.RIGHT, "moving facing rotated the aimed sword hit")
+	await _ticks(20)
+
+func _fight_nearby() -> void:
+	for threat in _game.combat.threats:
+		if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
+			_game.combat.attack((threat.actor.position - _game.player.position).normalized())
+	if _game.combat.has_loot_nearby():
+		_game._interact()
+	if _game.player.hp <= _game.player.max_hp - 2:
+		_game.trade.use_gel(_game.player)
 
 func _movement() -> void:
 	await _ticks(2)
@@ -150,6 +207,11 @@ func _region_journey() -> void:
 		await _ticks(20)
 	_expect(wolf.hp == 0 and wolf.collision_layer == 0, "live road combat")
 	_expect(_game.player.hp < _game.player.max_hp, "wolf did not retaliate")
+	var hide_before: int = _game.trade.player[&"hide"]
+	await _tap(KEY_E)
+	_expect(_game.trade.player[&"hide"] == hide_before + 1, "E did not collect live combat loot")
+	await _tap(KEY_E)
+	_expect(_game.trade.player[&"hide"] == hide_before + 1, "repeated E duplicated loot")
 	await _go(Vector2(2666, 306))
 	await _go(Vector2(2666, 195))
 	_expect(&"spring" in _game.discovered, "spring trail discovery")
@@ -260,6 +322,25 @@ func _economy() -> void:
 		ledger.gather(&"wood")
 	_expect(ledger.sources[&"wood"] == 0 and ledger.player[&"wood"] == 3, "finite source overdraw")
 	_expect(ledger.totals() == totals, "unit conservation")
+	var loot_trade := Economy.new()
+	loot_trade.player[&"hide"] = 1
+	var owned: Dictionary = loot_trade.totals()
+	_expect(loot_trade.list_offer(&"oak", &"hide", 10.0), "owned loot listing")
+	_expect(loot_trade.settle(&"oak", 10.0, true).is_empty(), "loot buyer inspection")
+	_expect(loot_trade.settle(&"oak", 11.1, true) == [&"hide"]
+		and loot_trade.settle(&"oak", 11.1, true).is_empty(), "loot paid more than once")
+	_expect(loot_trade.player[&"copper"] == 17 and loot_trade.totals() == owned, "loot sale conserved payment and item")
+	var medicine := Economy.new()
+	medicine.player[&"gel"] = 2
+	var patient = preload("res://actor.gd").new()
+	add_child(patient)
+	patient.max_hp = 8
+	patient.hp = 5
+	_expect(medicine.use_gel(patient) and patient.hp == 7, "gel healing effect")
+	_expect(medicine.use_gel(patient) and patient.hp == 8, "gel healing cap")
+	_expect(not medicine.use_gel(patient) and medicine.player[&"gel"] == 0
+		and medicine.totals()[&"gel"] == 2, "gel consumption sink or double-use")
+	patient.queue_free()
 
 func _go(point: Vector2, running := false) -> void:
 	if running:
@@ -282,10 +363,7 @@ func _walk(point: Vector2, running := true) -> void:
 			Input.action_press(&"move_right" if offset.x > 0.0 else &"move_left")
 		if absf(offset.y) > 1.7:
 			Input.action_press(&"move_down" if offset.y > 0.0 else &"move_up")
-		for threat in _game.combat.threats:
-			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
-				_game.player.facing = (threat.actor.position - _game.player.position).normalized()
-				_game.combat.attack()
+		_fight_nearby()
 		await _ticks(1)
 	for action in [&"move_left", &"move_right", &"move_up", &"move_down", &"run"]:
 		Input.action_release(action)
@@ -302,7 +380,11 @@ func _axis(target: float, horizontal: bool) -> void:
 	var action := forward if distance > 0.0 else backward
 	var sign_of_travel := signf(distance)
 	Input.action_press(action)
-	await _wait_until(func() -> bool: return (target - coordinate.call()) * sign_of_travel <= 2.8, 4000)
+	for attempt in range(4000):
+		if (target - coordinate.call()) * sign_of_travel <= 2.8:
+			break
+		_fight_nearby()
+		await _ticks(1)
 	Input.action_release(action)
 	await _ticks(1)
 

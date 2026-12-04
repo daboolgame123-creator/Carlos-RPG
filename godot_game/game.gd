@@ -8,11 +8,12 @@ const Hud = preload("res://hud.gd")
 const Stream = preload("res://region_stream.gd")
 const Combat = preload("res://combat.gd")
 const Probe = preload("res://probe.gd")
+const Equipment = preload("res://equipment.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
 const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
-const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب"}
+const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب", &"gel": "هلام علاجي", &"hide": "جلود"}
 const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(1890, -310)}
 const MERCHANTS := {&"oak": &"salma", &"willow": &"layla"}
 const BUYERS := {&"oak": &"adel", &"willow": &"faris"}
@@ -29,6 +30,7 @@ var stream := Stream.new()
 var combat := Combat.new()
 var probe := Probe.new()
 var atlas: CanvasLayer
+var equipment: CanvasLayer
 var player: Actor
 var residents: Dictionary = {}
 var discovered: Array[StringName] = []
@@ -40,6 +42,7 @@ var _light := CanvasModulate.new()
 var _camera := Camera2D.new()
 var _interact_pending := false
 var _attack_pending := false
+var _attack_direction := Vector2.ZERO
 var _status_elapsed := 0.0
 var _perf_visible := false
 var _hint := ""
@@ -71,15 +74,22 @@ func _ready() -> void:
 	hud.market_action.connect(_market_action)
 	hud.resource_requested.connect(_select_resource)
 	hud.atlas_requested.connect(_toggle_atlas)
+	hud.equipment_requested.connect(_toggle_equipment)
 	trade.changed.connect(_update_inventory)
 
 	combat.player = player
 	combat.actors = _actors
 	combat.hud = hud
 	combat.on_defeat = _return_to_village
+	combat.inventory = trade.player
+	combat.inventory_changed.connect(_update_inventory)
 	add_child(combat)
 	if DisplayServer.get_name() != "headless":
 		combat.warm_up()
+	equipment = Equipment.new()
+	add_child(equipment)
+	equipment.configure(combat, trade)
+	equipment.changed.connect(_update_inventory)
 	stream.z_index = -10
 	stream.activated.connect(_region_activated)
 	stream.deactivated.connect(_region_deactivated)
@@ -103,19 +113,20 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
 	var speed := Actor.WALK
-	if not hud.is_market_open() and not atlas.is_open():
+	if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if Input.is_action_pressed(&"run"):
 			speed = Actor.RUN
 	player.drive(direction, speed, delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not atlas.is_open():
+		if not atlas.is_open() and not equipment.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
-		if not hud.is_market_open() and not atlas.is_open():
-			combat.attack()
+		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open():
+			combat.attack(_attack_direction)
+		_attack_direction = Vector2.ZERO
 
 	for resident in residents.values():
 		resident.advance(clock.hour, delta)
@@ -137,10 +148,23 @@ func _process(delta: float) -> void:
 		hud.show_performance(probe.performance_text())
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open():
+			_attack_direction = (get_global_mouse_position() - player.position - Vector2(0, -12)).normalized()
+			_attack_pending = true
+		return
 	if event.is_action_pressed(&"interact"):
 		_interact_pending = true
 	elif event.is_action_pressed(&"attack"):
 		_attack_pending = true
+	elif event.is_action_pressed(&"equipment"):
+		_toggle_equipment()
+	elif event.is_action_pressed(&"equip_sword"):
+		_equip(&"sword")
+	elif event.is_action_pressed(&"equip_axe"):
+		_equip(&"axe")
+	elif event.is_action_pressed(&"equip_bow"):
+		_equip(&"bow")
 	elif event.is_action_pressed(&"atlas"):
 		_toggle_atlas()
 	elif event.is_action_pressed(&"diagnostics"):
@@ -151,15 +175,29 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"dismiss"):
-		if atlas.is_open():
+		if equipment.is_open():
+			equipment.close()
+		elif atlas.is_open():
 			atlas.close()
 		elif hud.is_market_open():
 			hud.close_market()
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
+	equipment.close()
 	hud.close_market()
 	atlas.toggle()
+
+func _toggle_equipment() -> void:
+	hud.close_market()
+	atlas.close()
+	equipment.toggle()
+
+func _equip(id: StringName) -> void:
+	if combat.equip(id):
+		_update_inventory()
+	else:
+		hud.notify("انتظر انتهاء حركة السلاح.")
 
 func _bind_input() -> void:
 	_add_action(&"move_left", [KEY_A, KEY_LEFT])
@@ -172,6 +210,10 @@ func _bind_input() -> void:
 	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
 	_add_action(&"dismiss", [KEY_ESCAPE])
+	_add_action(&"equipment", [KEY_I])
+	_add_action(&"equip_sword", [KEY_1])
+	_add_action(&"equip_axe", [KEY_2])
+	_add_action(&"equip_bow", [KEY_3])
 
 func _add_action(action: StringName, keys: Array) -> void:
 	if not InputMap.has_action(action):
@@ -186,15 +228,15 @@ func _region_activated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.bind(_actors)
-	if id == &"forest":
-		combat.set_active(true)
+	if id in [&"forest", &"hollow"]:
+		combat.set_region_active(id, true)
 
 func _region_deactivated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.unbind()
-	if id == &"forest":
-		combat.set_active(false)
+	if id in [&"forest", &"hollow"]:
+		combat.set_region_active(id, false)
 
 func _near(spot: Vector2) -> bool:
 	return player.position.distance_squared_to(spot) <= REACH * REACH
@@ -216,6 +258,7 @@ func _interact() -> void:
 			else:
 				hud.notify("نفد المخزون المتاح في هذا الموقع.")
 			return
+	combat.collect_loot()
 
 func _select_resource(resource: StringName) -> void:
 	if resource in Trade.RESOURCES:
@@ -248,6 +291,9 @@ func _market_action(action: StringName) -> void:
 				hud.notify("لا يوجد عرض مفتوح لهذه المادة.")
 
 func _update_inventory() -> void:
+	if is_instance_valid(equipment):
+		equipment.refresh()
+	hud.show_weapon({&"sword": "سيف", &"axe": "فأس", &"bow": "قوس"}[combat.weapon_id])
 	var local: Dictionary = trade.villages[market_village]
 	var merchant: String = residents[MERCHANTS[market_village]].definition.title
 	var buyer: String = residents[BUYERS[market_village]].definition.title
@@ -286,11 +332,14 @@ func _update_context() -> void:
 	for site in GATHER_SPOTS:
 		if _near(site.position):
 			hint = "E  ·  جمع %s" % RESOURCE_NAMES[site.resource] if trade.sources[site.resource] > 0 else "نفد المخزون المتاح"
+	if hint.is_empty() and combat.has_loot_nearby():
+		hint = "E  ·  جمع الغنيمة"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	equipment.close()
 	hud.close_market()
 	atlas.close()
 	stream.ensure_region(&"oak")

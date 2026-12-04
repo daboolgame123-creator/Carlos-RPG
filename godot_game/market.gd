@@ -2,27 +2,28 @@ extends RefCounted
 
 signal changed
 
-const RESOURCES: Array[StringName] = [&"iron_ore", &"grain", &"wood"]
+const RESOURCES: Array[StringName] = [&"iron_ore", &"grain", &"wood", &"gel", &"hide"]
 const INSPECTION_HOURS := 1.0
 
-var player := {&"copper": 14, &"iron_ore": 0, &"grain": 0, &"wood": 0}
+var player := {&"copper": 14, &"iron_ore": 0, &"grain": 0, &"wood": 0, &"gel": 0, &"hide": 0}
+var used_gel := 0
 var villages := {
 	&"oak": {
 		"merchant_copper": 0, "buyer_copper": 18,
-		"stock": {&"iron_ore": 3, &"grain": 1, &"wood": 0},
-		"bought": {&"iron_ore": 0, &"grain": 0, &"wood": 0},
-		"buy": {&"iron_ore": 6, &"grain": 6, &"wood": 7},
-		"sell": {&"iron_ore": 8, &"grain": 5, &"wood": 6},
+		"stock": {&"iron_ore": 3, &"grain": 1, &"wood": 0, &"gel": 0, &"hide": 0},
+		"bought": {&"iron_ore": 0, &"grain": 0, &"wood": 0, &"gel": 0, &"hide": 0},
+		"buy": {&"iron_ore": 6, &"grain": 6, &"wood": 7, &"gel": 4, &"hide": 6},
+		"sell": {&"iron_ore": 8, &"grain": 5, &"wood": 6, &"gel": 2, &"hide": 3},
 		"offers": {}, "buyer_since": -1.0},
 	&"willow": {
 		"merchant_copper": 0, "buyer_copper": 24,
-		"stock": {&"iron_ore": 0, &"grain": 5, &"wood": 4},
-		"bought": {&"iron_ore": 0, &"grain": 0, &"wood": 0},
-		"buy": {&"iron_ore": 13, &"grain": 3, &"wood": 4},
-		"sell": {&"iron_ore": 11, &"grain": 2, &"wood": 3},
+		"stock": {&"iron_ore": 0, &"grain": 5, &"wood": 4, &"gel": 0, &"hide": 0},
+		"bought": {&"iron_ore": 0, &"grain": 0, &"wood": 0, &"gel": 0, &"hide": 0},
+		"buy": {&"iron_ore": 13, &"grain": 3, &"wood": 4, &"gel": 4, &"hide": 6},
+		"sell": {&"iron_ore": 11, &"grain": 2, &"wood": 3, &"gel": 2, &"hide": 4},
 		"offers": {}, "buyer_since": -1.0}
 }
-var sources := {&"iron_ore": 3, &"grain": 3, &"wood": 3}
+var sources := {&"iron_ore": 3, &"grain": 3, &"wood": 3, &"gel": 0, &"hide": 0}
 
 func buy(village: StringName, resource: StringName) -> bool:
 	if not villages.has(village) or resource not in RESOURCES:
@@ -90,6 +91,7 @@ func gather(resource: StringName) -> bool:
 
 func totals() -> Dictionary:
 	var result := player.duplicate()
+	result[&"gel"] += used_gel
 	for resource in RESOURCES:
 		result[resource] += sources[resource]
 	for local in villages.values():
@@ -97,3 +99,13 @@ func totals() -> Dictionary:
 		for resource in RESOURCES:
 			result[resource] += local.stock[resource] + local.bought[resource] + int(local.offers.has(resource))
 	return result
+
+func use_gel(target) -> bool:
+	if player[&"gel"] < 1 or target.hp <= 0 or target.hp >= target.max_hp:
+		return false
+	player[&"gel"] -= 1
+	used_gel += 1
+	target.hp = mini(target.max_hp, target.hp + 2)
+	target.queue_redraw()
+	changed.emit()
+	return true

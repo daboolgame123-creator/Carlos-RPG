@@ -1,115 +1,403 @@
 extends Node
 
+signal inventory_changed
+
 const Actor = preload("res://actor.gd")
-const FOREST_BOUNDS := Rect2(1536, 0, 1536, 576)
-const PLAYER_REACH := 39.0
-const WOLF_REACH := 23.0
+const MonsterActor = preload("res://monster_actor.gd")
+const Projectile = preload("res://projectile.gd")
+const WeaponEffect = preload("res://weapon_effect.gd")
+const Weapons = preload("res://weapons.gd")
+const LOOT_REACH := 34.0
+const AIM_OFFSET := Vector2(0, -12)
+const TERRITORIES := {
+	&"forest": Rect2(1536, 0, 1536, 576),
+	&"hollow": Rect2(1536, 576, 1536, 576),
+}
+const SPECIES := {
+	&"wolf": {"name": "ذئب", "loot": &"hide", "hp": 6, "radius": 8.0, "speed": 90.0,
+		"detect": 114.0, "leash": 150.0, "reach": 26.0, "cone": 0.47, "tell": 0.28,
+		"cooldown": 0.84, "damage": 1},
+	&"slime": {"name": "سلايم", "loot": &"gel", "hp": 4, "radius": 8.0, "speed": 44.0,
+		"detect": 86.0, "leash": 124.0, "reach": 31.0, "cone": -1.0, "tell": 0.56,
+		"cooldown": 1.05, "damage": 1},
+	&"goblin": {"name": "كوبلن", "loot": &"iron_ore", "hp": 7, "radius": 8.0, "speed": 65.0,
+		"detect": 136.0, "leash": 172.0, "reach": 46.0, "cone": 0.79, "tell": 0.44,
+		"cooldown": 0.96, "damage": 1},
+	&"bear": {"name": "دب", "loot": &"hide", "hp": 10, "radius": 11.0, "speed": 52.0,
+		"detect": 105.0, "leash": 145.0, "reach": 38.0, "cone": 0.12, "tell": 0.69,
+		"cooldown": 1.16, "damage": 2},
+}
+const RESOURCE_NAMES := {&"gel": "هلام", &"hide": "جلد", &"iron_ore": "خام حديد"}
 
 var threats: Array[Dictionary] = [
-	{"home": Vector2(2616, 305), "position": Vector2(2616, 305), "hp": 6, "cooldown": 0.0, "actor": null},
-	{"home": Vector2(2036, 424), "position": Vector2(2036, 424), "hp": 6, "cooldown": 0.0, "actor": null}
+	_threat(&"wolf_road", &"forest", &"wolf", Vector2(2616, 305)),
+	_threat(&"bear_ruins", &"forest", &"bear", Vector2(2036, 424)),
+	_threat(&"slime_spring", &"forest", &"slime", Vector2(2666, 225)),
+	_threat(&"goblin_pass", &"forest", &"goblin", Vector2(2436, 120)),
+	_threat(&"goblin_cave", &"hollow", &"goblin", Vector2(2656, 845)),
+	_threat(&"slime_glade", &"hollow", &"slime", Vector2(2866, 987)),
+	_threat(&"bear_lookout", &"hollow", &"bear", Vector2(1696, 822)),
+	_threat(&"wolf_hollow", &"hollow", &"wolf", Vector2(2150, 876)),
 ]
+var weapon_id: StringName = &"sword"
 var player: Actor
 var actors: Node2D
 var hud: CanvasLayer
 var on_defeat: Callable
+var inventory: Dictionary
+
+var _effect: WeaponEffect
+var _shots: Array[Projectile] = []
 var _attack_cooldown := 0.0
+var _pending_weapon: StringName = &""
+var _pending_direction := Vector2.DOWN
+var _pending_time := 0.0
+
+
+func _ready() -> void:
+	_effect = WeaponEffect.new()
+	player.add_child(_effect)
+	_effect.advance(0.0, weapon_id, player.facing)
+
+
+func set_region_active(id: StringName, active: bool) -> void:
+	for threat in threats:
+		if threat.region != id:
+			continue
+		var actor: MonsterActor = threat.actor
+		if active and not is_instance_valid(actor):
+			_spawn(threat)
+		elif not active and is_instance_valid(actor):
+			threat.hp = actor.hp
+			threat.position = actor.global_position
+			threat.windup = 0.0
+			threat.lunge = 0.0
+			threat.engaged = false
+			threat.actor = null
+			actors.remove_child(actor)
+			actor.queue_free()
+
+
+func equip(id: StringName) -> bool:
+	if not Weapons.DATA.has(id):
+		return false
+	if id == weapon_id:
+		return true
+	if _pending_weapon != &"" or _effect.time_left > 0.0:
+		return false
+	weapon_id = id
+	_effect.advance(0.0, weapon_id, player.facing)
+	return true
+
+
+func attack(direction: Vector2 = Vector2.ZERO) -> void:
+	if _attack_cooldown > 0.0 or player.hp == 0:
+		return
+	var aim := player.facing if direction.is_zero_approx() or not direction.is_finite() else direction.normalized()
+	var weapon: Dictionary = Weapons.DATA[weapon_id]
+	player.facing = aim
+	_attack_cooldown = weapon.cooldown
+	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
+	if weapon_id == &"sword":
+		player.strike()
+		_resolve_attack(weapon_id, aim)
+	else:
+		_pending_weapon = weapon_id
+		_pending_direction = aim
+		_pending_time = weapon.windup
+
+
+func tick(delta: float) -> bool:
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_effect.advance(delta, weapon_id, player.facing)
+	if _pending_weapon != &"":
+		_pending_time -= delta
+		if _pending_time <= 0.0:
+			_resolve_attack(_pending_weapon, _pending_direction)
+			_pending_weapon = &""
+	_step_projectiles(delta)
+
+	var hurt := false
+	for threat in threats:
+		var actor: MonsterActor = threat.actor
+		if not is_instance_valid(actor) or actor.hp == 0:
+			continue
+		hurt = _tick_threat(threat, actor, delta) or hurt
+		if player.hp == 0:
+			_clear_attacks()
+			if on_defeat.is_valid():
+				on_defeat.call()
+			break
+	return hurt
+
+
+func has_loot_nearby() -> bool:
+	return not _find_loot().is_empty()
+
+
+func collect_loot() -> bool:
+	var threat := _find_loot()
+	if threat.is_empty():
+		return false
+	var resource: StringName = SPECIES[threat.kind].loot
+	if not inventory.has(resource):
+		return false
+	threat.loot = false
+	inventory[resource] += 1
+	var actor: MonsterActor = threat.actor
+	actor.show_loot(false)
+	_notify("التقطت غنيمة: %s." % RESOURCE_NAMES[resource])
+	inventory_changed.emit()
+	return true
+
+
+func loot_reserve() -> Dictionary:
+	var result := {&"gel": 0, &"hide": 0, &"iron_ore": 0}
+	for threat in threats:
+		if threat.loot:
+			result[SPECIES[threat.kind].loot] += 1
+	return result
+
 
 func warm_up() -> void:
-	# Prime the attack geometry shader before the first live encounter.
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(96, 64)
+	viewport.size = Vector2i(144, 82)
 	viewport.world_2d = World2D.new()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
-	for role in [Actor.ROLE_PLAYER, Actor.ROLE_WOLF]:
-		var dummy := Actor.new()
-		dummy.role = role
-		dummy.position = Vector2(24 if role == Actor.ROLE_PLAYER else 68, 44)
-		viewport.add_child(dummy)
-		dummy.hurt(1)
-		dummy.strike()
+	for index in Weapons.IDS.size():
+		var effect := WeaponEffect.new()
+		var id := Weapons.IDS[index]
+		effect.position = Vector2(23.0 + 45.0 * index, 26)
+		viewport.add_child(effect)
+		effect.advance(0.0, id, Vector2.RIGHT)
+		effect.begin(id, Vector2.RIGHT, 0.34, 0.19, 40.0)
+		effect.advance(0.23, id, Vector2.RIGHT)
+	for index in SPECIES.size():
+		var monster := MonsterActor.new()
+		monster.kind = SPECIES.keys()[index]
+		monster.position = Vector2(19.0 + 34.0 * index, 76)
+		viewport.add_child(monster)
+		monster.hurt(1)
+		monster.show_warning(0.1, 0.2, Vector2.RIGHT)
 	await RenderingServer.frame_post_draw
 	viewport.queue_free()
 
-func set_active(active: bool) -> void:
-	for threat in threats:
-		var actor: Actor = threat.actor
-		if active and not is_instance_valid(actor):
-			actor = preload("res://actor.tscn").instantiate()
-			actor.role = Actor.ROLE_WOLF
-			actor.position = threat.position
-			actor.max_hp = 6
-			actor.hp = threat.hp
-			actors.add_child(actor)
-			actor.home = threat.home
-			if actor.hp == 0:
-				actor.collision_layer = 0
-			threat.actor = actor
-		elif not active and is_instance_valid(actor):
-			threat.position = actor.position
-			threat.hp = actor.hp
-			actors.remove_child(actor)
-			actor.queue_free()
-			threat.actor = null
 
-func attack() -> void:
-	if _attack_cooldown > 0.0:
+func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
+	var profile: Dictionary = SPECIES[threat.kind]
+	var territory: Rect2 = TERRITORIES[threat.region]
+	var target := player.global_position
+	var offset := target - actor.global_position
+	var distance := offset.length_squared()
+	var eligible: bool = territory.has_point(target) and target.distance_squared_to(threat.home) <= profile.leash * profile.leash
+	var facing := offset.normalized()
+
+	threat.cooldown = maxf(0.0, threat.cooldown - delta)
+	if not eligible:
+		_return_home(threat, actor, profile.speed, delta)
+		return false
+	if threat.lunge > 0.0:
+		return _wolf_lunge(threat, actor, profile, delta)
+	if threat.windup > 0.0:
+		threat.windup = maxf(0.0, threat.windup - delta)
+		actor.show_warning(threat.windup, profile.tell, threat.aim)
+		actor.drive(Vector2.ZERO, 0.0, delta)
+		if threat.windup > 0.0:
+			return false
+		if threat.kind == &"wolf":
+			threat.lunge = 0.13
+			actor.strike()
+			return false
+		return _impact(threat, actor, profile)
+
+	var detection: float = profile.leash if threat.engaged else profile.detect
+	if distance > detection * detection or _blocked(actor.global_position, target):
+		_return_home(threat, actor, profile.speed, delta)
+		return false
+
+	threat.engaged = true
+	var within_reach: bool = distance <= profile.reach * profile.reach
+	if within_reach and threat.cooldown <= 0.0:
+		actor.facing = facing
+		actor.drive(Vector2.ZERO, 0.0, delta)
+		threat.windup = profile.tell
+		threat.aim = facing
+		actor.show_warning(threat.windup, profile.tell, facing)
+	else:
+		_approach(threat, actor, profile, facing, sqrt(distance), delta)
+	threat.position = actor.global_position
+	return false
+
+
+func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, delta: float) -> bool:
+	var aim: Vector2 = threat.aim
+	var clearance := aim.dot(player.global_position - actor.global_position) - actor.body_radius - 7.0
+	var speed := clampf(clearance / delta, 0.0, 138.0)
+	actor.drive(aim if speed > 0.0 else Vector2.ZERO, speed, delta)
+	threat.position = actor.global_position
+	threat.lunge = maxf(0.0, threat.lunge - delta)
+	return _impact(threat, actor, profile) if threat.lunge <= 0.0 else false
+
+
+func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bool:
+	threat.cooldown = profile.cooldown
+	actor.strike()
+	var offset := player.global_position - actor.global_position
+	var connected: bool = offset.length_squared() <= profile.reach * profile.reach
+	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
+	if connected and not _blocked(actor.global_position, player.global_position):
+		player.hurt(profile.damage)
+		return true
+	return false
+
+
+func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, facing: Vector2,
+	distance: float, delta: float
+) -> void:
+	var heading := facing if distance > profile.reach else Vector2.ZERO
+	var speed: float = profile.speed
+	match threat.kind:
+		&"slime":
+			threat.step_clock = fposmod(threat.step_clock + delta, 0.62)
+			speed = 90.0 if threat.step_clock < 0.21 else 0.0
+		&"goblin":
+			if threat.cooldown > 0.0 and distance < 34.0:
+				heading = -facing
+			elif threat.cooldown > 0.0 and distance < 51.0:
+				heading = facing.orthogonal()
+				speed = 39.0
+		&"bear":
+			if threat.cooldown > 0.71:
+				heading = Vector2.ZERO
+	if speed == 0.0:
+		heading = Vector2.ZERO
+	var destination := actor.global_position + heading * speed * delta
+	var territory: Rect2 = TERRITORIES[threat.region]
+	if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
+		heading = Vector2.ZERO
+	actor.drive(heading, speed, delta)
+	if threat.kind == &"goblin" and threat.cooldown > 0.0:
+		actor.facing = facing
+
+
+func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
+	if threat.windup > 0.0:
+		actor.show_warning(0.0, 1.0, threat.aim)
+		threat.windup = 0.0
+	threat.engaged = false
+	threat.lunge = 0.0
+	threat.step_clock = 0.0
+	var to_home: Vector2 = threat.home - actor.global_position
+	if to_home.length_squared() > 0.2:
+		actor.drive(to_home.normalized(), minf(speed, to_home.length() / delta), delta)
+	elif actor.moving or actor.flash > 0.0 or actor.swing > 0.0:
+		actor.drive(Vector2.ZERO, 0.0, delta)
+	threat.position = actor.global_position
+
+
+func _resolve_attack(id: StringName, aim: Vector2) -> void:
+	var weapon: Dictionary = Weapons.DATA[id]
+	if id == &"bow":
+		var arrow := Projectile.new()
+		arrow.direction = aim
+		arrow.damage = weapon.damage
+		arrow.speed = weapon.speed
+		arrow.range_left = weapon.range
+		add_child(arrow)
+		arrow.global_position = player.global_position + AIM_OFFSET
+		arrow.reset_physics_interpolation()
+		_shots.append(arrow)
 		return
-	_attack_cooldown = 0.32
-	player.strike()
 	for threat in threats:
-		var actor: Actor = threat.actor
+		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
-		var offset := actor.position - player.position
-		if offset.length_squared() > PLAYER_REACH * PLAYER_REACH:
+		var offset := actor.global_position - player.global_position
+		if offset.length_squared() > weapon.range * weapon.range or aim.dot(offset.normalized()) < weapon.cone:
 			continue
-		if player.facing.dot(offset.normalized()) < 0.15 or _has_wall(player.position, actor.position):
-			continue
-		actor.hurt(2)
-		threat.hp = actor.hp
-		if actor.hp == 0:
-			actor.collision_layer = 0
-			actor.drive(Vector2.ZERO, 0.0, 0.0)
-			hud.notify("سقط ذئب الغابة.")
+		if not _blocked(player.global_position, actor.global_position):
+			_damage(threat, actor, weapon.damage)
 
-func tick(delta: float) -> bool:
-	var hurt := false
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+
+func _step_projectiles(delta: float) -> void:
+	for index in range(_shots.size() - 1, -1, -1):
+		var shot := _shots[index]
+		var hit := shot.advance(delta)
+		if hit is MonsterActor:
+			for threat in threats:
+				if threat.actor == hit and hit.hp > 0:
+					_damage(threat, hit, shot.damage)
+					break
+		if shot.finished:
+			_shots.remove_at(index)
+			shot.queue_free()
+
+
+func _damage(threat: Dictionary, actor: MonsterActor, amount: int) -> void:
+	actor.hurt(amount)
+	threat.hp = actor.hp
+	if actor.hp > 0:
+		return
+	actor.disable_collisions()
+	actor.velocity = Vector2.ZERO
+	actor.show_loot(threat.loot)
+	_notify("سقط %s. اقترب من الغنيمة لالتقاطها." % SPECIES[threat.kind].name)
+
+
+func _clear_attacks() -> void:
+	_pending_weapon = &""
+	_effect.advance(_effect.time_left, weapon_id, player.facing)
+	for shot in _shots:
+		shot.queue_free()
+	_shots.clear()
+
+
+func _find_loot() -> Dictionary:
+	var nearest: Dictionary = {}
+	var reach := LOOT_REACH * LOOT_REACH
 	for threat in threats:
-		threat.cooldown = maxf(0.0, threat.cooldown - delta)
-		var actor: Actor = threat.actor
-		if not is_instance_valid(actor):
+		var actor: MonsterActor = threat.actor
+		if not is_instance_valid(actor) or actor.hp > 0 or not threat.loot:
 			continue
-		if actor.hp == 0:
-			actor.drive(Vector2.ZERO, 0.0, delta)
-			continue
-		var offset := player.position - actor.position
-		var chasing := FOREST_BOUNDS.has_point(player.position) and offset.length_squared() < 116.0 * 116.0
-		chasing = chasing and player.position.distance_squared_to(actor.home) < 155.0 * 155.0
-		var direction := Vector2.ZERO
-		if chasing:
-			if offset.length_squared() > WOLF_REACH * WOLF_REACH or _has_wall(actor.position, player.position):
-				direction = offset.normalized()
-			else:
-				actor.facing = offset.normalized()
-				if threat.cooldown <= 0.0:
-					threat.cooldown = 0.95
-					actor.strike()
-					player.hurt(1)
-					hurt = true
-					if player.hp == 0:
-						on_defeat.call()
-		else:
-			var to_home := actor.home - actor.position
-			if to_home.length_squared() > 1.0:
-				direction = to_home.normalized()
-		actor.drive(direction, 60.0, delta)
-		threat.position = actor.position
-		threat.hp = actor.hp
-	return hurt
+		var distance := player.global_position.distance_squared_to(actor.global_position)
+		if distance <= reach and not _blocked(player.global_position, actor.global_position):
+			nearest = threat
+			reach = distance
+	return nearest
 
-func _has_wall(from: Vector2, to: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(from, to, 1)
-	return not player.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+func _spawn(threat: Dictionary) -> void:
+	var profile: Dictionary = SPECIES[threat.kind]
+	var actor := MonsterActor.new()
+	actor.kind = threat.kind
+	actor.body_radius = profile.radius
+	actor.warning_range = profile.reach
+	actor.warning_cone = profile.cone
+	actor.max_hp = profile.hp
+	actor.hp = threat.hp
+	actors.add_child(actor)
+	actor.global_position = threat.position
+	actor.home = threat.home
+	actor.reset_physics_interpolation()
+	threat.actor = actor
+	if actor.hp == 0:
+		actor.disable_collisions()
+		actor.show_loot(threat.loot)
+
+
+func _blocked(from: Vector2, to: Vector2) -> bool:
+	var ray := PhysicsRayQueryParameters2D.create(from, to, 1)
+	ray.hit_from_inside = true
+	return not player.get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _notify(message: String) -> void:
+	if is_instance_valid(hud):
+		hud.notify(message)
+
+
+func _threat(id: StringName, region: StringName, kind: StringName, home: Vector2) -> Dictionary:
+	return {"id": id, "region": region, "kind": kind, "home": home, "position": home,
+		"hp": SPECIES[kind].hp, "cooldown": 0.0, "windup": 0.0, "aim": Vector2.RIGHT,
+		"lunge": 0.0, "step_clock": 0.0, "engaged": false, "loot": true, "actor": null}

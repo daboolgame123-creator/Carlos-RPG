@@ -1,0 +1,177 @@
+extends "res://actor.gd"
+
+const OUTLINE := Color("#30272e")
+const AMBER := Color("#f6c36c")
+const DANGER := Color("#d76d50")
+const PICKUP := Color("#ffde8c")
+const DAMAGE_LAYER := 8
+
+var kind: StringName = &"wolf"
+var body_radius := 8.0
+var warning_range := 26.0
+var warning_cone := 0.45
+var loot_visible := false
+var _warn_time := 0.0
+var _warn_duration := 1.0
+var _warn_aim := Vector2.RIGHT
+var _hurtbox := Area2D.new()
+
+
+func _ready() -> void:
+	role = ROLE_WOLF
+	super._ready()
+	var feet := get_child(0) as CollisionShape2D
+	var circle := feet.shape as CircleShape2D
+	circle.radius = body_radius
+	_hurtbox.monitoring = false
+	_hurtbox.collision_layer = DAMAGE_LAYER if hp > 0 else 0
+	_hurtbox.collision_mask = 0
+	var hurtbox_shape := CollisionShape2D.new()
+	var hit_region := RectangleShape2D.new()
+	hit_region.size = Vector2(22, 24) if kind != &"bear" else Vector2(32, 29)
+	hurtbox_shape.position = Vector2(0, -12)
+	hurtbox_shape.shape = hit_region
+	_hurtbox.add_child(hurtbox_shape)
+	add_child(_hurtbox)
+
+
+func disable_collisions() -> void:
+	collision_layer = 0
+	_hurtbox.collision_layer = 0
+
+
+func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
+	if is_equal_approx(_warn_time, remaining):
+		return
+	_warn_time = remaining
+	_warn_duration = duration
+	_warn_aim = aim
+	queue_redraw()
+
+
+func show_loot(visible_pickup: bool) -> void:
+	if loot_visible != visible_pickup:
+		loot_visible = visible_pickup
+		queue_redraw()
+
+
+func _draw() -> void:
+	if hp == 0:
+		_draw_corpse()
+		return
+	if _warn_time > 0.0 or swing > 0.0:
+		_draw_warning()
+	if kind == &"wolf":
+		_draw_wolf()
+		return
+	_pix(-13, -3, 26, 6, Color("#13192389"))
+	match kind:
+		&"slime":
+			_draw_slime()
+		&"goblin":
+			_draw_goblin()
+		&"bear":
+			_draw_bear()
+	_draw_health()
+
+
+func _draw_warning() -> void:
+	var angle := _warn_aim.angle()
+	var half := acos(warning_cone)
+	var progress := clampf(1.0 - _warn_time / _warn_duration, 0.0, 1.0)
+	var glow := AMBER.lerp(DANGER, progress)
+	var color := Color(glow, 0.63 if swing <= 0.0 else 0.95)
+	draw_arc(Vector2.ZERO, warning_range, angle - half, angle + half, 24, color, 2.0)
+	if kind != &"slime":
+		var edge := Vector2.from_angle(angle - half) * warning_range
+		var other := Vector2.from_angle(angle + half) * warning_range
+		draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
+		draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
+	if kind == &"goblin":
+		draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
+	elif kind == &"slime":
+		var inner := warning_range * lerpf(0.45, 0.88, progress)
+		draw_arc(Vector2.ZERO, inner, 0.0, TAU, 20, Color(glow, 0.8), 1.0)
+
+
+func _draw_slime() -> void:
+	var lift := 2 if moving and stride < 12.0 else 0
+	var green := _flash_color(Color("#63ad82"))
+	_pix(-11, -12 - lift, 22, 12, OUTLINE)
+	_pix(-7, -16 - lift, 14, 15, OUTLINE)
+	_pix(-9, -11 - lift, 18, 10, green.darkened(0.23))
+	_pix(-6, -15 - lift, 12, 9, green)
+	_pix(-5, -14 - lift, 5, 2, Color("#c4f5c4"))
+	_pix(-5, -8 - lift, 2, 2, OUTLINE)
+	_pix(4, -8 - lift, 2, 2, OUTLINE)
+	_pix(-12, -3, 24, 4, green.darkened(0.17))
+
+
+func _draw_goblin() -> void:
+	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
+	var green := _flash_color(Color("#91aa62"))
+	var coat := _flash_color(Color("#75588a"))
+	var side := -1.0 if facing.x < 0.0 else 1.0
+	_pix(-6, -25, 13, 18, OUTLINE)
+	_pix(-8, -23, 17, 5, green.darkened(0.22))
+	_pix(-5, -27, 11, 10, OUTLINE)
+	_pix(-4, -25, 9, 7, green)
+	_pix(-4, -17, 9, 9, coat)
+	_pix(-4, -9, 9, 2, Color("#cb9d63"))
+	_pix(-5, -7, 4, 7 + phase, OUTLINE)
+	_pix(2, -7, 4, 7 - phase, OUTLINE)
+	_pix(-2, -22, 2, 2, OUTLINE)
+	_pix(3, -22, 2, 2, OUTLINE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
+	draw_line(Vector2(6, -5), Vector2(17, -28), Color("#be8a56"), 2.0)
+	draw_line(Vector2(15, -23), Vector2(19, -32), Color("#e5dcce"), 3.0)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_bear() -> void:
+	var bob := 2 if moving and stride < 12.0 else 0
+	var brown := _flash_color(Color("#98694e"))
+	var side := -1.0 if facing.x < 0.0 else 1.0
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
+	_pix(-19, -21 - bob, 32, 19, OUTLINE)
+	_pix(-16, -24 - bob, 27, 17, brown.darkened(0.12))
+	_pix(-14, -22 - bob, 23, 9, brown)
+	_pix(-15, -8, 6, 8, brown.darkened(0.38))
+	_pix(7, -7, 6, 7, brown.darkened(0.35))
+	_pix(7, -25, 13, 17, OUTLINE)
+	_pix(8, -29, 4, 5, brown)
+	_pix(15, -28, 4, 5, brown)
+	_pix(9, -23, 10, 11, brown)
+	_pix(15, -16, 8, 6, Color("#c5a17e"))
+	_pix(13, -20, 2, 2, OUTLINE)
+	_pix(21, -15, 2, 3, OUTLINE)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_corpse() -> void:
+	var tone := Color("#7f7883")
+	match kind:
+		&"slime":
+			tone = Color("#588d73")
+		&"goblin":
+			tone = Color("#7a6886")
+		&"bear":
+			tone = Color("#88634e")
+	_pix(-13, -5, 26, 7, OUTLINE)
+	_pix(-10, -7, 20, 5, tone)
+	if loot_visible:
+		_pix(-4, -12, 8, 7, OUTLINE)
+		_pix(-3, -12, 6, 5, AMBER)
+		_pix(-1, -14, 2, 5, PICKUP)
+
+
+func _draw_health() -> void:
+	if hp == max_hp:
+		return
+	var height := -36.0 if kind != &"slime" else -24.0
+	_pix(-13, height, 26, 4, OUTLINE)
+	_pix(-12, height + 1, 24.0 * hp / max_hp, 2, DANGER)
+
+
+func _flash_color(color: Color) -> Color:
+	return Color("#ffe2c9") if flash > 0.0 else color

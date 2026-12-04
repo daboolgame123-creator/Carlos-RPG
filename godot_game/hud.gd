@@ -3,6 +3,7 @@ extends CanvasLayer
 signal market_action(action: StringName)
 signal resource_requested(resource: StringName)
 signal atlas_requested
+signal equipment_requested
 
 const INK := Color("#132720f5")
 const PANEL := Color("#172d24")
@@ -15,11 +16,13 @@ const MUTED := Color("#bdc9af")
 const ORE := preload("res://assets/hud/iron.png")
 const AVATAR := preload("res://assets/hud/avatar.png")
 const SHOP := preload("res://assets/hud/shop.png")
-const MARKET_RESOURCES := {&"iron_ore": "خام", &"grain": "قمح", &"wood": "خشب"}
+const MARKET_RESOURCES := {&"iron_ore": "خام", &"grain": "قمح", &"wood": "خشب", &"gel": "هلام", &"hide": "جلود"}
 const MARKET_ICONS := {
 	&"iron_ore": ORE,
 	&"grain": preload("res://assets/hud/wheat.png"),
 	&"wood": preload("res://assets/hud/wood.png"),
+	&"gel": preload("res://assets/hud/gel.png"),
+	&"hide": preload("res://assets/hud/hide.png"),
 }
 
 var _font := SystemFont.new()
@@ -30,6 +33,7 @@ var _health: ProgressBar
 var _health_number: Label
 var _balance: Label
 var _goods: Label
+var _weapon: Label
 var _copper := 0
 var _ore := 0
 var _hint_card: Panel
@@ -89,6 +93,9 @@ func show_goods(summary: String) -> void:
 func _update_balance() -> void:
 	_balance.text = "نحاس %d   ·   خام %d" % [_copper, _ore] if _goods.text.is_empty() else "نحاس %d" % _copper
 
+
+func show_weapon(title: String) -> void:
+	_weapon.text = title + "  ·  1 / 2 / 3"
 
 func show_place(place: String, day: int, time: String) -> void:
 	_place.text = place
@@ -206,6 +213,11 @@ func _build_controls() -> void:
 	_button(dock, Rect2(429, 5, 82, 24), "أطلس  ·  M",
 		func() -> void: atlas_requested.emit())
 
+	_button(_root, Rect2(524, 274, 104, 29), "حقيبة  ·  I", func() -> void: equipment_requested.emit())
+	var weapon_panel := _panel(_root, Rect2(12, 120, 185, 45), INK, EDGE)
+	_weapon = _label(weapon_panel, Rect2(8, 2, 169, 20), "", 12, GOLD)
+	_label(weapon_panel, Rect2(8, 22, 169, 18), "زر أيسر أو Space للهجوم", 10, MUTED)
+
 	_hint_card = _panel(_root, Rect2(125, 274, 390, 29), INK, BRASS)
 	_hint = _label(
 		_hint_card, Rect2(8, 2, 374, 24), "", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER
@@ -229,16 +241,16 @@ func _build_market() -> void:
 	_button(panel, Rect2(12, 11, 77, 28), "إغلاق · Esc",
 		func() -> void: market_action.emit(&"close"))
 	_rect(panel, Rect2(12, 61, 324, 1), EDGE)
-	var column := 233
+	var column := 272
 	var group := ButtonGroup.new()
 	for resource: StringName in MARKET_RESOURCES:
-		var tab := _button(panel, Rect2(column, 66, 103, 22), MARKET_RESOURCES[resource],
+		var tab := _button(panel, Rect2(column, 66, 64, 22), MARKET_RESOURCES[resource],
 			func() -> void: resource_requested.emit(resource))
 		tab.toggle_mode = true
 		tab.button_group = group
 		tab.set_pressed_no_signal(resource == &"iron_ore")
 		_resource_buttons[resource] = tab
-		column -= 110
+		column -= 65
 
 	var dealer := _panel(panel, Rect2(179, 94, 157, 49), INSET, EDGE, false)
 	_item_icon = _icon(dealer, Rect2(9, 8, 32, 32), ORE)

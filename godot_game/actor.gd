@@ -15,6 +15,7 @@ var moving := false
 var running := false
 var stride := 0.0
 var swing := 0.0
+var attack_facing := Vector2.DOWN
 var flash := 0.0
 var max_hp := 5
 var hp := 5
@@ -53,6 +54,7 @@ func drive(direction: Vector2, speed: float, delta: float) -> void:
 
 func strike() -> void:
 	swing = 0.24
+	attack_facing = facing
 	queue_redraw()
 
 func hurt(amount: int) -> void:
@@ -134,7 +136,7 @@ func _draw_wolf() -> void:
 func _draw_swing() -> void:
 	var progress := 1.0 - swing / 0.24
 	var center := Vector2(0, -9)
-	var angle := facing.angle() + lerpf(-1.0, 1.0, progress)
+	var angle := attack_facing.angle() + lerpf(-1.0, 1.0, progress)
 	var radius := 26.0 if role == ROLE_PLAYER else 19.0
 	var glow := Color("#ffd983") if role == ROLE_PLAYER else Color("#e68975")
 	draw_arc(center, radius, angle - 0.65, angle + 0.25, 8, glow, 3.0)

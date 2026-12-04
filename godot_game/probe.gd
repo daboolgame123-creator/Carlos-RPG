@@ -129,8 +129,7 @@ func _benchmark(arguments: PackedStringArray) -> void:
 			Input.action_press(&"move_down" if offset.y > 0.0 else &"move_up")
 		for threat in _game.combat.threats:
 			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
-				_game.player.facing = (threat.actor.position - _game.player.position).normalized()
-				_game.combat.attack()
+				_game.combat.attack((threat.actor.position - _game.player.position).normalized())
 	for action in [&"run", &"move_left", &"move_right", &"move_up", &"move_down"]:
 		Input.action_release(action)
 	var crossed := visited.size() == 4
