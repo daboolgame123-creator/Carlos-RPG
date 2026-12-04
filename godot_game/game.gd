@@ -280,6 +280,12 @@ func _interact() -> void:
 	if hud.is_market_open():
 		hud.close_market()
 		return
+	# The baker works beside the stall. At his bench, E must reach the job
+	# rather than always selecting the overlapping market interaction radius.
+	for profession in WORKERS:
+		if player.position.distance_to(residents[WORKERS[profession]].definition.route[-1]) <= 18.0:
+			_open_work(profession)
+			return
 	for village in MARKET_SPOTS:
 		if _near(MARKET_SPOTS[village]):
 			market_village = village
@@ -368,7 +374,9 @@ func _update_context() -> void:
 			hint = "E  ·  السوق" if residents[MERCHANTS[village]].at_work else "E  ·  السوق، التاجر في الطريق"
 	for profession in WORKERS:
 		if _near(residents[WORKERS[profession]].definition.route[-1]):
-			hint = "E  ·  %s — عمل أو إنتاج" % Livelihood.TITLES[profession]
+			var near_bench: bool = player.position.distance_to(residents[WORKERS[profession]].definition.route[-1]) <= 18.0
+			if hint.is_empty() or near_bench:
+				hint = "E  ·  %s — عمل أو إنتاج" % Livelihood.TITLES[profession]
 	if hint.is_empty() and combat.has_loot_nearby():
 		hint = "E  ·  جمع الغنيمة"
 	if hint != _hint:
