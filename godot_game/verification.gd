@@ -81,7 +81,7 @@ func _equipment_and_mouse() -> void:
 	await _go(Vector2(585, 306))
 	await _go(Vector2(354, 306))
 	await _go(Vector2(354, 274))
-	_expect(_game.armory.buy(&"oak_axe", &"oak") and _game.armory.buy(&"oak_bow", &"oak"), "real weapon purchase before equipping")
+	_expect(_game.armory.buy(&"oak_axe", &"oak"), "real axe purchase before equipping")
 	await _tap(KEY_I)
 	_expect(_game.equipment.is_open(), "I failed to open equipment")
 	var point: Vector2 = _game.player.position
@@ -90,6 +90,10 @@ func _equipment_and_mouse() -> void:
 	_game.equipment.select_item(&"oak_axe")
 	_game.equipment._equip_button.pressed.emit()
 	_expect(_game.combat.weapon_id == &"axe", "equipment button did not equip axe")
+	# The existing route has earned13 copper. Resell the tested axe for3
+	# before buying the8-copper bow; keep both the price and cash conservation.
+	_game.equipment._sell_button.pressed.emit()
+	_expect(_game.armory.state.owners[&"oak_axe"] == &"oak" and _game.armory.buy(&"oak_bow", &"oak"), "funded axe resale/bow purchase")
 	await _tap(KEY_ESCAPE)
 	_expect(not _game.equipment.is_open(), "equipment Escape close")
 	await _tap(KEY_3)
@@ -116,6 +120,7 @@ func _equipment_and_mouse() -> void:
 	await _ticks(50)
 	await _tap(KEY_1)
 	_expect(_game.combat.weapon_id == &"sword", "weapon shortcut 1")
+	_expect(_game.armory.sell(&"oak_bow", &"oak"), "bow resale after recovery")
 	_game.combat.attack(Vector2.RIGHT)
 	_game.player.facing = Vector2.UP
 	_expect(_game.player.attack_facing == Vector2.RIGHT, "moving facing rotated the aimed sword hit")
