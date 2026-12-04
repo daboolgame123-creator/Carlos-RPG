@@ -1,0 +1,13 @@
+{
+    "original_and_backup_saves_unchanged":  true,
+    "installed_sha256":  "9FDDC7A5A693169B0501FF06CC618FADADAA8E281C18B27A46C609D9E810ADD8",
+    "exported_verification":  "CARLOS_VERIFY PASS",
+    "owner_trial":  "PENDING",
+    "shortcut_verified":  true,
+    "source_ci":  47395111702,
+    "scope":  "06D",
+    "date":  "2026-12-04",
+    "previous_sha256":  "397E1FB4B8AC3AB009B71239BA676F4464B115F43FAE3823239F3AF57680097B",
+    "installer":  "godot_game/tools/update-local.ps1",
+    "source_sha":  "34ff4542e44d5383c6be49efc25cec4af916c3ad"
+}

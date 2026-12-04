@@ -1,0 +1,15 @@
+﻿{
+    "lifecycle_checks":  152,
+    "legacy_fixture_sha256":  "4690d0aed3f5ef9c23bd1dd57c9ffa56d271566f4ebc3857d4848b7777f44a81",
+    "guild_saves_checks":  106,
+    "original_save_files_written":  false,
+    "progression_checks":  161,
+    "world_speed_checks":  445,
+    "ci":  47395111702,
+    "private_owner_copies":  2,
+    "source_sha":  "34ff4542e44d5383c6be49efc25cec4af916c3ad",
+    "armory_checks":  152,
+    "feedback_checks":  72,
+    "owner_core_preserved":  true,
+    "saves_checks":  95
+}
