@@ -24,6 +24,7 @@ func _run() -> void:
 		game.clock.hours = 12.0
 		game.economy.advance(12.0)
 		game.guild.advance(12.0)
+		game.economic_recovery.advance(12.0)
 		game.player.position = Vector2(354, 274)
 		game.residents[&"salma"].unbind()
 		game.residents[&"salma"].position = Vector2(354, 274)

@@ -29,6 +29,7 @@ func _hour(game, hour: float) -> void:
 	game.economy.set_player_presence(game.player.position)
 	game.economy.advance(hour)
 	game.guild.advance(hour)
+	game.economic_recovery.advance(hour)
 	game.lifecycle.advance(hour, game.player.position)
 	game._update_context()
 

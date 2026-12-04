@@ -196,9 +196,14 @@ func _ranged_and_dead_claim() -> void:
 	_expect(identifier > 0, "ranged escort missing genuine offer")
 	if identifier > 0:
 		var contract: Dictionary = game.guild.contracts[identifier]
+		# Isolate this persistence scenario from simultaneous unescorted traffic.
+		# Otherwise a different caravan can trigger the first observed encounter
+		# while Rima is still physically joining her own reverse-direction trip.
+		for id in game.economy.caravans:
+			if id != contract.caravan: game.guild.caravan_condition[id].paused = true
 		for attempt in 4000:
 			_step(game, 0.1)
-			if not game.guild.enemy_ai.is_empty() or contract.settled:
+			if (game.guild.enemy_ai.has(Guild.GOBLIN) and game.guild.enemy_ai[Guild.GOBLIN].caravan == contract.caravan) or contract.settled:
 				break
 		_expect(contract.escort == &"rima" and not game.guild.enemy_ai.is_empty(), "ranged member did not enter actual escort encounter")
 		for attempt in 600:
