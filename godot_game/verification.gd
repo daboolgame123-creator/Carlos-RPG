@@ -20,7 +20,7 @@ func run(game: Node) -> void:
 	await _region_journey()
 	await _return_and_routines()
 	_expect(_game.stream.max_loaded <= 3, "loaded the entire region graph")
-	_expect(_world_totals() == _initial_totals, "world loot and trade conservation")
+	_expect(_world_totals() == _initial_totals and _game.world_audit().valid, "world production, consumption, loot and trade conservation")
 	if _errors.is_empty():
 		print("CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, aimed input, equipment, loot, bridges, 4 regions, atlas, combat, round trip")
 	else:
@@ -28,7 +28,7 @@ func run(game: Node) -> void:
 	get_tree().quit(0 if _errors.is_empty() else 1)
 
 func _world_totals() -> Dictionary:
-	var result: Dictionary = _game.trade.totals()
+	var result: Dictionary = _game.economy.audited_totals()
 	var reserve: Dictionary = _game.combat.loot_reserve()
 	for resource in reserve:
 		result[resource] = result.get(resource, 0) + reserve[resource]
@@ -130,8 +130,10 @@ func _oak_trade_and_gather() -> void:
 	var point: Vector2 = _game.player.position
 	await _hold(&"move_right", 6)
 	_expect(_game.player.position.is_equal_approx(point), "market modal leaked movement")
+	var wallet: int = _game.trade.player[&"copper"]
+	var price: int = _game.trade.villages[&"oak"].buy[&"iron_ore"]
 	_game.hud.market_action.emit(&"buy")
-	_expect(_game.trade.player[&"iron_ore"] == 1 and _game.trade.player[&"copper"] == 8, "purchase transfer")
+	_expect(_game.trade.player[&"iron_ore"] == 1 and _game.trade.player[&"copper"] == wallet - price, "purchase transfer")
 	_game.hud.market_action.emit(&"list")
 	_game.hud.market_action.emit(&"list")
 	_expect(_game.trade.player[&"iron_ore"] == 0, "escrow duplicated ore")
@@ -141,17 +143,28 @@ func _oak_trade_and_gather() -> void:
 	_game.hud.market_action.emit(&"list")
 	await _tap(KEY_ESCAPE)
 	_expect(not _game.hud.is_market_open(), "Escape failed to close market")
-	await _wait_until(func() -> bool: return not _game.trade.villages[&"oak"].offers.has(&"iron_ore"), 720)
-	_expect(_game.trade.player[&"copper"] == 16 and _game.trade.villages[&"oak"].bought[&"iron_ore"] == 1,
+	await _wait_until(func() -> bool: return not _game.trade.villages[&"oak"].offers.has(&"iron_ore"), 2400)
+	_expect(_game.trade.player[&"copper"] > wallet - price and _game.trade.villages[&"oak"].bought[&"iron_ore"] >= 1,
 		"buyer transfer at market")
+	wallet = _game.trade.player[&"copper"]
 	_game.hud.market_action.emit(&"buy")
-	_expect(_game.trade.player[&"copper"] == 16, "accepted action outside market panel")
+	_expect(_game.trade.player[&"copper"] == wallet, "accepted action outside market panel")
 	await _go(Vector2(354, 306))
 	await _go(Vector2(585, 306))
 	await _go(Vector2(585, 235))
-	for attempt in range(4):
-		await _tap(KEY_E)
-	_expect(_game.trade.sources[&"iron_ore"] == 0 and _game.trade.player[&"iron_ore"] == 3, "finite mine")
+	await _produce(&"mine", &"iron_ore", 2)
+
+func _produce(profession: StringName, resource: StringName, amount: int) -> void:
+	var before: int = _game.trade.player[resource]
+	await _tap(KEY_E)
+	_expect(_game.livelihood.is_open(), "worksite E did not open profession")
+	_game.livelihood.work_requested.emit(profession, true)
+	_expect(not _game.economy.player_job.is_empty() and _game.trade.player[resource] == before,
+		"production must require real work duration")
+	_game.livelihood.work_requested.emit(profession, true)
+	await _wait_until(func() -> bool: return _game.economy.player_job.is_empty(), 2700)
+	_expect(_game.trade.player[resource] == before + amount, "recipe output missing/duplicated")
+	await _tap(KEY_ESCAPE)
 
 func _atlas() -> void:
 	await _tap(KEY_M)
@@ -224,24 +237,25 @@ func _region_journey() -> void:
 	_expect(_game.residents[&"layla"].at_work and _game.residents[&"faris"].at_work, "offscreen daily routines did not continue")
 	await _tap(KEY_E)
 	_game.hud.resource_requested.emit(&"grain")
+	var wallet: int = _game.trade.player[&"copper"]
+	var grain_before: int = _game.trade.player[&"grain"]
+	var price: int = _game.trade.villages[&"willow"].buy[&"grain"]
 	_game.hud.market_action.emit(&"buy")
-	_expect(_game.trade.player[&"grain"] == 1 and _game.trade.player[&"copper"] == 13, "willow grain purchase")
+	_expect(_game.trade.player[&"grain"] == grain_before + 1 and _game.trade.player[&"copper"] == wallet - price, "willow grain purchase")
 	_game.hud.resource_requested.emit(&"iron_ore")
 	_game.hud.market_action.emit(&"list")
-	await _wait_until(func() -> bool: return not _game.trade.villages[&"willow"].offers.has(&"iron_ore"), 400)
-	_expect(_game.trade.villages[&"willow"].bought[&"iron_ore"] == 1 and _game.trade.player[&"copper"] == 24,
+	await _wait_until(func() -> bool: return not _game.trade.villages[&"willow"].offers.has(&"iron_ore"), 1800)
+	_expect(_game.trade.villages[&"willow"].bought[&"iron_ore"] >= 1 and _game.trade.player[&"copper"] > wallet - price,
 		"inter-village iron sale")
 	await _tap(KEY_ESCAPE)
 	await _go(Vector2(1890, -270))
 	await _go(Vector2(2121, -270))
 	await _go(Vector2(2121, -341))
-	await _tap(KEY_E)
-	_expect(_game.trade.player[&"wood"] == 1, "wood stock pickup")
+	await _produce(&"chop", &"wood", 2)
 	await _go(Vector2(2121, -270))
 	await _go(Vector2(2436, -270))
 	await _go(Vector2(2436, -186))
-	await _tap(KEY_E)
-	_expect(_game.trade.player[&"grain"] == 2, "finite harvested wheat pickup")
+	await _produce(&"farm", &"grain", 4)
 	await _go(Vector2(2436, -270))
 	await _go(Vector2(2861, -270), true)
 	await _go(Vector2(2861, -51))
@@ -277,17 +291,17 @@ func _return_and_routines() -> void:
 	_expect(_game.combat.threats[0].hp == 0, "unloaded road threat was regenerated")
 	_expect(not _game.stream.loaded.has(&"willow"), "second village scene not unloaded")
 	await _go(Vector2(354, 274))
-	_game.clock.hours = floorf(_game.clock.hours / 24.0) * 24.0 + 10.0
+	_game.clock.hours = floorf(_game.clock.hours / 24.0 + 1.0) * 24.0 + 10.0
 	await _wait_until(func() -> bool: return _game.residents[&"adel"].at_work, 900)
 	await _tap(KEY_E)
 	_game.hud.resource_requested.emit(&"grain")
 	_game.hud.market_action.emit(&"list")
-	await _wait_until(func() -> bool: return not _game.trade.villages[&"oak"].offers.has(&"grain"), 400)
+	await _wait_until(func() -> bool: return not _game.trade.villages[&"oak"].offers.has(&"grain"), 1800)
 	_expect(_game.trade.villages[&"oak"].bought[&"grain"] == 1, "return grain sale")
 	await _tap(KEY_ESCAPE)
 	_game.clock.hours = floorf(_game.clock.hours / 24.0) * 24.0 + 22.0
 	_expect(_game.clock.daylight().r < 0.7, "night lighting")
-	await _wait_until(_all_home, 1300)
+	await _wait_until(_all_home, 3600)
 	_expect(_all_home(), "resident did not walk home after shift")
 	for resident in _game.residents.values():
 		_expect(resident.position.distance_to(resident.definition.route[0]) < 1.0, "home position persisted incorrectly")

@@ -9,11 +9,15 @@ const Stream = preload("res://region_stream.gd")
 const Combat = preload("res://combat.gd")
 const Probe = preload("res://probe.gd")
 const Equipment = preload("res://equipment.gd")
+const Economy = preload("res://economy.gd")
+const Livelihood = preload("res://livelihood.gd")
+const WorkActivity = preload("res://work_activity.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
 const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
-const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب", &"gel": "هلام علاجي", &"hide": "جلود"}
+const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب", &"gel": "هلام علاجي", &"hide": "جلود", &"bread": "الخبز", &"tools": "الأدوات", &"seed": "البذور", &"water": "الماء"}
+const WORKERS := {&"mine": &"hazem", &"farm": &"maryam", &"chop": &"suhail", &"bake": &"adel", &"smith": &"rashid"}
 const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(1890, -310)}
 const MERCHANTS := {&"oak": &"salma", &"willow": &"layla"}
 const BUYERS := {&"oak": &"adel", &"willow": &"faris"}
@@ -29,6 +33,9 @@ var hud := Hud.new()
 var stream := Stream.new()
 var combat := Combat.new()
 var probe := Probe.new()
+var economy := Economy.new()
+var livelihood := Livelihood.new()
+var _work_view := WorkActivity.new()
 var atlas: CanvasLayer
 var equipment: CanvasLayer
 var player: Actor
@@ -47,6 +54,9 @@ var _status_elapsed := 0.0
 var _perf_visible := false
 var _hint := ""
 var _minute := ""
+var _economy_elapsed := 0.0
+var _player_was_working := false
+var _world_genesis: Dictionary = {}
 
 func _ready() -> void:
 	_bind_input()
@@ -67,8 +77,14 @@ func _ready() -> void:
 		resident.configure(load("res://residents/%s.tres" % id))
 		residents[resident.definition.id] = resident
 		add_child(resident)
+	economy.configure(trade, residents, clock.hours)
+	player.add_child(_work_view)
 
 	add_child(hud)
+	add_child(livelihood)
+	livelihood.work_requested.connect(_begin_work)
+	livelihood.work_cancelled.connect(_cancel_work)
+	livelihood.bread_requested.connect(_eat_bread)
 	atlas = preload("res://atlas.tscn").instantiate()
 	add_child(atlas)
 	hud.market_action.connect(_market_action)
@@ -84,6 +100,7 @@ func _ready() -> void:
 	combat.inventory = trade.player
 	combat.inventory_changed.connect(_update_inventory)
 	add_child(combat)
+	_world_genesis = _world_explained()
 	if DisplayServer.get_name() != "headless":
 		combat.warm_up()
 	equipment = Equipment.new()
@@ -113,29 +130,43 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
 	var speed := Actor.WALK
-	if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open():
+	if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if Input.is_action_pressed(&"run"):
 			speed = Actor.RUN
 	player.drive(direction, speed, delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not atlas.is_open() and not equipment.is_open():
+		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
-		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open():
+		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
 			combat.attack(_attack_direction)
 		_attack_direction = Vector2.ZERO
 
 	for resident in residents.values():
 		resident.advance(clock.hour, delta)
+	_economy_elapsed += delta
+	if _economy_elapsed >= 0.15:
+		_economy_elapsed = 0.0
+		economy.set_player_presence(player.position)
+		economy.advance(clock.hours)
+		for id in residents:
+			residents[id].set_activity(economy.activity_for(id))
+		var pending: bool = not economy.player_job.is_empty()
+		if _player_was_working and not pending:
+			hud.notify("انتهى العمل. راجع حقيبتك ورصيدك.")
+		_player_was_working = pending
+		_refresh_livelihood()
+		_update_inventory()
+		for village in BUYERS:
+			var buyer_present: bool = residents[BUYERS[village]].position.distance_to(MARKET_SPOTS[village]) <= REACH
+			var sold := trade.settle(village, clock.hours, buyer_present)
+			for resource in sold:
+				hud.notify("اشترى %s %s من عرضك." % [residents[BUYERS[village]].definition.title, RESOURCE_NAMES[resource]])
 	if combat.tick(delta):
 		_update_inventory()
-	for village in BUYERS:
-		var sold := trade.settle(village, clock.hours, residents[BUYERS[village]].at_work)
-		for resource in sold:
-			hud.notify("اشترى %s %s من عرضك." % [residents[BUYERS[village]].definition.title, RESOURCE_NAMES[resource]])
 	_update_context()
 
 func _process(delta: float) -> void:
@@ -149,7 +180,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open():
+		if not hud.is_market_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open():
 			_attack_direction = (get_global_mouse_position() - player.position - Vector2(0, -12)).normalized()
 			_attack_pending = true
 		return
@@ -175,7 +206,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"dismiss"):
-		if equipment.is_open():
+		if livelihood.is_open():
+			livelihood.close()
+		elif equipment.is_open():
 			equipment.close()
 		elif atlas.is_open():
 			atlas.close()
@@ -184,11 +217,13 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
+	livelihood.close()
 	equipment.close()
 	hud.close_market()
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
+	livelihood.close()
 	hud.close_market()
 	atlas.close()
 	equipment.toggle()
@@ -251,12 +286,13 @@ func _interact() -> void:
 			_update_inventory()
 			hud.open_market()
 			return
+	for profession in WORKERS:
+		if _near(residents[WORKERS[profession]].definition.route[-1]):
+			_open_work(profession)
+			return
 	for site in GATHER_SPOTS:
 		if _near(site.position):
-			if trade.gather(site.resource):
-				hud.notify("جمعت قطعة من %s." % RESOURCE_NAMES[site.resource])
-			else:
-				hud.notify("نفد المخزون المتاح في هذا الموقع.")
+			_open_work({&"iron_ore": &"mine", &"wood": &"chop", &"grain": &"farm"}[site.resource])
 			return
 	combat.collect_loot()
 
@@ -305,6 +341,7 @@ func _update_inventory() -> void:
 	hud.show_market(local.stock[selected_resource], trade.player[&"copper"],
 		trade.player[selected_resource], local.offers.has(selected_resource),
 		local.buyer_copper, local.buy[selected_resource], local.sell[selected_resource])
+	_refresh_livelihood()
 
 func _update_context() -> void:
 	var region: Resource = stream.region_at(player.position)
@@ -329,9 +366,9 @@ func _update_context() -> void:
 	for village in MARKET_SPOTS:
 		if _near(MARKET_SPOTS[village]):
 			hint = "E  ·  السوق" if residents[MERCHANTS[village]].at_work else "E  ·  السوق، التاجر في الطريق"
-	for site in GATHER_SPOTS:
-		if _near(site.position):
-			hint = "E  ·  جمع %s" % RESOURCE_NAMES[site.resource] if trade.sources[site.resource] > 0 else "نفد المخزون المتاح"
+	for profession in WORKERS:
+		if _near(residents[WORKERS[profession]].definition.route[-1]):
+			hint = "E  ·  %s — عمل أو إنتاج" % Livelihood.TITLES[profession]
 	if hint.is_empty() and combat.has_loot_nearby():
 		hint = "E  ·  جمع الغنيمة"
 	if hint != _hint:
@@ -339,6 +376,8 @@ func _update_context() -> void:
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	economy.cancel_player_work()
+	livelihood.close()
 	equipment.close()
 	hud.close_market()
 	atlas.close()
@@ -348,3 +387,62 @@ func _return_to_village() -> void:
 	player.reset_physics_interpolation()
 	player.hp = player.max_hp
 	hud.notify("أعادتك الإصابة إلى عين السنديان.")
+
+func _open_work(profession: StringName) -> void:
+	hud.close_market()
+	var recipe: Dictionary = Economy.RECIPES[profession]
+	var inputs: Array[String] = []
+	var outputs: Array[String] = []
+	for resource in recipe.get("inputs", {}):
+		inputs.append("%s ×%d" % [RESOURCE_NAMES.get(resource, str(resource)), recipe.inputs[resource]])
+	for resource in recipe.get("outputs", {}):
+		outputs.append("%s ×%d" % [RESOURCE_NAMES.get(resource, str(resource)), recipe.outputs[resource]])
+	var description := "المواد: %s\nالناتج: %s\nالمدة %.0f ثانية · الأجر %d نحاس، أو إنتاج لحسابك." % [
+		"، ".join(inputs), "، ".join(outputs), recipe.duration * WorldClock.SECONDS_PER_HOUR, recipe.wage]
+	livelihood.open_site(profession, description)
+	_refresh_livelihood()
+
+func _begin_work(profession: StringName, own_inputs: bool) -> void:
+	if not livelihood.is_open() or not WORKERS.has(profession) or not _near(residents[WORKERS[profession]].definition.route[-1]):
+		return
+	economy.set_player_presence(player.position)
+	if economy.begin_player_work(profession, clock.hours, own_inputs):
+		_player_was_working = true
+		_refresh_livelihood("بدأ العمل. الابتعاد عن الموقع يلغي العمل ويعيد الحجز.")
+	else:
+		_refresh_livelihood("تعذّر البدء: عمل قائم، أو نقص في المواد أو ميزانية الأجر.")
+
+func _cancel_work() -> void:
+	if economy.cancel_player_work():
+		_player_was_working = false
+		_refresh_livelihood("أُلغي العمل وأُعيدت المواد والأموال المحجوزة.")
+
+func _eat_bread() -> void:
+	if trade.player.get(&"bread", 0) > 0 and economy.eat_player_bread():
+		_refresh_livelihood("تناولت رغيفًا من حقيبتك.")
+
+func _refresh_livelihood(message := "") -> void:
+	if not livelihood.is_node_ready():
+		return
+	var pending: bool = not economy.player_job.is_empty()
+	var status := "لا يوجد عمل جارٍ"
+	var activity: StringName = &"idle"
+	if pending:
+		activity = economy.player_job.profession
+		status = "عمل جارٍ: %s — المتبقي %.0f ثانية" % [Livelihood.TITLES.get(activity, "عمل"),
+			maxf(0.0, economy.player_job.due - clock.hours) * WorldClock.SECONDS_PER_HOUR]
+	_work_view.set_activity(activity)
+	livelihood.refresh("نحاس %d · خبز %d · أدوات %d · جوع %.0f/100\n%s" % [trade.player[&"copper"],
+		trade.player.get(&"bread", 0), trade.player.get(&"tools", 0), economy.player_hunger, status], pending,
+		trade.player.get(&"bread", 0) > 0, message)
+
+func _world_explained() -> Dictionary:
+	var result: Dictionary = economy.audited_totals()
+	var reserve: Dictionary = combat.loot_reserve()
+	for resource in reserve:
+		result[resource] = result.get(resource, 0) + reserve[resource]
+	return result
+
+func world_audit() -> Dictionary:
+	var current := _world_explained()
+	return {"valid": current == _world_genesis, "initial": _world_genesis.duplicate(), "explained": current}

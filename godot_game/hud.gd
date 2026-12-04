@@ -16,13 +16,15 @@ const MUTED := Color("#bdc9af")
 const ORE := preload("res://assets/hud/iron.png")
 const AVATAR := preload("res://assets/hud/avatar.png")
 const SHOP := preload("res://assets/hud/shop.png")
-const MARKET_RESOURCES := {&"iron_ore": "خام", &"grain": "قمح", &"wood": "خشب", &"gel": "هلام", &"hide": "جلود"}
+const MARKET_RESOURCES := {&"iron_ore": "خام", &"grain": "قمح", &"wood": "خشب", &"gel": "هلام", &"hide": "جلود", &"bread": "خبز", &"tools": "أدوات"}
 const MARKET_ICONS := {
 	&"iron_ore": ORE,
 	&"grain": preload("res://assets/hud/wheat.png"),
 	&"wood": preload("res://assets/hud/wood.png"),
 	&"gel": preload("res://assets/hud/gel.png"),
 	&"hide": preload("res://assets/hud/hide.png"),
+	&"bread": preload("res://assets/hud/bread.svg"),
+	&"tools": preload("res://assets/hud/tools.svg"),
 }
 
 var _font := SystemFont.new()
@@ -241,16 +243,16 @@ func _build_market() -> void:
 	_button(panel, Rect2(12, 11, 77, 28), "إغلاق · Esc",
 		func() -> void: market_action.emit(&"close"))
 	_rect(panel, Rect2(12, 61, 324, 1), EDGE)
-	var column := 272
+	var column := 290
 	var group := ButtonGroup.new()
 	for resource: StringName in MARKET_RESOURCES:
-		var tab := _button(panel, Rect2(column, 66, 64, 22), MARKET_RESOURCES[resource],
+		var tab := _button(panel, Rect2(column, 66, 45, 22), MARKET_RESOURCES[resource],
 			func() -> void: resource_requested.emit(resource))
 		tab.toggle_mode = true
 		tab.button_group = group
 		tab.set_pressed_no_signal(resource == &"iron_ore")
 		_resource_buttons[resource] = tab
-		column -= 65
+		column -= 46
 
 	var dealer := _panel(panel, Rect2(179, 94, 157, 49), INSET, EDGE, false)
 	_item_icon = _icon(dealer, Rect2(9, 8, 32, 32), ORE)

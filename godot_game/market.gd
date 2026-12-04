@@ -1,11 +1,12 @@
 extends RefCounted
 
 signal changed
+signal transaction(village: StringName, kind: StringName, resource: StringName, quantity: int, copper: int)
 
-const RESOURCES: Array[StringName] = [&"iron_ore", &"grain", &"wood", &"gel", &"hide"]
-const INSPECTION_HOURS := 1.0
+const RESOURCES: Array[StringName] = [&"iron_ore", &"grain", &"wood", &"gel", &"hide", &"bread", &"tools"]
+const INSPECTION_HOURS := 0.25
 
-var player := {&"copper": 14, &"iron_ore": 0, &"grain": 0, &"wood": 0, &"gel": 0, &"hide": 0}
+var player := {&"copper": 14, &"iron_ore": 0, &"grain": 0, &"wood": 0, &"gel": 0, &"hide": 0, &"bread": 0, &"tools": 0, &"seed": 0, &"water": 0}
 var used_gel := 0
 var villages := {
 	&"oak": {
@@ -23,7 +24,15 @@ var villages := {
 		"sell": {&"iron_ore": 11, &"grain": 2, &"wood": 3, &"gel": 2, &"hide": 4},
 		"offers": {}, "buyer_since": -1.0}
 }
-var sources := {&"iron_ore": 3, &"grain": 3, &"wood": 3, &"gel": 0, &"hide": 0}
+var sources := {&"iron_ore": 3, &"grain": 3, &"wood": 3, &"gel": 0, &"hide": 0, &"bread": 0, &"tools": 0}
+
+func _init() -> void:
+	for local in villages.values():
+		for resource in [&"bread", &"tools"]:
+			local.stock[resource] = 0
+			local.bought[resource] = 0
+			local.buy[resource] = 3 if resource == &"bread" else 10
+			local.sell[resource] = 2 if resource == &"bread" else 7
 
 func buy(village: StringName, resource: StringName) -> bool:
 	if not villages.has(village) or resource not in RESOURCES:
@@ -36,6 +45,7 @@ func buy(village: StringName, resource: StringName) -> bool:
 	local.merchant_copper += price
 	player[&"copper"] -= price
 	player[resource] += 1
+	transaction.emit(village, &"player_buy", resource, 1, price)
 	changed.emit()
 	return true
 
@@ -77,6 +87,7 @@ func settle(village: StringName, hour: float, buyer_present: bool) -> Array[Stri
 		local.bought[resource] += 1
 		local.offers.erase(resource)
 		sold.append(resource)
+		transaction.emit(village, &"player_sell", resource, 1, price)
 	if not sold.is_empty():
 		changed.emit()
 	return sold

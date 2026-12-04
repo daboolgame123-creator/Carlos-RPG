@@ -91,9 +91,10 @@ func refresh() -> void:
 	if _combat == null or _trade == null or _bag == null:
 		return
 	var inventory: Dictionary = _trade.player
-	_bag.text = "نحاس %d   ·   خام %d   ·   قمح %d   ·   خشب %d   ·   هلام %d   ·   جلد %d" % [
+	_bag.text = "نحاس %d · خام %d · قمح %d · خشب %d · هلام %d · جلد %d · خبز %d · أدوات %d" % [
 		inventory[&"copper"], inventory[&"iron_ore"], inventory[&"grain"], inventory[&"wood"],
-		inventory[&"gel"], inventory[&"hide"]]
+		inventory[&"gel"], inventory[&"hide"], inventory.get(&"bread", 0), inventory.get(&"tools", 0)]
+	_bag.add_theme_font_size_override("font_size", 11)
 	_summary.text = "السلاح المجهّز: %s   ·   الصحة %d/%d" % [
 		Weapons.DATA[_combat.weapon_id].title, _combat.player.hp, _combat.player.max_hp]
 	for index in Weapons.IDS.size():

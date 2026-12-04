@@ -1,6 +1,6 @@
 extends Node
 
-const SECONDS_PER_HOUR := 6.0
+const SECONDS_PER_HOUR := 20.0
 
 var hours := 7.7
 var day: int:

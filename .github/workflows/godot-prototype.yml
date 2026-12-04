@@ -67,6 +67,12 @@ jobs:
         run: |
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify autonomous production, escrow and physical work views
+        run: |
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economy.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_activity.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify the exported game on Windows
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'carlos-verify.log'
