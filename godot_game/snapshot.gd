@@ -274,8 +274,9 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.clock.hours = state.clock.hours
 	game._economy_elapsed = state.clock.economy_elapsed
 	_restore(game.player, state.player)
-	game.recovery.state = state.extensions.get(&"recovery", Recovery.new().state).duplicate()
-	game.mount.state = state.extensions.get(&"mount", Mount.new().state).duplicate()
+	game.recovery.state = Recovery.upgrade_save(state.extensions.get(&"recovery", Recovery.new().state))
+	game.mount.state = Mount.upgrade_save(state.extensions.get(&"mount", Mount.new().state))
+	game.mount._reset_path()
 	if is_instance_valid(game.player.damage_numbers): game.player.damage_numbers.entries.clear()
 	for id in PEOPLE:
 		var resident = game.residents[id]

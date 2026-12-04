@@ -263,6 +263,7 @@ func _physics_process(delta: float) -> void:
 	player.drive(direction, speed, delta)
 	mount.constrain_travel(previous_position)
 	mount.sync()
+	mount.advance(delta)
 	if _interact_pending:
 		_interact_pending = false
 		if not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():

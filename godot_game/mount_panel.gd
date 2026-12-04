@@ -4,6 +4,7 @@ var _overlay: ColorRect
 var _details: Label
 var _buy: Button
 var _ride: Button
+var _follow: Button
 var _game: Node
 
 func _ready() -> void:
@@ -20,12 +21,15 @@ func _ready() -> void:
 	skin._button(panel, Rect2(12, 11, 90, 23), "إغلاق · Esc", close)
 	_details = skin._label(panel, Rect2(15, 43, 410, 89), "", 12, skin.TEXT)
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_buy = skin._button(panel, Rect2(225, 147, 200, 29), "شراء · %d نحاس" % _game.mount.PRICE, func() -> void:
+	_buy = skin._button(panel, Rect2(295, 147, 130, 29), "شراء · %d نحاس" % _game.mount.PRICE, func() -> void:
 		if _game.mount.buy(): skin.notify("اشتريت الحصان؛ دُفع النحاس للتاجر.")
 		refresh())
-	_ride = skin._button(panel, Rect2(15, 147, 200, 29), "ركوب", func() -> void:
+	_ride = skin._button(panel, Rect2(15, 147, 128, 29), "ركوب", func() -> void:
 		if _game.mount.toggle(): close()
 		else: refresh())
+	_follow = skin._button(panel, Rect2(155, 147, 128, 29), "اتبعني", func() -> void:
+		_game.mount.set_following(_game.mount.state.mode != &"follow")
+		refresh())
 	_overlay.hide()
 
 func open() -> void:
@@ -43,8 +47,10 @@ func refresh() -> void:
 	var state: Dictionary = _game.mount.state
 	var region: Resource = _game.stream.region_at(state.position)
 	_details.text = "%s\nالموقع: %s · المسافة %.0f\nسرعة الركوب %d · لا قتال أثناء الركوب.\nH لفتح النافذة · E قرب حصانك للركوب أو النزول." % [
-		"حصانك المملوك" if state.owner == &"player" else "حصان التاجرة سلمى · مخزون واحد محدود قرب السوق",
+		("حصانك المملوك · " + ("راكب" if state.mounted else ("يتبعك" if state.mode == &"follow" else "ينتظر"))) if state.owner == &"player" else "حصان التاجرة سلمى · مخزون واحد محدود قرب السوق",
 		region.title, _game.player.position.distance_to(state.position), _game.mount.SPEED]
 	_ride.text = "نزول" if state.mounted else "ركوب"
 	Feedback.button(_buy, _game.mount.buy_reason())
 	Feedback.button(_ride, _game.mount.ride_reason())
+	_follow.text = "انتظر" if state.mode == &"follow" else "اتبعني"
+	Feedback.button(_follow, _game.mount.follow_reason())

@@ -1,3 +1,8 @@
+## CARLOS-GODOT-06F-A
+
+LOCAL_ACCEPTANCE_PASS / CI_AND_DESKTOP_PENDING. 452 follow/recovery checks, 117 existing mount checks. [Plan](../../engineering/CARLOS_GODOT_06FA_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06FA_REPORT.md). One agent; no added features; stop after delivery for independent review.
+
+---
 ## CARLOS-GODOT-06E
 
 CLOSED_TECHNICALLY / READY_FOR_OWNER_TRIAL. E1: d89c787b / CI47402625454; E2: ae0f4fdb / CI47406728381 SUCCESS. 125 combat repairs + 117 mount checks; Windows x4: 60 FPS, max23.29ms. Desktop updated; latest primary/backup saves preserved. Stop for owner trial. [Plan](../../engineering/CARLOS_GODOT_06E_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06E_REPORT.md).

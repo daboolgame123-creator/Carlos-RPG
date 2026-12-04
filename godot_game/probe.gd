@@ -74,7 +74,7 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	if "--world-speed=4" in arguments:
 		_game.clock.rate = 4
 		_game.hud.show_speed(4)
-	if "--benchmark-mounted" in arguments:
+	if "--benchmark-mounted" in arguments or "--benchmark-follow" in arguments:
 		# Disposable benchmark only; preserve the existing world cash total.
 		_game.player.position = Vector2(354, 274)
 		_game.residents[&"salma"].unbind()
@@ -90,6 +90,10 @@ func _benchmark(arguments: PackedStringArray) -> void:
 			return
 		_game.player.position = _game.SPAWN
 		_game.mount.sync()
+		if "--benchmark-follow" in arguments:
+			if not _game.mount.toggle():
+				get_tree().quit(2)
+				return
 	if DisplayServer.get_name() == "headless":
 		printerr("Benchmark requires rendered frames.")
 		get_tree().quit(2)
@@ -128,7 +132,7 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	var riding_trial := "--benchmark-mounted" in arguments
 	var remount_after_combat := false
 	var combat_sample := {"damage_taken": 0, "defeats": 0}
-	if riding_trial:
+	if riding_trial or "--benchmark-follow" in arguments:
 		_game.player.damaged.connect(func(amount: int) -> void:
 			combat_sample.damage_taken += amount
 			if _game.player.hp == 0: combat_sample.defeats += 1)
@@ -188,6 +192,15 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	result["godot"] = Engine.get_version_info().string
 	result["world_speed"] = _game.clock.rate
 	result["mounted"] = _game.mount.state.mounted
+	result["horse_mode"] = _game.mount.state.mode
+	result["horse_distance"] = snappedf(_game.player.position.distance_to(_game.mount.state.position),0.01)
+	result["horse_plan_max_ms"] = snappedf(_game.mount.plan_max_ms,0.001)
+	result["horse_follow_max_ms"] = snappedf(_game.mount.follow_max_ms,0.001)
+	result["horse_detour_max_ms"] = snappedf(_game.mount.detour_max_ms,0.001)
+	result["horse_motion_max_ms"] = snappedf(_game.mount.motion_max_ms,0.001)
+	result["horse_leg_max_ms"] = snappedf(_game.mount.leg_max_ms,0.001)
+	result["horse_sync_max_ms"] = snappedf(_game.mount.sync_max_ms,0.001)
+	result["horse_iterations_max"] = _game.mount.follow_iterations_max
 	result["final_position"] = str(_game.player.position)
 	result["final_health"] = _game.player.hp
 	result["waypoint"] = waypoint
@@ -221,7 +234,8 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		result["next_draw_p95_ms"] = snappedf(_percentile(_changes, 0.95), 0.01)
 	print("CARLOS_BENCHMARK ", JSON.stringify(result))
 	var mount_ok: bool = "--benchmark-mounted" not in arguments or _game.mount.state.mounted
-	get_tree().quit(0 if crossed and returned and mount_ok and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
+	var follow_ok: bool = "--benchmark-follow" not in arguments or (_game.mount.state.mode == &"follow" and _game.player.position.distance_to(_game.mount.state.position) <= 50.0)
+	get_tree().quit(0 if crossed and returned and mount_ok and follow_ok and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
 
 func _sample_change(action: StringName, moving: bool) -> void:
 	var timestamp := Time.get_ticks_usec()

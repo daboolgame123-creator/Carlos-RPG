@@ -1,4 +1,29 @@
-extends StaticBody2D
+extends Node2D
+var facing := Vector2.RIGHT
+var stride := 0.0
+var collision_layer := 0
+var _parked: StaticBody2D
+
+func collision_rid() -> RID:
+	return _parked.get_rid() if is_instance_valid(_parked) else RID()
+
+func set_blocking(value: bool) -> void:
+	if value == (collision_layer != 0): return
+	collision_layer = 4 if value else 0
+	if not value:
+		remove_child(_parked)
+		_parked.queue_free()
+		_parked = null
+		return
+	_parked = StaticBody2D.new()
+	_parked.collision_layer = 4
+	_parked.collision_mask = 0
+	var collider := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 10.0
+	collider.shape = circle
+	_parked.add_child(collider)
+	add_child(_parked)
 
 static func paint(canvas: CanvasItem, facing: Vector2, stride := 0.0) -> void:
 	var side := -1.0 if facing.x < 0.0 else 1.0
@@ -17,13 +42,7 @@ static func paint(canvas: CanvasItem, facing: Vector2, stride := 0.0) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 
 func _ready() -> void:
-	collision_layer = 4
-	collision_mask = 0
-	var collider := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 10.0
-	collider.shape = circle
-	add_child(collider)
+	set_blocking(true)
 
 func _draw() -> void:
-	paint(self, Vector2.RIGHT)
+	paint(self, facing, stride)

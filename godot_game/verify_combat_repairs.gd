@@ -139,19 +139,19 @@ func _swords_and_numbers() -> void:
 
 func _recovery() -> void:
 	var samples := []
-	for rate in [1, 4]:
+	for rate in [1, 2, 4]:
 		var game = _game()
 		game.clock.rate = rate
 		game.player.hurt(3)
-		for frame in 1079: game._physics_process(1.0 / 60.0)
-		_expect(game.player.hp == 5, "recovery before real 18 seconds at x%d" % rate)
+		for frame in 299: game._physics_process(1.0 / 60.0)
+		_expect(game.player.hp == 5, "recovery before real 5 seconds at x%d" % rate)
 		game._physics_process(1.0 / 60.0)
-		_expect(game.player.hp == 6, "first recovery not at real 18 seconds at x%d" % rate)
+		_expect(game.player.hp == 6, "first recovery not at real 5 seconds at x%d" % rate)
 		var saved: Dictionary = game._snapshot.capture(game)
 		_expect(game._snapshot.validate(saved).ok, "recovery save invalid")
 		var next = _game()
 		_expect(next._snapshot.apply_validated(next, saved).ok and next.player.hp == 6 and next.recovery.state == game.recovery.state, "reload granted health or reset recovery")
-		for frame in 599: next._physics_process(1.0 / 60.0)
+		for frame in 239: next._physics_process(1.0 / 60.0)
 		_expect(next.player.hp == 6, "reload made next point early")
 		next._physics_process(1.0 / 60.0)
 		_expect(next.player.hp == 7, "reload lost partial real timer")
@@ -167,13 +167,13 @@ func _recovery() -> void:
 		for frame in 1200: next.recovery.advance(next.player, 1.0 / 60.0, true)
 		_expect(next.player.hp == 6 and next.recovery.state.quiet == 0.0, "active combat recovers hp")
 		var corrupt := saved.duplicate(true)
-		corrupt.extensions[&"recovery"].elapsed = 10.0
+		corrupt.extensions[&"recovery"].elapsed = 4.0
 		_expect(not game._snapshot.validate(corrupt).ok, "invalid recovery timer accepted")
 		samples.append(game.player.hp)
 		game.queue_free()
 		next.queue_free()
 		await process_frame
-	_expect(samples[0] == samples[1], "world acceleration accelerated recovery")
+	_expect(samples[0] == samples[1] and samples[0] == samples[2], "world acceleration accelerated recovery")
 
 func _feedback() -> void:
 	var game = _game()
@@ -213,6 +213,8 @@ func _legacy(path: String) -> void:
 		# Region cache membership is presentation only. Owner saves may contain
 		# poses from a formerly loaded neighbor which the new stream now unloads.
 		var expected: Dictionary = decoded.state.duplicate(true)
+		if expected.extensions.has(&"recovery"): expected.extensions[&"recovery"] = preload("res://recovery.gd").upgrade_save(expected.extensions[&"recovery"])
+		if expected.extensions.has(&"mount"): expected.extensions[&"mount"] = preload("res://mount.gd").upgrade_save(expected.extensions[&"mount"])
 		for state in [current, expected]:
 			for threat in state.combat.threats: threat.pose = {}
 			if state.extensions.has(&"lifecycle"):
@@ -221,7 +223,8 @@ func _legacy(path: String) -> void:
 			if field != "extensions": _expect(current[field] == expected[field], "legacy core changed: " + _diff(expected[field], current[field], field))
 		for key in decoded.state.extensions:
 			_expect(current.extensions[key] == expected.extensions[key], "legacy progress changed: " + _diff(expected.extensions[key], current.extensions[key], str(key)))
-		_expect(game.recovery.state.quiet == 0.0 and game.recovery.state.elapsed == 0.0, "retroactive recovery")
+		var recovery: Dictionary = preload("res://recovery.gd").upgrade_save(decoded.state.extensions.get(&"recovery",preload("res://recovery.gd").new().state))
+		_expect(game.recovery.state == recovery, "retroactive recovery")
 		current = game._snapshot.capture(game)
 		for attempt in 2:
 			var next = _game()
