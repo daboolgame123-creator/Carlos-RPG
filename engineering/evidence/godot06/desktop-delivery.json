@@ -1,0 +1,8 @@
+﻿{
+    "save_files_unchanged":  true,
+    "code_sha":  "fd5b382d8694cc4b7b080a5165c1fc6d59c45059",
+    "exported_verification":  "CARLOS_VERIFY PASS",
+    "installer":  "godot_game/tools/update-local.ps1",
+    "installed_sha256":  "FC0C22207931AD0BCD2CCCEB4127C472B6B8E0BEF41F83DB9B70DDE811FB1BB4",
+    "previous_sha256":  "C0BEF764A478DEDAB7E4BDD74387CBADF20FA08AC1813D346DE2A6126F6B3722"
+}
