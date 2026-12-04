@@ -70,6 +70,11 @@ func first_offer(world: Dictionary) -> int:
 		step(world)
 		for contract in world.guild.contracts.values():
 			if contract.status == &"offered":
+				# A single-convoy combat/settlement fixture: reverse offers can now
+				# overlap a second caravan whose NPC kills the same finite goblin.
+				# Full multi-caravan traffic remains covered by endurance tests.
+				for id in world.economy.caravans:
+					if id != contract.caravan: world.guild.caravan_condition[id].paused = true
 				return contract.id
 	return 0
 
@@ -246,7 +251,7 @@ func _player_journey(wounded_merchant: bool) -> void:
 		# A declared pre-injured merchant is a rejection/failure probe, not a
 		# second world genesis or a resource/capital change.
 		guild.caravan_condition[caravan.id].hp = 1
-	var approach: PackedVector2Array = guild._hall_to_market(world.player_position)
+	var approach: PackedVector2Array = guild._joining_route(world.player_position,contract.origin)
 	var waypoint := 0
 	var attack_cooldown := 0.0
 	var alive_before: int = world.adapter.snapshot_threat(Guild.GOBLIN).hp
