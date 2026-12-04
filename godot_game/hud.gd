@@ -10,6 +10,7 @@ signal session_requested
 signal guild_requested
 signal progression_requested
 signal speed_requested
+signal mount_requested
 
 const INK := Color("#132720f5")
 const PANEL := Color("#172d24")
@@ -260,14 +261,17 @@ func _build_status() -> void:
 	_performance_card.hide()
 
 func _build_controls() -> void:
-	var dock := _panel(_chrome, Rect2(390, 323, 242, 29), INK, EDGE)
+	var dock := _panel(_chrome, Rect2(356, 323, 276, 29), INK, EDGE)
 	_dock_item(dock, &"equipment", 4, "الحقيبة والعتاد · I", "M4 5H12V14H4Z M6 5V2H10V5 M4 8H12 M7 8V10H9V8", func() -> void: equipment_requested.emit())
 	_dock_item(dock, &"atlas", 38, "أطلس الطريق · M", "M2 4L6 2L10 4L14 2V12L10 14L6 12L2 14Z M6 2V12 M10 4V14", func() -> void: atlas_requested.emit())
 	_dock_item(dock, &"guild", 72, "النقابة · G", "M3 2H13V8L8 14L3 8Z M5 5L11 10 M11 5L5 10", func() -> void: guild_requested.emit())
 	_dock_item(dock, &"news", 106, "أخبار السوق · N", "M4 2H12V13H4Z M6 5H10 M6 8H10 M6 11H9", func() -> void: news_requested.emit())
 	_dock_item(dock, &"session", 140, "الحفظ والقائمة · Esc", "M3 4H13 M3 8H13 M3 12H13", func() -> void: session_requested.emit())
 	_dock_item(dock, &"progression", 174, "تطور الشخصية وإتقان الأسلحة · C", "M2 12L6 8L9 10L14 3 M10 3H14V7", func() -> void: progression_requested.emit())
-	var help := _button(dock, Rect2(208, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
+	var horse := _button(dock, Rect2(208, 3, 30, 23), "H", func() -> void: mount_requested.emit())
+	horse.tooltip_text = "الحصان والتنقل · H"
+	_dock_buttons[&"mount"] = horse
+	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
 	_help_card = _panel(_chrome, Rect2(420, 202, 212, 116), PANEL, BRASS)

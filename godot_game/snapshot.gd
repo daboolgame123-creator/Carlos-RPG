@@ -12,6 +12,7 @@ const Progression = preload("res://progression.gd")
 const Armory = preload("res://armory.gd")
 const Lifecycle = preload("res://monster_lifecycle.gd")
 const Recovery = preload("res://recovery.gd")
+const Mount = preload("res://mount.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -103,6 +104,8 @@ func capture(game: Node) -> Dictionary:
 		combat.threats.append(saved)
 	var extensions := {}
 	extensions[&"recovery"] = game.recovery.state.duplicate()
+	extensions[&"mount"] = game.mount.state.duplicate()
+	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
 	extensions[&"armory"] = game.armory.state.duplicate(true)
 	var recurrent: Dictionary = game.lifecycle.state.duplicate(true)
@@ -180,10 +183,19 @@ func validate(state: Dictionary) -> Dictionary:
 			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
 	if not _pose(state.player, health) or not _inside(state.player.position):
 		return _bad("SNAPSHOT_PLAYER_INVALID")
+	if state.extensions.has(&"mount"):
+		var mount: Variant = state.extensions[&"mount"]
+		if not Mount.validate(mount, state.player.position, state.player.hp) or not _inside(mount.position):
+			return _bad("SNAPSHOT_MOUNT_INVALID")
+		if mount.mounted and (state.combat.pending_weapon != &"" or state.combat.attack_cooldown > 0.0 \
+			or not state.combat.shots.is_empty()):
+			return _bad("SNAPSHOT_MOUNT_COMBAT_INVALID")
 	if not _trade_valid(state.trade, hour):
 		return _bad("SNAPSHOT_TRADE_INVALID")
 	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour):
 		return _bad("SNAPSHOT_ECONOMY_INVALID")
+	if state.extensions.has(&"mount") and state.extensions[&"mount"].mounted and not state.economy.player_job.is_empty():
+		return _bad("SNAPSHOT_MOUNT_WORK_INVALID")
 	if not _caravans_valid(state.caravans, state.economy.now):
 		return _bad("SNAPSHOT_CARAVAN_INVALID")
 	if not _news_valid(state.news, state.economy._sequence, hour):
@@ -202,7 +214,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount"]:
 			continue
 		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -234,7 +246,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -263,6 +275,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._economy_elapsed = state.clock.economy_elapsed
 	_restore(game.player, state.player)
 	game.recovery.state = state.extensions.get(&"recovery", Recovery.new().state).duplicate()
+	game.mount.state = state.extensions.get(&"mount", Mount.new().state).duplicate()
 	if is_instance_valid(game.player.damage_numbers): game.player.damage_numbers.entries.clear()
 	for id in PEOPLE:
 		var resident = game.residents[id]
@@ -366,6 +379,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor.show_loot(data.pose.warning.loot_visible)
 			actor.queue_redraw()
 	game._sync_caravan_views(0.0)
+	game.mount.sync()
 	game.player.reset_physics_interpolation()
 	game.player.queue_redraw()
 	game.combat.sync_weapon_view()

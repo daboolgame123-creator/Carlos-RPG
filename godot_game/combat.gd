@@ -134,6 +134,10 @@ func can_switch_weapon() -> bool:
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
+	if player.mounted:
+		last_error = &"mounted_combat"
+		rejected.emit(last_error)
+		return
 	if _attack_cooldown > 0.0 or player.hp == 0 or weapon_id == &"" or armory.equipped_family() != weapon_id:
 		return
 	var aim := player.facing if direction.is_zero_approx() or not direction.is_finite() else direction.normalized()

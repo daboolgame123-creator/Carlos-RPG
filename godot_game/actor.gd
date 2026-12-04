@@ -4,8 +4,17 @@ signal motion_changed
 signal damaged(amount: int)
 
 const DamageNumbers = preload("res://damage_numbers.gd")
+const HorseView = preload("res://horse_view.gd")
 var damage_numbers: Node2D
 var strike_reach := 26.0
+var mounted := false
+
+func set_mounted(value: bool) -> void:
+	if mounted == value: return
+	mounted = value
+	var feet := get_child(0) as CollisionShape2D
+	(feet.shape as CircleShape2D).radius = 10.0 if mounted else 7.0
+	queue_redraw()
 
 const ROLE_PLAYER := &"player"
 const ROLE_WOLF := &"wolf"
@@ -104,7 +113,11 @@ func _draw() -> void:
 	if role == ROLE_WOLF:
 		_draw_wolf()
 	else:
+		if mounted:
+			HorseView.paint(self, facing, stride)
+			draw_set_transform(Vector2(0, -12))
 		_draw_person()
+		draw_set_transform(Vector2.ZERO)
 	if swing > 0.0:
 		_draw_swing()
 

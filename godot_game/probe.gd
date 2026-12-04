@@ -74,6 +74,22 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	if "--world-speed=4" in arguments:
 		_game.clock.rate = 4
 		_game.hud.show_speed(4)
+	if "--benchmark-mounted" in arguments:
+		# Disposable benchmark only; preserve the existing world cash total.
+		_game.player.position = Vector2(354, 274)
+		_game.residents[&"salma"].unbind()
+		_game.residents[&"salma"].position = Vector2(354, 274)
+		_game.trade.player[&"copper"] += 4
+		_game.trade.villages[&"oak"].merchant_copper -= 4
+		if not _game.mount.buy():
+			get_tree().quit(2)
+			return
+		_game.player.position = _game.mount.HOME + Vector2(-28, 0)
+		if not _game.mount.toggle():
+			get_tree().quit(2)
+			return
+		_game.player.position = _game.SPAWN
+		_game.mount.sync()
 	if DisplayServer.get_name() == "headless":
 		printerr("Benchmark requires rendered frames.")
 		get_tree().quit(2)
@@ -109,6 +125,13 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		Vector2(2150, 876), Vector2(2074, 808), Vector2(1990, 740), Vector2(2036, 684),
 		Vector2(2036, 306), Vector2(354, 306)])
 	var waypoint := 0
+	var riding_trial := "--benchmark-mounted" in arguments
+	var remount_after_combat := false
+	var combat_sample := {"damage_taken": 0, "defeats": 0}
+	if riding_trial:
+		_game.player.damaged.connect(func(amount: int) -> void:
+			combat_sample.damage_taken += amount
+			if _game.player.hp == 0: combat_sample.defeats += 1)
 	Input.action_press(&"run")
 	while Time.get_ticks_msec() - start < 64000:
 		await RenderingServer.frame_post_draw
@@ -124,6 +147,28 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		if waypoint < tour.size() and _game.player.position.distance_to(tour[waypoint]) < 5.0:
 			waypoint += 1
 		var offset: Vector2 = tour[waypoint] - _game.player.position if waypoint < tour.size() else Vector2.ZERO
+		if riding_trial:
+			var closest: Dictionary = {}
+			var distance := 100.0
+			for threat in _game.combat.all_threats():
+				if is_instance_valid(threat.actor) and threat.actor.hp > 0:
+					var candidate: float = threat.actor.position.distance_to(_game.player.position)
+					if candidate < distance and not _game.combat._blocked(_game.player.position, threat.actor.position):
+						distance = candidate
+						closest = threat
+			if not closest.is_empty() and distance < 65.0 and _game.player.mounted:
+				if _game.mount.toggle(): remount_after_combat = true
+			if remount_after_combat and not _game.player.mounted:
+				if not closest.is_empty():
+					offset = closest.actor.position - _game.player.position
+					if offset.length() < 38.0:
+						_game.combat.attack(offset.normalized())
+						offset = Vector2.ZERO
+				else:
+					offset = _game.mount.state.position - _game.player.position
+					if offset.length() <= _game.mount.REACH:
+						offset = Vector2.ZERO
+						if _game.mount.toggle(): remount_after_combat = false
 		for action in [&"move_left", &"move_right", &"move_up", &"move_down"]:
 			Input.action_release(action)
 		if absf(offset.x) > 2.0:
@@ -131,7 +176,7 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		if absf(offset.y) > 2.0:
 			Input.action_press(&"move_down" if offset.y > 0.0 else &"move_up")
 		for threat in _game.combat.threats:
-			if is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
+			if not _game.player.mounted and is_instance_valid(threat.actor) and threat.actor.hp > 0 and _game.player.position.distance_to(threat.actor.position) < 39.0:
 				_game.combat.attack((threat.actor.position - _game.player.position).normalized())
 	for action in [&"run", &"move_left", &"move_right", &"move_up", &"move_down"]:
 		Input.action_release(action)
@@ -142,6 +187,11 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	var result := _summary(timings)
 	result["godot"] = Engine.get_version_info().string
 	result["world_speed"] = _game.clock.rate
+	result["mounted"] = _game.mount.state.mounted
+	result["final_position"] = str(_game.player.position)
+	result["final_health"] = _game.player.hp
+	result["waypoint"] = waypoint
+	result["combat_sample"] = combat_sample
 	result["renderer"] = RenderingServer.get_current_rendering_method()
 	result["adapter"] = RenderingServer.get_video_adapter_name()
 	result["window"] = str(get_viewport().get_window().size)
@@ -170,7 +220,8 @@ func _benchmark(arguments: PackedStringArray) -> void:
 		result["next_draw_p50_ms"] = snappedf(_percentile(_changes, 0.5), 0.01)
 		result["next_draw_p95_ms"] = snappedf(_percentile(_changes, 0.95), 0.01)
 	print("CARLOS_BENCHMARK ", JSON.stringify(result))
-	get_tree().quit(0 if crossed and returned and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
+	var mount_ok: bool = "--benchmark-mounted" not in arguments or _game.mount.state.mounted
+	get_tree().quit(0 if crossed and returned and mount_ok and _changes.size() == 36 and _logic_changes.size() == 36 else 1)
 
 func _sample_change(action: StringName, moving: bool) -> void:
 	var timestamp := Time.get_ticks_usec()

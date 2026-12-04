@@ -29,6 +29,10 @@ const MonsterLifecycle = preload("res://monster_lifecycle.gd")
 const Feedback = preload("res://operation_feedback.gd")
 const Recovery = preload("res://recovery.gd")
 var recovery := Recovery.new()
+const Mount = preload("res://mount.gd")
+const MountPanel = preload("res://mount_panel.gd")
+var mount := Mount.new()
+var mount_panel := MountPanel.new()
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -209,6 +213,13 @@ func _ready() -> void:
 		test_persistence_override = true
 		save_directory = "user://saves/tests/benchmark-%d" % OS.get_process_id()
 	_initialize_persistence_modules()
+	mount.configure(self)
+	mount.rejected.connect(_operation_rejected)
+	add_child(mount_panel)
+	mount.changed.connect(func() -> void:
+		mount_panel.refresh()
+		_update_inventory())
+	hud.mount_requested.connect(_toggle_mount_panel)
 	add_child(guild_views)
 	guild_views.configure(self)
 	guild_views.sync(0.0)
@@ -247,10 +258,14 @@ func _physics_process(delta: float) -> void:
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if Input.is_action_pressed(&"run"):
 			speed = progression.run_speed()
+	if mount.state.mounted: speed = Mount.SPEED
+	var previous_position := player.position
 	player.drive(direction, speed, delta)
+	mount.constrain_travel(previous_position)
+	mount.sync()
 	if _interact_pending:
 		_interact_pending = false
-		if not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
+		if not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
@@ -267,10 +282,7 @@ func _physics_process(delta: float) -> void:
 	if player.hp <= 0:
 		combat._clear_attacks()
 		_return_to_village()
-	var threatened: bool = combat.player_threatened()
-	for enemy in guild.enemy_ai.values():
-		threatened = threatened or enemy.target == &"player"
-	if recovery.advance(player, delta, threatened): _update_inventory()
+	if recovery.advance(player, delta, _player_in_combat()): _update_inventory()
 	_update_context()
 
 func _world_step(delta: float, combat_delta: float) -> void:
@@ -311,6 +323,8 @@ func _process(delta: float) -> void:
 	if not session_started:
 		return
 	stream.update_position(player.position)
+	mount.sync()
+	if mount_panel.is_open(): mount_panel.refresh()
 	_light.color = clock.daylight()
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
@@ -343,6 +357,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_guild()
 	elif event.is_action_pressed(&"progression"):
 		_toggle_progression()
+	elif event.is_action_pressed(&"mount"):
+		_toggle_mount_panel()
 	elif event.is_action_pressed(&"equip_sword"):
 		_equip(&"sword")
 	elif event.is_action_pressed(&"equip_axe"):
@@ -370,6 +386,8 @@ func _input(event: InputEvent) -> void:
 		if session_menu.is_open():
 			if session_started:
 				_resume_session()
+		elif mount_panel.is_open():
+			mount_panel.close()
 		elif news_panel.is_open():
 			news_panel.close()
 		elif progression_panel.is_open():
@@ -391,6 +409,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _toggle_atlas() -> void:
+	mount_panel.close()
 	progression_panel.close()
 	guild_panel.close()
 	news_panel.close()
@@ -400,6 +419,7 @@ func _toggle_atlas() -> void:
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
+	mount_panel.close()
 	progression_panel.close()
 	guild_panel.close()
 	news_panel.close()
@@ -430,6 +450,7 @@ func _bind_input() -> void:
 	_add_action(&"save_game", [KEY_F5])
 	_add_action(&"guild", [KEY_G])
 	_add_action(&"progression", [KEY_C])
+	_add_action(&"mount", [KEY_H])
 	_add_action(&"equip_sword", [KEY_1])
 	_add_action(&"equip_axe", [KEY_2])
 	_add_action(&"equip_bow", [KEY_3])
@@ -463,6 +484,12 @@ func _near(spot: Vector2) -> bool:
 	return player.position.distance_squared_to(spot) <= REACH * REACH
 
 func _interact() -> void:
+	if mount.state.mounted or (mount.state.owner == &"player" and player.position.distance_to(mount.state.position) <= Mount.REACH):
+		mount.toggle()
+		return
+	if player.position.distance_to(Mount.HOME) <= 30.0 and mount.state.owner == &"oak":
+		_toggle_mount_panel()
+		return
 	if hud.is_market_open():
 		hud.close_market()
 		return
@@ -566,11 +593,17 @@ func _update_context() -> void:
 		hint = "E  ·  جمع الغنيمة"
 	if player.position.distance_to(Guild.HALL) <= Guild.JOIN_REACH:
 		hint = "G أو E  ·  نقابة درب القريتين"
+	if mount.state.mounted:
+		hint = "E · نزول    H · الحصان    انزل قبل القتال"
+	elif player.position.distance_to(mount.state.position) <= Mount.REACH:
+		hint = "E أو H · حصانك" if mount.state.owner == &"player" else "H · حصان سلمى للبيع قرب السوق"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	mount.on_defeat()
+	mount_panel.close()
 	progression_panel.close()
 	if guild != null:
 		guild.abandon(player.position)
@@ -589,6 +622,10 @@ func _return_to_village() -> void:
 	hud.notify("أعادتك الإصابة إلى عين السنديان.")
 
 func _open_work(profession: StringName) -> void:
+	mount_panel.close()
+	if mount.state.mounted:
+		_operation_rejected(&"mounted_work")
+		return
 	hud.close_market()
 	var recipe: Dictionary = Economy.RECIPES[profession]
 	var inputs: Array[String] = []
@@ -603,6 +640,9 @@ func _open_work(profession: StringName) -> void:
 	_refresh_livelihood()
 
 func _begin_work(profession: StringName, own_inputs: bool) -> void:
+	if mount.state.mounted:
+		_operation_rejected(&"mounted_work")
+		return
 	if not livelihood.is_open() or not WORKERS.has(profession) or not _near(residents[WORKERS[profession]].definition.route[-1]):
 		_operation_rejected(&"too_far")
 		return
@@ -658,13 +698,36 @@ func _world_explained() -> Dictionary:
 func world_audit() -> Dictionary:
 	var current := _world_explained()
 	var guild_ok: bool = guild == null or guild.validate_save(guild.capture_save()).get("ok", false)
-	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and Armory.validate(armory.state),
+	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and Armory.validate(armory.state) and Mount.validate(mount.state, player.position, player.hp),
 		"initial": _world_genesis.duplicate(), "explained": current,
 		"renewable_sources": lifecycle.state.created.duplicate() if lifecycle != null else {},
-		"expired_loot": lifecycle.state.discarded.duplicate() if lifecycle != null else {}}
+		"expired_loot": lifecycle.state.discarded.duplicate() if lifecycle != null else {},
+		"horse": {"source": &"finite_oak_horse", "count": 1, "owner": mount.state.owner}}
 
 func _modal_open() -> bool:
-	return session_menu.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+
+func _player_in_combat() -> bool:
+	if combat.player_threatened(): return true
+	for enemy in guild.enemy_ai.values():
+		if enemy.target == &"player": return true
+	return false
+
+func _toggle_mount_panel() -> void:
+	if mount_panel.is_open():
+		mount_panel.close()
+		return
+	if not session_started: return
+	progression_panel.close()
+	guild_panel.close()
+	news_panel.close()
+	livelihood.close()
+	equipment.close()
+	hud.close_market()
+	atlas.close()
+	_attack_pending = false
+	_interact_pending = false
+	mount_panel.open()
 
 func _sync_caravan_views(_delta: float) -> void:
 	for id in economy.caravans:
@@ -710,6 +773,7 @@ func _sync_caravan_views(_delta: float) -> void:
 			actor.queue_redraw()
 
 func _toggle_news() -> void:
+	mount_panel.close()
 	progression_panel.close()
 	guild_panel.close()
 	if news_panel.is_open():
@@ -756,6 +820,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	mount_panel.close()
 	clock.set_process(false)
 	_interact_pending = false
 	_attack_pending = false
@@ -879,6 +944,7 @@ func _cycle_world_speed() -> void:
 	hud.show_speed(clock.rate)
 
 func _toggle_progression() -> void:
+	mount_panel.close()
 	hud.close_market()
 	news_panel.close()
 	livelihood.close()
@@ -921,6 +987,7 @@ func _armory_transaction(village: StringName, kind: StringName, item: StringName
 	economy._record(village, kind, {"item": item, "definition": Armory.GENESIS[item].definition, "copper": copper})
 
 func _toggle_guild() -> void:
+	mount_panel.close()
 	progression_panel.close()
 	if guild_panel.is_open():
 		guild_panel.close()
