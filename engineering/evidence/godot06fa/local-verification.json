@@ -1,0 +1,14 @@
+{
+    "follow_checks":  452,
+    "performance":  "performance-follow-x4.json",
+    "review":  "AUTHOR_SELF_REVIEW",
+    "legacy_fixture_sha256":  "79dfb35b48d5e5d375f3e6c7e54d10ca6c12e160862c25a9b656345451803af6",
+    "original_save_files_written":  false,
+    "scope":  "06F-A",
+    "combat_repairs_checks":  94,
+    "existing_mount_checks":  117,
+    "independent_review":  "PENDING_AFTER_DELIVERY",
+    "owner_save_copies":  2,
+    "source_sha":  "5565ca5050b7791d5b9902031b5e079e7e514c94",
+    "source_ci":  47418151267
+}

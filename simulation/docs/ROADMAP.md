@@ -1,6 +1,6 @@
 ## CARLOS-GODOT-06F-A
 
-LOCAL_ACCEPTANCE_PASS / CI_AND_DESKTOP_PENDING. 452 follow/recovery checks, 117 existing mount checks. [Plan](../../engineering/CARLOS_GODOT_06FA_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06FA_REPORT.md). One agent; no added features; stop after delivery for independent review.
+CLOSED_TECHNICALLY / READY_FOR_INDEPENDENT_REVIEW. 5565ca50 / CI47418151267 SUCCESS. 452 follow/recovery checks, 117 mount checks; Windows x4 60 FPS, max26.21ms, no stalls. Desktop updated, primary/backup saves unchanged. [Plan](../../engineering/CARLOS_GODOT_06FA_PLAN.md), [Report](../../engineering/CARLOS_GODOT_06FA_REPORT.md). One agent; no added features; stop after delivery for independent review.
 
 ---
 ## CARLOS-GODOT-06E
