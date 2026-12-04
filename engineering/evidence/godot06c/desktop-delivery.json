@@ -1,0 +1,10 @@
+﻿{
+    "installer":  "godot_game/tools/update-local.ps1",
+    "installed_sha256":  "397E1FB4B8AC3AB009B71239BA676F4464B115F43FAE3823239F3AF57680097B",
+    "saves_unchanged":  true,
+    "previous_sha256":  "FC0C22207931AD0BCD2CCCEB4127C472B6B8E0BEF41F83DB9B70DDE811FB1BB4",
+    "code_sha":  "8c2c2a741865172f3cfb5c1b84d486c5222681bc",
+    "shortcut_verified":  true,
+    "exported_verification":  "CARLOS_VERIFY PASS",
+    "verified_ci":  47369357128
+}
