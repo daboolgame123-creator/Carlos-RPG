@@ -24,26 +24,26 @@ func _ready() -> void:
 	# Reuse the established palette and control factories without adding a second HUD.
 	_skin._font.font_names = PackedStringArray(["Tahoma", "Noto Sans Arabic", "Segoe UI", "DejaVu Sans"])
 	_overlay = ColorRect.new()
-	_overlay.color = Color("#07100cb9")
+	_overlay.color = Color("#07100c66")
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.hide()
-	var panel := _skin._panel(_overlay, Rect2(91, 52, 458, 248), Hud.PANEL, Hud.BRASS)
-	_title = _skin._label(panel, Rect2(114, 11, 328, 28), "", 18, Hud.GOLD)
-	_skin._button(panel, Rect2(12, 12, 87, 27), "إغلاق · Esc", close)
-	_description = _skin._label(panel, Rect2(16, 49, 426, 72), "", 13, Hud.TEXT)
+	var panel := _skin._panel(_overlay, Rect2(116, 72, 408, 216), Hud.PANEL, Hud.BRASS)
+	_title = _skin._label(panel, Rect2(206, 5, 190, 25), "", 15, Hud.GOLD)
+	_skin._button(panel, Rect2(10, 8, 78, 23), "إغلاق · Esc", close)
+	_description = _skin._label(panel, Rect2(12, 39, 384, 55), "", 11, Hud.TEXT)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_description.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_summary = _skin._label(panel, Rect2(16, 122, 426, 34), "", 12, Hud.MUTED)
+	_summary = _skin._label(panel, Rect2(12, 96, 384, 32), "", 11, Hud.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_feedback = _skin._label(panel, Rect2(136, 158, 306, 33), "", 12, Hud.GOLD)
+	_feedback = _skin._label(panel, Rect2(12, 131, 384, 37), "", 11, Hud.GOLD)
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_paid = _skin._button(panel, Rect2(306, 201, 136, 31), "عمل بأجر", func() -> void: work_requested.emit(_profession, false))
-	_own = _skin._button(panel, Rect2(161, 201, 137, 31), "إنتاج لحسابي", func() -> void: work_requested.emit(_profession, true))
-	_cancel = _skin._button(panel, Rect2(16, 201, 137, 31), "ألغِ العمل", func() -> void: work_cancelled.emit())
-	_eat = _skin._button(panel, Rect2(16, 163, 112, 26), "تناول خبزًا", func() -> void: bread_requested.emit())
+	_paid = _skin._button(panel, Rect2(272, 180, 124, 27), "عمل بأجر", func() -> void: work_requested.emit(_profession, false))
+	_own = _skin._button(panel, Rect2(142, 180, 124, 27), "إنتاج لحسابي", func() -> void: work_requested.emit(_profession, true))
+	_cancel = _skin._button(panel, Rect2(12, 180, 124, 27), "ألغِ العمل", func() -> void: work_cancelled.emit())
+	_eat = _skin._button(panel, Rect2(94, 8, 106, 23), "تناول خبزًا", func() -> void: bread_requested.emit())
 
 func open_site(profession: StringName, description: String) -> void:
 	_profession = profession

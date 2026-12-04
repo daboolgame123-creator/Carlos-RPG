@@ -32,6 +32,9 @@ const MARKET_ICONS := {
 
 var _font := SystemFont.new()
 var _root: Control
+var _chrome: Control
+var _help_card: Panel
+var _dock_buttons: Dictionary[StringName, Button] = {}
 var _place: Label
 var _clock: Label
 var _health: ProgressBar
@@ -75,6 +78,10 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
+	_chrome = Control.new()
+	_chrome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_chrome)
+	_chrome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_status()
 	_build_controls()
 	_build_market()
@@ -92,15 +99,16 @@ func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 
 func show_goods(summary: String) -> void:
 	_goods.text = summary
+	_dock_buttons[&"equipment"].tooltip_text = "الحقيبة والعتاد · I\n" + summary
 	_update_balance()
 
 
 func _update_balance() -> void:
-	_balance.text = "نحاس %d   ·   خام %d" % [_copper, _ore] if _goods.text.is_empty() else "نحاس %d" % _copper
+	_balance.text = "نحاس %d" % _copper
 
 
 func show_weapon(title: String) -> void:
-	_weapon.text = title + "  ·  1 / 2 / 3"
+	_weapon.text = title
 
 func show_place(place: String, day: int, time: String) -> void:
 	_place.text = place
@@ -125,12 +133,12 @@ func is_market_open() -> bool:
 func open_market() -> void:
 	_hint_card.hide()
 	_market.show()
-	_toast_card.position.y = 284
+	_toast_card.position.y = 305
 
 
 func close_market() -> void:
 	_market.hide()
-	_toast_card.position.y = 88
+	_toast_card.position.y = 61
 	_hint_card.visible = not _hint.text.is_empty()
 
 
@@ -172,19 +180,29 @@ func show_performance(report: String) -> void:
 	_performance_card.visible = not report.is_empty()
 
 
+func set_modal_active(active: bool) -> void:
+	if _chrome.visible == active:
+		_chrome.visible = not active
+	if active and _help_card.visible:
+		_help_card.hide()
+
+func close_help() -> bool:
+	if not _help_card.visible:
+		return false
+	_help_card.hide()
+	return true
+
 func _build_status() -> void:
-	var location := _panel(_root, Rect2(12, 12, 194, 53))
-	_rect(location, Rect2(185, 8, 2, 35), BRASS)
-	_place = _label(location, Rect2(9, 5, 168, 24), "", 16, GOLD)
-	_clock = _label(location, Rect2(9, 29, 168, 16), "", 11, MUTED)
+	var location := _panel(_chrome, Rect2(8, 8, 145, 37))
+	_rect(location, Rect2(139, 6, 2, 25), BRASS)
+	_place = _label(location, Rect2(7, 3, 126, 17), "", 12, GOLD)
+	_clock = _label(location, Rect2(7, 20, 126, 14), "", 9, MUTED)
 
-	var player := _panel(_root, Rect2(393, 12, 235, 83))
-	var portrait := _panel(player, Rect2(185, 8, 40, 51), INSET, BRASS, false)
-	_icon(portrait, Rect2(2, 7, 36, 36), AVATAR)
-	_label(player, Rect2(116, 4, 61, 22), "كارلوس", 15, GOLD)
-	_health_number = _label(player, Rect2(10, 8, 74, 16), "", 11, MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	var player := _panel(_chrome, Rect2(454, 8, 178, 53))
+	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
+	_label(player, Rect2(76, 4, 62, 16), "كارلوس", 12, GOLD)
+	_health_number = _label(player, Rect2(8, 4, 62, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_health_number.text_direction = Control.TEXT_DIRECTION_LTR
-
 	_health = ProgressBar.new()
 	player.add_child(_health)
 	_health.show_percentage = false
@@ -192,96 +210,102 @@ func _build_status() -> void:
 	_health.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_health.add_theme_stylebox_override("background", _style(INSET, Color("#3f513d"), false))
 	_health.add_theme_stylebox_override("fill", _style(Color("#be765b"), Color("#dfa780"), false))
-	_health.position = Vector2(11, 29)
-	_health.size = Vector2(166, 7)
-	_balance = _label(player, Rect2(12, 41, 165, 17), "", 11, TEXT)
-	_rect(player, Rect2(11, 61, 214, 1), Color("#3c5240"))
-	_icon(player, Rect2(12, 63, 16, 16), ORE)
-	_goods = _label(player, Rect2(32, 62, 193, 18), "", 11, TEXT)
+	_health.position = Vector2(8, 23)
+	_health.size = Vector2(130, 6)
+	_balance = _label(player, Rect2(73, 33, 98, 16), "", 11, GOLD)
+	_weapon = _label(player, Rect2(8, 33, 61, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	_goods = Label.new()
+	player.add_child(_goods)
+	_goods.hide()
 
-	_performance_card = _panel(_root, Rect2(12, 72, 232, 42))
-	_performance = _label(
-		_performance_card, Rect2(8, 6, 216, 30), "", 11, TEXT, HORIZONTAL_ALIGNMENT_LEFT
-	)
+	_performance_card = _panel(_chrome, Rect2(8, 50, 232, 28))
+	_performance = _label(_performance_card, Rect2(6, 3, 220, 22), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_performance.text_direction = Control.TEXT_DIRECTION_AUTO
-	_performance.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_performance_card.hide()
 
-
 func _build_controls() -> void:
-	var dock := _panel(_root, Rect2(60, 314, 520, 34))
-	_key(dock, 11, 76, "WASD / ↑↓←→", "مشي")
-	_key(dock, 131, 41, "Shift", "جري")
-	_key(dock, 212, 19, "E", "تفاعل")
-	_key(dock, 278, 42, "Space", "ضربة")
-	_key(dock, 365, 25, "F3", "أداء")
-	_button(dock, Rect2(429, 5, 82, 24), "أطلس  ·  M",
-		func() -> void: atlas_requested.emit())
+	# Five compact navigation buttons; movement hints are available on demand.
+	var dock := _panel(_chrome, Rect2(424, 323, 208, 29), INK, EDGE)
+	_dock_item(dock, &"equipment", 4, "الحقيبة والعتاد · I", "M4 5H12V14H4Z M6 5V2H10V5 M4 8H12 M7 8V10H9V8", func() -> void: equipment_requested.emit())
+	_dock_item(dock, &"atlas", 38, "أطلس الطريق · M", "M2 4L6 2L10 4L14 2V12L10 14L6 12L2 14Z M6 2V12 M10 4V14", func() -> void: atlas_requested.emit())
+	_dock_item(dock, &"guild", 72, "النقابة · G", "M3 2H13V8L8 14L3 8Z M5 5L11 10 M11 5L5 10", func() -> void: guild_requested.emit())
+	_dock_item(dock, &"news", 106, "أخبار السوق · N", "M4 2H12V13H4Z M6 5H10 M6 8H10 M6 11H9", func() -> void: news_requested.emit())
+	_dock_item(dock, &"session", 140, "الحفظ والقائمة · Esc", "M3 4H13 M3 8H13 M3 12H13", func() -> void: session_requested.emit())
+	var help := _button(dock, Rect2(174, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
+	help.tooltip_text = "اختصارات التحكم"
+	_dock_buttons[&"help"] = help
+	_help_card = _panel(_chrome, Rect2(420, 202, 212, 116), PANEL, BRASS)
+	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
+	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
+	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
+	_label(_help_card, Rect2(8, 55, 196, 15), "زر أيسر أو Space · هجوم", 10, TEXT)
+	_label(_help_card, Rect2(8, 71, 196, 15), "1 / 2 / 3 · تبديل السلاح", 10, TEXT)
+	_label(_help_card, Rect2(8, 87, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
+	_help_card.hide()
 
-	_button(_root, Rect2(524, 274, 104, 29), "حقيبة  ·  I", func() -> void: equipment_requested.emit())
-	var weapon_panel := _panel(_root, Rect2(12, 120, 185, 45), INK, EDGE)
-	_weapon = _label(weapon_panel, Rect2(8, 2, 169, 20), "", 12, GOLD)
-	_label(weapon_panel, Rect2(8, 22, 169, 18), "زر أيسر أو Space للهجوم", 10, MUTED)
-	_button(_root, Rect2(12, 174, 119, 26), "أخبار السوق · N", func() -> void: news_requested.emit())
-	_button(_root, Rect2(12, 207, 119, 26), "حفظ وقائمة · Esc", func() -> void: session_requested.emit())
-	_button(_root, Rect2(12, 240, 119, 26), "النقابة · G", func() -> void: guild_requested.emit())
-
-	_hint_card = _panel(_root, Rect2(125, 274, 390, 29), INK, BRASS)
-	_hint = _label(
-		_hint_card, Rect2(8, 2, 374, 24), "", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER
-	)
+	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)
+	_hint = _label(_hint_card, Rect2(5, 1, 296, 21), "", 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint_card.hide()
 
+func _dock_item(parent: Control, id: StringName, x: int, tooltip: String, path: String, action: Callable) -> void:
+	var button := _button(parent, Rect2(x, 3, 30, 23), "", action)
+	var image := Image.new()
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="%s" fill="none" stroke="#f0d998" stroke-width="1.5" stroke-linejoin="miter"/></svg>' % path
+	if image.load_svg_from_string(svg) == OK:
+		button.icon = ImageTexture.create_from_image(image)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.expand_icon = true
+		button.add_theme_constant_override("icon_max_width", 16)
+	else:
+		button.text = {"equipment": "I", "atlas": "M", "guild": "G", "news": "N", "session": "Esc"}.get(str(id), "?")
+	button.tooltip_text = tooltip
+	_dock_buttons[id] = button
 
 func _build_market() -> void:
 	_market = ColorRect.new()
-	_market.color = Color("#07100c99")
+	_market.color = Color("#07100c66")
 	_market.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_market)
 	_market.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_market.hide()
 
-	var panel := _panel(_market, Rect2(146, 43, 348, 235), PANEL, BRASS)
-	var portrait := _panel(panel, Rect2(288, 10, 46, 46), INSET, BRASS, false)
-	_icon(portrait, Rect2(7, 7, 32, 32), SHOP)
-	_market_title = _label(panel, Rect2(100, 8, 177, 27), "سوق سلمى", 16, GOLD)
-	_market_item = _label(panel, Rect2(100, 33, 177, 19), "خام الحديد", 12, MUTED)
-	_button(panel, Rect2(12, 11, 77, 28), "إغلاق · Esc",
-		func() -> void: market_action.emit(&"close"))
-	_rect(panel, Rect2(12, 61, 324, 1), EDGE)
-	var column := 290
+	var panel := _panel(_market, Rect2(140, 76, 360, 208), PANEL, BRASS)
+	_icon(panel, Rect2(320, 7, 30, 30), SHOP)
+	_market_title = _label(panel, Rect2(110, 4, 202, 21), "", 14, GOLD)
+	_market_item = _label(panel, Rect2(110, 25, 202, 16), "", 10, MUTED)
+	_button(panel, Rect2(10, 9, 83, 24), "إغلاق · Esc", func() -> void: market_action.emit(&"close"))
+	_rect(panel, Rect2(10, 43, 340, 1), EDGE)
+	var column := 302
 	var group := ButtonGroup.new()
 	for resource: StringName in MARKET_RESOURCES:
-		var tab := _button(panel, Rect2(column, 66, 45, 22), MARKET_RESOURCES[resource],
+		var tab := _button(panel, Rect2(column, 48, 46, 21), MARKET_RESOURCES[resource],
 			func() -> void: resource_requested.emit(resource))
+		tab.add_theme_font_size_override("font_size", 10)
 		tab.toggle_mode = true
 		tab.button_group = group
 		tab.set_pressed_no_signal(resource == &"iron_ore")
 		_resource_buttons[resource] = tab
-		column -= 46
+		column -= 49
 
-	var dealer := _panel(panel, Rect2(179, 94, 157, 49), INSET, EDGE, false)
-	_item_icon = _icon(dealer, Rect2(9, 8, 32, 32), ORE)
-	_merchant_title = _label(dealer, Rect2(46, 5, 100, 17), "مخزون سلمى", 11, MUTED)
-	_merchant_stock = _label(dealer, Rect2(46, 24, 100, 18), "", 13, TEXT)
-	var bag := _panel(panel, Rect2(12, 94, 159, 49), INSET, EDGE, false)
-	_label(bag, Rect2(8, 5, 142, 17), "حقيبتك", 11, MUTED)
-	_player_stock = _label(bag, Rect2(8, 24, 142, 18), "", 13, TEXT)
+	var dealer := _panel(panel, Rect2(184, 76, 166, 43), INSET, EDGE, false)
+	_item_icon = _icon(dealer, Rect2(6, 7, 26, 26), ORE)
+	_merchant_title = _label(dealer, Rect2(38, 4, 120, 16), "", 10, MUTED)
+	_merchant_stock = _label(dealer, Rect2(38, 21, 120, 17), "", 12, TEXT)
+	var bag := _panel(panel, Rect2(10, 76, 166, 43), INSET, EDGE, false)
+	_label(bag, Rect2(7, 4, 152, 16), "حقيبتك", 10, MUTED)
+	_player_stock = _label(bag, Rect2(7, 21, 152, 17), "", 12, TEXT)
 
-	_offer_status = _label(panel, Rect2(12, 147, 323, 23), "", 12, GOLD)
-	_buyer_status = _label(panel, Rect2(12, 169, 323, 17), "", 11, MUTED)
-	_cancel_button = _button(panel, Rect2(12, 196, 100, 27), "ألغِ العرض",
-		func() -> void: market_action.emit(&"cancel"))
-	_list_button = _button(panel, Rect2(120, 196, 105, 27), "",
-		func() -> void: market_action.emit(&"list"))
-	_buy_button = _button(panel, Rect2(233, 196, 103, 27), "",
-		func() -> void: market_action.emit(&"buy"))
-
+	_offer_status = _label(panel, Rect2(10, 122, 340, 18), "", 11, GOLD)
+	_buyer_status = _label(panel, Rect2(10, 141, 340, 24), "", 10, MUTED)
+	_buyer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cancel_button = _button(panel, Rect2(10, 174, 108, 25), "ألغِ العرض", func() -> void: market_action.emit(&"cancel"))
+	_list_button = _button(panel, Rect2(126, 174, 108, 25), "", func() -> void: market_action.emit(&"list"))
+	_buy_button = _button(panel, Rect2(242, 174, 108, 25), "", func() -> void: market_action.emit(&"buy"))
 
 func _build_toast() -> void:
-	_toast_card = _panel(_root, Rect2(134, 88, 372, 26), INK, BRASS)
+	_toast_card = _panel(_root, Rect2(136, 61, 368, 24), INK, BRASS)
 	_toast = _label(
-		_toast_card, Rect2(8, 1, 356, 24), "", 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER
+		_toast_card, Rect2(7, 1, 354, 22), "", 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER
 	)
 	_toast_card.hide()
 	_toast_timer = Timer.new()

@@ -34,36 +34,36 @@ func _ready() -> void:
 	layer = 20
 	_font.font_names = PackedStringArray(["Tahoma", "Noto Sans Arabic", "Segoe UI", "DejaVu Sans"])
 	_overlay = ColorRect.new()
-	_overlay.color = Color("#06110dc2")
+	_overlay.color = Color("#07100c66")
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.hide()
 
-	var panel := _panel(_overlay, Rect2(73, 40, 494, 280), PANEL, BRASS)
-	_label(panel, Rect2(260, 9, 220, 28), "عتاد كارلوس", 19, GOLD)
-	_summary = _label(panel, Rect2(110, 38, 370, 20), "", 12, MUTED)
-	_button(panel, Rect2(14, 14, 86, 28), "إغلاق · Esc", close)
+	var panel := _panel(_overlay, Rect2(108, 62, 424, 236), PANEL, BRASS)
+	_label(panel, Rect2(180, 5, 232, 24), "العتاد والحقيبة", 15, GOLD)
+	_summary = _label(panel, Rect2(12, 31, 400, 18), "", 11, MUTED)
+	_button(panel, Rect2(10, 8, 84, 22), "إغلاق · Esc", close)
 
 	for index in Weapons.IDS.size():
 		var id := Weapons.IDS[index]
 		var profile: Dictionary = Weapons.DATA[id]
-		var card := _panel(panel, Rect2(328 - index * 157, 69, 151, 114), INSET, EDGE)
-		_icon(card, Rect2(10, 10, 32, 32), ICONS[id])
-		_label(card, Rect2(50, 8, 91, 25), profile.title, 16, GOLD)
-		_label(card, Rect2(8, 42, 135, 20), profile.style, 11, TEXT)
-		_label(card, Rect2(8, 62, 135, 16), "ضرر %d" % profile.damage, 11, MUTED)
-		_equip_buttons[id] = _button(card, Rect2(9, 82, 133, 23), "",
+		var card := _panel(panel, Rect2(286 - index * 138, 53, 128, 92), INSET, EDGE)
+		_icon(card, Rect2(6, 6, 26, 26), ICONS[id])
+		_label(card, Rect2(36, 4, 85, 22), profile.title, 14, GOLD)
+		_label(card, Rect2(6, 31, 116, 17), profile.style, 10, TEXT)
+		_label(card, Rect2(6, 49, 116, 15), "ضرر %d" % profile.damage, 10, MUTED)
+		_equip_buttons[id] = _button(card, Rect2(6, 67, 116, 21), "",
 			func() -> void: _equip(id))
 
-	var bag := _panel(panel, Rect2(14, 193, 466, 72), INSET, EDGE)
-	_label(bag, Rect2(300, 5, 156, 20), "الحقيبة", 14, GOLD)
-	_bag = _label(bag, Rect2(9, 26, 447, 19), "", 12, TEXT)
+	var bag := _panel(panel, Rect2(10, 152, 404, 75), INSET, EDGE)
+	_label(bag, Rect2(250, 4, 146, 20), "الموارد", 13, GOLD)
+	_bag = _label(bag, Rect2(8, 27, 388, 28), "", 12, TEXT)
 	_bag.add_theme_font_size_override("font_size", 11)
 	_heal = _button(bag, Rect2(8, 6, 100, 21), "استخدم الهلام", _consume)
 	_bread = _button(bag, Rect2(116, 6, 105, 21), "تناول خبزًا", _consume_bread)
-	_feedback = _label(bag, Rect2(9, 47, 447, 17), "", 11, MUTED)
+	_feedback = _label(bag, Rect2(8, 56, 388, 15), "", 11, MUTED)
 	refresh()
 
 
@@ -96,7 +96,7 @@ func refresh() -> void:
 	if _combat == null or _trade == null or _bag == null:
 		return
 	var inventory: Dictionary = _trade.player
-	_bag.text = "نحاس %d · خام %d · قمح %d · خشب %d · هلام %d · جلد %d · خبز %d · أدوات %d" % [
+	_bag.text = "نحاس %d · خام %d · قمح %d · خشب %d\nهلام %d · جلد %d · خبز %d · أدوات %d" % [
 		inventory[&"copper"], inventory[&"iron_ore"], inventory[&"grain"], inventory[&"wood"],
 		inventory[&"gel"], inventory[&"hide"], inventory.get(&"bread", 0), inventory.get(&"tools", 0)]
 	_summary.text = "السلاح المجهّز: %s   ·   الصحة %d/%d" % [

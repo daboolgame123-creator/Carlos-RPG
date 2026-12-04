@@ -21,6 +21,7 @@ func run(game: Node) -> void:
 	await _oak_trade_and_gather()
 	await _atlas()
 	await _atlas_list_bounds()
+	await _compact_interface()
 	await _equipment_and_mouse()
 	await _region_journey()
 	await _return_and_routines()
@@ -34,6 +35,33 @@ func run(game: Node) -> void:
 
 func _world_totals() -> Dictionary:
 	return _game._world_explained()
+
+func _compact_interface() -> void:
+	var hud = _game.hud
+	await _ticks(2)
+	_expect(hud._chrome.visible and hud._dock_buttons.size() == 6, "compact HUD dock missing")
+	var occupied := 0.0
+	for child in hud._chrome.get_children():
+		if child is Control and child.visible and child != hud._hint_card and child != hud._performance_card:
+			occupied += child.size.x * child.size.y
+			_expect(Rect2(0, 0, 640, 360).encloses(child.get_global_rect()), "HUD control escaped viewport")
+	_expect(occupied < 0.10 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
+	hud._dock_buttons[&"help"].pressed.emit()
+	_expect(hud._help_card.visible, "control help not available")
+	await _tap(KEY_ESCAPE)
+	_expect(not hud._help_card.visible and not _game.session_menu.is_open(), "help Escape opened session menu")
+	hud._dock_buttons[&"atlas"].pressed.emit()
+	await _ticks(2)
+	_expect(_game.atlas.is_open() and not hud._chrome.visible, "map did not hide gameplay chrome")
+	await _tap(KEY_ESCAPE)
+	await _ticks(2)
+	_expect(hud._chrome.visible and not _game.atlas.is_open(), "closing map did not restore compact HUD")
+	hud._dock_buttons[&"equipment"].pressed.emit()
+	await _ticks(2)
+	_expect(_game.equipment.is_open() and not hud._chrome.visible, "equipment icon failed to open a single window")
+	await _tap(KEY_ESCAPE)
+	await _ticks(2)
+	_expect(hud._chrome.visible and not _game.equipment.is_open(), "closing bag did not restore HUD")
 
 func _equipment_and_mouse() -> void:
 	await _tap(KEY_I)

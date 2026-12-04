@@ -11,26 +11,26 @@ func _ready() -> void:
 	layer = 19
 	_skin = get_parent().hud
 	_overlay = ColorRect.new()
-	_overlay.color = Color("#07100cb9")
+	_overlay.color = Color("#07100c66")
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.hide()
-	var panel := _skin._panel(_overlay, Rect2(72, 28, 496, 283), Hud.PANEL, Hud.BRASS)
-	_title = _skin._label(panel, Rect2(122, 10, 358, 28), "", 18, Hud.GOLD)
-	_skin._button(panel, Rect2(13, 12, 95, 26), "إغلاق · Esc", close)
-	_prices = _skin._label(panel, Rect2(16, 44, 464, 42), "", 11, Hud.MUTED)
+	var panel := _skin._panel(_overlay, Rect2(116, 64, 408, 232), Hud.PANEL, Hud.BRASS)
+	_title = _skin._label(panel, Rect2(110, 5, 286, 25), "", 15, Hud.GOLD)
+	_skin._button(panel, Rect2(10, 8, 88, 23), "إغلاق · Esc", close)
+	_prices = _skin._label(panel, Rect2(12, 36, 384, 42), "", 10, Hud.MUTED)
 	_prices.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_skin._rect(panel, Rect2(16, 91, 464, 1), Hud.EDGE)
+	_skin._rect(panel, Rect2(12, 81, 384, 1), Hud.EDGE)
 	var scroll := ScrollContainer.new()
 	panel.add_child(scroll)
-	scroll.position = Vector2(16, 98)
-	scroll.size = Vector2(464, 166)
+	scroll.position = Vector2(12, 88)
+	scroll.size = Vector2(384, 132)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_records = VBoxContainer.new()
 	_records.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_records.add_theme_constant_override("separation", 8)
+	_records.add_theme_constant_override("separation", 5)
 	scroll.add_child(_records)
 
 func open_board(title: String, rows: Array, prices: String) -> void:
@@ -53,12 +53,12 @@ func _add_row(message: String) -> void:
 	var label := Label.new()
 	_records.add_child(label)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.custom_minimum_size = Vector2(438, 26)
+	label.custom_minimum_size = Vector2(360, 23)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.text_direction = Control.TEXT_DIRECTION_RTL
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	label.add_theme_font_override("font", _skin._font)
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", 11)
 	label.add_theme_color_override("font_color", Hud.TEXT)
 	label.text = message
 

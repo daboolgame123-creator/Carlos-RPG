@@ -25,20 +25,21 @@ func _ready() -> void:
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := _skin._panel(_overlay, Rect2(143, 35, 354, 285), Hud.PANEL, Hud.BRASS)
-	_title = _skin._label(panel, Rect2(17, 11, 320, 36), "كارلوس · إقليم الطريق", 22, Hud.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_message = _skin._label(panel, Rect2(18, 50, 318, 52), "", 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	var panel := _skin._panel(_overlay, Rect2(169, 64, 302, 232), Hud.PANEL, Hud.BRASS)
+	_title = _skin._label(panel, Rect2(12, 7, 278, 29), "كارلوس · إقليم الطريق", 18, Hud.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_message = _skin._label(panel, Rect2(12, 39, 278, 46), "", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_resume = _skin._button(panel, Rect2(185, 110, 151, 36), "متابعة اللعب", func() -> void: action_requested.emit(&"resume"))
-	_continue = _skin._button(panel, Rect2(18, 110, 151, 36), "متابعة المحفوظة", func() -> void: action_requested.emit(&"continue"))
-	_new = _skin._button(panel, Rect2(185, 154, 151, 36), "لعبة جديدة", _request_new)
-	_save = _skin._button(panel, Rect2(18, 154, 151, 36), "احفظ الآن", func() -> void: action_requested.emit(&"save"))
-	_quit = _skin._button(panel, Rect2(18, 202, 318, 36), "خروج", func() -> void: action_requested.emit(&"quit_without_save" if _exit_without_save else &"quit"))
-	_skin._label(panel, Rect2(18, 246, 318, 21), "يتوقف الزمن في هذه القائمة.", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_resume = _skin._button(panel, Rect2(155, 93, 135, 28), "متابعة اللعب", func() -> void: action_requested.emit(&"resume"))
+	_continue = _skin._button(panel, Rect2(12, 93, 135, 28), "متابعة المحفوظة", func() -> void: action_requested.emit(&"continue"))
+	_new = _skin._button(panel, Rect2(155, 129, 135, 28), "لعبة جديدة", _request_new)
+	_save = _skin._button(panel, Rect2(12, 129, 135, 28), "احفظ الآن", func() -> void: action_requested.emit(&"save"))
+	_quit = _skin._button(panel, Rect2(12, 165, 278, 29), "خروج", func() -> void: action_requested.emit(&"quit_without_save" if _exit_without_save else &"quit"))
+	_skin._label(panel, Rect2(12, 202, 278, 19), "يتوقف الزمن في هذه القائمة.", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_overlay.hide()
 
 func open_menu(in_session: bool, has_save: bool, message := "") -> void:
 	_in_session = in_session
+	_overlay.color = Color("#07100c80") if in_session else Color("#07100ce8")
 	_confirm_new = false
 	_exit_without_save = false
 	_resume.disabled = not in_session

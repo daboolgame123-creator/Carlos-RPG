@@ -203,6 +203,7 @@ func _ready() -> void:
 	_update_context()
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
+	hud.set_modal_active(_modal_open())
 	if persistence_enabled:
 		get_tree().auto_accept_quit = false
 
@@ -263,6 +264,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_poll_save()
+	hud.set_modal_active(_modal_open())
 	if not session_started:
 		return
 	stream.update_position(player.position)
@@ -331,6 +333,8 @@ func _input(event: InputEvent) -> void:
 			atlas.close()
 		elif hud.is_market_open():
 			hud.close_market()
+		elif hud.close_help():
+			pass
 		elif session_started:
 			_open_session_menu()
 		get_viewport().set_input_as_handled()

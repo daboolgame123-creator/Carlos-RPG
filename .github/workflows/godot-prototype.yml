@@ -2,7 +2,7 @@ name: Carlos Godot Windows prototype
 
 on:
   push:
-    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates]
+    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui]
     paths:
       - 'godot_game/**'
       - '.github/workflows/godot-prototype.yml'

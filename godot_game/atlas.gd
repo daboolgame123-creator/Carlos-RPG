@@ -27,32 +27,32 @@ func _ready() -> void:
 	layer = 20
 	_font.font_names = PackedStringArray(["Tahoma", "Noto Sans Arabic", "Segoe UI", "DejaVu Sans"])
 	_overlay = ColorRect.new()
-	_overlay.color = Color("#06110dc2")
+	_overlay.color = Color("#07100c66")
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var panel := _panel(_overlay, Rect2(15, 14, 610, 332), PANEL, BRASS)
-	_label(panel, Rect2(343, 8, 251, 24), "أطلس الطريق", 18, GOLD)
-	_label(panel, Rect2(343, 32, 251, 16), "المواقع المكتشفة على امتداد الطريق", 11, MUTED)
-	_button(panel, Rect2(13, 13, 82, 27), "إغلاق · Esc", close)
-	_button(panel, Rect2(114, 13, 34, 27), "−", func() -> void: _map.zoom_by(0.8))
-	_button(panel, Rect2(152, 13, 72, 27), "عرض كامل", func() -> void: _map.fit_world())
-	_button(panel, Rect2(228, 13, 34, 27), "+", func() -> void: _map.zoom_by(1.25))
+	var panel := _panel(_overlay, Rect2(48, 41, 544, 278), PANEL, BRASS)
+	_label(panel, Rect2(284, 4, 248, 23), "أطلس الطريق", 15, GOLD)
+	_label(panel, Rect2(284, 27, 248, 14), "المواقع المكتشفة", 10, MUTED)
+	_button(panel, Rect2(10, 9, 82, 24), "إغلاق · Esc", close)
+	_button(panel, Rect2(102, 9, 32, 24), "−", func() -> void: _map.zoom_by(0.8))
+	_button(panel, Rect2(138, 9, 72, 24), "عرض كامل", func() -> void: _map.fit_world())
+	_button(panel, Rect2(214, 9, 32, 24), "+", func() -> void: _map.zoom_by(1.25))
 
 	_map = Map.new()
 	panel.add_child(_map)
-	_map.position = Vector2(215, 55)
-	_map.size = Vector2(382, 185)
+	_map.position = Vector2(164, 45)
+	_map.size = Vector2(368, 163)
 	_map.place_chosen.connect(_choose_place)
 
-	var picker_panel := _panel(panel, Rect2(13, 55, 184, 262), INSET, BORDER)
-	_label(picker_panel, Rect2(8, 5, 168, 17), "المواقع المكتشفة", 11, MUTED)
+	var picker_panel := _panel(panel, Rect2(12, 45, 140, 220), INSET, BORDER)
+	_label(picker_panel, Rect2(6, 4, 128, 17), "المواقع المكتشفة", 11, MUTED)
 	_picker = ItemList.new()
 	_picker.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	_picker.position = Vector2(8, 29)
-	_picker.size = Vector2(168, 225)
+	_picker.position = Vector2(6, 24)
+	_picker.size = Vector2(128, 189)
 	_picker.max_columns = 1
 	_picker.same_column_width = true
 	_picker.allow_reselect = true
@@ -65,13 +65,13 @@ func _ready() -> void:
 	_picker.add_theme_stylebox_override("panel", _style(INSET, BORDER))
 	_picker.add_theme_stylebox_override("selected", _style(Color("#465235"), BRASS))
 	picker_panel.add_child(_picker)
-	_picker.position = Vector2(8, 29)
-	_picker.size = Vector2(168, 225)
+	_picker.position = Vector2(6, 24)
+	_picker.size = Vector2(128, 189)
 	_picker.item_selected.connect(_pick_from_list)
 
-	var detail_panel := _panel(panel, Rect2(205, 249, 392, 68), INSET, BORDER)
-	_detail_title = _label(detail_panel, Rect2(10, 4, 372, 23), "", 13, GOLD)
-	_detail = _label(detail_panel, Rect2(10, 28, 372, 34), "", 12, TEXT)
+	var detail_panel := _panel(panel, Rect2(164, 215, 368, 50), INSET, BORDER)
+	_detail_title = _label(detail_panel, Rect2(8, 2, 352, 17), "", 12, GOLD)
+	_detail = _label(detail_panel, Rect2(8, 20, 352, 28), "", 10, TEXT)
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.max_lines_visible = 2
 	_detail.vertical_alignment = VERTICAL_ALIGNMENT_TOP
