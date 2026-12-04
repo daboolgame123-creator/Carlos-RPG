@@ -1,0 +1,4 @@
+DAY 1 9401 bread=0 guild=6 snapshot=
+DAY 5 38411 bread=4 guild=9 snapshot=
+DAY 30 184197 bread=1 guild=23 snapshot=
+CARLOS_ECONOMIC_ENDURANCE PASS days=30 ticks=864000 completed={ &"mine": 33, &"chop": 24, &"farm": 14, &"bake": 21, &"smith": 25 } wages=368 meals=119 violations={  } output=res://../engineering/evidence/godot06fc/recovery-collapse-30.json

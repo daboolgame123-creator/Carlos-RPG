@@ -111,7 +111,7 @@ func accept(identifier: int, position: Vector2) -> bool:
 	contract.escort = &"player"
 	contract.status = &"accepted"
 	player_contract = identifier
-	_journal("قبلت مرافقة %s. قابل القافلة عند سوق السنديان قبل انطلاقها." % economy.caravans[contract.caravan].title)
+	_journal("قبلت مرافقة %s. قابل القافلة عند سوق %s قبل انطلاقها." % [economy.caravans[contract.caravan].title, "السنديان" if contract.origin == &"oak" else "الصفصاف"])
 	changed.emit()
 	return true
 
@@ -129,7 +129,7 @@ func abandon(_position := Vector2.ZERO) -> bool:
 	return true
 
 func request_departure(caravan, destination: StringName, hour: float) -> float:
-	if caravan.village != &"oak" or destination != &"willow" or caravan.load_size() == 0 \
+	if caravan.village == destination or destination not in [&"oak", &"willow"] or caravan.load_size() == 0 \
 		or caravan_condition[caravan.id].hp <= 0 or public_risk.is_empty() \
 		or not public_risk.get("alive", false) or hour - public_risk.hour > 48.0:
 		return hour
@@ -144,19 +144,23 @@ func request_departure(caravan, destination: StringName, hour: float) -> float:
 	var reward := mini(6, mini(caravan.copper, int(margin / 2)))
 	if reward < 2:
 		return hour
+	var hold := HOLD_HOURS
+	if caravan.village == &"willow":
+		var joining := _joining_route(HALL, &"willow")
+		hold += _route_remaining(HALL, joining, 0) / WALK / 20.0
 	var identifier := next_contract_id
 	next_contract_id += 1
 	caravan.copper -= reward
 	contracts[identifier] = {"id": identifier, "caravan": caravan.id, "journey": trip,
-		"origin": &"oak", "destination": destination, "offered": hour, "due": hour + HOLD_HOURS,
+		"origin": caravan.village, "destination": destination, "offered": hour, "due": hour + hold,
 		"status": &"offered", "escort": &"", "reward": reward, "escrow": reward,
 		"custody": caravan.id, "joined": false, "distance": 0.0, "last_caravan_distance": caravan.distance_traveled,
 		"away_seconds": 0.0, "settled": false, "reported": false, "player_rejected": false,
 		"finished": -1.0, "result": &"", "saw_dead": false}
-	_report("طلب %s مرافقًا إلى الصفصاف؛ الأجر %d نحاس محجوز من ماله." % [caravan.title, reward])
+	_report("طلب %s مرافقًا إلى %s؛ الأجر %d نحاس محجوز من ماله." % [caravan.title, "السنديان" if destination == &"oak" else "الصفصاف", reward])
 	_trim()
 	changed.emit()
-	return hour + HOLD_HOURS
+	return hour + hold
 
 func can_caravan_advance(caravan) -> bool:
 	return not caravan_condition.has(caravan.id) or \
@@ -187,7 +191,7 @@ func advance(hour: float) -> void:
 			contract.status = &"accepted"
 			members[chosen].status = &"joining"
 			members[chosen].contract_id = contract.id
-			_set_route(members[chosen], _hall_to_market(members[chosen].position))
+			_set_route(members[chosen], _joining_route(members[chosen].position, contract.origin))
 	changed.emit()
 
 func tick_travel_and_combat(delta: float, hour: float, player_position: Vector2, player_hp: int, combat_delta := -1.0) -> void:
@@ -226,7 +230,7 @@ func tick_travel_and_combat(delta: float, hour: float, player_position: Vector2,
 			_fail(contract, &"dead")
 			continue
 		if position.distance_to(caravan.position) > 160.0:
-			contract.away_seconds += delta
+			contract.away_seconds += battle_delta if contract.escort == &"player" else delta
 		else:
 			contract.away_seconds = 0.0
 			contract.distance += maxf(0.0, caravan.distance_traveled - contract.last_caravan_distance)
@@ -242,7 +246,7 @@ func _economic_fact(event: Dictionary) -> void:
 		return
 	var caravan = economy.caravans[id]
 	if event.kind == &"caravan_arrival":
-		if event.village == &"oak" and road_reports.has(id):
+		if road_reports.has(id):
 			var seen: Dictionary = road_reports[id]
 			public_risk = {"hour": event.hour, "alive": seen.alive, "seen": seen.hour, "position": seen.position}
 			if risk_opened < 0.0 and seen.alive:
@@ -505,7 +509,7 @@ func _fail(contract: Dictionary, reason: StringName) -> void:
 	contract.status = &"failed"
 	contract.result = reason
 	contract.finished = now
-	if not contract.joined and economy.caravans[contract.caravan].position.distance_to(MARKET) <= JOIN_REACH:
+	if not contract.joined and economy.caravans[contract.caravan].position.distance_to(economy.MARKETS[contract.origin]) <= JOIN_REACH:
 		contract.reported = true
 	if contract.escort == &"player":
 		player_contract = 0
@@ -523,19 +527,20 @@ func _return_member(member: Dictionary, contract: Dictionary) -> void:
 	member.status = &"returning"
 	member.return_contract = contract.id
 	member.contract_id = 0
-	var caravan = economy.caravans[contract.caravan]
-	var path := PackedVector2Array([member.position])
-	var reverse: PackedVector2Array = economy.caravan_route(&"willow", &"oak")
-	# Return along the already traversed route prefix when a trip failed.
-	if caravan.village == &"willow" and not caravan.traveling:
-		for point in reverse:
-			path.append(point)
-	else:
-		var forward: PackedVector2Array = economy.caravan_route(&"oak", &"willow")
-		for index in range(mini(caravan.waypoint - 1, forward.size() - 1), -1, -1):
-			path.append(forward[index])
-	for point in _market_to_hall():
-		path.append(point)
+	var road: PackedVector2Array = economy.caravan_route(&"oak", &"willow")
+	var nearest := INF
+	var index := 0
+	var projection: Vector2 = member.position
+	for part in range(road.size()-1):
+		var point := Geometry2D.get_closest_point_to_segment(member.position, road[part], road[part+1])
+		var distance: float = point.distance_to(member.position)
+		if distance < nearest:
+			nearest = distance
+			index = part
+			projection = point
+	var path := PackedVector2Array([member.position, projection])
+	for part in range(index,-1,-1): path.append(road[part])
+	for point in _market_to_hall(): path.append(point)
 	_set_route(member, path)
 
 func _finish_return(member: Dictionary) -> void:
@@ -585,6 +590,12 @@ func _route_remaining(position: Vector2, route: PackedVector2Array, waypoint: in
 
 func _hall_to_market(position: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([position, Vector2(position.x, 306), Vector2(354, 306), MARKET])
+
+func _joining_route(position: Vector2, village: StringName) -> PackedVector2Array:
+	var path := _hall_to_market(position)
+	if village == &"willow":
+		for point in economy.caravan_route(&"oak", &"willow"): path.append(point)
+	return path
 
 func _market_to_hall() -> PackedVector2Array:
 	return PackedVector2Array([MARKET, Vector2(354, 306), Vector2(800, 306), HALL])
@@ -702,7 +713,7 @@ func validate_save(data: Dictionary) -> Dictionary:
 			if not contract.has(key):
 				return _invalid("GUILD_CONTRACT_FIELDS")
 		if contract.size() != 22 or contract.id != id or contract.caravan not in CARAVAN_IDS or contract.custody != contract.caravan \
-			or contract.origin != &"oak" or contract.destination != &"willow" or not _integer(contract.journey, 1, 1000000) \
+			or contract.origin not in [&"oak", &"willow"] or contract.destination not in [&"oak", &"willow"] or contract.origin == contract.destination or not _integer(contract.journey, 1, 1000000) \
 			or contract.escort not in [&"", &"player", &"mazen", &"rima", &"tarek"] \
 			or not _integer(contract.reward, 2, 6) or not _integer(contract.escrow, 0, 6) \
 			or not _number(contract.offered, 0, data.now) or not _number(contract.due, contract.offered, 10000000) \
@@ -758,7 +769,7 @@ func validate_save(data: Dictionary) -> Dictionary:
 	for id in data.pending_departures:
 		var pending: Variant = data.pending_departures[id]
 		if id not in CARAVAN_IDS or not pending is Dictionary or pending.size() != 2 \
-			or not pending.has("target") or not pending.has("due") or pending.target != &"willow" \
+			or not pending.has("target") or not pending.has("due") or pending.target not in [&"oak", &"willow"] \
 			or not _number(pending.due, 0, 10000000):
 			return _invalid("GUILD_DEPARTURE")
 		var matched := false

@@ -32,6 +32,7 @@ func _run() -> void:
 	game.economy.set_player_presence(game.player.position)
 	game.economy.advance(9.0)
 	game.guild.advance(9.0)
+	game.economic_recovery.advance(9.0)
 	game._update_context()
 	_expect(game.economy.begin_player_work(&"mine", 9.0, true), "pending work fixture")
 	var initial_ore: int = game.trade.player[&"iron_ore"]
@@ -61,6 +62,7 @@ func _run() -> void:
 	game.clock.hours = 10.1
 	game.economy.advance(10.1)
 	game.guild.advance(10.1)
+	game.economic_recovery.advance(10.1)
 	_expect(game.trade.player[&"iron_ore"] == initial_ore + 2 and game.economy.player_job.is_empty(),
 		"restored job did not settle exactly once after its actual deadline")
 	game.economy.advance(10.1)

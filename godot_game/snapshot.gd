@@ -2,6 +2,7 @@ extends RefCounted
 
 const Codec = preload("res://save_codec.gd")
 const Economy = preload("res://economy.gd")
+const EconomicRecovery = preload("res://economic_recovery.gd")
 const Trade = preload("res://market.gd")
 const Resident = preload("res://resident.gd")
 const Combat = preload("res://combat.gd")
@@ -118,7 +119,7 @@ func capture(game: Node) -> Dictionary:
 	var modules: Variant = game.get("persistence_modules")
 	if modules is Dictionary:
 		for name in modules:
-			if name == &"guild" and modules[name].has_method("capture_save"):
+			if name in [&"guild", &"economic_recovery"] and modules[name].has_method("capture_save"):
 				extensions[name] = modules[name].capture_save()
 	return {"format": 1, "rules": &"CARLOS_GODOT_05", "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
 		"player": _fields(game.player, POSE_FIELDS), "trade": _fields(game.trade, ["player", "used_gel", "villages", "sources"]),
@@ -192,11 +193,16 @@ func validate(state: Dictionary) -> Dictionary:
 			return _bad("SNAPSHOT_MOUNT_COMBAT_INVALID")
 	if not _trade_valid(state.trade, hour):
 		return _bad("SNAPSHOT_TRADE_INVALID")
-	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour):
+	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour, state.extensions.has(&"economic_recovery")):
 		return _bad("SNAPSHOT_ECONOMY_INVALID")
 	if state.extensions.has(&"mount") and state.extensions[&"mount"].mounted and not state.economy.player_job.is_empty():
 		return _bad("SNAPSHOT_MOUNT_WORK_INVALID")
-	if not _caravans_valid(state.caravans, state.economy.now):
+	if state.extensions.has(&"economic_recovery"):
+		var economic: Variant = state.extensions[&"economic_recovery"]
+		if not economic is Dictionary or not _module_models.has(&"economic_recovery") \
+			or not _module_models[&"economic_recovery"].validate_save(economic).ok:
+			return _bad("SNAPSHOT_ECONOMIC_RECOVERY_INVALID")
+	if not _caravans_valid(state.caravans, state.economy.now, state.extensions.get(&"economic_recovery", {})):
 		return _bad("SNAPSHOT_CARAVAN_INVALID")
 	if not _news_valid(state.news, state.economy._sequence, hour):
 		return _bad("SNAPSHOT_NEWS_INVALID")
@@ -216,7 +222,7 @@ func validate(state: Dictionary) -> Dictionary:
 	for name in state.extensions:
 		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount"]:
 			continue
-		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
+		if name not in [&"guild", &"economic_recovery"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
 		var checked: Variant = _module_models[name].validate_save(state.extensions[name])
 		if not checked is Dictionary or not checked.get("ok", false):
@@ -251,7 +257,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
 	for name in target_modules:
-		if name != &"guild" or not target_modules[name].has_method("apply_save"):
+		if name not in [&"guild", &"economic_recovery"] or not target_modules[name].has_method("apply_save"):
 			return _bad("SNAPSHOT_TARGET_MODULE_INVALID")
 	# The caller constructs a paused replacement scene. All validation above
 	# finishes before any mutation; the currently played scene is untouched.
@@ -415,7 +421,7 @@ func _trade_valid(data: Variant, hour: float) -> bool:
 				return false
 	return true
 
-func _economy_valid(data: Dictionary, resident_data: Variant, hour: float) -> bool:
+func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funded := false) -> bool:
 	if not _num(data.now, 7.7, hour + 0.001) or hour - data.now > 0.1 \
 		or data._initial != _initial or data._caravans_enabled != true or data._recovery_enabled != true \
 		or not _shape(data.people, PEOPLE) or not _shape(resident_data, PEOPLE) \
@@ -444,7 +450,7 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float) -> bo
 		if not _shape(person, ["copper", "inventory", "hunger", "last_need", "profession", "job", "haul", "next_attempt", "next_food_trip", "order_id"]) \
 			or not _integer(person.copper) or not _bag(person.inventory, false, true) \
 			or not _num(person.hunger, 0, 100) or not _num(person.last_need, 0, data.now) \
-			or person.profession != _professions[id] or not _job_valid(person.job, data.now, false) \
+			or person.profession != _professions[id] or not _job_valid(person.job, data.now, false, funded) \
 			or not _num(person.next_attempt, 0, data.now + 24.0) or not _num(person.next_food_trip, 0, data.now + 24.0) \
 			or not _integer(person.order_id, 1000000000) or not person.haul is Dictionary \
 			or (not person.job.is_empty() and not person.haul.is_empty()):
@@ -474,7 +480,7 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float) -> bo
 				or not _bag(person.haul.inventory, false, true) or not _integer(person.haul.copper) \
 				or not _integer(person.haul.get("order_id", 0), 1000000000):
 				return false
-	if not _orders_valid(data):
+	if not _orders_valid(data, funded):
 		return false
 	if not data.ledger is Array or data.ledger.size() > Economy.LEDGER_LIMIT:
 		return false
@@ -488,7 +494,7 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float) -> bo
 		previous = entry.sequence
 	return true
 
-func _job_valid(job: Variant, hour: float, player: bool) -> bool:
+func _job_valid(job: Variant, hour: float, player: bool, funded := false) -> bool:
 	if not job is Dictionary:
 		return false
 	if job.is_empty():
@@ -498,7 +504,7 @@ func _job_valid(job: Variant, hour: float, player: bool) -> bool:
 		keys.append("own")
 	if not _shape(job, keys, [] if player else ["manual", "order_id"]) or not Economy.RECIPES.has(job.profession) \
 		or not _num(job.due, hour - 0.1, hour + 2.01) or not _bag(job.inputs, false, false) \
-		or not _integer(job.wage, 3) or not job.tool_reserved is bool:
+		or not _integer(job.wage, 7 if funded and not player else 3) or not job.tool_reserved is bool:
 		return false
 	var manual: Variant = job.get("manual", false)
 	if not manual is bool or (manual and (player or job.profession != &"smith")):
@@ -512,17 +518,17 @@ func _job_valid(job: Variant, hour: float, player: bool) -> bool:
 		if not job.own is bool:
 			return false
 		wage = 0 if job.own else wage
-	return job.wage == wage and job.tool_reserved == (not manual) and _integer(job.get("order_id", 0), 1000000000)
+	return (job.wage == wage or (funded and not player and not manual and job.get("order_id",0) > 0 and job.wage >= wage and job.wage <= 7)) and job.tool_reserved == (not manual) and _integer(job.get("order_id", 0), 1000000000)
 
-func _orders_valid(data: Dictionary) -> bool:
+func _orders_valid(data: Dictionary, funded := false) -> bool:
 	if not data.orders is Dictionary or data.orders.size() > Economy.ORDER_HISTORY_LIMIT or not data.manual_maintenance is Dictionary:
 		return false
 	var active := {}
 	for identifier in data.orders:
 		var order: Variant = data.orders[identifier]
 		if not _integer(identifier, data._next_order_id - 1) or identifier < 1 or not _shape(order, ORDER_FIELDS) \
-			or order.id != identifier or order.worker not in PEOPLE or order.profession not in [&"bake", &"smith"] \
-			or Economy.RECIPES[order.profession].worker != order.worker or order.buyer != Economy.RECIPES[order.profession].village \
+			or order.id != identifier or order.worker not in PEOPLE or order.profession not in (Economy.RECIPES.keys() if funded else [&"bake", &"smith"]) \
+			or Economy.RECIPES[order.profession].worker != order.worker or order.buyer not in ([Economy.RECIPES[order.profession].village, &"basil", &"nadia"] if funded else [Economy.RECIPES[order.profession].village]) \
 			or not _num(order.placed, 0, data.now) or not _num(order.delivered, -1, data.now) \
 			or not _bag(order.inventory, false, false) or not _bag(order.inputs, false, false) \
 			or order.outputs != Economy.RECIPES[order.profession].outputs or not order.manual is bool or not order.supplied_tool is bool:
@@ -530,7 +536,7 @@ func _orders_valid(data: Dictionary) -> bool:
 		for key in ["cash", "wage", "processing_fee", "material_value", "batch_cost"]:
 			if not _integer(order[key]):
 				return false
-		if order.wage != Economy.RECIPES[order.profession].wage or order.processing_fee != Economy.PROCESSING_FEE:
+		if (order.wage != Economy.RECIPES[order.profession].wage and not (funded and order.wage >= Economy.RECIPES[order.profession].wage and order.wage <= 7)) or order.processing_fee != Economy.PROCESSING_FEE:
 			return false
 		if order.state == &"delivered":
 			if order.custody != &"buyer" or not order.inventory.is_empty() or order.cash != 0 or order.delivered < order.placed:
@@ -568,7 +574,7 @@ func _orders_valid(data: Dictionary) -> bool:
 			return false
 	return true
 
-func _caravans_valid(data: Variant, hour: float) -> bool:
+func _caravans_valid(data: Variant, hour: float, recovery: Dictionary = {}) -> bool:
 	if not _shape(data, [&"basil", &"nadia"]):
 		return false
 	for id in data:
@@ -601,16 +607,22 @@ func _caravans_valid(data: Variant, hour: float) -> bool:
 				Vector2(2436, -270), Vector2(1890, -270), Economy.MARKETS[&"willow"]])
 			var reverse := road.duplicate()
 			reverse.reverse()
-			if caravan.route != road and caravan.route != reverse:
+			var returning := false
+			if recovery.get("caravans", {}).has(id):
+				var entry: Dictionary = recovery.caravans[id]
+				returning = entry.get("mode") in [&"returning",&"repairing",&"stranded"] and caravan.village == caravan.destination \
+					and (entry.get("mode") != &"returning" or caravan.route == entry.get("return_route")) and not caravan.route.is_empty() \
+					and caravan.route == EconomicRecovery.return_path(caravan.village, caravan.route[0])
+			if not returning and caravan.route != road and caravan.route != reverse:
 				return false
 			if caravan.route[-1] != Economy.MARKETS[caravan.destination] \
-				or (caravan.traveling and caravan.route[0] != Economy.MARKETS[caravan.village]):
+				or (caravan.traveling and not returning and caravan.route[0] != Economy.MARKETS[caravan.village]):
 				return false
 			if not _index(caravan.waypoint, caravan.route.size()) or caravan.waypoint < 1:
 				return false
 			if caravan.traveling:
 				var closest := Geometry2D.get_closest_point_to_segment(caravan.position, caravan.route[caravan.waypoint - 1], caravan.route[caravan.waypoint])
-				if closest.distance_to(caravan.position) > 0.1 or caravan.village == caravan.destination:
+				if closest.distance_to(caravan.position) > 0.1 or (caravan.village == caravan.destination and not returning):
 					return false
 		if not caravan.traveling and (caravan.village != caravan.destination \
 			or caravan.position.distance_to(Economy.MARKETS[caravan.village]) > 0.1):

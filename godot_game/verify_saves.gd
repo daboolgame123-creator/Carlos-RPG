@@ -122,6 +122,7 @@ func _ticks(game, hours: float) -> void:
 		game.economy.advance(game.clock.hours)
 		if game.persistence_modules.has(&"guild"):
 			game.persistence_modules[&"guild"].advance(game.clock.hours)
+		game.economic_recovery.advance(game.clock.hours)
 	game._update_context()
 
 func _autonomous_roundtrips(game) -> void:

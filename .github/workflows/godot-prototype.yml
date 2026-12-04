@@ -123,6 +123,12 @@ jobs:
         run: |
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_recovery.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify caravan recovery, funded custody and once-only settlements
+        timeout-minutes: 3
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-economic-recovery-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economic_recovery.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify guild contracts and persistent journeys
         timeout-minutes: 4
         run: |
@@ -153,6 +159,23 @@ jobs:
           "Windows x64 executable verified from $env:GITHUB_SHA." >> $env:GITHUB_STEP_SUMMARY
       - name: Verify local update and backup behavior
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File godot_game/tools/test-install-local.ps1
+      - name: Audit thirty days from collapse and ninety days without player intervention
+        timeout-minutes: 15
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-economic-endurance-user'
+          $evidence = Join-Path $PWD 'ci-economy-evidence'
+          New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economic_endurance.gd -- --30 --from-day=5 "--output=$evidence/collapse-30.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economic_endurance.gd -- "--output=$evidence/fresh-90.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-06FC-economic-evidence
+          path: ci-economy-evidence/
+          retention-days: 30
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v6
         with:
           name: Carlos-Godot-Windows-x64

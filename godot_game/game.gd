@@ -18,6 +18,7 @@ const Snapshot = preload("res://snapshot.gd")
 const SaveStore = preload("res://save_store.gd")
 const SessionMenu = preload("res://session_menu.gd")
 const Guild = preload("res://guild.gd")
+const EconomicRecovery = preload("res://economic_recovery.gd")
 const GuildAdapter = preload("res://guild_combat_adapter.gd")
 const GuildPanel = preload("res://guild_panel.gd")
 const GuildViews = preload("res://guild_views.gd")
@@ -99,6 +100,7 @@ var session_started := false
 var load_result: Dictionary = {"ok": true, "error": ""}
 var session_menu := SessionMenu.new()
 var guild: RefCounted
+var economic_recovery: RefCounted
 var guild_adapter := GuildAdapter.new()
 var guild_panel := GuildPanel.new()
 var guild_views := GuildViews.new()
@@ -317,6 +319,7 @@ func _world_step(delta: float, combat_delta: float) -> void:
 			for resource in sold:
 				hud.notify("اشترى %s %s من عرضك." % [residents[BUYERS[village]].definition.title, RESOURCE_NAMES[resource]])
 	lifecycle.advance(clock.hours, player.position)
+	economic_recovery.advance(clock.hours)
 
 func _process(delta: float) -> void:
 	_poll_save()
@@ -699,7 +702,8 @@ func _world_explained() -> Dictionary:
 func world_audit() -> Dictionary:
 	var current := _world_explained()
 	var guild_ok: bool = guild == null or guild.validate_save(guild.capture_save()).get("ok", false)
-	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and Armory.validate(armory.state) and Mount.validate(mount.state, player.position, player.hp),
+	var economic_ok: bool = economic_recovery == null or economic_recovery.validate_save(economic_recovery.capture_save()).ok
+	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and economic_ok and Armory.validate(armory.state) and Mount.validate(mount.state, player.position, player.hp),
 		"initial": _world_genesis.duplicate(), "explained": current,
 		"renewable_sources": lifecycle.state.created.duplicate() if lifecycle != null else {},
 		"expired_loot": lifecycle.state.discarded.duplicate() if lifecycle != null else {},
@@ -928,6 +932,9 @@ func _initialize_persistence_modules() -> void:
 		var view: Variant = guild_views._views.get(id, _caravan_views.get(id))
 		if is_instance_valid(view): view.show_damage(amount))
 	persistence_modules[&"guild"] = guild
+	economic_recovery = EconomicRecovery.new()
+	economic_recovery.configure(economy, guild)
+	persistence_modules[&"economic_recovery"] = economic_recovery
 	lifecycle = MonsterLifecycle.new()
 	lifecycle.configure(combat, clock.hours, _can_respawn)
 	hud.speed_requested.connect(_cycle_world_speed)

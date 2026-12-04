@@ -76,6 +76,7 @@ func _step(game, delta: float) -> void:
 	game.economy.advance_travel(delta)
 	game.economy.advance(game.clock.hours)
 	game.persistence_modules[&"guild"].advance(game.clock.hours)
+	game.economic_recovery.advance(game.clock.hours)
 	game.combat.tick(delta)
 	game._update_context()
 

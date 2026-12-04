@@ -95,6 +95,7 @@ var _recovery_enabled := false
 var departure_gate: Callable
 var travel_gate: Callable
 var pending_departures: Dictionary = {}
+var recovery_policy: RefCounted
 
 func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_caravans := false, enable_recovery := false) -> void:
 	assert(not _configured, "Economic genesis may only be applied once")
@@ -287,16 +288,16 @@ func _try_work(id: StringName, profession: StringName) -> void:
 		_start_haul(id, profession)
 		return
 	if _caravans_enabled and employer.tool_uses <= 0 and employer.inventory[&"tools"] <= 0:
-		if employer.copper > 0:
+		if employer.copper > 0 or recovery_policy != null:
 			_start_haul(id, profession)
 		return
 	var input: Dictionary = trade.sources if recipe.source else employer.inventory
 	if not _has(input, recipe.inputs):
-		if not recipe.source and employer.copper > 0:
+		if not recipe.source and (employer.copper > 0 or recovery_policy != null):
 			_start_haul(id, profession)
 		return
 	if employer.copper < recipe.wage:
-		if _has_saleable(employer.inventory):
+		if _has_saleable(employer.inventory) or recovery_policy != null:
 			_start_haul(id, profession)
 		return
 	for item in recipe.outputs:
@@ -353,6 +354,10 @@ func _advance_job(id: StringName) -> void:
 		return
 	var destination: Dictionary = order.inventory if order_id > 0 else employer.inventory
 	_transform(job.inputs, recipe.outputs, destination)
+	if order_id > 0 and job.profession == &"farm":
+		destination[&"seed"] -= 1
+		employer.inventory[&"seed"] += 1
+	if recovery_policy != null and order_id > 0: recovery_policy.in_kind_wage(id,order)
 	person.copper += job.wage
 	paid_wages += job.wage
 	completed[job.profession] += 1
@@ -377,6 +382,11 @@ func _start_haul(id: StringName, profession: StringName) -> void:
 		var amount: int = mini(8, employer.inventory[item])
 		employer.inventory[item] -= amount
 		cargo[item] += amount
+	if recovery_policy != null and profession in [&"bake", &"smith"] and person.order_id == 0:
+		for item in recipe.inputs:
+			var quantity: int = mini(recipe.inputs[item], employer.inventory[item])
+			employer.inventory[item] -= quantity
+			cargo[item] += quantity
 	var copper: int = mini(24, employer.copper)
 	employer.copper -= copper
 	person.haul = {"profession": profession, "stage": &"out", "inventory": cargo, "copper": copper}
@@ -408,6 +418,8 @@ func _advance_haul(id: StringName) -> void:
 		var local: Dictionary = trade.villages[recipe.village]
 		if _recovery_enabled:
 			_deliver_order(id, haul)
+		if recovery_policy != null:
+			recovery_policy.place_order(id, haul)
 		for item in trade.RESOURCES:
 			var price: int = local.sell[item]
 			var quantity: int = mini(haul.inventory[item], int(local.merchant_copper / maxi(1, price)))
@@ -443,6 +455,7 @@ func _advance_haul(id: StringName) -> void:
 				haul.copper -= price
 				local.merchant_copper += price
 				_record(recipe.village, &"input_purchase", {"worker": id, "resource": &"tools", "quantity": 1, "copper": price})
+		if recovery_policy != null: recovery_policy.market_visit(id, haul)
 		haul.stage = &"back"
 		model.follow_delivery(_delivery_route(id, false))
 		trade.changed.emit()
@@ -574,6 +587,8 @@ func _local_demand(village: StringName) -> Dictionary:
 	var result := {}
 	for item in trade.RESOURCES:
 		result[item] = maxi(0, MARKET_TARGET[village][item] - trade.villages[village].stock[item])
+		if recovery_policy != null:
+			result[item] = mini(result[item], int(trade.villages[village].merchant_copper / maxi(1, trade.villages[village].sell[item])))
 	return result
 
 func _advance_caravan(caravan) -> void:
@@ -607,8 +622,11 @@ func _advance_caravan(caravan) -> void:
 	# The only read of current market data for this trader is at the actual
 	# staffed stall. All remote expectations below use this trader's own cache.
 	caravan.observe(local, _local_demand(village), now)
+	if recovery_policy != null and recovery_policy.advance_consignment(caravan): return
+	if recovery_policy != null and recovery_policy.waiting_order(caravan.id): return
 	_caravan_sell(caravan, village)
 	_caravan_food(caravan, village)
+	if recovery_policy != null and recovery_policy.plan_procurement(caravan): return
 	caravan.observe(local, _local_demand(village), now)
 	var other: StringName = &"willow" if village == &"oak" else &"oak"
 	if not caravan.knows(other, now):
@@ -620,7 +638,7 @@ func _advance_caravan(caravan) -> void:
 	# Unsold goods retain their ownership and cost. A failed expectation may
 	# legitimately strand capital; exploration is retried only after a wait.
 	if caravan.load_size() > 0:
-		_depart_caravan(caravan, other)
+		if recovery_policy == null or recovery_policy.should_depart(caravan, other): _depart_caravan(caravan, other)
 	else:
 		caravan.last_plan = {"mode": &"wait", "from": village, "to": other, "expected_profit": 0,
 			"quote_hour": caravan.quotes[other].hour}
@@ -652,6 +670,12 @@ func _caravan_sell(caravan, village: StringName) -> void:
 		trade.changed.emit()
 
 func _caravan_food(caravan, village: StringName) -> void:
+	if recovery_policy != null and caravan.food < 1 and caravan.hunger >= 4.0 and caravan.inventory[&"bread"] > 0:
+		var cost: int = ceili(float(caravan.costs[&"bread"])/caravan.inventory[&"bread"])
+		caravan.inventory[&"bread"] -= 1
+		caravan.costs[&"bread"] -= cost
+		caravan.food += 1
+		_record(village, &"cargo_food", {"worker":caravan.id,"quantity":1,"cost":cost})
 	if caravan.food >= 1 or caravan.hunger < 4.0:
 		return
 	var local: Dictionary = trade.villages[village]
@@ -745,6 +769,7 @@ func _refund_tool(profession: StringName, own: bool) -> void:
 		sites[profession].tool_uses += 1
 
 func _place_order(id: StringName, haul: Dictionary) -> bool:
+	if recovery_policy != null: return recovery_policy.place_order(id, haul)
 	var person: Dictionary = people[id]
 	var profession: StringName = person.profession
 	if person.order_id != 0 or profession not in [&"bake", &"smith"]:
@@ -816,17 +841,22 @@ func _start_order_work(id: StringName) -> bool:
 		order.inventory[&"tools"] -= 1
 		consumed[&"tools"] += 1
 		employer.tool_uses += 4
-		_record(order.buyer, &"tool_used", {"worker": id, "order_id": order.id, "resource": &"tools", "quantity": 1})
+		_record(RECIPES[profession].village, &"tool_used", {"worker": id, "order_id": order.id, "resource": &"tools", "quantity": 1})
 	var recipe: Dictionary = RECIPES[profession]
-	if not _has(order.inventory, recipe.inputs) or order.cash < recipe.wage \
+	if recovery_policy != null and (recipe.source or profession == &"farm") and not _has(order.inventory, recipe.inputs):
+		var source: Dictionary = trade.sources if recipe.source else employer.inventory
+		if not _has(source, recipe.inputs): return false
+		_take(source, recipe.inputs)
+		_put(order.inventory, recipe.inputs)
+	if not _has(order.inventory, recipe.inputs) or order.cash < order.wage \
 		or not _reserve_tool(profession, false, id):
 		return false
 	_take(order.inventory, recipe.inputs)
-	order.cash -= recipe.wage
+	order.cash -= order.wage
 	order.state = &"working"
 	person.job = {"profession": profession, "due": now + recipe.duration,
-		"inputs": recipe.inputs.duplicate(), "wage": recipe.wage, "tool_reserved": true, "order_id": order.id}
-	_record(order.buyer, &"work_started", {"worker": id, "profession": profession,
+		"inputs": recipe.inputs.duplicate(), "wage": order.wage, "tool_reserved": true, "order_id": order.id}
+	_record(RECIPES[profession].village, &"work_started", {"worker": id, "profession": profession,
 		"order_id": order.id, "due": person.job.due})
 	return true
 
@@ -836,13 +866,25 @@ func _deliver_order(id: StringName, haul: Dictionary) -> bool:
 	if identifier <= 0 or not orders.has(identifier):
 		return false
 	var order: Dictionary = orders[identifier]
-	var village: StringName = order.buyer
+	var village: StringName = RECIPES[order.profession].village
 	if order.state != &"delivering" or order.custody != &"worker" \
 		or residents[id].position.distance_to(MARKETS[village]) > REACH \
 		or not residents[MERCHANTS[village]].at_work:
 		return false
 	var goods: Dictionary = order.inventory.duplicate()
-	_put(trade.villages[village].stock, goods)
+	for item in goods.keys():
+		if goods[item] == 0: goods.erase(item)
+	if caravans.has(order.buyer):
+		var buyer = caravans[order.buyer]
+		if buyer.traveling or buyer.position.distance_to(MARKETS[village]) > REACH: return false
+		var quantity := 0
+		for amount in goods.values(): quantity += amount
+		if buyer.load_size() + quantity > Caravan.CAPACITY: return false
+		_put(buyer.inventory, goods)
+		var output: StringName = &"bread" if order.profession == &"bake" else &"tools"
+		buyer.costs[output] += order.batch_cost
+	else:
+		_put(trade.villages[village].stock, goods)
 	order.inventory.clear()
 	# The remaining actual processing fee travels back with the carrier;
 	# no cash appears at the distant workshop when the buyer receives goods.
