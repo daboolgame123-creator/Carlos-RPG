@@ -1,0 +1,131 @@
+extends RefCounted
+
+signal changed
+signal transaction(village: StringName, kind: StringName, item: StringName, copper: int)
+
+const Weapons = preload("res://weapons.gd")
+# Explicit finite opening stock, not a production/refill rule. These identities
+# never change definition, and every identity has exactly one current custodian.
+const GENESIS := {
+	&"starter_sword": {"definition": &"sword_basic", "owner": &"player"},
+	&"oak_sword": {"definition": &"sword_long", "owner": &"oak"},
+	&"oak_axe": {"definition": &"axe_basic", "owner": &"oak"},
+	&"oak_bow": {"definition": &"bow_basic", "owner": &"oak"},
+	&"oak_spear": {"definition": &"spear_basic", "owner": &"oak"},
+	&"oak_dagger": {"definition": &"dagger_basic", "owner": &"oak"},
+	&"willow_spear": {"definition": &"spear_basic", "owner": &"willow"},
+	&"willow_dagger": {"definition": &"dagger_basic", "owner": &"willow"},
+	&"legacy_axe": {"definition": &"axe_basic", "owner": &"player"},
+	&"legacy_bow": {"definition": &"bow_basic", "owner": &"player"},
+}
+var state: Dictionary = initial_state()
+var _trade: RefCounted
+var _trade_context: Callable
+var _can_switch: Callable
+
+func configure(trade: RefCounted, context: Callable, can_switch: Callable) -> void:
+	_trade = trade
+	_trade_context = context
+	_can_switch = can_switch
+
+static func initial_state(legacy := false, equipped_family: StringName = &"sword") -> Dictionary:
+	var owners := {}
+	for id in GENESIS:
+		if not legacy and id in [&"legacy_axe", &"legacy_bow"]:
+			continue
+		owners[id] = GENESIS[id].owner
+	var equipped: StringName = {&"sword": &"starter_sword", &"axe": &"legacy_axe", &"bow": &"legacy_bow"}.get(equipped_family, &"starter_sword")
+	return {"version": 1, "legacy": legacy, "owners": owners, "equipped": equipped}
+
+func attach_legacy(family: StringName) -> void:
+	state = initial_state(true, family)
+
+func owned_items() -> Array:
+	return items_for(&"player")
+
+func items_for(owner: StringName) -> Array:
+	var result := []
+	for id in state.owners:
+		if state.owners[id] == owner:
+			result.append(id)
+	return result
+
+static func family_of(id: StringName) -> StringName:
+	return Weapons.CATALOG[GENESIS[id].definition].family if GENESIS.has(id) else &""
+
+func equipped_family() -> StringName:
+	return family_of(state.equipped)
+
+func preferred_item(family: StringName) -> StringName:
+	if equipped_family() == family and state.equipped != &"":
+		return state.equipped
+	for id in owned_items():
+		if family_of(id) == family:
+			return id
+	return &""
+
+static func base_profile(id: StringName) -> Dictionary:
+	return Weapons.definition_profile(GENESIS[id].definition) if GENESIS.has(id) else {}
+
+func equip(id: StringName) -> bool:
+	if id in Weapons.IDS:
+		id = preferred_item(id)
+	if id == &"" or state.owners.get(id) != &"player":
+		return false
+	if id == state.equipped:
+		return true
+	if not can_switch():
+		return false
+	state.equipped = id
+	changed.emit()
+	return true
+
+func can_switch() -> bool:
+	return not _can_switch.is_valid() or _can_switch.call()
+
+func market_available(village: StringName) -> bool:
+	return _trade != null and village in [&"oak", &"willow"] and _trade_context.is_valid() and _trade_context.call(village)
+
+func buy(id: StringName, village: StringName) -> bool:
+	if not market_available(village) or state.owners.get(id) != village:
+		return false
+	var price: int = Weapons.CATALOG[GENESIS[id].definition].buy
+	if _trade.player[&"copper"] < price:
+		return false
+	# All rejection paths precede this single main-thread ownership/cash transfer.
+	state.owners[id] = &"player"
+	_trade.player[&"copper"] -= price
+	_trade.villages[village].merchant_copper += price
+	transaction.emit(village, &"weapon_buy", id, price)
+	changed.emit()
+	_trade.changed.emit()
+	return true
+
+func sell(id: StringName, village: StringName) -> bool:
+	if not market_available(village) or state.owners.get(id) != &"player" or (id == state.equipped and not can_switch()):
+		return false
+	var price: int = Weapons.CATALOG[GENESIS[id].definition].sell
+	if _trade.villages[village].merchant_copper < price:
+		return false
+	state.owners[id] = village
+	_trade.villages[village].merchant_copper -= price
+	_trade.player[&"copper"] += price
+	if state.equipped == id:
+		var remaining := owned_items()
+		state.equipped = remaining[0] if not remaining.is_empty() else &""
+	transaction.emit(village, &"weapon_sell", id, price)
+	changed.emit()
+	_trade.changed.emit()
+	return true
+
+static func validate(data: Variant) -> bool:
+	if not data is Dictionary or data.size() != 4 or data.get("version") != 1 or not data.get("legacy") is bool \
+		or not data.get("owners") is Dictionary or not data.get("equipped") is StringName:
+		return false
+	var initial := initial_state(data.legacy)
+	if data.owners.size() != initial.owners.size():
+		return false
+	for id in initial.owners:
+		if data.owners.get(id) not in [&"player", &"oak", &"willow"]:
+			return false
+	return data.equipped == &"" or data.owners.get(data.equipped) == &"player"

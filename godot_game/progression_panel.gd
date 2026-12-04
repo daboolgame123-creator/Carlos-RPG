@@ -29,11 +29,11 @@ func _ready() -> void:
 	_panel = _skin._panel(_overlay, Rect2(40, 17, 560, 326), Hud.PANEL, Hud.BRASS)
 	_skin._label(_panel, Rect2(16, 7, 486, 24), "تطور الشخصية وإتقان الأسلحة", 17, Hud.GOLD)
 	_skin._button(_panel, Rect2(10, 6, 35, 25), "×", close)
-	var ids := [&"character", &"sword", &"axe", &"bow"]
+	var ids := [&"character"] + Weapons.IDS
 	for index in ids.size():
 		var id: StringName = ids[index]
 		var title: String = "الشخصية" if id == &"character" else Weapons.DATA[id].title
-		_buttons[id] = _skin._button(_panel, Rect2(414 - index * 135, 38, 128, 25), title,
+		_buttons[id] = _skin._button(_panel, Rect2(460 - index * 90, 38, 86, 25), title,
 			func() -> void: _tab = id; _selection = &""; refresh())
 	_summary = _skin._label(_panel, Rect2(14, 69, 532, 38), "", 12, Hud.GOLD)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -81,7 +81,7 @@ func refresh() -> void:
 			var id: StringName = Progression.UPGRADES[index]
 			var rank: int = _model.state.masteries[_tab].upgrades[id]
 			_row(id, index * 45, "%s  %d من %d" % ["قوة الإصابة" if id == &"damage" else "التمرس", rank, Progression.UPGRADE_LIMIT], _model.mastery_preview(_tab, id), rank < Progression.UPGRADE_LIMIT)
-		_skin._label(_body, Rect2(0, 98, 532, 43), "الخبرة من الضرر الحقيقي فقط. نقاط هذه العائلة لا تُصرف على غيرها.\nتبديل السلاح يحتفظ بكل خبرتك وترقياتك.", 11, Hud.MUTED)
+		_skin._label(_body, Rect2(0, 98, 532, 43), "المعاينة على: %s. البيع والتبديل لا يمسحان الخبرة.\nالخبرة من الضرر الحقيقي؛ نقاط هذه العائلة لها وحدها." % _model.weapon_profile(_tab).title, 11, Hud.MUTED)
 	_confirm.disabled = true
 	_preview.text = "اختر ترقية لمعاينة أثرها قبل الإنفاق."
 	if _selection != &"":

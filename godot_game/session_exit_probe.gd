@@ -25,6 +25,11 @@ func _run() -> void:
 		game.economy.advance(12.0)
 		game.guild.advance(12.0)
 		game.player.position = Vector2(354, 274)
+		game.residents[&"salma"].unbind()
+		game.residents[&"salma"].position = Vector2(354, 274)
+		if not game.armory.buy(&"oak_axe", &"oak"):
+			quit(1)
+			return
 		game.combat.equip(&"axe")
 		game._update_context()
 		var first: Dictionary = game.save_now()

@@ -261,7 +261,7 @@ func _build_controls() -> void:
 	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
 	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
 	_label(_help_card, Rect2(8, 55, 196, 15), "زر أيسر أو Space · هجوم", 10, TEXT)
-	_label(_help_card, Rect2(8, 71, 196, 15), "1 / 2 / 3 · تبديل السلاح", 10, TEXT)
+	_label(_help_card, Rect2(8, 71, 196, 15), "1–5 · تجهيز عائلة مملوكة", 10, TEXT)
 	_label(_help_card, Rect2(8, 87, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
 	_help_card.hide()
 

@@ -27,6 +27,7 @@ func _run() -> void:
 	_player.hp = 20
 	_actors.add_child(_player)
 	_combat.player = _player
+	_combat.armory.attach_legacy(&"sword")
 	_combat.actors = _actors
 	_combat.inventory = _inventory
 	_combat.inventory_changed.connect(func() -> void: _pickups += 1)

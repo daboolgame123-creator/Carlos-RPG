@@ -23,6 +23,8 @@ const GuildPanel = preload("res://guild_panel.gd")
 const GuildViews = preload("res://guild_views.gd")
 const Progression = preload("res://progression.gd")
 const ProgressionPanel = preload("res://progression_panel.gd")
+const Armory = preload("res://armory.gd")
+const Weapons = preload("res://weapons.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -45,6 +47,7 @@ var stream := Stream.new()
 var combat := Combat.new()
 var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
+var armory: RefCounted
 var initial_character_name := "كارلوس"
 var probe := Probe.new()
 var economy := Economy.new()
@@ -103,6 +106,9 @@ const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
 	_bind_input()
+	armory = combat.armory
+	armory.configure(trade, _weapon_trade_allowed, combat.can_switch_weapon)
+	progression.armory = armory
 	progression.initialize(combat.threats, initial_character_name)
 	add_child(_light)
 	add_child(clock)
@@ -168,6 +174,8 @@ func _ready() -> void:
 	add_child(equipment)
 	equipment.configure(combat, trade, economy)
 	equipment.changed.connect(_update_inventory)
+	armory.changed.connect(_armory_changed)
+	armory.transaction.connect(_armory_transaction)
 	stream.z_index = -10
 	stream.activated.connect(_region_activated)
 	stream.deactivated.connect(_region_deactivated)
@@ -316,6 +324,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_equip(&"axe")
 	elif event.is_action_pressed(&"equip_bow"):
 		_equip(&"bow")
+	elif event.is_action_pressed(&"equip_spear"):
+		_equip(&"spear")
+	elif event.is_action_pressed(&"equip_dagger"):
+		_equip(&"dagger")
 	elif event.is_action_pressed(&"atlas"):
 		_toggle_atlas()
 	elif event.is_action_pressed(&"diagnostics"):
@@ -375,7 +387,7 @@ func _equip(id: StringName) -> void:
 	if combat.equip(id):
 		_update_inventory()
 	else:
-		hud.notify("انتظر انتهاء حركة السلاح.")
+		hud.notify("تحتاج سلاحًا مملوكًا وانتظار انتهاء حركة الهجوم.")
 
 func _bind_input() -> void:
 	_add_action(&"move_left", [KEY_A, KEY_LEFT])
@@ -396,6 +408,8 @@ func _bind_input() -> void:
 	_add_action(&"equip_sword", [KEY_1])
 	_add_action(&"equip_axe", [KEY_2])
 	_add_action(&"equip_bow", [KEY_3])
+	_add_action(&"equip_spear", [KEY_4])
+	_add_action(&"equip_dagger", [KEY_5])
 
 func _add_action(action: StringName, keys: Array) -> void:
 	if not InputMap.has_action(action):
@@ -486,7 +500,7 @@ func _update_inventory() -> void:
 	hud.show_progression(progression.state.name, progression.character_track())
 	if is_instance_valid(equipment):
 		equipment.refresh()
-	hud.show_weapon({&"sword": "سيف", &"axe": "فأس", &"bow": "قوس"}[combat.weapon_id])
+	hud.show_weapon(Weapons.DATA[combat.weapon_id].title if combat.weapon_id != &"" else "بلا سلاح")
 	var local: Dictionary = trade.villages[market_village]
 	var merchant: String = residents[MERCHANTS[market_village]].definition.title
 	var buyer: String = residents[BUYERS[market_village]].definition.title
@@ -616,7 +630,7 @@ func _world_explained() -> Dictionary:
 func world_audit() -> Dictionary:
 	var current := _world_explained()
 	var guild_ok: bool = guild == null or guild.validate_save(guild.capture_save()).get("ok", false)
-	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok,
+	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and Armory.validate(armory.state),
 		"initial": _world_genesis.duplicate(), "explained": current}
 
 func _modal_open() -> bool:
@@ -831,6 +845,22 @@ func _progression_changed() -> void:
 	# Increasing vitality raises the cap only; it never heals or resurrects.
 	player.max_hp = progression.max_health()
 	_update_inventory()
+
+func _weapon_trade_allowed(village: StringName) -> bool:
+	return session_started and player.hp > 0 and _near(MARKET_SPOTS[village]) \
+		and clock.hour >= residents[MERCHANTS[village]].definition.start_hour \
+		and clock.hour < residents[MERCHANTS[village]].definition.end_hour \
+		and residents[MERCHANTS[village]].at_work \
+		and residents[MERCHANTS[village]].position.distance_to(MARKET_SPOTS[village]) <= REACH
+
+func _armory_changed() -> void:
+	combat.weapon_id = armory.equipped_family()
+	combat._effect.advance(0.0, combat.weapon_id, player.facing)
+	_update_inventory()
+	progression_panel.refresh()
+
+func _armory_transaction(village: StringName, kind: StringName, item: StringName, copper: int) -> void:
+	economy._record(village, kind, {"item": item, "definition": Armory.GENESIS[item].definition, "copper": copper})
 
 func _toggle_guild() -> void:
 	progression_panel.close()

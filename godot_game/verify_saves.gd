@@ -16,6 +16,8 @@ func _paused_game():
 	var game = load("res://game.tscn").instantiate()
 	game.boot_mode = &"fresh"
 	root.add_child(game)
+	# These established multi-weapon save fixtures use the explicit legacy genesis.
+	game.armory.attach_legacy(&"sword")
 	game.set_physics_process(false)
 	game.set_process(false)
 	game.clock.set_process(false)

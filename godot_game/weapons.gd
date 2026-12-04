@@ -1,6 +1,7 @@
 extends RefCounted
 
-const IDS: Array[StringName] = [&"sword", &"axe", &"bow"]
+const LEGACY_IDS: Array[StringName] = [&"sword", &"axe", &"bow"]
+const IDS: Array[StringName] = [&"sword", &"axe", &"bow", &"spear", &"dagger"]
 const DATA := {
 	&"sword": {"title": "سيف", "style": "ضربة قريبة وسريعة", "damage": 2,
 		"range": 39.0, "cone": 0.15, "windup": 0.0, "animation": 0.24, "cooldown": 0.32},
@@ -8,4 +9,28 @@ const DATA := {
 		"range": 48.0, "cone": -0.10, "windup": 0.20, "animation": 0.40, "cooldown": 0.62},
 	&"bow": {"title": "قوس", "style": "سهم يقطعه أول حاجز", "damage": 2,
 		"range": 254.0, "speed": 340.0, "windup": 0.18, "animation": 0.28, "cooldown": 0.47},
+	&"spear": {"title": "رمح", "style": "طعنة طويلة ضيقة لهدف واحد", "damage": 2,
+		"range": 70.0, "cone": 0.94, "windup": 0.12, "animation": 0.30, "cooldown": 0.50, "single": true},
+	&"dagger": {"title": "خنجر", "style": "طعنة قصيرة سريعة لهدف واحد", "damage": 1,
+		"range": 25.0, "cone": 0.40, "windup": 0.0, "animation": 0.15, "cooldown": 0.18, "single": true},
 }
+
+# Definitions are not possessions. More definitions can share one family.
+const CATALOG := {
+	&"sword_basic": {"family": &"sword", "title": "سيف أساسي", "buy": 6, "sell": 3, "overrides": {}},
+	&"sword_long": {"family": &"sword", "title": "سيف طويل", "buy": 12, "sell": 6, "overrides": {"damage": 3, "range": 46.0, "cooldown": 0.44}},
+	&"axe_basic": {"family": &"axe", "title": "فأس حديدي", "buy": 6, "sell": 3, "overrides": {}},
+	&"bow_basic": {"family": &"bow", "title": "قوس صيد", "buy": 8, "sell": 4, "overrides": {}},
+	&"spear_basic": {"family": &"spear", "title": "رمح حديدي", "buy": 7, "sell": 3, "overrides": {}},
+	&"dagger_basic": {"family": &"dagger", "title": "خنجر حديدي", "buy": 4, "sell": 2, "overrides": {}},
+}
+
+static func definition_profile(id: StringName) -> Dictionary:
+	if not CATALOG.has(id):
+		return {}
+	var definition: Dictionary = CATALOG[id]
+	var result: Dictionary = DATA[definition.family].duplicate()
+	result.merge(definition.overrides, true)
+	result.title = definition.title
+	result.family = definition.family
+	return result

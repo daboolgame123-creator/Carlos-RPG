@@ -7,6 +7,7 @@ const MonsterActor = preload("res://monster_actor.gd")
 const Projectile = preload("res://projectile.gd")
 const WeaponEffect = preload("res://weapon_effect.gd")
 const Weapons = preload("res://weapons.gd")
+const Armory = preload("res://armory.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
@@ -39,6 +40,7 @@ var threats: Array[Dictionary] = [
 	_threat(&"bear_lookout", &"hollow", &"bear", Vector2(1696, 822)),
 	_threat(&"wolf_hollow", &"hollow", &"wolf", Vector2(2150, 876)),
 ]
+# Kept as a family for05 save compatibility; the physical ID is armory.equipped.
 var weapon_id: StringName = &"sword"
 var player: Actor
 var actors: Node2D
@@ -54,9 +56,13 @@ var _pending_direction := Vector2.DOWN
 var _pending_time := 0.0
 var road_claims: Dictionary = {}
 var progression: RefCounted
+var armory := Armory.new()
 
 func weapon_profile(id: StringName) -> Dictionary:
-	return progression.weapon_profile(id) if progression != null else Weapons.DATA[id]
+	if progression != null:
+		return progression.weapon_profile(id)
+	var item: StringName = armory.preferred_item(id)
+	return armory.base_profile(item) if item != &"" else Weapons.DATA[id]
 
 
 func _ready() -> void:
@@ -84,26 +90,27 @@ func set_region_active(id: StringName, active: bool) -> void:
 
 
 func equip(id: StringName) -> bool:
-	if not Weapons.DATA.has(id):
+	if not can_switch_weapon():
 		return false
-	if id == weapon_id:
-		return true
-	if _pending_weapon != &"" or _effect.time_left > 0.0:
+	if not armory.equip(id):
 		return false
-	weapon_id = id
+	weapon_id = armory.equipped_family()
 	_effect.advance(0.0, weapon_id, player.facing)
 	return true
 
+func can_switch_weapon() -> bool:
+	return _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
-	if _attack_cooldown > 0.0 or player.hp == 0:
+	if _attack_cooldown > 0.0 or player.hp == 0 or weapon_id == &"" or armory.equipped_family() != weapon_id:
 		return
 	var aim := player.facing if direction.is_zero_approx() or not direction.is_finite() else direction.normalized()
 	var weapon: Dictionary = weapon_profile(weapon_id)
 	player.facing = aim
 	_attack_cooldown = weapon.cooldown
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
-	if weapon_id == &"sword":
+	if weapon.windup == 0.0:
 		player.strike()
 		_resolve_attack(weapon_id, aim)
 	else:
@@ -316,6 +323,8 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		arrow.reset_physics_interpolation()
 		_shots.append(arrow)
 		return
+	var nearest: Dictionary = {}
+	var nearest_distance := INF
 	for threat in threats:
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
@@ -324,7 +333,14 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		if offset.length_squared() > weapon.range * weapon.range or aim.dot(offset.normalized()) < weapon.cone:
 			continue
 		if not _blocked(player.global_position, actor.global_position):
-			_damage(threat, actor, weapon.damage, id)
+			if weapon.get("single", false):
+				if offset.length_squared() < nearest_distance:
+					nearest_distance = offset.length_squared()
+					nearest = threat
+			else:
+				_damage(threat, actor, weapon.damage, id)
+	if not nearest.is_empty():
+		_damage(nearest, nearest.actor, weapon.damage, id)
 
 
 func _step_projectiles(delta: float) -> void:

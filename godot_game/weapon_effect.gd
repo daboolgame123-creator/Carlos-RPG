@@ -45,6 +45,12 @@ func _draw() -> void:
 		draw_dashed_line(hand, tip, GOLD, 1.5, 4.0)
 	draw_set_transform(hand.round(), angle)
 	match _weapon:
+		&"spear":
+			draw_line(Vector2(-8, 0), Vector2(25, 0), WOOD, 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(31, 0), Vector2(23, -3), Vector2(23, 3)]), STEEL)
+		&"dagger":
+			draw_rect(Rect2(-2, -2, 9, 4), OUTLINE)
+			draw_rect(Rect2(1, -1, 6, 2), STEEL)
 		&"sword":
 			draw_rect(Rect2(-2, -2, 14, 4), OUTLINE)
 			draw_rect(Rect2(2, -1, 10, 2), STEEL)

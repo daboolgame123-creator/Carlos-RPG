@@ -9,6 +9,7 @@ const Projectile = preload("res://projectile.gd")
 const Weapons = preload("res://weapons.gd")
 const LocalNews = preload("res://local_news.gd")
 const Progression = preload("res://progression.gd")
+const Armory = preload("res://armory.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -97,6 +98,7 @@ func capture(game: Node) -> Dictionary:
 		combat.threats.append(saved)
 	var extensions := {}
 	extensions[&"progression"] = game.progression.state.duplicate(true)
+	extensions[&"armory"] = game.armory.state.duplicate(true)
 	var modules: Variant = game.get("persistence_modules")
 	if modules is Dictionary:
 		for name in modules:
@@ -128,6 +130,14 @@ func validate(state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
 		or not Progression.validate(growth, state.combat.threats)):
 		return _bad("SNAPSHOT_PROGRESSION_INVALID")
+	if state.extensions.has(&"armory"):
+		var ownership: Variant = state.extensions[&"armory"]
+		if not Armory.validate(ownership) or not state.extensions.has(&"progression") or growth.version != 2 \
+			or Armory.family_of(ownership.equipped) != state.combat.weapon_id \
+			or (state.combat.pending_weapon != &"" and state.combat.pending_weapon != state.combat.weapon_id):
+			return _bad("SNAPSHOT_ARMORY_INVALID")
+	elif state.combat.weapon_id not in Weapons.LEGACY_IDS or (not growth.is_empty() and growth.version != 1):
+		return _bad("SNAPSHOT_ARMORY_MISSING")
 	var health: int = 8 + growth.attributes[&"vitality"] * 2 if state.extensions.has(&"progression") else 8
 	var arrow_damage: int = Progression.profile_for(growth, &"bow").damage if state.extensions.has(&"progression") else 2
 	for shot in state.combat.shots:
@@ -157,7 +167,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name == &"progression":
+		if name in [&"progression", &"armory"]:
 			continue
 		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -184,7 +194,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name == &"progression":
+		if name in [&"progression", &"armory"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -234,9 +244,13 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			game.combat.threats[index][field] = data[field]
 		game.combat.threats[index].actor = null
 	if state.extensions.has(&"progression"):
-		game.progression.state = state.extensions[&"progression"].duplicate(true)
+		game.progression.state = Progression.upgrade_save(state.extensions[&"progression"])
 	else:
 		game.progression.initialize(game.combat.threats)
+	if state.extensions.has(&"armory"):
+		game.armory.state = state.extensions[&"armory"].duplicate(true)
+	else:
+		game.armory.attach_legacy(state.combat.weapon_id)
 	game.news.entries = state.news.entries.duplicate(true)
 	game.news._seen = state.news.seen.duplicate(true)
 	game._world_genesis = state.world.genesis.duplicate(true)
@@ -285,6 +299,11 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			for field in POSE_FIELDS:
 				actor.set(field, data.pose[field])
 			actor.show_warning(data.pose.warning.time, data.pose.warning.duration, data.pose.warning.aim)
+			# show_warning skips a zero-to-zero update. A saved corpse can still
+			# retain the original tell duration/aim; loading must preserve them too.
+			actor._warn_time = data.pose.warning.time
+			actor._warn_duration = data.pose.warning.duration
+			actor._warn_aim = data.pose.warning.aim
 			actor.show_loot(data.pose.warning.loot_visible)
 			actor.queue_redraw()
 	game._sync_caravan_views(0.0)
@@ -532,13 +551,13 @@ func _caravans_valid(data: Variant, hour: float) -> bool:
 
 func _combat_valid(data: Variant) -> bool:
 	if not _shape(data, ["weapon_id", "attack_cooldown", "pending_weapon", "pending_direction", "pending_time", "effect", "shots", "threats"]) \
-		or data.weapon_id not in Weapons.IDS or data.pending_weapon not in [&"", &"sword", &"axe", &"bow"] \
+		or data.weapon_id not in Weapons.IDS + [&""] or data.pending_weapon not in Weapons.IDS + [&""] \
 		or not _num(data.attack_cooldown, 0, 2.0) or not _num(data.pending_time, -0.1, 1.0) \
 		or not _direction(data.pending_direction) or not _shape(data.effect, EFFECT_FIELDS) \
 		or not data.shots is Array or data.shots.size() > 64 or not data.threats is Array or data.threats.size() != _threat_templates.size():
 		return false
 	var effect: Dictionary = data.effect
-	if effect._weapon not in Weapons.IDS or effect._attack not in [&"", &"sword", &"axe", &"bow"] \
+	if effect._weapon not in Weapons.IDS + [&""] or effect._attack not in Weapons.IDS + [&""] \
 		or not _direction(effect._facing) or not _direction(effect._direction):
 		return false
 	for key in ["time_left", "_tell", "_duration", "_reach"]:
@@ -546,7 +565,7 @@ func _combat_valid(data: Variant) -> bool:
 			return false
 	for shot in data.shots:
 		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not _inside(shot.position) \
-			or not _direction(shot.direction) or not _num(shot.range_left, 0, 254.001) or shot.speed != 340.0 \
+			or not _direction(shot.direction) or not _num(shot.range_left, 0, 282.0) or shot.speed != 340.0 \
 			or not _integer(shot.damage, 5) or shot.damage < 2 or shot.finished != false:
 			return false
 	for index in data.threats.size():

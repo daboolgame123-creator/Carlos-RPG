@@ -16,6 +16,8 @@ func _game():
 	game.boot_mode = &"fresh"
 	game.initial_character_name = "هدى"
 	root.add_child(game)
+	# The pre-06C combat fixtures explicitly represent a legacy three-weapon world.
+	game.armory.attach_legacy(&"sword")
 	game.set_process(false)
 	game.set_physics_process(false)
 	game.clock.set_process(false)
@@ -274,7 +276,7 @@ func _caps() -> void:
 	for rank in Progression.UPGRADE_LIMIT:
 		_expect(game.progression.spend_mastery(&"sword", &"damage"), "legal mastery rank")
 	_expect(game.progression.mastery_points(&"sword") > 0 and not game.progression.spend_mastery(&"sword", &"damage"), "mastery cap ignored with available points")
-	_expect(not game.progression.spend_mastery(&"spear", &"damage") and not game.progression.spend_mastery(&"sword", &"magic"), "unimplemented weapon/upgrade accepted")
+	_expect(not game.progression.spend_mastery(&"staff", &"damage") and not game.progression.spend_mastery(&"sword", &"magic"), "unimplemented weapon/upgrade accepted")
 	await _roundtrip(game, "rank-caps")
 	game.queue_free()
 	await process_frame
