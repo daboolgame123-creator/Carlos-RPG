@@ -10,6 +10,7 @@ const Weapons = preload("res://weapons.gd")
 const LocalNews = preload("res://local_news.gd")
 const Progression = preload("res://progression.gd")
 const Armory = preload("res://armory.gd")
+const Lifecycle = preload("res://monster_lifecycle.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -35,6 +36,7 @@ var _professions: Dictionary = {}
 var _initial: Dictionary = {}
 var _world_initial: Dictionary = {}
 var _threat_templates: Array = []
+var _extra_templates: Array = []
 var _bounds: Array[Rect2] = []
 var _places: Array = []
 var _module_models: Dictionary = {}
@@ -55,6 +57,8 @@ func _init() -> void:
 	var combat := Combat.new()
 	for threat in combat.threats:
 		_threat_templates.append(_fields(threat, THREAT_FIELDS))
+	for threat in combat.extra_threats:
+		_extra_templates.append(_fields(threat, THREAT_FIELDS))
 	for item in combat.loot_reserve():
 		_world_initial[item] += combat.loot_reserve()[item]
 	combat.free()
@@ -99,6 +103,13 @@ func capture(game: Node) -> Dictionary:
 	var extensions := {}
 	extensions[&"progression"] = game.progression.state.duplicate(true)
 	extensions[&"armory"] = game.armory.state.duplicate(true)
+	var recurrent: Dictionary = game.lifecycle.state.duplicate(true)
+	recurrent.speed = game.clock.rate
+	recurrent.enemy_shots = game.combat.enemy_shots.duplicate(true)
+	recurrent.extra = []
+	for threat in game.combat.extra_threats:
+		recurrent.extra.append(_capture_threat(threat))
+	extensions[&"lifecycle"] = recurrent
 	var modules: Variant = game.get("persistence_modules")
 	if modules is Dictionary:
 		for name in modules:
@@ -127,12 +138,32 @@ func validate(state: Dictionary) -> Dictionary:
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var growth: Variant = state.extensions.get(&"progression", {})
+	var has_lifecycle: bool = state.extensions.has(&"lifecycle")
+	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
+	var all_threats: Array = state.combat.threats.duplicate()
+	if has_lifecycle:
+		if not lifecycle is Dictionary or not _threats_valid(lifecycle.get("extra"), _extra_templates) \
+			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour):
+			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		for shot in lifecycle.enemy_shots:
+			if not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
+		all_threats.append_array(lifecycle.extra)
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
-		or not Progression.validate(growth, state.combat.threats)):
+		or not Progression.validate(growth, all_threats)):
 		return _bad("SNAPSHOT_PROGRESSION_INVALID")
+	if has_lifecycle:
+		if growth.get("version") != 3: return _bad("SNAPSHOT_LIFECYCLE_PROGRESSION_INVALID")
+		var archived_limit := 0
+		for threat in all_threats:
+			var life: Dictionary = lifecycle.lives[threat.id]
+			if growth.encounters[threat.id].cycle != life.generation: return _bad("SNAPSHOT_CYCLE_INVALID")
+			archived_limit += maxi(0, life.generation) * Combat.SPECIES[threat.kind].hp
+		if Progression._sum(growth.archived_damage) > archived_limit: return _bad("SNAPSHOT_ARCHIVED_DAMAGE_INVALID")
+	elif growth.get("version") == 3:
+		return _bad("SNAPSHOT_LIFECYCLE_MISSING")
 	if state.extensions.has(&"armory"):
 		var ownership: Variant = state.extensions[&"armory"]
-		if not Armory.validate(ownership) or not state.extensions.has(&"progression") or growth.version != 2 \
+		if not Armory.validate(ownership) or not state.extensions.has(&"progression") or growth.version not in [2, 3] \
 			or Armory.family_of(ownership.equipped) != state.combat.weapon_id \
 			or (state.combat.pending_weapon != &"" and state.combat.pending_weapon != state.combat.weapon_id):
 			return _bad("SNAPSHOT_ARMORY_INVALID")
@@ -167,7 +198,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory"]:
+		if name in [&"progression", &"armory", &"lifecycle"]:
 			continue
 		if name != &"guild" or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -182,6 +213,11 @@ func validate(state: Dictionary) -> Dictionary:
 		_add(extra, totals)
 	var actual := _explained(state)
 	_add(actual, extra)
+	if has_lifecycle:
+		for threat in lifecycle.extra:
+			if threat.loot: actual[Combat.SPECIES[threat.kind].loot] += 1
+		for item in Lifecycle.GOODS:
+			actual[item] += lifecycle.discarded[item] - lifecycle.created[item]
 	if actual != _world_initial:
 		return _bad("SNAPSHOT_CONSERVATION_INVALID")
 	return {"ok": true, "error": ""}
@@ -194,7 +230,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory"]:
+		if name in [&"progression", &"armory", &"lifecycle"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -212,6 +248,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for id in [&"forest", &"hollow"]:
 		game.combat.set_region_active(id, false)
 	game.combat._clear_attacks()
+	game.combat.enemy_shots.clear()
 	_restore(game.trade, state.trade)
 	_restore(game.economy, state.economy)
 	game.economy._configured = true
@@ -251,6 +288,19 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		game.armory.state = state.extensions[&"armory"].duplicate(true)
 	else:
 		game.armory.attach_legacy(state.combat.weapon_id)
+	if state.extensions.has(&"lifecycle"):
+		var recurrent: Dictionary = state.extensions[&"lifecycle"]
+		game.lifecycle.state = _fields(recurrent, ["version", "lives", "created", "discarded"])
+		game.clock.rate = recurrent.speed
+		game.combat.enemy_shots.assign(recurrent.enemy_shots.duplicate(true))
+		for index in recurrent.extra.size():
+			var threat: Dictionary = game.combat.extra_threats[index]
+			threat.clear()
+			threat.merge(_fields(recurrent.extra[index], THREAT_FIELDS))
+			threat.actor = null
+	else:
+		game.lifecycle.initialize(state.clock.hours)
+		game.clock.rate = 1
 	game.news.entries = state.news.entries.duplicate(true)
 	game.news._seen = state.news.seen.duplicate(true)
 	game._world_genesis = state.world.genesis.duplicate(true)
@@ -287,14 +337,16 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_APPLY_FAILED")
 	# Optional combat owners may synchronize a restored claim. Restore the
 	# captured presentation timers afterwards so loading advances no frame.
-	for index in state.combat.threats.size():
-		var actor: Variant = game.combat.threats[index].actor
-		var data: Dictionary = state.combat.threats[index]
+	var presentations: Array = state.combat.threats.duplicate()
+	if state.extensions.has(&"lifecycle"): presentations.append_array(state.extensions[&"lifecycle"].extra)
+	for index in presentations.size():
+		var actor: Variant = game.combat.all_threats()[index].actor
+		var data: Dictionary = presentations[index]
 		# A newly claimed enemy can have a pending AI intent which has not yet
 		# synchronized to the core at this frame boundary. Preserve that exact
 		# separation until the next normal tick, while keeping the claim itself.
 		for field in THREAT_FIELDS:
-			game.combat.threats[index][field] = data[field]
+			game.combat.all_threats()[index][field] = data[field]
 		if is_instance_valid(actor) and not data.pose.is_empty():
 			for field in POSE_FIELDS:
 				actor.set(field, data.pose[field])
@@ -304,12 +356,15 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor._warn_time = data.pose.warning.time
 			actor._warn_duration = data.pose.warning.duration
 			actor._warn_aim = data.pose.warning.aim
+			actor.show_guard(data.kind == &"armored" and data.windup <= 0.0 and data.cooldown <= 0.35)
 			actor.show_loot(data.pose.warning.loot_visible)
 			actor.queue_redraw()
 	game._sync_caravan_views(0.0)
 	game.player.reset_physics_interpolation()
 	game.player.queue_redraw()
 	game.combat._effect.queue_redraw()
+	game.combat._enemy_view.queue_redraw()
+	game.hud.show_speed(game.clock.rate)
 	game._minute = ""
 	game._hint = ""
 	game._update_inventory()
@@ -568,9 +623,13 @@ func _combat_valid(data: Variant) -> bool:
 			or not _direction(shot.direction) or not _num(shot.range_left, 0, 282.0) or shot.speed != 340.0 \
 			or not _integer(shot.damage, 5) or shot.damage < 2 or shot.finished != false:
 			return false
-	for index in data.threats.size():
-		var threat: Variant = data.threats[index]
-		var template: Dictionary = _threat_templates[index]
+	return _threats_valid(data.threats, _threat_templates)
+
+func _threats_valid(threats: Variant, templates: Array) -> bool:
+	if not threats is Array or threats.size() != templates.size(): return false
+	for index in threats.size():
+		var threat: Variant = threats[index]
+		var template: Dictionary = templates[index]
 		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
 			or threat.kind != template.kind or threat.home != template.home or not threat.position is Vector2 \
 			or not Combat.TERRITORIES[threat.region].has_point(threat.position) \
@@ -718,6 +777,17 @@ func _fields(source: Variant, names: Array) -> Dictionary:
 	for field in names:
 		result[field] = source[field] if source is Dictionary else source.get(field)
 	return result.duplicate(true)
+
+func _capture_threat(threat: Dictionary) -> Dictionary:
+	var saved := _fields(threat, THREAT_FIELDS)
+	saved.pose = {}
+	if is_instance_valid(threat.actor):
+		saved.position = threat.actor.position
+		saved.hp = threat.actor.hp
+		saved.pose = _fields(threat.actor, POSE_FIELDS)
+		saved.pose.warning = {"time": threat.actor._warn_time, "duration": threat.actor._warn_duration,
+			"aim": threat.actor._warn_aim, "loot_visible": threat.actor.loot_visible}
+	return saved
 
 func _restore(target: Object, fields: Dictionary) -> void:
 	for field in fields:

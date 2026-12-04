@@ -1,0 +1,28 @@
+extends RefCounted
+
+const MESSAGES := {
+	&"funds": "رصيدك غير كافٍ.", &"merchant_funds": "رصيد التاجر غير كافٍ.",
+	&"merchant_absent": "التاجر غير موجود حاليًا.", &"closed": "المتجر مغلق.",
+	&"too_far": "اقترب من موقع العملية.", &"not_owned": "لا تملك هذا السلاح.",
+	&"stock": "المخزون غير متاح.", &"busy": "انتظر انتهاء حركة السلاح.",
+	&"points": "نقاط التطوير غير كافية.", &"limit": "بلغت الترقية حدها الحالي.",
+	&"materials": "لا توجد مواد كافية للإنتاج.", &"left_work": "ابتعدت عن موقع العمل؛ أُعيد الحجز.",
+	&"work_pending": "لديك عمل جارٍ بالفعل.", &"no_work": "لا يوجد عمل لإلغائه.",
+	&"tools": "لا توجد أداة صالحة للعمل.", &"employer_funds": "ميزانية صاحب العمل لا تكفي للأجر.",
+	&"offer_exists": "لديك عرض مفتوح لهذه السلعة.", &"no_offer": "لا يوجد عرض لإلغائه.",
+	&"no_food": "لا تملك خبزًا.", &"not_hungry": "لست بحاجة إلى الطعام الآن.",
+	&"no_gel": "لا تملك هلامًا علاجيًا.", &"full_health": "صحتك مكتملة.",
+	&"dead": "لا يمكن تنفيذ العملية أثناء الإصابة.", &"invalid": "هذا الأمر غير متاح.",
+	&"selected": "هذا هو الاختيار الحالي.", &"equipped": "هذه القطعة مجهزة بالفعل.",
+	&"select": "اختر قطعة أو ترقية أولًا.", &"no_session": "ابدأ جلسة أولًا.",
+	&"no_save": "لا توجد نسخة محفوظة متاحة.", &"member": "أنت عضو بالفعل.",
+	&"not_member": "انضم إلى النقابة أولًا.", &"contract_active": "لديك عقد جارٍ بالفعل.",
+	&"no_contract": "لا يوجد عقد جارٍ.", &"offer_expired": "العرض لم يعد متاحًا.",
+}
+
+static func message(code: StringName) -> String:
+	return "" if code == &"" else MESSAGES.get(code, MESSAGES[&"invalid"])
+
+static func button(control: Button, code: StringName) -> void:
+	control.disabled = code != &""
+	control.tooltip_text = message(code)

@@ -6,6 +6,7 @@ signal reject_requested(id: int)
 signal abandon_requested
 
 const Hud = preload("res://hud.gd")
+const Feedback = preload("res://operation_feedback.gd")
 const STATES := {&"offered": "متاح", &"accepted": "تجهيز المرافقة", &"traveling": "على الطريق",
 	&"active": "على الطريق", &"departed": "غادرت المرافقة", &"succeeded": "نجاح موثّق", &"completed": "اكتملت", &"failed": "تعذّرت", &"expired": "انتهى العرض"}
 var _skin: Hud
@@ -84,9 +85,9 @@ func open_board() -> void:
 
 func refresh(rows: Array, member: bool, trust: int, active_contract: int, journal: Array, revision: int, hour: float) -> void:
 	_membership.text = "جابر، مسؤول النقابة  ·  %s  ·  ثقتك %d" % ["عضو" if member else "يمكنك الاطلاع دون عضوية", trust]
-	_join.disabled = member
+	Feedback.button(_join, &"member" if member else &"")
 	_join.text = "عضو في النقابة" if member else "انضمام اختياري"
-	_abandon.disabled = active_contract <= 0
+	Feedback.button(_abandon, &"" if active_contract > 0 else &"no_contract")
 	rows = rows.duplicate()
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var first := _priority(a.get("status", &""))
@@ -137,8 +138,8 @@ func refresh(rows: Array, member: bool, trust: int, active_contract: int, journa
 			child.set_pressed_no_signal(child.get_meta("contract_id", 0) == selected_id)
 	if selected.is_empty():
 		_details.text = "المرافقة عمل اختياري. تظهر العروض عندما تحمل قافلة بضاعة وتوجد حاجة إلى الحماية."
-		_accept.disabled = true
-		_reject.disabled = true
+		Feedback.button(_accept, &"offer_expired")
+		Feedback.button(_reject, &"offer_expired")
 		return
 	var destination: StringName = selected.get("destination", &"willow")
 	var due: float = selected.get("departure", hour)
@@ -148,8 +149,8 @@ func refresh(rows: Array, member: bool, trust: int, active_contract: int, journa
 		selected.get("merchant", selected.get("title", "تاجر")), "مرج الصفصاف" if destination == &"willow" else "عين السنديان",
 		selected.get("reward", 0), selected.get("risk", "طريق بري"), floori(due / 24.0) + 1,
 		minute / 60, minute % 60, STATES.get(selected.get("status", &"offered"), "مسجلة")]
-	_accept.disabled = not member or active_contract > 0 or selected.get("status", &"") != &"offered"
-	_reject.disabled = selected.get("status", &"") != &"offered"
+	Feedback.button(_accept, &"not_member" if not member else (&"contract_active" if active_contract > 0 else (&"" if selected.get("status", &"") == &"offered" else &"offer_expired")))
+	Feedback.button(_reject, &"" if selected.get("status", &"") == &"offered" else &"offer_expired")
 
 func _priority(state: StringName) -> int:
 	if state == &"offered":

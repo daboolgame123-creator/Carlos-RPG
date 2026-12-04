@@ -1,6 +1,8 @@
 extends Node
 
 signal inventory_changed
+signal rejected(code: StringName)
+var last_error: StringName = &""
 
 const Actor = preload("res://actor.gd")
 const MonsterActor = preload("res://monster_actor.gd")
@@ -27,6 +29,12 @@ const SPECIES := {
 	&"bear": {"name": "دب", "loot": &"hide", "hp": 10, "radius": 11.0, "speed": 52.0,
 		"detect": 105.0, "leash": 145.0, "reach": 38.0, "cone": 0.12, "tell": 0.69,
 		"cooldown": 1.16, "damage": 2},
+	&"archer": {"name": "كوبلن رامٍ", "loot": &"iron_ore", "hp": 6, "radius": 8.0, "speed": 64.0,
+		"detect": 200.0, "leash": 240.0, "reach": 185.0, "cone": 0.96, "tell": 0.55,
+		"cooldown": 1.10, "damage": 1},
+	&"armored": {"name": "كوبلن مدرع", "loot": &"iron_ore", "hp": 12, "radius": 9.0, "speed": 42.0,
+		"detect": 125.0, "leash": 160.0, "reach": 32.0, "cone": 0.55, "tell": 0.65,
+		"cooldown": 1.15, "damage": 2},
 }
 const RESOURCE_NAMES := {&"gel": "هلام", &"hide": "جلد", &"iron_ore": "خام حديد"}
 
@@ -57,6 +65,21 @@ var _pending_time := 0.0
 var road_claims: Dictionary = {}
 var progression: RefCounted
 var armory := Armory.new()
+var lifecycle: RefCounted
+var world_hour: Callable
+var extra_threats: Array[Dictionary] = [
+	_dormant(&"archer_ridge", &"forest", &"archer", Vector2(2820, 380)),
+	_dormant(&"armored_ruin", &"hollow", &"armored", Vector2(2470, 1020)),
+]
+var _active_regions := {}
+var enemy_shots: Array[Dictionary] = []
+var _enemy_view: Node2D
+
+func all_threats() -> Array[Dictionary]:
+	return threats if lifecycle == null else threats + extra_threats
+
+func current_hour() -> float:
+	return world_hour.call() if world_hour.is_valid() else 7.7
 
 func weapon_profile(id: StringName) -> Dictionary:
 	if progression != null:
@@ -69,14 +92,18 @@ func _ready() -> void:
 	_effect = WeaponEffect.new()
 	player.add_child(_effect)
 	_effect.advance(0.0, weapon_id, player.facing)
+	_enemy_view = Node2D.new()
+	add_child(_enemy_view)
+	_enemy_view.draw.connect(_draw_enemy_shots)
 
 
 func set_region_active(id: StringName, active: bool) -> void:
-	for threat in threats:
+	_active_regions[id] = active
+	for threat in all_threats():
 		if threat.region != id:
 			continue
 		var actor: MonsterActor = threat.actor
-		if active and not is_instance_valid(actor):
+		if active and not is_instance_valid(actor) and (lifecycle == null or lifecycle.spawned(threat.id)):
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
 			threat.hp = actor.hp
@@ -90,7 +117,10 @@ func set_region_active(id: StringName, active: bool) -> void:
 
 
 func equip(id: StringName) -> bool:
-	if not can_switch_weapon():
+	last_error = armory.equip_reason(id)
+	if last_error == &"" and not can_switch_weapon(): last_error = &"busy"
+	if last_error != &"":
+		rejected.emit(last_error)
 		return false
 	if not armory.equip(id):
 		return false
@@ -120,6 +150,8 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 
 
 func tick(delta: float) -> bool:
+	if lifecycle != null:
+		lifecycle.advance(current_hour(), player.global_position)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_effect.advance(delta, weapon_id, player.facing)
 	if _pending_weapon != &"":
@@ -128,9 +160,9 @@ func tick(delta: float) -> bool:
 			_resolve_attack(_pending_weapon, _pending_direction)
 			_pending_weapon = &""
 	_step_projectiles(delta)
+	var hurt := _step_enemy_shots(delta)
 
-	var hurt := false
-	for threat in threats:
+	for threat in all_threats():
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
@@ -167,7 +199,7 @@ func collect_loot() -> bool:
 
 func loot_reserve() -> Dictionary:
 	var result := {&"gel": 0, &"hide": 0, &"iron_ore": 0}
-	for threat in threats:
+	for threat in all_threats():
 		if threat.loot:
 			result[SPECIES[threat.kind].loot] += 1
 	return result
@@ -208,6 +240,7 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var facing := offset.normalized()
 
 	threat.cooldown = maxf(0.0, threat.cooldown - delta)
+	if threat.kind == &"armored": actor.show_guard(threat.windup <= 0.0 and threat.cooldown <= 0.35)
 	if not eligible:
 		_return_home(threat, actor, profile.speed, delta)
 		return false
@@ -232,6 +265,7 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 
 	threat.engaged = true
 	var within_reach: bool = distance <= profile.reach * profile.reach
+	if threat.kind == &"archer" and distance < 90.0 * 90.0: within_reach = false
 	if within_reach and threat.cooldown <= 0.0:
 		actor.facing = facing
 		actor.drive(Vector2.ZERO, 0.0, delta)
@@ -257,6 +291,11 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bool:
 	threat.cooldown = profile.cooldown
 	actor.strike()
+	if threat.kind == &"archer":
+		if enemy_shots.size() < 32:
+			enemy_shots.append({"owner": threat.id, "generation": lifecycle.state.lives[threat.id].generation if lifecycle != null else 0,
+				"position": actor.global_position + AIM_OFFSET, "direction": threat.aim, "range_left": 230.0, "damage": 1})
+		return false
 	var offset := player.global_position - actor.global_position
 	var connected: bool = offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
@@ -272,6 +311,10 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 	var heading := facing if distance > profile.reach else Vector2.ZERO
 	var speed: float = profile.speed
 	match threat.kind:
+		&"archer":
+			heading = -facing if distance < 90.0 else (facing if distance > 145.0 else Vector2.ZERO)
+		&"armored":
+			if threat.cooldown <= 0.35: speed = 22.0
 		&"slime":
 			threat.step_clock = fposmod(threat.step_clock + delta, 0.62)
 			speed = 90.0 if threat.step_clock < 0.21 else 0.0
@@ -325,7 +368,7 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		return
 	var nearest: Dictionary = {}
 	var nearest_distance := INF
-	for threat in threats:
+	for threat in all_threats():
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
@@ -338,9 +381,9 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 					nearest_distance = offset.length_squared()
 					nearest = threat
 			else:
-				_damage(threat, actor, weapon.damage, id)
+				_damage(threat, actor, weapon.damage, id, player.global_position)
 	if not nearest.is_empty():
-		_damage(nearest, nearest.actor, weapon.damage, id)
+		_damage(nearest, nearest.actor, weapon.damage, id, player.global_position)
 
 
 func _step_projectiles(delta: float) -> void:
@@ -348,28 +391,35 @@ func _step_projectiles(delta: float) -> void:
 		var shot := _shots[index]
 		var hit := shot.advance(delta)
 		if hit is MonsterActor:
-			for threat in threats:
+			for threat in all_threats():
 				if threat.actor == hit and hit.hp > 0:
-					_damage(threat, hit, shot.damage, &"bow")
+					_damage(threat, hit, shot.damage, &"bow", hit.global_position - shot.direction * 32.0)
 					break
 		if shot.finished:
 			_shots.remove_at(index)
 			shot.queue_free()
 
 
-func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword") -> void:
-	damage_threat(threat, actor, amount, weapon)
+func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF) -> void:
+	damage_threat(threat, actor, amount, weapon, source)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"") -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF) -> bool:
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
 	if before <= 0 or amount <= 0:
 		return false
+	if threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
+		var position: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
+		var facing: Vector2 = actor.facing if is_instance_valid(actor) else threat.aim
+		if (source - position).normalized().dot(facing) > 0.5:
+			amount = maxi(1, ceili(amount * 0.5))
 	var after := maxi(0, before - amount)
 	if is_instance_valid(actor):
 		actor.hurt(before - after)
 	threat.hp = after
 	if progression != null:
 		progression.record_damage(threat, before, after, weapon)
+	if after == 0 and lifecycle != null:
+		lifecycle.on_death(threat, current_hour())
 	if after == 0 and is_instance_valid(actor):
 		actor.disable_collisions()
 		actor.velocity = Vector2.ZERO
@@ -389,7 +439,7 @@ func _clear_attacks() -> void:
 func _find_loot() -> Dictionary:
 	var nearest: Dictionary = {}
 	var reach := LOOT_REACH * LOOT_REACH
-	for threat in threats:
+	for threat in all_threats():
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp > 0 or not threat.loot:
 			continue
@@ -409,6 +459,7 @@ func _spawn(threat: Dictionary) -> void:
 	actor.warning_cone = profile.cone
 	actor.max_hp = profile.hp
 	actor.hp = threat.hp
+	actor.guarding = threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35
 	actors.add_child(actor)
 	actor.global_position = threat.position
 	actor.home = threat.home
@@ -434,3 +485,48 @@ func _threat(id: StringName, region: StringName, kind: StringName, home: Vector2
 	return {"id": id, "region": region, "kind": kind, "home": home, "position": home,
 		"hp": SPECIES[kind].hp, "cooldown": 0.0, "windup": 0.0, "aim": Vector2.RIGHT,
 		"lunge": 0.0, "step_clock": 0.0, "engaged": false, "loot": true, "actor": null}
+
+func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector2) -> Dictionary:
+	var result := _threat(id, region, kind, home)
+	result.hp = 0
+	result.loot = false
+	return result
+
+func respawn_threat(threat: Dictionary, generation: int) -> void:
+	var old: Variant = threat.actor
+	if is_instance_valid(old):
+		actors.remove_child(old)
+		old.queue_free()
+	var fresh := _threat(threat.id, threat.region, threat.kind, threat.home)
+	threat.clear()
+	threat.merge(fresh)
+	progression.restart_encounter(threat, generation)
+	if _active_regions.get(threat.region, false): _spawn(threat)
+
+func _step_enemy_shots(delta: float) -> bool:
+	var hurt := false
+	var redraw := not enemy_shots.is_empty()
+	for index in range(enemy_shots.size() - 1, -1, -1):
+		var shot: Dictionary = enemy_shots[index]
+		var step: float = minf(shot.range_left, 210.0 * delta)
+		var next: Vector2 = shot.position + shot.direction * step
+		var query := PhysicsRayQueryParameters2D.create(shot.position, next, 1)
+		query.hit_from_inside = true
+		var wall := player.get_world_2d().direct_space_state.intersect_ray(query)
+		var end: Vector2 = wall.position if not wall.is_empty() else next
+		var closest := Geometry2D.get_closest_point_to_segment(player.global_position + AIM_OFFSET, shot.position, end)
+		var hit := player.hp > 0 and closest.distance_to(player.global_position + AIM_OFFSET) <= 9.0
+		if hit:
+			player.hurt(shot.damage)
+			hurt = true
+		if hit or not wall.is_empty() or shot.range_left <= step:
+			enemy_shots.remove_at(index)
+		else:
+			shot.position = next
+			shot.range_left -= step
+	if redraw: _enemy_view.queue_redraw()
+	return hurt
+
+func _draw_enemy_shots() -> void:
+	for shot in enemy_shots:
+		_enemy_view.draw_line(shot.position - shot.direction * 10.0, shot.position, Color("#d9bc82"), 2.0)

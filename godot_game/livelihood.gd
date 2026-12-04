@@ -5,6 +5,7 @@ signal work_cancelled
 signal bread_requested
 
 const Hud = preload("res://hud.gd")
+const Feedback = preload("res://operation_feedback.gd")
 const TITLES := {&"mine": "التعدين", &"farm": "الزراعة", &"chop": "قطع الأخشاب", &"bake": "الخباز", &"smith": "الحداد"}
 var _skin: Hud
 var _overlay: ColorRect
@@ -54,10 +55,10 @@ func open_site(profession: StringName, description: String) -> void:
 
 func refresh(summary: String, pending: bool, has_bread: bool, feedback := "") -> void:
 	_summary.text = summary
-	_paid.disabled = pending
-	_own.disabled = pending
-	_cancel.disabled = not pending
-	_eat.disabled = not has_bread
+	Feedback.button(_paid, &"work_pending" if pending else &"")
+	Feedback.button(_own, &"work_pending" if pending else &"")
+	Feedback.button(_cancel, &"" if pending else &"no_work")
+	Feedback.button(_eat, &"" if has_bread else &"no_food")
 	if not feedback.is_empty():
 		_feedback.text = feedback
 

@@ -25,6 +25,8 @@ const Progression = preload("res://progression.gd")
 const ProgressionPanel = preload("res://progression_panel.gd")
 const Armory = preload("res://armory.gd")
 const Weapons = preload("res://weapons.gd")
+const MonsterLifecycle = preload("res://monster_lifecycle.gd")
+const Feedback = preload("res://operation_feedback.gd")
 
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
@@ -48,6 +50,7 @@ var combat := Combat.new()
 var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
+var lifecycle: RefCounted
 var initial_character_name := "كارلوس"
 var probe := Probe.new()
 var economy := Economy.new()
@@ -106,6 +109,7 @@ const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
 	_bind_input()
+	clock.managed = true
 	armory = combat.armory
 	armory.configure(trade, _weapon_trade_allowed, combat.can_switch_weapon)
 	progression.armory = armory
@@ -165,6 +169,7 @@ func _ready() -> void:
 	combat.on_defeat = _return_to_village
 	combat.inventory = trade.player
 	combat.progression = progression
+	combat.world_hour = func() -> float: return clock.hours
 	combat.inventory_changed.connect(_update_inventory)
 	add_child(combat)
 	_world_genesis = _world_explained()
@@ -176,6 +181,10 @@ func _ready() -> void:
 	equipment.changed.connect(_update_inventory)
 	armory.changed.connect(_armory_changed)
 	armory.transaction.connect(_armory_transaction)
+	armory.context_reason = _market_reason
+	trade.context_reason = _market_reason
+	for model in [armory, trade, economy, progression, combat]:
+		model.rejected.connect(_operation_rejected)
 	stream.z_index = -10
 	stream.activated.connect(_region_activated)
 	stream.deactivated.connect(_region_deactivated)
@@ -245,15 +254,25 @@ func _physics_process(delta: float) -> void:
 			combat.attack(_attack_direction)
 		_attack_direction = Vector2.ZERO
 
-	for resident in residents.values():
-		resident.advance(clock.hour, delta)
-	guild.tick_travel_and_combat(delta, clock.hours, player.position, player.hp)
+	for step in clock.rate:
+		_world_step(delta, delta if step == 0 else 0.0)
+	_sync_caravan_views(delta)
+	guild_views.sync(delta)
+	if combat.tick(delta):
+		_update_inventory()
+	if player.hp <= 0:
+		combat._clear_attacks()
+		_return_to_village()
+	_update_context()
+
+func _world_step(delta: float, combat_delta: float) -> void:
+	clock.advance_step(delta)
+	for resident in residents.values(): resident.advance(clock.hour, delta)
+	guild.tick_travel_and_combat(delta, clock.hours, player.position, player.hp, combat_delta)
 	if player.hp <= 0:
 		combat._clear_attacks()
 		_return_to_village()
 	economy.advance_travel(delta)
-	_sync_caravan_views(delta)
-	guild_views.sync(delta)
 	_economy_elapsed += delta
 	if _economy_elapsed >= 0.15:
 		_economy_elapsed = 0.0
@@ -266,7 +285,7 @@ func _physics_process(delta: float) -> void:
 			residents[id].set_activity(economy.activity_for(id))
 		var pending: bool = not economy.player_job.is_empty()
 		if _player_was_working and not pending:
-			hud.notify("انتهى العمل. راجع حقيبتك ورصيدك.")
+			hud.notify(Feedback.message(&"left_work") if economy.last_error == &"left_work" else "انتهى العمل. راجع حقيبتك ورصيدك.")
 		_player_was_working = pending
 		_refresh_livelihood()
 		_refresh_guild()
@@ -276,9 +295,7 @@ func _physics_process(delta: float) -> void:
 			var sold := trade.settle(village, clock.hours, buyer_present)
 			for resource in sold:
 				hud.notify("اشترى %s %s من عرضك." % [residents[BUYERS[village]].definition.title, RESOURCE_NAMES[resource]])
-	if combat.tick(delta):
-		_update_inventory()
-	_update_context()
+	lifecycle.advance(clock.hours, player.position)
 
 func _process(delta: float) -> void:
 	_poll_save()
@@ -387,7 +404,7 @@ func _equip(id: StringName) -> void:
 	if combat.equip(id):
 		_update_inventory()
 	else:
-		hud.notify("تحتاج سلاحًا مملوكًا وانتظار انتهاء حركة الهجوم.")
+		hud.notify(Feedback.message(combat.last_error))
 
 func _bind_input() -> void:
 	_add_action(&"move_left", [KEY_A, KEY_LEFT])
@@ -479,22 +496,14 @@ func _market_action(action: StringName) -> void:
 		return
 	match action:
 		&"buy":
-			if not residents[MERCHANTS[market_village]].at_work:
-				hud.notify("التاجر خارج البسطة. انتظر وصوله إلى السوق.")
-			elif trade.buy(market_village, selected_resource):
+			if trade.buy(market_village, selected_resource):
 				hud.notify("اشتريت قطعة من %s." % RESOURCE_NAMES[selected_resource])
-			else:
-				hud.notify("الرصيد أو المخزون غير كافٍ للشراء.")
 		&"list":
 			if trade.list_offer(market_village, selected_resource, clock.hours):
 				hud.notify("حُجزت قطعة للعرض. يفحصها المشتري عند حضوره.")
-			else:
-				hud.notify("تحتاج إلى مخزون متاح وعرض جديد لهذه المادة.")
 		&"cancel":
 			if trade.cancel(market_village, selected_resource):
 				hud.notify("أُلغي العرض وعادت المادة إلى حقيبتك.")
-			else:
-				hud.notify("لا يوجد عرض مفتوح لهذه المادة.")
 
 func _update_inventory() -> void:
 	hud.show_progression(progression.state.name, progression.character_track())
@@ -512,6 +521,9 @@ func _update_inventory() -> void:
 	hud.show_market(local.stock[selected_resource], trade.player[&"copper"],
 		trade.player[selected_resource], local.offers.has(selected_resource),
 		local.buyer_copper, local.buy[selected_resource], local.sell[selected_resource])
+	Feedback.button(hud._buy_button, trade.buy_reason(market_village, selected_resource))
+	Feedback.button(hud._list_button, trade.offer_reason(market_village, selected_resource))
+	Feedback.button(hud._cancel_button, &"" if local.offers.has(selected_resource) else &"no_offer")
 	_refresh_livelihood()
 
 func _update_context() -> void:
@@ -556,7 +568,7 @@ func _return_to_village() -> void:
 		guild.abandon(player.position)
 	guild_panel.close()
 	news_panel.close()
-	economy.cancel_player_work()
+	if not economy.player_job.is_empty(): economy.cancel_player_work()
 	livelihood.close()
 	equipment.close()
 	hud.close_market()
@@ -584,13 +596,14 @@ func _open_work(profession: StringName) -> void:
 
 func _begin_work(profession: StringName, own_inputs: bool) -> void:
 	if not livelihood.is_open() or not WORKERS.has(profession) or not _near(residents[WORKERS[profession]].definition.route[-1]):
+		_operation_rejected(&"too_far")
 		return
 	economy.set_player_presence(player.position)
 	if economy.begin_player_work(profession, clock.hours, own_inputs):
 		_player_was_working = true
 		_refresh_livelihood("بدأ العمل. الابتعاد عن الموقع يلغي العمل ويعيد الحجز.")
 	else:
-		_refresh_livelihood("تعذّر البدء: عمل قائم، أو نقص في المواد أو ميزانية الأجر.")
+		_refresh_livelihood(Feedback.message(economy.last_error))
 
 func _cancel_work() -> void:
 	if economy.cancel_player_work():
@@ -598,7 +611,7 @@ func _cancel_work() -> void:
 		_refresh_livelihood("أُلغي العمل وأُعيدت المواد والأموال المحجوزة.")
 
 func _eat_bread() -> void:
-	if trade.player.get(&"bread", 0) > 0 and economy.eat_player_bread():
+	if economy.eat_player_bread():
 		_refresh_livelihood("تناولت رغيفًا من حقيبتك.")
 
 func _refresh_livelihood(message := "") -> void:
@@ -615,6 +628,10 @@ func _refresh_livelihood(message := "") -> void:
 	livelihood.refresh("نحاس %d · خبز %d · أدوات %d · جوع %.0f/100\n%s" % [trade.player[&"copper"],
 		trade.player.get(&"bread", 0), trade.player.get(&"tools", 0), economy.player_hunger, status], pending,
 		trade.player.get(&"bread", 0) > 0, message)
+	if livelihood.is_open():
+		Feedback.button(livelihood._paid, economy.work_reason(livelihood._profession, clock.hours, false))
+		Feedback.button(livelihood._own, economy.work_reason(livelihood._profession, clock.hours, true))
+		Feedback.button(livelihood._eat, economy.bread_reason())
 
 func _world_explained() -> Dictionary:
 	var result: Dictionary = economy.audited_totals()
@@ -625,13 +642,18 @@ func _world_explained() -> Dictionary:
 		var extra: Dictionary = guild.wallet_escrow_totals()
 		for resource in extra:
 			result[resource] = result.get(resource, 0) + extra[resource]
+	if lifecycle != null:
+		for item in MonsterLifecycle.GOODS:
+			result[item] += lifecycle.state.discarded[item] - lifecycle.state.created[item]
 	return result
 
 func world_audit() -> Dictionary:
 	var current := _world_explained()
 	var guild_ok: bool = guild == null or guild.validate_save(guild.capture_save()).get("ok", false)
 	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and Armory.validate(armory.state),
-		"initial": _world_genesis.duplicate(), "explained": current}
+		"initial": _world_genesis.duplicate(), "explained": current,
+		"renewable_sources": lifecycle.state.created.duplicate() if lifecycle != null else {},
+		"expired_loot": lifecycle.state.discarded.duplicate() if lifecycle != null else {}}
 
 func _modal_open() -> bool:
 	return session_menu.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
@@ -829,6 +851,21 @@ func _initialize_persistence_modules() -> void:
 	guild.changed.connect(_guild_changed)
 	guild.notice.connect(_guild_notice)
 	persistence_modules[&"guild"] = guild
+	lifecycle = MonsterLifecycle.new()
+	lifecycle.configure(combat, clock.hours, _can_respawn)
+	hud.speed_requested.connect(_cycle_world_speed)
+	hud.show_speed(clock.rate)
+
+func _can_respawn(id: StringName) -> bool:
+	if guild.enemy_ai.has(id): return false
+	if id == Guild.GOBLIN:
+		for contract in guild.contracts.values():
+			if contract.status == &"active" and contract.saw_dead: return false
+	return true
+
+func _cycle_world_speed() -> void:
+	clock.rate = {1: 2, 2: 4, 4: 1}[clock.rate]
+	hud.show_speed(clock.rate)
 
 func _toggle_progression() -> void:
 	hud.close_market()
@@ -847,11 +884,20 @@ func _progression_changed() -> void:
 	_update_inventory()
 
 func _weapon_trade_allowed(village: StringName) -> bool:
-	return session_started and player.hp > 0 and _near(MARKET_SPOTS[village]) \
-		and clock.hour >= residents[MERCHANTS[village]].definition.start_hour \
-		and clock.hour < residents[MERCHANTS[village]].definition.end_hour \
-		and residents[MERCHANTS[village]].at_work \
-		and residents[MERCHANTS[village]].position.distance_to(MARKET_SPOTS[village]) <= REACH
+	return _market_reason(village) == &""
+
+func _market_reason(village: StringName) -> StringName:
+	if village not in MARKET_SPOTS: return &"invalid"
+	if not session_started: return &"no_session"
+	if player.hp <= 0: return &"dead"
+	if not _near(MARKET_SPOTS[village]): return &"too_far"
+	var merchant = residents[MERCHANTS[village]]
+	if clock.hour < merchant.definition.start_hour or clock.hour >= merchant.definition.end_hour: return &"closed"
+	if not merchant.at_work or merchant.position.distance_to(MARKET_SPOTS[village]) > REACH: return &"merchant_absent"
+	return &""
+
+func _operation_rejected(code: StringName) -> void:
+	hud.notify(Feedback.message(code))
 
 func _armory_changed() -> void:
 	combat.weapon_id = armory.equipped_family()

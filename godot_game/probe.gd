@@ -71,6 +71,9 @@ func _percentile(sorted: PackedFloat64Array, percentile: float) -> float:
 	return sorted[ceili(sorted.size() * percentile) - 1]
 
 func _benchmark(arguments: PackedStringArray) -> void:
+	if "--world-speed=4" in arguments:
+		_game.clock.rate = 4
+		_game.hud.show_speed(4)
 	if DisplayServer.get_name() == "headless":
 		printerr("Benchmark requires rendered frames.")
 		get_tree().quit(2)
@@ -138,6 +141,7 @@ func _benchmark(arguments: PackedStringArray) -> void:
 	_logic_changes.sort()
 	var result := _summary(timings)
 	result["godot"] = Engine.get_version_info().string
+	result["world_speed"] = _game.clock.rate
 	result["renderer"] = RenderingServer.get_current_rendering_method()
 	result["adapter"] = RenderingServer.get_video_adapter_name()
 	result["window"] = str(get_viewport().get_window().size)

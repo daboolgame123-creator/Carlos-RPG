@@ -1,6 +1,33 @@
 extends RefCounted
 
 signal changed
+signal rejected(code: StringName)
+var last_error: StringName = &""
+var context_reason: Callable
+
+func _deny(code: StringName) -> bool:
+	last_error = code
+	rejected.emit(code)
+	return false
+
+func buy_reason(village: StringName, resource: StringName) -> StringName:
+	if not villages.has(village) or resource not in RESOURCES: return &"invalid"
+	if context_reason.is_valid():
+		var context: StringName = context_reason.call(village)
+		if context != &"": return context
+	if villages[village].stock[resource] < 1: return &"stock"
+	if player[&"copper"] < villages[village].buy[resource]: return &"funds"
+	return &""
+
+func offer_reason(village: StringName, resource: StringName) -> StringName:
+	if not villages.has(village) or resource not in RESOURCES: return &"invalid"
+	if villages[village].offers.has(resource): return &"offer_exists"
+	return &"stock" if player[resource] < 1 else &""
+
+func gel_reason(target) -> StringName:
+	if player[&"gel"] < 1: return &"no_gel"
+	if target.hp <= 0: return &"dead"
+	return &"full_health" if target.hp >= target.max_hp else &""
 signal transaction(village: StringName, kind: StringName, resource: StringName, quantity: int, copper: int)
 
 const RESOURCES: Array[StringName] = [&"iron_ore", &"grain", &"wood", &"gel", &"hide", &"bread", &"tools"]
@@ -35,6 +62,8 @@ func _init() -> void:
 			local.sell[resource] = 2 if resource == &"bread" else 7
 
 func buy(village: StringName, resource: StringName) -> bool:
+	last_error = buy_reason(village, resource)
+	if last_error != &"": return _deny(last_error)
 	if not villages.has(village) or resource not in RESOURCES:
 		return false
 	var local: Dictionary = villages[village]
@@ -50,6 +79,8 @@ func buy(village: StringName, resource: StringName) -> bool:
 	return true
 
 func list_offer(village: StringName, resource: StringName, absolute_hour: float) -> bool:
+	last_error = offer_reason(village, resource)
+	if last_error != &"": return _deny(last_error)
 	if not villages.has(village) or resource not in RESOURCES:
 		return false
 	var offers: Dictionary = villages[village].offers
@@ -62,7 +93,8 @@ func list_offer(village: StringName, resource: StringName, absolute_hour: float)
 
 func cancel(village: StringName, resource: StringName) -> bool:
 	if not villages.has(village) or not villages[village].offers.has(resource):
-		return false
+		return _deny(&"no_offer")
+	last_error = &""
 	villages[village].offers.erase(resource)
 	player[resource] += 1
 	changed.emit()
@@ -112,8 +144,8 @@ func totals() -> Dictionary:
 	return result
 
 func use_gel(target) -> bool:
-	if player[&"gel"] < 1 or target.hp <= 0 or target.hp >= target.max_hp:
-		return false
+	last_error = gel_reason(target)
+	if last_error != &"": return _deny(last_error)
 	player[&"gel"] -= 1
 	used_gel += 1
 	target.hp = mini(target.max_hp, target.hp + 2)

@@ -189,15 +189,16 @@ func advance(hour: float) -> void:
 			_set_route(members[chosen], _hall_to_market(members[chosen].position))
 	changed.emit()
 
-func tick_travel_and_combat(delta: float, hour: float, player_position: Vector2, player_hp: int) -> void:
+func tick_travel_and_combat(delta: float, hour: float, player_position: Vector2, player_hp: int, combat_delta := -1.0) -> void:
 	if delta <= 0.0:
 		return
 	now = maxf(now, hour)
 	_player_position = player_position
 	_player_hp = player_hp
+	var battle_delta: float = delta if combat_delta < 0.0 else combat_delta
 	for id in MEMBER_IDS:
 		var member: Dictionary = members[id]
-		member.cooldown = maxf(0.0, member.cooldown - delta)
+		member.cooldown = maxf(0.0, member.cooldown - battle_delta)
 		if member.hp <= 0:
 			member.status = &"dead"
 			continue
@@ -209,10 +210,11 @@ func tick_travel_and_combat(delta: float, hour: float, player_position: Vector2,
 				else:
 					member.status = &"waiting"
 		elif member.status == &"escorting":
-			_follow_member(member, delta)
-	for identifier in enemy_ai.keys():
-		_tick_enemy(identifier, delta)
-	_step_missiles(delta)
+			_follow_member(member, delta, battle_delta)
+	if battle_delta > 0.0:
+		for identifier in enemy_ai.keys():
+			_tick_enemy(identifier, battle_delta)
+		_step_missiles(battle_delta)
 	for contract in contracts.values():
 		if contract.status != &"active":
 			continue
@@ -382,13 +384,13 @@ func _release_enemy(identifier: StringName, dead: bool) -> void:
 	adapter.release_threat(identifier)
 	enemy_ai.erase(identifier)
 
-func _follow_member(member: Dictionary, delta: float) -> void:
+func _follow_member(member: Dictionary, delta: float, combat_delta := -1.0) -> void:
 	if not contracts.has(member.contract_id):
 		return
 	var contract: Dictionary = contracts[member.contract_id]
 	var caravan = economy.caravans[contract.caravan]
 	if enemy_ai.has(GOBLIN) and enemy_ai[GOBLIN].caravan == contract.caravan:
-		_fight_member(member, GOBLIN, delta)
+		if combat_delta != 0.0: _fight_member(member, GOBLIN, delta if combat_delta < 0.0 else combat_delta)
 		return
 	# Follow the road's actual corners, never the straight chord between
 	# widely separated points on either side of the river or village walls.

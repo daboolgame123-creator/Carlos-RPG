@@ -45,7 +45,7 @@ func apply_road_damage(id: StringName, amount: int, source: Vector2) -> bool:
 	if is_instance_valid(actor):
 		if _combat._blocked(source, actor.position):
 			return false
-	return _combat.damage_threat(threat, actor, amount)
+	return _combat.damage_threat(threat, actor, amount, &"", source)
 
 func hurt_player(amount: int) -> void:
 	if amount > 0 and amount <= 32 and _combat.player.hp > 0:

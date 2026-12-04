@@ -236,7 +236,7 @@ func _legacy(path: String, label: String) -> void:
 			if section != "extensions": _expect(current[section] == decoded.state[section], label + " reset core: " + section)
 		_expect(current.extensions[&"guild"] == decoded.state.extensions[&"guild"], label + " changed guild")
 		if decoded.state.extensions.has(&"progression"):
-			_expect(current.extensions[&"progression"] == Progression.upgrade_save(decoded.state.extensions[&"progression"]), label + " changed old XP/attributes/weapon progress")
+			_expect(current.extensions[&"progression"] == Progression.upgrade_save(decoded.state.extensions[&"progression"], game.combat.all_threats()), label + " changed old XP/attributes/weapon progress")
 		_expect(game.armory.state.legacy and game.armory.owned_items().size() == 3 and game.armory.equipped_family() == decoded.state.combat.weapon_id,
 			label + " lost old ownership/equipment")
 		_expect(game.progression.state.masteries[&"spear"].xp == 0 and game.progression.state.masteries[&"dagger"].xp == 0, label + " invented new mastery")

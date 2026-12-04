@@ -11,6 +11,12 @@ var body_radius := 8.0
 var warning_range := 26.0
 var warning_cone := 0.45
 var loot_visible := false
+var guarding := false
+
+func show_guard(value: bool) -> void:
+	if guarding != value:
+		guarding = value
+		queue_redraw()
 var _warn_time := 0.0
 var _warn_duration := 1.0
 var _warn_aim := Vector2.RIGHT
@@ -68,7 +74,7 @@ func _draw() -> void:
 	match kind:
 		&"slime":
 			_draw_slime()
-		&"goblin":
+		&"goblin", &"archer", &"armored":
 			_draw_goblin()
 		&"bear":
 			_draw_bear()
@@ -122,6 +128,13 @@ func _draw_goblin() -> void:
 	_pix(2, -7, 4, 7 - phase, OUTLINE)
 	_pix(-2, -22, 2, 2, OUTLINE)
 	_pix(3, -22, 2, 2, OUTLINE)
+	if kind == &"armored":
+		_pix(-5, -17, 11, 9, _flash_color(Color("#798a93")))
+		draw_circle(facing * 10.0 + Vector2(0, -12 if guarding else -5), 6.0, Color("#b9a46a") if guarding else Color("#68716c"))
+		return
+	if kind == &"archer":
+		draw_arc(Vector2(9, -15), 7.0, -1.2, 1.2, 8, Color("#be8a56"), 2.0)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
 	draw_line(Vector2(6, -5), Vector2(17, -28), Color("#be8a56"), 2.0)
 	draw_line(Vector2(15, -23), Vector2(19, -32), Color("#e5dcce"), 3.0)

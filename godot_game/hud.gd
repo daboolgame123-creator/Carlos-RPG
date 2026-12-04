@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Feedback = preload("res://operation_feedback.gd")
 
 signal market_action(action: StringName)
 signal resource_requested(resource: StringName)
@@ -8,6 +9,7 @@ signal news_requested
 signal session_requested
 signal guild_requested
 signal progression_requested
+signal speed_requested
 
 const INK := Color("#132720f5")
 const PANEL := Color("#172d24")
@@ -46,6 +48,10 @@ var _weapon: Label
 var _player_name: Label
 var _experience: ProgressBar
 var _level := 1
+var _speed_button: Button
+
+func show_speed(rate: int) -> void:
+	_speed_button.text = "×%d" % rate
 var _copper := 0
 var _ore := 0
 var _hint_card: Panel
@@ -182,9 +188,9 @@ func show_market(
 	_offer_status.text = "العرض يحجز وحدة من «%s»." % _item_name if has_offer else "لا يوجد عرض لهذه السلعة."
 	_buy_button.text = "اشترِ بـ %d نحاس" % buy_price
 	_list_button.text = "اعرض بـ %d نحاس" % offer_price
-	_buy_button.disabled = merchant_ore < 1 or copper < buy_price
-	_list_button.disabled = ore < 1 or has_offer
-	_cancel_button.disabled = not has_offer
+	Feedback.button(_buy_button, &"stock" if merchant_ore < 1 else (&"funds" if copper < buy_price else &""))
+	Feedback.button(_list_button, &"offer_exists" if has_offer else (&"stock" if ore < 1 else &""))
+	Feedback.button(_cancel_button, &"" if has_offer else &"no_offer")
 
 
 func show_performance(report: String) -> void:
@@ -208,7 +214,11 @@ func _build_status() -> void:
 	var location := _panel(_chrome, Rect2(8, 8, 145, 37))
 	_rect(location, Rect2(139, 6, 2, 25), BRASS)
 	_place = _label(location, Rect2(7, 3, 126, 17), "", 12, GOLD)
-	_clock = _label(location, Rect2(7, 20, 126, 14), "", 9, MUTED)
+	_clock = _label(location, Rect2(7, 20, 97, 14), "", 9, MUTED)
+	_speed_button = _button(location, Rect2(108, 20, 30, 14), "×1", func() -> void: speed_requested.emit())
+	_speed_button.add_theme_font_size_override("font_size", 9)
+	_speed_button.text_direction = Control.TEXT_DIRECTION_LTR
+	_speed_button.tooltip_text = "زمن العالم ×1 / ×2 / ×4؛ حركة اللاعب والقتال والسهام تبقى طبيعية."
 
 	var player := _panel(_chrome, Rect2(454, 8, 178, 53))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)

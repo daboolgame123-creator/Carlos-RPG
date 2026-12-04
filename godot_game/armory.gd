@@ -1,6 +1,14 @@
 extends RefCounted
 
 signal changed
+signal rejected(code: StringName)
+var last_error: StringName = &""
+var context_reason: Callable
+
+func _deny(code: StringName) -> bool:
+	last_error = code
+	rejected.emit(code)
+	return false
 signal transaction(village: StringName, kind: StringName, item: StringName, copper: int)
 
 const Weapons = preload("res://weapons.gd")
@@ -68,6 +76,8 @@ static func base_profile(id: StringName) -> Dictionary:
 	return Weapons.definition_profile(GENESIS[id].definition) if GENESIS.has(id) else {}
 
 func equip(id: StringName) -> bool:
+	last_error = equip_reason(id)
+	if last_error != &"": return _deny(last_error)
 	if id in Weapons.IDS:
 		id = preferred_item(id)
 	if id == &"" or state.owners.get(id) != &"player":
@@ -84,9 +94,37 @@ func can_switch() -> bool:
 	return not _can_switch.is_valid() or _can_switch.call()
 
 func market_available(village: StringName) -> bool:
-	return _trade != null and village in [&"oak", &"willow"] and _trade_context.is_valid() and _trade_context.call(village)
+	return market_reason(village) == &""
+
+func market_reason(village: StringName) -> StringName:
+	if _trade == null or village not in [&"oak", &"willow"]: return &"invalid"
+	if context_reason.is_valid(): return context_reason.call(village)
+	return &"" if _trade_context.is_valid() and _trade_context.call(village) else &"too_far"
+
+func equip_reason(id: StringName) -> StringName:
+	if id in Weapons.IDS: id = preferred_item(id)
+	if id == &"" or state.owners.get(id) != &"player": return &"not_owned"
+	if not can_switch(): return &"busy"
+	return &""
+
+func buy_reason(id: StringName, village: StringName) -> StringName:
+	var context := market_reason(village)
+	if context != &"": return context
+	if state.owners.get(id) != village: return &"stock"
+	if _trade.player[&"copper"] < Weapons.CATALOG[GENESIS[id].definition].buy: return &"funds"
+	return &""
+
+func sell_reason(id: StringName, village: StringName) -> StringName:
+	var context := market_reason(village)
+	if context != &"": return context
+	if state.owners.get(id) != &"player": return &"not_owned"
+	if id == state.equipped and not can_switch(): return &"busy"
+	if _trade.villages[village].merchant_copper < Weapons.CATALOG[GENESIS[id].definition].sell: return &"merchant_funds"
+	return &""
 
 func buy(id: StringName, village: StringName) -> bool:
+	last_error = buy_reason(id, village)
+	if last_error != &"": return _deny(last_error)
 	if not market_available(village) or state.owners.get(id) != village:
 		return false
 	var price: int = Weapons.CATALOG[GENESIS[id].definition].buy
@@ -102,6 +140,8 @@ func buy(id: StringName, village: StringName) -> bool:
 	return true
 
 func sell(id: StringName, village: StringName) -> bool:
+	last_error = sell_reason(id, village)
+	if last_error != &"": return _deny(last_error)
 	if not market_available(village) or state.owners.get(id) != &"player" or (id == state.equipped and not can_switch()):
 		return false
 	var price: int = Weapons.CATALOG[GENESIS[id].definition].sell

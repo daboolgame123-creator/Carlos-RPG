@@ -1,13 +1,30 @@
 extends RefCounted
 
 signal changed
+signal rejected(code: StringName)
+var last_error: StringName = &""
+
+func _deny(code: StringName) -> bool:
+	last_error = code
+	rejected.emit(code)
+	return false
+
+func attribute_reason(id: StringName) -> StringName:
+	if id not in ATTRIBUTES: return &"invalid"
+	if state.attributes[id] >= ATTRIBUTE_LIMIT: return &"limit"
+	return &"points" if attribute_points() <= 0 else &""
+
+func mastery_reason(id: StringName, upgrade: StringName) -> StringName:
+	if id not in Weapons.IDS or upgrade not in UPGRADES: return &"invalid"
+	if state.masteries[id].upgrades[upgrade] >= UPGRADE_LIMIT: return &"limit"
+	return &"points" if mastery_points(id) <= 0 else &""
 
 const Weapons = preload("res://weapons.gd")
 const Combat = preload("res://combat.gd")
 const ATTRIBUTES := [&"strength", &"vitality", &"agility", &"endurance"]
 const ATTRIBUTE_NAMES := {&"strength": "القوة", &"vitality": "الحيوية", &"agility": "الرشاقة", &"endurance": "التحمل"}
 const UPGRADES := [&"damage", &"handling"]
-const KILL_XP := {&"slime": 40, &"wolf": 60, &"goblin": 70, &"bear": 100}
+const KILL_XP := {&"slime": 40, &"wolf": 60, &"goblin": 70, &"bear": 100, &"archer": 60, &"armored": 120}
 const ATTRIBUTE_LIMIT := 5
 const UPGRADE_LIMIT := 3
 const XP_PER_DAMAGE := 10
@@ -38,7 +55,7 @@ static func initial_state(threats: Array, character_name := "كارلوس") -> D
 			"player_damage": 0, "weapons": damage, "settled": threat.hp == 0}
 	return data
 
-static func upgrade_save(data: Dictionary) -> Dictionary:
+static func upgrade_save(data: Dictionary, threats: Array = []) -> Dictionary:
 	var result := data.duplicate(true)
 	if result.version == 1:
 		result.version = 2
@@ -46,7 +63,33 @@ static func upgrade_save(data: Dictionary) -> Dictionary:
 			result.masteries[id] = {"xp": 0, "upgrades": {&"damage": 0, &"handling": 0}}
 			for encounter in result.encounters.values():
 				encounter.weapons[id] = 0
+	if not threats.is_empty() and result.version < 3:
+		result.version = 3
+		result.archived_xp = 0
+		result.archived_damage = {}
+		for id in Weapons.IDS: result.archived_damage[id] = 0
+		for threat in threats:
+			if result.encounters.has(threat.id):
+				result.encounters[threat.id].cycle = 0
+			else:
+				result.encounters[threat.id] = _encounter(0, -1)
 	return result
+
+func enable_lifecycle(threats: Array) -> void:
+	state = upgrade_save(state, threats)
+
+static func _encounter(hp: int, generation: int) -> Dictionary:
+	var damage := {}
+	for id in Weapons.IDS: damage[id] = 0
+	return {"baseline": hp, "remaining": hp, "player_damage": 0, "weapons": damage, "settled": hp == 0, "cycle": generation}
+
+func restart_encounter(threat: Dictionary, generation: int) -> void:
+	var previous: Dictionary = state.encounters[threat.id]
+	assert(previous.settled and generation == previous.cycle + 1)
+	state.archived_xp += reward(threat, previous.player_damage)
+	for id in Weapons.IDS: state.archived_damage[id] += previous.weapons[id]
+	state.encounters[threat.id] = _encounter(threat.hp, generation)
+	changed.emit()
 
 func record_damage(threat: Dictionary, before: int, after: int, weapon: StringName) -> void:
 	if not state.encounters.has(threat.id) or before <= after or after < 0:
@@ -73,15 +116,18 @@ static func _max_health(kind: StringName) -> int:
 	return Combat.SPECIES[kind].hp
 
 static func track(total: int, mastery := false) -> Dictionary:
-	var level := 1
-	var remaining := total
-	var needed := MASTERY_BASE if mastery else CHARACTER_BASE
+	var base := MASTERY_BASE if mastery else CHARACTER_BASE
 	var step := MASTERY_STEP if mastery else CHARACTER_STEP
-	while remaining >= needed:
-		remaining -= needed
-		level += 1
-		needed += step
-	return {"level": level, "xp": remaining, "needed": needed}
+	var k := maxi(0, floori((-(2.0 * base - step) + sqrt(pow(2.0 * base - step, 2) + 8.0 * step * total)) / (2.0 * step)))
+	var used := k * base + int(step * k * (k - 1) / 2)
+	while used > total:
+		k -= 1
+		used = k * base + int(step * k * (k - 1) / 2)
+	while total - used >= base + k * step:
+		used += base + k * step
+		k += 1
+	var needed := base + k * step
+	return {"level": k + 1, "xp": total - used, "needed": needed}
 
 func character_track() -> Dictionary:
 	return track(state.total_xp)
@@ -96,16 +142,15 @@ func mastery_points(id: StringName) -> int:
 	return mastery_track(id).level - 1 - _sum(state.masteries[id].upgrades)
 
 func spend_attribute(id: StringName) -> bool:
-	if id not in ATTRIBUTES or attribute_points() <= 0 or state.attributes[id] >= ATTRIBUTE_LIMIT:
-		return false
+	last_error = attribute_reason(id)
+	if last_error != &"": return _deny(last_error)
 	state.attributes[id] += 1
 	changed.emit()
 	return true
 
 func spend_mastery(id: StringName, upgrade: StringName) -> bool:
-	if id not in Weapons.IDS or upgrade not in UPGRADES or mastery_points(id) <= 0 \
-		or state.masteries[id].upgrades[upgrade] >= UPGRADE_LIMIT:
-		return false
+	last_error = mastery_reason(id, upgrade)
+	if last_error != &"": return _deny(last_error)
 	state.masteries[id].upgrades[upgrade] += 1
 	changed.emit()
 	return true
@@ -167,8 +212,10 @@ static func valid_name(value: Variant) -> bool:
 	return true
 
 static func validate(data: Variant, threats: Array) -> bool:
-	if not _shape(data, ["version", "name", "total_xp", "attributes", "masteries", "encounters"]) \
-		or data.version not in [1, 2] or not valid_name(data.name) or not _int(data.total_xp, 10000) \
+	if not data is Dictionary: return false
+	var recurrent: bool = data.get("version") == 3
+	if not _shape(data, ["version", "name", "total_xp", "attributes", "masteries", "encounters"] + (["archived_xp", "archived_damage"] if recurrent else [])) \
+		or data.version not in [1, 2, 3] or not valid_name(data.name) or not _int(data.total_xp, 1000000000) \
 		or not _ranks(data.attributes, ATTRIBUTES, ATTRIBUTE_LIMIT) \
 		or not data.encounters is Dictionary or data.encounters.size() != threats.size():
 		return false
@@ -179,17 +226,23 @@ static func validate(data: Variant, threats: Array) -> bool:
 	var weapon_damage := {}
 	for id in families:
 		weapon_damage[id] = 0
+	if recurrent:
+		if not _int(data.archived_xp, 1000000000) or not _ranks(data.archived_damage, Weapons.IDS, 100000000) \
+			or data.archived_xp != _sum(data.archived_damage) * 10: return false
+		earned = data.archived_xp
+		weapon_damage = data.archived_damage.duplicate()
 	for threat in threats:
 		if not data.encounters.has(threat.id):
 			return false
 		var encounter: Variant = data.encounters[threat.id]
-		if not _shape(encounter, ["baseline", "remaining", "player_damage", "weapons", "settled"]) \
+		if not _shape(encounter, ["baseline", "remaining", "player_damage", "weapons", "settled"] + (["cycle"] if recurrent else [])) \
 			or not _int(encounter.baseline, _max_health(threat.kind)) or not _int(encounter.remaining, encounter.baseline) \
 			or encounter.remaining != threat.hp or not _int(encounter.player_damage, encounter.baseline - encounter.remaining) \
 			or not _ranks(encounter.weapons, families, encounter.player_damage) \
 			or _sum(encounter.weapons) != encounter.player_damage or not encounter.settled is bool \
 			or encounter.settled != (threat.hp == 0):
 			return false
+		if recurrent and (typeof(encounter.cycle) != TYPE_INT or encounter.cycle < -1 or encounter.cycle > 100000): return false
 		if encounter.settled:
 			earned += reward(threat, encounter.player_damage)
 		for id in families:
@@ -198,7 +251,7 @@ static func validate(data: Variant, threats: Array) -> bool:
 		return false
 	for id in families:
 		var mastery: Variant = data.masteries[id]
-		if not _shape(mastery, ["xp", "upgrades"]) or not _int(mastery.xp, 10000) \
+		if not _shape(mastery, ["xp", "upgrades"]) or not _int(mastery.xp, 1000000000) \
 			or mastery.xp != weapon_damage[id] * XP_PER_DAMAGE or not _ranks(mastery.upgrades, UPGRADES, UPGRADE_LIMIT) \
 			or _sum(mastery.upgrades) > track(mastery.xp, true).level - 1:
 			return false

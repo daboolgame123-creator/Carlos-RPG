@@ -4,6 +4,7 @@ signal action_requested(action: StringName)
 
 const Hud = preload("res://hud.gd")
 const Progression = preload("res://progression.gd")
+const Feedback = preload("res://operation_feedback.gd")
 var _skin: Hud
 var _overlay: ColorRect
 var _title: Label
@@ -57,9 +58,9 @@ func open_menu(in_session: bool, has_save: bool, message := "") -> void:
 	_confirm_new = false
 	_name.hide()
 	_exit_without_save = false
-	_resume.disabled = not in_session
-	_save.disabled = not in_session
-	_continue.disabled = not has_save
+	Feedback.button(_resume, &"" if in_session else &"no_session")
+	Feedback.button(_save, &"" if in_session else &"no_session")
+	Feedback.button(_continue, &"" if has_save else &"no_save")
 	_new.text = "لعبة جديدة"
 	_quit.text = "احفظ واخرج" if in_session else "خروج"
 	_title.text = "كارلوس · استراحة" if in_session else "كارلوس · إقليم الطريق"

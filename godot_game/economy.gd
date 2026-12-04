@@ -1,4 +1,30 @@
 extends RefCounted
+signal rejected(code: StringName)
+var last_error: StringName = &""
+
+func _deny(code: StringName) -> bool:
+	last_error = code
+	rejected.emit(code)
+	return false
+
+func work_reason(profession: StringName, absolute_hour: float, own := false) -> StringName:
+	if not _configured or not RECIPES.has(profession) or absolute_hour < now: return &"invalid"
+	if not player_job.is_empty(): return &"work_pending"
+	if not _player_at(profession): return &"too_far"
+	var recipe: Dictionary = RECIPES[profession]
+	var employer: Dictionary = sites[profession]
+	var input: Dictionary = trade.sources if recipe.source else (trade.player if own else employer.inventory)
+	if not _has(input, recipe.inputs): return &"materials"
+	if not own and employer.copper < recipe.wage: return &"employer_funds"
+	if _caravans_enabled:
+		var uses: int = player_tool_uses[profession] if own else employer.tool_uses
+		var inventory: Dictionary = trade.player if own else employer.inventory
+		if uses <= 0 and inventory[&"tools"] < 1: return &"tools"
+	return &""
+
+func bread_reason() -> StringName:
+	if trade.player.get(&"bread", 0) < 1: return &"no_food"
+	return &"not_hungry" if player_hunger <= 0.0 else &""
 
 ## Disposable Godot-session economy. All capital/resources below are declared
 ## genesis endowments, never a periodic refill. The renderer does not own state.
@@ -177,8 +203,11 @@ func set_player_presence(position: Vector2) -> void:
 	_player_position = position
 	if not player_job.is_empty() and not _player_at(player_job.profession):
 		cancel_player_work()
+		_deny(&"left_work")
 
 func begin_player_work(profession: StringName, absolute_hour: float, own_inputs := false) -> bool:
+	last_error = work_reason(profession, absolute_hour, own_inputs)
+	if last_error != &"": return _deny(last_error)
 	if not _configured or not RECIPES.has(profession) or not player_job.is_empty() or absolute_hour < now or not _player_at(profession):
 		return false
 	var recipe: Dictionary = RECIPES[profession]
@@ -202,7 +231,8 @@ func begin_player_work(profession: StringName, absolute_hour: float, own_inputs 
 
 func cancel_player_work() -> bool:
 	if player_job.is_empty():
-		return false
+		return _deny(&"no_work")
+	last_error = &""
 	var profession: StringName = player_job.profession
 	var recipe: Dictionary = RECIPES[profession]
 	var target: Dictionary = trade.player if player_job.own else sites[profession].inventory
@@ -222,6 +252,7 @@ func _check_player_job() -> void:
 		return
 	if not _player_at(player_job.profession):
 		cancel_player_work()
+		_deny(&"left_work")
 		return
 	if now < player_job.due:
 		return
@@ -504,6 +535,8 @@ func consume_player_bread() -> bool:
 	return true
 
 func eat_player_bread() -> bool:
+	last_error = bread_reason()
+	if last_error != &"": return _deny(last_error)
 	return consume_player_bread()
 
 func audited_totals() -> Dictionary:

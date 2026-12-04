@@ -3,6 +3,8 @@ extends Node
 const SECONDS_PER_HOUR := 20.0
 
 var hours := 7.7
+var managed := false
+var rate := 1
 var day: int:
 	get:
 		return floori(hours / 24.0) + 1
@@ -11,6 +13,9 @@ var hour: float:
 		return fposmod(hours, 24.0)
 
 func _process(delta: float) -> void:
+	if not managed: hours += delta / SECONDS_PER_HOUR
+
+func advance_step(delta: float) -> void:
 	hours += delta / SECONDS_PER_HOUR
 
 func display_time() -> String:

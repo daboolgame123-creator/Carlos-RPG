@@ -5,6 +5,7 @@ const Hud = preload("res://hud.gd")
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Progression = preload("res://progression.gd")
+const Feedback = preload("res://operation_feedback.gd")
 var _combat
 var _trade
 var _economy
@@ -109,7 +110,7 @@ func refresh() -> void:
 	var equipped: StringName = armory.state.equipped
 	_summary.text = "المجهز: %s · الصحة %d من %d · نحاسك %d" % [Armory.base_profile(equipped).get("title", "بلا سلاح"), _combat.player.hp, _combat.player.max_hp, inventory[&"copper"]]
 	for id in _tabs:
-		_tabs[id].disabled = id == _owner
+		Feedback.button(_tabs[id], &"selected" if id == _owner else &"")
 	var listed: Array = armory.items_for(_owner)
 	if listed != _listed:
 		_listed = listed
@@ -121,37 +122,37 @@ func refresh() -> void:
 		_selected = _listed[0] if not _listed.is_empty() else &""
 	if _selected != &"": _items.select(_listed.find(_selected))
 	var available: bool = armory.market_available(_village)
-	_equip_button.disabled = true
-	_buy_button.disabled = true
-	_sell_button.disabled = true
+	Feedback.button(_equip_button, &"select")
+	Feedback.button(_buy_button, &"stock")
+	Feedback.button(_sell_button, &"not_owned")
 	_details.text = "لا توجد قطع في هذا المخزون."
 	if _selected != &"":
 		var base: Dictionary = Armory.base_profile(_selected)
 		var profile: Dictionary = Progression.profile_for(_combat.progression.state, base.family, base)
 		var definition: Dictionary = Weapons.CATALOG[Armory.GENESIS[_selected].definition]
-		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else "تحتاج حضوره والقرب منه"]
-		_equip_button.disabled = _owner != &"player" or _selected == equipped or not _combat.can_switch_weapon()
+		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
+		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))
 		_buy_button.text = "اشترِ بـ %d" % definition.buy
 		_sell_button.text = "بِع بـ %d" % definition.sell
-		_buy_button.disabled = _owner == &"player" or not available or inventory[&"copper"] < definition.buy
-		_sell_button.disabled = _owner != &"player" or not available or _trade.villages[_village].merchant_copper < definition.sell or (_selected == equipped and not _combat.can_switch_weapon())
-	_heal.disabled = inventory[&"gel"] == 0 or _combat.player.hp in [0, _combat.player.max_hp]
-	_bread.disabled = inventory.get(&"bread", 0) < 1 or _economy == null or _economy.player_hunger <= 0.0
+		Feedback.button(_buy_button, armory.buy_reason(_selected, _village))
+		Feedback.button(_sell_button, armory.sell_reason(_selected, _village))
+	Feedback.button(_heal, _trade.gel_reason(_combat.player))
+	Feedback.button(_bread, _economy.bread_reason() if _economy != null else &"invalid")
 
 func _equip_selected() -> void:
 	_equip(_selected)
 
 func _equip(id: StringName) -> void:
-	_feedback.text = "جُهزت القطعة المملوكة." if _combat.equip(id) else "تحتاج ملكية القطعة وانتهاء حركة الهجوم."
+	_feedback.text = "جُهزت القطعة المملوكة." if _combat.equip(id) else Feedback.message(_combat.last_error)
 	refresh()
 	changed.emit()
 
 func _buy() -> void:
-	_feedback.text = "انتقلت القطعة إليك ودُفع النحاس للتاجر." if _combat.armory.buy(_selected, _village) else "تعذّر الشراء؛ راجع الحضور والمخزون والرصيد."
+	_feedback.text = "انتقلت القطعة إليك ودُفع النحاس للتاجر." if _combat.armory.buy(_selected, _village) else Feedback.message(_combat.armory.last_error)
 	refresh()
 
 func _sell() -> void:
-	_feedback.text = "انتقلت القطعة للتاجر وبقي إتقانك محفوظًا." if _combat.armory.sell(_selected, _village) else "تعذّر البيع؛ راجع الحضور ورصيد التاجر وحركة السلاح."
+	_feedback.text = "انتقلت القطعة للتاجر وبقي إتقانك محفوظًا." if _combat.armory.sell(_selected, _village) else Feedback.message(_combat.armory.last_error)
 	refresh()
 
 func _consume() -> void:
@@ -159,9 +160,13 @@ func _consume() -> void:
 		_feedback.text = "استخدمت هلامًا واستعدت من صحتك."
 		refresh()
 		changed.emit()
+	else:
+		_feedback.text = Feedback.message(_trade.last_error)
 
 func _consume_bread() -> void:
 	if _economy != null and _economy.eat_player_bread():
 		_feedback.text = "تناولت رغيفًا من حقيبتك وخفّ جوعك."
 		refresh()
 		changed.emit()
+	else:
+		_feedback.text = Feedback.message(_economy.last_error) if _economy != null else Feedback.message(&"invalid")

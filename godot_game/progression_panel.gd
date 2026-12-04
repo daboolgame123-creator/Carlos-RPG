@@ -3,6 +3,7 @@ extends CanvasLayer
 const Hud = preload("res://hud.gd")
 const Progression = preload("res://progression.gd")
 const Weapons = preload("res://weapons.gd")
+const Feedback = preload("res://operation_feedback.gd")
 var _skin: Hud
 var _model: RefCounted
 var _overlay: ColorRect
@@ -66,7 +67,7 @@ func refresh() -> void:
 		_body.remove_child(child)
 		child.queue_free()
 	for id in _buttons:
-		_buttons[id].disabled = id == _tab
+		Feedback.button(_buttons[id], &"selected" if id == _tab else &"")
 	if _tab == &"character":
 		var track: Dictionary = _model.character_track()
 		_summary.text = "%s · إنسان · مستوى %d · خبرة %d من %d · نقاط الخصائص %d" % [_model.state.name, track.level, track.xp, track.needed, _model.attribute_points()]
@@ -82,18 +83,18 @@ func refresh() -> void:
 			var rank: int = _model.state.masteries[_tab].upgrades[id]
 			_row(id, index * 45, "%s  %d من %d" % ["قوة الإصابة" if id == &"damage" else "التمرس", rank, Progression.UPGRADE_LIMIT], _model.mastery_preview(_tab, id), rank < Progression.UPGRADE_LIMIT)
 		_skin._label(_body, Rect2(0, 98, 532, 43), "المعاينة على: %s. البيع والتبديل لا يمسحان الخبرة.\nالخبرة من الضرر الحقيقي؛ نقاط هذه العائلة لها وحدها." % _model.weapon_profile(_tab).title, 11, Hud.MUTED)
-	_confirm.disabled = true
+	Feedback.button(_confirm, &"select")
 	_preview.text = "اختر ترقية لمعاينة أثرها قبل الإنفاق."
 	if _selection != &"":
 		_preview.text = _model.attribute_preview(_selection) if _tab == &"character" else _model.mastery_preview(_tab, _selection)
 		var points: int = _model.attribute_points() if _tab == &"character" else _model.mastery_points(_tab)
 		var rank: int = _model.state.attributes[_selection] if _tab == &"character" else _model.state.masteries[_tab].upgrades[_selection]
 		var limit: int = Progression.ATTRIBUTE_LIMIT if _tab == &"character" else Progression.UPGRADE_LIMIT
-		_confirm.disabled = points <= 0 or rank >= limit
+		Feedback.button(_confirm, _model.attribute_reason(_selection) if _tab == &"character" else _model.mastery_reason(_tab, _selection))
 		if rank >= limit:
 			_preview.text = "بلغت هذه الترقية الحد الحالي."
 		elif points <= 0:
-			_preview.text += "\nتحتاج إلى نقطة تطوير."
+			_preview.text += "\n" + Feedback.message(&"points")
 
 func _row(id: StringName, y: int, title: String, effect: String, available: bool) -> void:
 	_skin._label(_body, Rect2(363, y, 168, 19), title, 12, Hud.TEXT)
