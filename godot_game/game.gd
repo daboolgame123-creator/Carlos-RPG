@@ -10,6 +10,8 @@ const Combat = preload("res://combat.gd")
 const Probe = preload("res://probe.gd")
 const Equipment = preload("res://equipment.gd")
 const Economy = preload("res://economy.gd")
+const VillageLivelihood = preload("res://village_livelihood.gd")
+var village_livelihood: RefCounted
 const Livelihood = preload("res://livelihood.gd")
 const WorkActivity = preload("res://work_activity.gd")
 const LocalNews = preload("res://local_news.gd")
@@ -244,7 +246,9 @@ func _ready() -> void:
 	else:
 		_open_session_menu()
 	_update_inventory()
-	_update_context()
+	# Loading is not a new observation: keep legacy discovery/progress byte-for-
+	# byte until the first actual running frame can reveal the new facilities.
+	_update_context(boot_mode != &"resume" or not load_result.get("ok",false))
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
 	hud.set_modal_active(_modal_open())
@@ -565,7 +569,7 @@ func _update_inventory() -> void:
 	Feedback.button(hud._cancel_button, &"" if local.offers.has(selected_resource) else &"no_offer")
 	_refresh_livelihood()
 
-func _update_context() -> void:
+func _update_context(discover := true) -> void:
 	var region: Resource = stream.region_at(player.position)
 	var minute := clock.display_time()
 	if region.id != current_region:
@@ -578,10 +582,10 @@ func _update_context() -> void:
 	if minute != _minute:
 		_minute = minute
 		hud.show_place(region.title, clock.day, minute)
-	if region.id not in discovered:
+	if discover and region.id not in discovered:
 		discovered.append(region.id)
 	for place in region.places:
-		if place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
+		if discover and place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
 			discovered.append(place.id)
 			hud.notify("اكتشفت %s." % place.name)
 	var hint := ""
@@ -703,7 +707,8 @@ func world_audit() -> Dictionary:
 	var current := _world_explained()
 	var guild_ok: bool = guild == null or guild.validate_save(guild.capture_save()).get("ok", false)
 	var economic_ok: bool = economic_recovery == null or economic_recovery.validate_save(economic_recovery.capture_save()).ok
-	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and economic_ok and Armory.validate(armory.state) and Mount.validate(mount.state, player.position, player.hp),
+	var village_ok: bool = village_livelihood == null or village_livelihood.validate_save(village_livelihood.state).ok
+	return {"valid": current == _world_genesis and economy._owners_nonnegative() and guild_ok and economic_ok and village_ok and Armory.validate(armory.state) and Mount.validate(mount.state, player.position, player.hp),
 		"initial": _world_genesis.duplicate(), "explained": current,
 		"renewable_sources": lifecycle.state.created.duplicate() if lifecycle != null else {},
 		"expired_loot": lifecycle.state.discarded.duplicate() if lifecycle != null else {},
@@ -935,6 +940,9 @@ func _initialize_persistence_modules() -> void:
 	economic_recovery = EconomicRecovery.new()
 	economic_recovery.configure(economy, guild)
 	persistence_modules[&"economic_recovery"] = economic_recovery
+	village_livelihood = VillageLivelihood.new()
+	village_livelihood.configure(economy)
+	persistence_modules[&"village_livelihood"] = village_livelihood
 	lifecycle = MonsterLifecycle.new()
 	lifecycle.configure(combat, clock.hours, _can_respawn)
 	hud.speed_requested.connect(_cycle_world_speed)

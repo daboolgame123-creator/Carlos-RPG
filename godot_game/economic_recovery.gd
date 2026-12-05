@@ -226,6 +226,9 @@ func market_visit(id: StringName, haul: Dictionary) -> void:
 func place_order(id: StringName, haul: Dictionary) -> bool:
 	var person: Dictionary = economy.people[id]
 	if person.order_id != 0: return false
+	# Never sell a new commercial promise over a livelihood time reservation.
+	# Already-funded legacy/current orders still settle through the same path.
+	if economy.village_policy != null and economy.village_policy.needs_worker(id): return false
 	var profession: StringName = person.profession
 	var recipe: Dictionary = Economy.RECIPES[profession]
 	var village: StringName = recipe.village
@@ -233,6 +236,7 @@ func place_order(id: StringName, haul: Dictionary) -> bool:
 	if economy.residents[id].position.distance_to(Economy.MARKETS[village]) > Economy.REACH \
 		or not economy.residents[Economy.MERCHANTS[village]].at_work: return false
 	var output: StringName = recipe.outputs.keys()[0]
+	if economy.village_policy != null and economy._local_demand(village).get(output,0) <= 0: return false
 	if local.stock[output] >= recipe.outputs[output]*2: return false
 	var employer: Dictionary = economy.sites[profession]
 	var inputs: Dictionary = {} if recipe.source or profession == &"farm" else recipe.inputs.duplicate()
@@ -362,6 +366,9 @@ func advance_consignment(caravan) -> bool:
 	var recovery: Dictionary = state.caravans[caravan.id]
 	var contract: Dictionary = recovery.consignment
 	if contract.is_empty():
+		# Local basic food supersedes the old Willow->Oak survival commission.
+		# A carried legacy commission is completed, never canceled or refunded twice.
+		if economy.village_policy != null: return false
 		if caravan.village != &"willow" or caravan.load_size() != 0 or waiting_order(caravan.id) \
 			or economy.pending_departures.has(caravan.id): return false
 		var customer: Dictionary = economy.trade.villages[&"willow"]

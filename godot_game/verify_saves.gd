@@ -3,6 +3,7 @@ extends SceneTree
 const Snapshot = preload("res://snapshot.gd")
 const Codec = preload("res://save_codec.gd")
 const Store = preload("res://save_store.gd")
+const E = preload("res://economy.gd")
 
 var _checks := 0
 var _errors: Array[String] = []
@@ -126,7 +127,33 @@ func _ticks(game, hours: float) -> void:
 	game._update_context()
 
 func _autonomous_roundtrips(game) -> void:
+	# New village rules deliberately stop manufacturing survival commissions.
+	# Exercise carried paid obligations from their authentic B-era writer instead
+	# of requiring the new economy to recreate an obsolete survival dependency.
+	var path := "res://../engineering/evidence/godot05/b_pending_work.carlos"
+	_expect(FileAccess.get_sha256(path) == "ef6fbd60a8cf56ce79538bce47403023d4a9c238e375e8afd4a61dd5da52cb9c","authentic pending fixture changed")
+	var old: Dictionary = Codec.decode(FileAccess.get_file_as_bytes(path))
+	# A derived input-carry fixture reverses only the still-reserved labor
+	# escrow of the authentic working contract. No material/copper is added;
+	# native walking then revisits input, work and delivery states in order.
+	if old.ok:
+		for order in old.state.economy.orders.values():
+			if order.state != &"working": continue
+			var worker: StringName = order.worker
+			var person: Dictionary = old.state.economy.people[worker]
+			for good in person.job.inputs: order.inventory[good] = order.inventory.get(good,0)+person.job.inputs[good]
+			order.cash += person.job.wage
+			if person.job.tool_reserved: old.state.economy.sites[order.profession].tool_uses += 1
+			person.job = {}
+			order.state = &"carrying_inputs"; order.custody = &"worker"
+			person.haul = {"profession":order.profession,"stage":&"back","inventory":game.economy._bag(),"copper":0,"order_id":order.id}
+			var route: PackedVector2Array = _snapshot._delivery_path(worker,&"back")
+			old.state.residents[worker].position = route[0]
+			old.state.residents[worker].delivery_route = route
+			old.state.residents[worker].delivery_waypoint = 0
+	_expect(old.ok and _snapshot.apply_validated(game,old.state).ok,"authentic paid obligations migrate")
 	var tested := {"travel": false, "job": false, "order_inputs": false, "order_working": false, "order_delivering": false, "manual": false}
+	tested.manual = _manual_roundtrip()
 	for index in 19200:
 		_ticks(game, 0.025)
 		var categories: Array[String] = []
@@ -153,21 +180,21 @@ func _autonomous_roundtrips(game) -> void:
 			if not check.ok:
 				break
 			var store := Store.new(_snapshot.validate, _directory + "/pending-" + categories[0])
-			_expect(store.write(saved).ok, "active %s disk write failed" % categories)
+			_expect(store.write(saved).ok, "active %s disk write failed" % [categories])
 			var loaded: Dictionary = store.read()
-			_expect(loaded.ok and loaded.state == saved, "active %s changed across disk boundary" % categories)
+			_expect(loaded.ok and loaded.state == saved, "active %s changed across disk boundary" % [categories])
 			if "order_working" in categories and "--emit-b-fixture" in OS.get_cmdline_user_args():
 				_emit_fixture(saved)
 			var candidate = _paused_game()
 			var restored: Dictionary = _snapshot.apply_validated(candidate, loaded.state if loaded.ok else saved)
 			_expect(restored.ok and _snapshot.capture(candidate) == saved and candidate.world_audit().valid,
-				"active %s state changed on restore" % categories)
+				"active %s state changed on restore" % [categories])
 			_ticks(game, 0.05)
 			_ticks(candidate, 0.05)
 			_expect(candidate.economy.audit() == game.economy.audit()
 				and _snapshot.capture(candidate).residents == _snapshot.capture(game).residents
 				and _snapshot.capture(candidate).caravans == _snapshot.capture(game).caravans,
-				"active %s resumed next-step diverged" % categories)
+				"active %s resumed next-step diverged" % [categories])
 			candidate.queue_free()
 			await process_frame
 			for category in categories:
@@ -178,6 +205,31 @@ func _autonomous_roundtrips(game) -> void:
 		_expect(tested[category], "autonomous pending-state fixture missing: %s" % category)
 	print("CARLOS_SAVE_PENDING ", JSON.stringify({"categories": tested, "hour": game.clock.hours,
 		"orders": game.economy.orders.size(), "maintenance": game.economy.maintenance_completed}))
+
+func _manual_roundtrip() -> bool:
+	# Current rules need not exhaust a smith to produce this old save category.
+	# Reserve genuine maintenance inputs/wage through the engine's public path.
+	var original = _paused_game()
+	var smith = original.residents[&"rashid"]
+	smith.unbind()
+	smith.position = smith.definition.route[-1]
+	smith._waypoint = smith.definition.route.size()-1
+	original.economy.sites[&"smith"].tool_uses = 0
+	var started: bool = original.economy._begin_maintenance(&"rashid")
+	_expect(started,"real manual maintenance reservation")
+	var state: Dictionary = _snapshot.capture(original)
+	var store := Store.new(_snapshot.validate,_directory+"/manual-native")
+	var written: Dictionary = store.write(state)
+	_expect(written.ok,"manual reservation disk save")
+	var loaded: Dictionary = store.read()
+	var candidate = _paused_game()
+	var applied: Dictionary = _snapshot.apply_validated(candidate,loaded.get("state",{}))
+	_expect(loaded.ok and applied.ok and _snapshot.capture(candidate) == state,"manual reservation restore")
+	if applied.ok:
+		_ticks(original,1.1); _ticks(candidate,1.1)
+		_expect(original.economy.audit() == candidate.economy.audit() and original.economy.maintenance_completed == 1,"manual reservation once-only continuation")
+	original.free(); candidate.free()
+	return started and written.ok and loaded.ok and applied.ok
 
 func _emit_fixture(state: Dictionary) -> void:
 	var directory := ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir().path_join("engineering/evidence/godot05")
