@@ -1,3 +1,4 @@
 runtime-user/
 regression-user/
 verify_*.log
+*.zip

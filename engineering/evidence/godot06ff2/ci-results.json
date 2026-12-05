@@ -1,0 +1,513 @@
+{
+  "code_commit": "e50950d2e8db45f536ef23c1730c21fd9675a243",
+  "godot_tree": "1809c609f72fa86513a4c68cee51fd7fe925abb2",
+  "base_commit": "a2f05aab9437dcb73bd35400d95ce340ace37acc",
+  "branch": "feature/godot-06ff2-village-livelihood",
+  "observed_utc": "2026-12-05 13:27:27 UTC",
+  "run": {
+    "id": 47523885366,
+    "name": "Carlos Godot Windows prototype",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 35,
+    "jobs_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/runs/47523885366/jobs",
+    "logs_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/runs/47523885366/logs",
+    "workflow_id": 440180966
+  },
+  "jobs": [
+    {
+      "id": 145685951347,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 47523885366,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Install the pinned editor and Windows export template",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Import and export the Windows game",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Verify region scenes and collision routes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Verify weapon, monster and loot behaviors",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify character progression, weapon mastery and authentic05 compatibility",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify owned weapons, finite trading, spear dagger and authentic06AB saves",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Verify monster generations, renewable loot, world speed and Arabic rejection reasons",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify actual combat repairs, immediate feedback and real-time recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Verify finite horse ownership, mounted travel, collision and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Verify horse follow wait roads bridges and faster real-time recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Verify autonomous production, escrow and physical work views",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Verify autonomous caravans and unloaded-region travel",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Verify funded production recovery and manual smith maintenance",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Verify caravan recovery, funded custody and once-only settlements",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Verify village founding migration, capacity and seven actual days",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Verify guild contracts and persistent journeys",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Verify persistent saves and New Continue normal exit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Verify the exported game on Windows",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Verify local update and backup behavior",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Audit thirty days from collapse and ninety days without player intervention",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Run actions/upload-artifact@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        },
+        {
+          "name": "Run actions/upload-artifact@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 48
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 49
+        }
+      ]
+    },
+    {
+      "id": 145687609325,
+      "name": "village-endurance (normal)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 47523885366,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Install pinned Godot and import original project",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Actual thirty and ninety day acceptance after seven-day gate",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 145687609368,
+      "name": "village-endurance (concentrated)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 47523885366,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Install pinned Godot and import original project",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Actual thirty and ninety day acceptance after seven-day gate",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 145687609385,
+      "name": "village-endurance (tool_shortage)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 47523885366,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Install pinned Godot and import original project",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Actual thirty and ninety day acceptance after seven-day gate",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 145687609410,
+      "name": "village-endurance (caravan_loss)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 47523885366,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Install pinned Godot and import original project",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Actual thirty and ninety day acceptance after seven-day gate",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15935220427,
+      "name": "Carlos-06FF2-tool_shortage",
+      "size_in_bytes": 34162,
+      "url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15935220427",
+      "archive_download_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15935220427/zip",
+      "expired": false,
+      "created_at": "2026-12-05T13:23:16Z",
+      "expires_at": "2027-01-04T13:23:15Z",
+      "updated_at": "2026-12-05T13:23:16Z",
+      "digest": "sha256:bc8dc3c4a6320cbff2734e48f4aaca32624e5787d30173fb785db7ebbc99d43b",
+      "workflow_run": {
+        "id": 47523885366,
+        "repository_id": 1443512858,
+        "head_repository_id": 1443512858,
+        "head_branch": "feature/godot-06ff2-village-livelihood",
+        "head_sha": "e50950d2e8db45f536ef23c1730c21fd9675a243"
+      }
+    },
+    {
+      "id": 15935131132,
+      "name": "Carlos-06FF2-normal",
+      "size_in_bytes": 41436,
+      "url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15935131132",
+      "archive_download_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15935131132/zip",
+      "expired": false,
+      "created_at": "2026-12-05T13:24:48Z",
+      "expires_at": "2027-01-04T13:24:47Z",
+      "updated_at": "2026-12-05T13:24:48Z",
+      "digest": "sha256:0c2014ae763ea14bda11194943588e1655df138908ef3b9891f2507be8c3fee4",
+      "workflow_run": {
+        "id": 47523885366,
+        "repository_id": 1443512858,
+        "head_repository_id": 1443512858,
+        "head_branch": "feature/godot-06ff2-village-livelihood",
+        "head_sha": "e50950d2e8db45f536ef23c1730c21fd9675a243"
+      }
+    },
+    {
+      "id": 15934772327,
+      "name": "Carlos-06FF2-concentrated",
+      "size_in_bytes": 40189,
+      "url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934772327",
+      "archive_download_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934772327/zip",
+      "expired": false,
+      "created_at": "2026-12-05T13:22:46Z",
+      "expires_at": "2027-01-04T13:22:45Z",
+      "updated_at": "2026-12-05T13:22:46Z",
+      "digest": "sha256:f1f939ea839dd8eb882ca9cf10056dc5c1920d53b5ff13267a7d26245c11347e",
+      "workflow_run": {
+        "id": 47523885366,
+        "repository_id": 1443512858,
+        "head_repository_id": 1443512858,
+        "head_branch": "feature/godot-06ff2-village-livelihood",
+        "head_sha": "e50950d2e8db45f536ef23c1730c21fd9675a243"
+      }
+    },
+    {
+      "id": 15934557765,
+      "name": "Carlos-06FF2-caravan_loss",
+      "size_in_bytes": 34375,
+      "url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934557765",
+      "archive_download_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934557765/zip",
+      "expired": false,
+      "created_at": "2026-12-05T13:25:06Z",
+      "expires_at": "2027-01-04T13:25:05Z",
+      "updated_at": "2026-12-05T13:25:06Z",
+      "digest": "sha256:29483d6ddf13b4700b0e6aa2f360905f7db611d421c6c853dc6c973f8f23644b",
+      "workflow_run": {
+        "id": 47523885366,
+        "repository_id": 1443512858,
+        "head_repository_id": 1443512858,
+        "head_branch": "feature/godot-06ff2-village-livelihood",
+        "head_sha": "e50950d2e8db45f536ef23c1730c21fd9675a243"
+      }
+    },
+    {
+      "id": 15934556905,
+      "name": "Carlos-06FC-economic-evidence",
+      "size_in_bytes": 105304,
+      "url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934556905",
+      "archive_download_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934556905/zip",
+      "expired": false,
+      "created_at": "2026-12-05T13:19:57Z",
+      "expires_at": "2027-01-04T13:19:57Z",
+      "updated_at": "2026-12-05T13:19:57Z",
+      "digest": "sha256:81843ece69be8958fba4f08c3e7cf9c63721996036a2eb4733ad1fbe18345d3b",
+      "workflow_run": {
+        "id": 47523885366,
+        "repository_id": 1443512858,
+        "head_repository_id": 1443512858,
+        "head_branch": "feature/godot-06ff2-village-livelihood",
+        "head_sha": "e50950d2e8db45f536ef23c1730c21fd9675a243"
+      }
+    },
+    {
+      "id": 15934382381,
+      "name": "Carlos-Godot-Windows-x64",
+      "size_in_bytes": 39741060,
+      "url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934382381",
+      "archive_download_url": "https://api.github.com/repos/daboolgame123-creator/Carlos-RPG/actions/artifacts/15934382381/zip",
+      "expired": false,
+      "created_at": "2026-12-05T13:20:02Z",
+      "expires_at": "2027-01-04T13:19:58Z",
+      "updated_at": "2026-12-05T13:20:02Z",
+      "digest": "sha256:09703410fcc664046503519fe5e73d6354ab084896340b21b38d44796ddd957f",
+      "workflow_run": {
+        "id": 47523885366,
+        "repository_id": 1443512858,
+        "head_repository_id": 1443512858,
+        "head_branch": "feature/godot-06ff2-village-livelihood",
+        "head_sha": "e50950d2e8db45f536ef23c1730c21fd9675a243"
+      }
+    }
+  ],
+  "owner_review_required": true,
+  "merged": false,
+  "desktop_installed": false,
+  "scope": "Godot comprehensive workflow; unrelated Python simulation unchanged"
+}

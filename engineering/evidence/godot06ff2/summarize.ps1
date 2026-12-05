@@ -42,6 +42,13 @@ foreach ($file in Get-ChildItem -LiteralPath $EvidenceDirectory -Filter '*-90.js
         }
         $peaks = @($week | ForEach-Object { $_.peak.PSObject.Properties.Value })
         $rest = @($week | ForEach-Object { $_.duty.PSObject.Properties.Value.home_rest })
+        $hungerEpisodes = @(foreach ($sample in $run.daily[1..$day]) {
+            foreach ($person in $sample.peak.PSObject.Properties) {
+                if ($person.Value -ge 24) {
+                    [ordered]@{day=$sample.day; person=$person.Name; peak=$person.Value}
+                }
+            }
+        })
         $rows += [ordered]@{
             scenario = $run.scenario; day = $day; checks = $run.checks; errors = $run.errors
             complete = ($run.daily.Count -eq $run.days + 1)
@@ -59,6 +66,7 @@ foreach ($file in Get-ChildItem -LiteralPath $EvidenceDirectory -Filter '*-90.js
             natural_harvest_total = $current.commons.created
             resident_hunger_max_last7 = ($peaks | Measure-Object -Maximum).Maximum
             resident_home_rest_min_last7 = ($rest | Measure-Object -Minimum).Minimum
+            resident_daily_peak_ge24 = $hungerEpisodes
             common_stock = $stock
             labor_hours_last7 = $labor
             people = $current.people

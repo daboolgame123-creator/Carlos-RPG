@@ -4,6 +4,21 @@ Base: a2f05aab9437dcb73bd35400d95ce340ace37acc. Branch:
 `feature/godot-06ff2-village-livelihood`. One agent; no Python economic experiment.
 No merge or desktop installation is authorized by this delivery.
 
+Final code: `e50950d2e8db45f536ef23c1730c21fd9675a243`. Comprehensive CI
+[47523885366](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47523885366)
+completed SUCCESS (Windows suite plus all four90-day jobs). See `ci-results.json`
+for jobs/artifact hashes and `summary.json` for the recorded30/90-day and last7
+statistics. The four `*-90.json` files here are the final CI artifacts, downloaded
+and verified against their GitHub SHA256 digests. `ci-legacy/` contains the same
+commit's original endurance suite (old-save30 and fresh90). Final documentation
+and raw evidence commits do not change the tested Godot tree. The Arabic owner
+report is [here](../../CARLOS_GODOT_06FF2_REPORT.md).
+
+Acceptance distinction: local subsistence is verified, including stress. This
+does not certify perpetual commerce. The implemented shared sale path supplies
+funded local firm inputs; a general direct commons-to-caravan exporter has not
+been added or demonstrated. No further repair series was opened after results.
+
 The native policy is dispatched from `Economy.advance`, including direct callers;
 it reuses Resident walking, Economy conversion/events/meal accounting and the
 existing snapshot validator. There is one active task per worker across shared,
