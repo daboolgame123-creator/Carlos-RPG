@@ -1,6 +1,6 @@
 # GODOT-07A3 — نتيجة صقل الكهف
 
-`LOCAL_TARGETED_VERIFIED / TARGETED_CI_PENDING / OWNER_VISUAL_REVIEW_REQUIRED`.
+`LOCAL_TARGETED_VERIFIED / TARGETED_CI_VERIFIED / OWNER_VISUAL_REVIEW_REQUIRED`.
 من `35aac2a95ce340b011205fe7d5f5ccfe560ee4b9` فقط، على
 `feature/godot-07a3-cave-style`، بوكيل واحد ودون دمج أو تثبيت.
 
@@ -37,6 +37,10 @@
 المعاينة ثابتة ومعزولة؛ ليست اختبار تحمل أو قياس أداء عام. تعثر تشغيل
 مرئي متوازٍ على تعريفANGLEالقديم؛ نجح الالتقاط بالتتابع دون تعديل الإضاءة.
 
+[CI47582300209](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47582300209)
+مكتمل ناجح على شفرة `93d8c0112802b84d6bee8cab621198b40fed56e2`،
+بوظيفة `cave` وجميع خطواتها، ومنها الفحوص الثلاث ورفع الأدلة. تحديث
+التقرير اللاحق توثيقي فقط ولا يغير شفرةGodotأوWorkflowالمختبرين.
 [الأدلة والتكرار](evidence/godot07a3/README.md). CI خاص موجه لهذه الدفعة؛
 لا تشغيل محلي أوCI لمحاكاة30/90 أو المجموعة الشاملة. عُدّل سيناريو
 التحقق الشامل القديم ليستعملE بدل عبور البوابة، ولم يُشغّل محليًا.
