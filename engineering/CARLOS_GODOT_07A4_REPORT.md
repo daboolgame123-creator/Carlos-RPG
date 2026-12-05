@@ -1,6 +1,6 @@
 # GODOT-07A4 — واجهة جبلية عند بوابة الكهف
 
-`LOCAL_TARGETED_VERIFIED / TARGETED_CI_PENDING / OWNER_VISUAL_REVIEW_REQUIRED`.
+`LOCAL_TARGETED_VERIFIED / TARGETED_CI_VERIFIED / OWNER_VISUAL_REVIEW_REQUIRED`.
 الأساس الوحيد `8e8a8f9ebd245e9a7ed05082baa08ac7b8a4c6d5`، والفرع
 `feature/godot-07a4-rock-facade`؛ وكيل واحد، دون دمج أو تثبيت.
 
@@ -30,6 +30,10 @@
 [الأطلس](evidence/godot07a4/windows/atlas.png).
 [الأدلة والبصمات وطريقة التكرار](evidence/godot07a4/README.md).
 
+[CI47584777874](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47584777874)
+مكتمل ناجح على شفرة `9d9ac3218f3aa6884c9dfbfc7934ca52593d11bb`،
+بجميع خطوات وظيفة `cave`، ومنها الفحوص الثلاث ورفع الأدلة. التحديث
+التوثيقي اللاحق لا يغير شفرةGodotأوWorkflowالمختبرين.
 CI موجه فقط؛ لا محاكاة30/90 أو فحص شامل. هذه مراجعة ذاتية، والقبول
 البصري للمالك. لا أعداء أو كنوز أو ألغاز أو توسعة، ولا تعديل للقصة أوmain
 أو تطبيق المالك أو بيانات حفظه. التوقف للمراجعة قبل الدمج.
