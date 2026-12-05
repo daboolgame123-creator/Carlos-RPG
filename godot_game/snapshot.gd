@@ -14,6 +14,7 @@ const Armory = preload("res://armory.gd")
 const Lifecycle = preload("res://monster_lifecycle.gd")
 const Recovery = preload("res://recovery.gd")
 const Mount = preload("res://mount.gd")
+const CaveInterior = preload("res://cave_interior.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -73,6 +74,7 @@ func _init() -> void:
 		_places.append(id)
 		for place in region.places:
 			_places.append(place.id)
+	_places.append(CaveInterior.REGION_ID)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
@@ -182,7 +184,7 @@ func validate(state: Dictionary) -> Dictionary:
 	for shot in state.combat.shots:
 		if shot.damage > arrow_damage:
 			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
-	if not _pose(state.player, health) or not _inside(state.player.position):
+	if not _pose(state.player, health) or not _player_area(state.player.position):
 		return _bad("SNAPSHOT_PLAYER_INVALID")
 	if state.extensions.has(&"mount"):
 		var mount: Variant = state.extensions[&"mount"]
@@ -209,7 +211,7 @@ func validate(state: Dictionary) -> Dictionary:
 	if not _shape(state.world, ["genesis", "discovered", "selected_resource", "market_village", "current_region"]) \
 		or state.world.genesis != _world_initial or not state.world.discovered is Array \
 		or state.world.discovered.size() > _places.size() or state.world.selected_resource not in Trade.RESOURCES \
-		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow"]:
+		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow", CaveInterior.REGION_ID]:
 		return _bad("SNAPSHOT_WORLD_INVALID")
 	var seen := {}
 	for place in state.world.discovered:
@@ -437,7 +439,7 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funde
 		or not _num(data.player_hunger, 0, 100) or not _num(data._last_player_need, 0, data.now) \
 		or not _num(data._next_think, data.now - 0.1, data.now + 0.1) \
 		or not _num(data._next_prices, data.now - 0.1, data.now + 1.01) \
-		or not data._player_position is Vector2 or not _inside(data._player_position) \
+		or not data._player_position is Vector2 or not _player_area(data._player_position) \
 		or not _job_valid(data.player_job, data.now, true):
 		return false
 	for profession in Economy.RECIPES:
@@ -661,7 +663,7 @@ func _combat_valid(data: Variant) -> bool:
 		if not _num(effect[key], 0, 300.0):
 			return false
 	for shot in data.shots:
-		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not _inside(shot.position) \
+		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
 			or not _direction(shot.direction) or not _num(shot.range_left, 0, 282.0) or shot.speed != 340.0 \
 			or not _integer(shot.damage, 5) or shot.damage < 2 or shot.finished != false:
 			return false
@@ -752,6 +754,9 @@ func _pose(value: Variant, max_hp: int, warning := false) -> bool:
 		or not value.moving is bool or not value.running is bool:
 		return false
 	return _num(value.stride, 0, 24) and _num(value.swing, 0, 1) and _num(value.flash, 0, 1) and value.velocity.length() <= 500.0
+
+func _player_area(position: Vector2) -> bool:
+	return _inside(position) or CaveInterior.contains_floor(position)
 
 func _inside(position: Vector2) -> bool:
 	for bounds in _bounds:

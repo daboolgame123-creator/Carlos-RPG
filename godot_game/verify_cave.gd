@@ -1,0 +1,113 @@
+extends SceneTree
+const Scene = preload("res://game.tscn")
+const Cave = preload("res://cave_interior.gd")
+const Store = preload("res://save_store.gd")
+const Codec = preload("res://save_codec.gd")
+var checks := 0
+var errors: Array[String] = []
+var evidence := {}
+func _initialize() -> void: call_deferred("run")
+func expect(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok: errors.append(label)
+
+func game(state := {}) -> Node:
+	var n = Scene.instantiate()
+	n.boot_mode = &"fresh" if state.is_empty() else &"resume"
+	n.incoming_snapshot = state
+	n.persistence_enabled = false
+	root.add_child(n)
+	n.set_process(false)
+	n.set_physics_process(false)
+	n.clock.set_process(false)
+	return n
+
+func walk(n: Node, target: Vector2) -> void:
+	for i in range(480):
+		var offset: Vector2 = target-n.player.position
+		if offset.length() < 2.5: break
+		n.player.drive(offset.normalized(),minf(n.progression.walk_speed(),offset.length()*60),1.0/60.0)
+		await physics_frame
+	expect(n.player.position.distance_to(target)<3.0,"physical path blocked: "+str(target))
+
+func run() -> void:
+	var n = game()
+	expect(n.stream.INTERIOR.bounds == Cave.BOUNDS,"interior definition mismatch")
+	expect(n.stream.definitions.size() == 4,"exterior route graph changed")
+	expect(Cave.contains_floor(Cave.ARRIVAL) and Cave.contains_floor(Cave.EXIT_POINT),"portal floor")
+	expect(not Cave.contains_floor(Cave.ORIGIN+Vector2(16,16)),"solid area classified as floor")
+	n.stream.ensure_region(&"hollow")
+	n.player.position = Cave.OUTSIDE_PORTAL
+	n._update_context()
+	n.mount.state.owner = &"player"
+	n.mount.state.position = Cave.OUTSIDE_PORTAL+Vector2(24,0)
+	n.mount.state.mode = &"follow"
+	var horse_position: Vector2 = n.mount.state.position
+	await physics_frame
+	n._interact()
+	expect(n.player.position == Cave.ARRIVAL,"E at arch did not enter")
+	expect(n.stream.loaded.size() == 1 and n.stream.loaded.has(Cave.REGION_ID),"surface terrain not unloaded")
+	expect(n.current_region == Cave.REGION_ID and n._camera.limit_left == int(Cave.BOUNDS.position.x),"interior context/camera")
+	expect(n.mount.state.position == horse_position and n.mount.state.mode == &"wait" and not n.mount.state.mounted,"horse did not remain outside")
+	expect(not n.mount.set_following(true),"horse could follow into cave")
+	expect(not n.mount.toggle(),"horse could mount in cave")
+	var old_hour: float = n.clock.hours
+	for hour in [8.0,12.0,22.0]:
+		n.clock.hours = hour
+		n._update_environment()
+		expect(n._light.color == Cave.AMBIENT and n._cave_veil.visible and n._cave_player_light.enabled,"light depends on exterior hour")
+	n.clock.hours = old_hour
+	n._update_environment()
+	await physics_frame
+	await physics_frame
+	await walk(n,Cave.ORIGIN+Vector2(480,400))
+	# Drive sideways through a hall wall; the real character body must stop.
+	for i in range(180):
+		n.player.drive(Vector2.LEFT,n.progression.walk_speed(),1.0/60.0)
+		await physics_frame
+	expect(n.player.position.x >= Cave.ORIGIN.x+224 and Cave.contains_floor(n.player.position),"wall failed")
+	await walk(n,Cave.ORIGIN+Vector2(480,400))
+	var time_before: float = n.clock.hours
+	for i in range(180):
+		n._world_step(1.0/60.0,0.0)
+	expect(n.clock.hours>time_before and n.world_audit().valid,"outside world did not advance or audit failed")
+	n.player.velocity = Vector2.ZERO
+	var state: Dictionary = n._snapshot.capture(n)
+	var valid: Dictionary = n._snapshot.validate(state)
+	expect(valid.ok,"interior save validation: "+str(valid.get("error","")))
+	if valid.ok:
+		var store = Store.new(n._snapshot.validate,"user://saves/tests/07a2")
+		var written: Dictionary = store.write(state)
+		expect(written.ok,"interior disk save failed")
+		var readback: Dictionary = store.read()
+		expect(readback.ok and readback.state == state,"interior disk parity")
+		if readback.ok:
+			var restored = game(readback.state)
+			expect(restored.load_result.ok and restored._snapshot.capture(restored)==state,"interior resume parity")
+			expect(restored._light.color==Cave.AMBIENT and restored.stream.loaded.has(Cave.REGION_ID),"interior resume presentation")
+			restored._return_to_village()
+			expect(restored.player.position==restored.SPAWN and restored._light.color==restored.clock.daylight() and not restored._cave_veil.visible,"defeat return")
+			expect(restored.mount.state.position==horse_position,"defeat moved outside horse")
+			restored.free()
+	await walk(n,Cave.ORIGIN+Vector2(480,644))
+	await walk(n,Cave.EXIT_POINT)
+	n._interact()
+	expect(n.player.position == Cave.RETURN_POINT and not n.stream.loaded.has(Cave.REGION_ID),"exit did not restore surface")
+	expect(n._light.color==n.clock.daylight() and not n._cave_veil.visible and not n._cave_player_light.enabled,"cave lighting leaked")
+	expect(n.mount.state.position==horse_position and n.world_audit().valid,"exit changed horse or resources")
+	n.free()
+	var legacy := Codec.decode(FileAccess.get_file_as_bytes("res://../engineering/evidence/godot06ff3/legacy-f2-day7.carlos"))
+	expect(legacy.ok,"legacy fixture decode")
+	if legacy.ok:
+		var old = game(legacy.state)
+		expect(old.load_result.ok and old._snapshot.capture(old)==legacy.state,"legacy exterior save changed")
+		old.free()
+	evidence={"checks":checks,"errors":errors,"godot":Engine.get_version_info().string}
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--output="):
+			var folder := arg.trim_prefix("--output=")
+			DirAccess.make_dir_recursive_absolute(folder)
+			var file := FileAccess.open(folder.path_join("cave.json"),FileAccess.WRITE)
+			if file != null: file.store_string(JSON.stringify(evidence,"\t"))
+	print("CARLOS_CAVE_INTERIOR ",JSON.stringify(evidence))
+	quit(0 if errors.is_empty() else 1)

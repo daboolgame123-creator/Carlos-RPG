@@ -2,7 +2,7 @@ name: Carlos Godot Windows prototype
 
 on:
   push:
-    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui, 'feature/godot-06ff2-*']
+    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui, 'feature/godot-06ff2-*', 'feature/godot-07a-*']
     paths:
       - 'godot_game/**'
       - '.github/workflows/godot-prototype.yml'
@@ -66,6 +66,12 @@ jobs:
       - name: Verify weapon, monster and loot behaviors
         run: |
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify detached cave, independent lighting, horse, traversal and saved positions
+        timeout-minutes: 3
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave.gd -- "--output=$PWD/ci-cave-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify character progression, weapon mastery and authentic05 compatibility
         timeout-minutes: 3
@@ -185,6 +191,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economic_endurance.gd -- "--output=$evidence/fresh-90.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-07A-cave-proof
+          path: ci-cave-proof/
+          retention-days: 30
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v6
         if: always()
         with:

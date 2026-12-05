@@ -39,12 +39,16 @@ func _write_region(name: String, design: Design) -> bool:
 		if not shapes.has(rect.size):
 			shapes[rect.size] = "Rect_%dx%d" % [rect.size.x, rect.size.y]
 
+	var cave := key == "hollow"
 	var lines := PackedStringArray([
-		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2),
+		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2 + int(cave)),
 		"",
 		'[ext_resource type="Texture2D" path="%s" id="1_map"]' % png_path,
 		"",
 	])
+	if cave:
+		lines.append('[ext_resource type="Script" path="res://cave_environment.gd" id="2_cave"]')
+		lines.append("")
 	for dimensions in shapes:
 		lines.append('[sub_resource type="RectangleShape2D" id="%s"]' % shapes[dimensions])
 		lines.append('size = Vector2(%d, %d)' % [dimensions.x, dimensions.y])
@@ -59,6 +63,14 @@ func _write_region(name: String, design: Design) -> bool:
 		'texture = ExtResource("1_map")',
 		'centered = false',
 		"",
+	]))
+	if cave:
+		lines.append_array(PackedStringArray([
+			'[node name="CaveEnvironment" type="Node2D" parent="."]',
+			'script = ExtResource("2_cave")',
+			"",
+		]))
+	lines.append_array(PackedStringArray([
 		'[node name="TerrainColliders" type="StaticBody2D" parent="."]',
 		'collision_layer = 1',
 		'collision_mask = 0',

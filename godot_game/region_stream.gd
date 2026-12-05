@@ -5,8 +5,11 @@ signal deactivated(id: StringName)
 
 const REGION_PATHS := ["res://regions/oak.tres", "res://regions/forest.tres", "res://regions/willow.tres", "res://regions/hollow.tres"]
 const PREFETCH := Vector2(520, 230)
+const CaveInterior = preload("res://cave_interior.gd")
+const INTERIOR = preload("res://regions/cave_interior.tres")
 
-var definitions: Array[Resource] = []
+var definitions: Array[Resource] = [] # Exterior road network and atlas only.
+var _all_definitions: Array[Resource] = []
 var loaded: Dictionary = {}
 var max_loaded := 0
 var activation_max_ms := 0.0
@@ -18,6 +21,8 @@ var _borders: Array[Dictionary] = []
 func _init() -> void:
 	for path in REGION_PATHS:
 		definitions.append(load(path))
+	_all_definitions.assign(definitions)
+	_all_definitions.append(INTERIOR)
 	for index in range(definitions.size()):
 		for other in range(index + 1, definitions.size()):
 			var edge := _shared_border(definitions[index].bounds, definitions[other].bounds)
@@ -31,14 +36,17 @@ func _ready() -> void:
 
 func update_position(point: Vector2) -> void:
 	_wanted.clear()
-	for region in definitions:
-		var view := Rect2(region.bounds.position - PREFETCH, region.bounds.size + PREFETCH * 2.0)
-		if view.has_point(point):
-			_wanted.append(region.id)
+	if CaveInterior.contains(point):
+		_wanted.append(CaveInterior.REGION_ID)
+	else:
+		for region in definitions:
+			var view := Rect2(region.bounds.position - PREFETCH, region.bounds.size + PREFETCH * 2.0)
+			if view.has_point(point):
+				_wanted.append(region.id)
 	for id in loaded.keys():
 		if id not in _wanted:
 			_unmount(id)
-	for region in definitions:
+	for region in _all_definitions:
 		if region.id in _wanted and not loaded.has(region.id) and not _requested.has(region.id):
 			if ResourceLoader.load_threaded_request(region.terrain_scene) == OK:
 				_requested[region.id] = region
@@ -73,7 +81,7 @@ func _unmount(id: StringName) -> void:
 	loaded.erase(id)
 
 func region_at(point: Vector2) -> Resource:
-	for region in definitions:
+	for region in _all_definitions:
 		if region.bounds.has_point(point):
 			return region
 	return definitions[0]
@@ -118,7 +126,7 @@ func ensure_region(id: StringName) -> void:
 		return
 	for old_id in loaded.keys():
 		_unmount(old_id)
-	for region in definitions:
+	for region in _all_definitions:
 		if region.id == id:
 			if _requested.has(id):
 				_mount(region, ResourceLoader.load_threaded_get(region.terrain_scene))
