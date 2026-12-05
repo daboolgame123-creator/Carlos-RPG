@@ -720,40 +720,52 @@ func _caravan_food(caravan, village: StringName) -> void:
 	trade.changed.emit()
 
 func _caravan_buy(caravan, village: StringName, other: StringName) -> void:
+	if not caravan.knows(other,now): return
 	var local: Dictionary = trade.villages[village]
 	var quote: Dictionary = caravan.quotes[other]
 	var best_item: StringName = &""
 	var best_quantity := 0
 	var best_profit := 2
 	var best_price := 0
+	var best_seller: StringName = &"market"
 	var room: int = Caravan.CAPACITY - caravan.load_size()
 	for item in trade.RESOURCES:
-		var price: int = local.buy[item]
-		var margin: int = quote.sell[item] - price
-		if margin <= 0:
-			continue
-		var known_need: int = maxi(0, quote.demand[item] - caravan.inventory[item])
-		var quantity: int = mini(room, mini(local.stock[item], mini(known_need, int(maxi(0, caravan.copper - 4) / price))))
-		var expected := quantity * margin
-		if expected > best_profit:
-			best_profit = expected
-			best_quantity = quantity
-			best_item = item
-			best_price = price
+		var offers := {&"market":{"quantity":local.stock[item],"price":local.buy[item]}}
+		if village_policy != null:
+			var shared: Dictionary = village_policy.caravan_offer(caravan,village,item)
+			if not shared.is_empty(): offers[&"commons"] = shared
+		for seller in offers:
+			var offer: Dictionary = offers[seller]
+			var price: int = offer.price
+			var margin: int = quote.sell[item] - price
+			if margin <= 0: continue
+			var known_need: int = maxi(0, quote.demand[item] - caravan.inventory[item])
+			var quantity: int = mini(room, mini(offer.quantity, mini(known_need, int(maxi(0, caravan.copper - 4) / price))))
+			var expected := quantity * margin
+			if expected > best_profit:
+				best_profit = expected
+				best_quantity = quantity
+				best_item = item
+				best_price = price
+				best_seller = seller
 	if best_quantity <= 0:
 		return
-	local.stock[best_item] -= best_quantity
-	local.merchant_copper += best_quantity * best_price
-	caravan.inventory[best_item] += best_quantity
-	caravan.costs[best_item] += best_quantity * best_price
-	caravan.copper -= best_quantity * best_price
-	caravan.purchases += best_quantity
+	if best_seller == &"commons":
+		if not village_policy.sell_to_caravan(caravan,village,best_item,best_quantity,best_price): return
+	else:
+		local.stock[best_item] -= best_quantity
+		local.merchant_copper += best_quantity * best_price
+		caravan.inventory[best_item] += best_quantity
+		caravan.costs[best_item] += best_quantity * best_price
+		caravan.copper -= best_quantity * best_price
+		caravan.purchases += best_quantity
 	caravan.last_plan = {"mode": &"profit", "from": village, "to": other, "resource": best_item,
 		"quantity": best_quantity, "expected_profit": best_profit, "quote_hour": quote.hour,
-		"expected_bid": quote.sell[best_item], "purchase_ask": best_price}
+		"expected_bid": quote.sell[best_item], "purchase_ask": best_price, "seller":best_seller}
 	_record(village, &"caravan_buy", {"worker": caravan.id, "title": caravan.title,
 		"resource": best_item, "quantity": best_quantity, "copper": best_quantity * best_price,
-		"expected_profit": best_profit, "quote_hour": quote.hour})
+		"expected_profit": best_profit, "quote_hour": quote.hour,"seller":best_seller,
+		"quoted_demand":quote.demand[best_item],"expected_bid":quote.sell[best_item],"purchase_ask":best_price})
 	trade.changed.emit()
 
 func _depart_caravan(caravan, target: StringName, gate_satisfied := false) -> void:

@@ -135,6 +135,14 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-village-seven-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_village_livelihood.gd -- "--output=$env:RUNNER_TEMP/village-seven.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify autonomous common export, transport saves and disabled custody
+        timeout-minutes: 5
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-commons-export-user'
+          $proof = Join-Path $PWD 'ci-commons-export'
+          New-Item -ItemType Directory -Force -Path $proof | Out-Null
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_commons_exports.gd -- "--output=$proof/exports.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify guild contracts and persistent journeys
         timeout-minutes: 4
         run: |
@@ -175,6 +183,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economic_endurance.gd -- "--output=$evidence/fresh-90.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-06FF3-export-proof
+          path: ci-commons-export/
+          retention-days: 30
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -225,7 +240,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Carlos-06FF2-${{ matrix.scenario }}
+          name: Carlos-06FF3-${{ matrix.scenario }}
           path: village-evidence/
           retention-days: 30
           if-no-files-found: error

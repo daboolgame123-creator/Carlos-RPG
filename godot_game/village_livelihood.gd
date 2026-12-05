@@ -212,6 +212,29 @@ func live_totals() -> Dictionary:
 	for t in state.tasks.values(): economy._put(total,t.bag); economy._put(total,t.reserved)
 	return total
 
+func caravan_offer(caravan, village: StringName, item: StringName) -> Dictionary:
+	# Only goods physically available at this staffed public store are offered.
+	# Reserved task inputs/cargo have already left this inventory and cannot sell.
+	if village not in VILLAGES or item not in RESERVE or item not in economy.trade.RESOURCES: return {}
+	if economy.caravans.get(caravan.id) != caravan or caravan.traveling or caravan.village != village \
+		or caravan.position.distance_to(E.MARKETS[village]) > 0.1 or not economy.residents[E.MERCHANTS[village]].at_work: return {}
+	var a: Dictionary = state.villages[village]
+	for good in RESERVE:
+		if a.inventory[good] < RESERVE[good]: return {}
+	var surplus: int = maxi(0,a.inventory[item]-RESERVE[item])
+	return {"quantity":surplus,"price":economy.trade.villages[village].sell[item]} if surplus > 0 else {}
+
+func sell_to_caravan(caravan, village: StringName, item: StringName, quantity: int, price: int) -> bool:
+	var offer := caravan_offer(caravan,village,item)
+	if offer.is_empty() or quantity <= 0 or quantity > offer.quantity or price != offer.price \
+		or caravan.load_size()+quantity > 8 or caravan.copper-quantity*price < 4: return false
+	var a: Dictionary = state.villages[village]
+	a.inventory[item] -= quantity; a.copper += quantity*price
+	caravan.inventory[item] += quantity; caravan.costs[item] += quantity*price
+	caravan.copper -= quantity*price; caravan.purchases += quantity
+	_count("exported:"+str(village)+":"+str(item),quantity)
+	return true
+
 func buy_inputs(id: StringName, haul: Dictionary) -> void:
 	var p: Dictionary = economy.people[id]
 	var r: Dictionary = E.RECIPES[p.profession]
