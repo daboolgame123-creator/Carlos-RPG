@@ -1,0 +1,29 @@
+Run 47532425062; code b41790f4d9c234185cf68b046bbfd7b065a815b5
+2026-12-05T14:47:26.4522501Z CARLOS_COMBAT PASS: 8 clear spawns, four behaviors, tells, village leash, aimed melee, axe timing, chest arrows, walls, one-winner loot and unload persistence
+2026-12-05T14:47:31.4059903Z CARLOS_PROGRESSION PASS checks=161
+2026-12-05T14:47:34.8529272Z CARLOS_ARMORY PASS checks=152
+2026-12-05T14:47:38.8996551Z CARLOS_LIFECYCLE PASS checks=100
+2026-12-05T14:47:44.5060288Z CARLOS_WORLD_SPEED PASS checks=445 world_hours=6 rates=1,2,4
+2026-12-05T14:47:45.5788953Z CARLOS_FEEDBACK PASS checks=81
+2026-12-05T14:47:49.1711269Z CARLOS_COMBAT_REPAIRS PASS checks=94
+2026-12-05T14:47:53.1069458Z CARLOS_MOUNT PASS checks=117
+2026-12-05T14:47:59.5780054Z CARLOS_FOLLOW PASS {"checks":418,"plan_max_ms":2.161,"route_build_ms":45.355,"travel_distance":2996.47542834282}
+2026-12-05T14:48:00.6430366Z CARLOS_ECONOMY PASS checks=201
+2026-12-05T14:48:01.2934582Z CARLOS_ACTIVITY_VERIFY PASS: seven work/need views, idle timer, bounded frames, unload/rebind, physical delivery/hold
+2026-12-05T14:48:02.4214271Z CARLOS_CARAVANS PASS checks=13816
+2026-12-05T14:48:07.7877159Z CARLOS_CARAVAN_PATHS PASS checks=35900 terrain_samples=3278
+2026-12-05T14:48:10.8990833Z CARLOS_RECOVERY PASS checks=1249
+2026-12-05T14:48:16.3424545Z CARLOS_ECONOMIC_RECOVERY PASS checks=25716
+2026-12-05T14:48:38.9424967Z CARLOS_VILLAGE_LIVELIHOOD PASS checks=663 errors=[]
+2026-12-05T14:49:00.2027264Z CARLOS_COMMONS_EXPORTS PASS checks=508 errors=[]
+2026-12-05T14:49:01.9974178Z CARLOS_GUILD PASS checks=8496
+2026-12-05T14:49:06.0962263Z CARLOS_GUILD_SAVES PASS checks=106 roundtrips=["attached-B", "offered-escrow", "npc-joining", "npc-battle", "npc-paid", "player-accepted", "player-failed", "npc-airborne", "claimed-enemy-dead"]
+2026-12-05T14:49:09.8504043Z CARLOS_SAVES PASS checks=86
+2026-12-05T14:49:13.7620260Z CARLOS_SESSIONS PASS checks=30
+2026-12-05T14:49:21.6114334Z CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, aimed input, equipment, loot, bridges, 4 regions, atlas, combat, round trip
+2026-12-05T14:49:27.1271982Z CARLOS_INSTALL_TEST PASS: first install, locked-file wait, backup rotation, concurrent rejection, separate data.
+2026-12-05T14:50:22.6287318Z DAY 30 54931 bread=45 guild=5 snapshot=
+2026-12-05T14:50:23.0155582Z CARLOS_ECONOMIC_ENDURANCE PASS days=30 ticks=864000 completed={ &"mine": 16, &"chop": 19, &"farm": 4, &"bake": 8, &"smith": 11 } wages=129 meals=675 violations={  } output=D:\a\Carlos-RPG\Carlos-RPG\ci-economy-evidence/collapse-30.json
+2026-12-05T14:51:17.7990382Z DAY 30 54634 bread=70 guild=7 snapshot=
+2026-12-05T14:53:03.4325886Z DAY 90 160267 bread=70 guild=7 snapshot=
+2026-12-05T14:53:03.8762045Z CARLOS_ECONOMIC_ENDURANCE PASS days=90 ticks=2592000 completed={ &"mine": 4, &"chop": 12, &"farm": 8, &"bake": 4, &"smith": 5 } wages=71 meals=1790 violations={  } output=D:\a\Carlos-RPG\Carlos-RPG\ci-economy-evidence/fresh-90.json

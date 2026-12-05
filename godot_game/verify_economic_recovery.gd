@@ -191,7 +191,13 @@ func _consignment_once() -> void:
 	customer.stock[&"tools"] += 1
 	var before: int = customer.merchant_copper
 	var stock: Dictionary = customer.stock.duplicate()
+	expect(not world.economic_recovery.advance_consignment(caravan) and customer.merchant_copper == before,"obsolete survival commission still created")
+	# Generate the authentic legacy contract with the legacy factory, then put
+	# the current dispatcher back before testing once-only carried settlement.
+	var current_policy = world.economy.village_policy
+	world.economy.village_policy = null
 	expect(world.economic_recovery.advance_consignment(caravan),"real customer request was not funded")
+	world.economy.village_policy = current_policy
 	expect(customer.merchant_copper == before-9 and customer.stock[&"grain"] == stock[&"grain"]-2 \
 		and customer.stock[&"wood"] == stock[&"wood"]-1 and customer.stock[&"tools"] == stock[&"tools"]-1,"customer input/cash settlement changed")
 	var funded: Dictionary = world.economic_recovery.capture_save()

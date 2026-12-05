@@ -1,0 +1,178 @@
+﻿[
+    {
+        "evidence_directory":  "godot06ff2",
+        "day":  90,
+        "meals":  1790,
+        "paid_production_wages":  71,
+        "purchased_units":  36,
+        "sold_units":  36,
+        "journeys":  96,
+        "caravan_cash":  221,
+        "guild_cash_and_escrow":  29,
+        "willow_merchant_cash":  89,
+        "player_assets_unchanged":  true,
+        "violations":  {
+
+                       },
+        "checkpoints":  [
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  72512,
+                                "day":  1,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  129840,
+                                "day":  5,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  122700,
+                                "day":  30,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  121048,
+                                "day":  60,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  122248,
+                                "day":  90,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            }
+                        ]
+    },
+    {
+        "evidence_directory":  "godot06ff3",
+        "day":  90,
+        "meals":  1790,
+        "paid_production_wages":  71,
+        "purchased_units":  38,
+        "sold_units":  38,
+        "journeys":  96,
+        "caravan_cash":  223,
+        "guild_cash_and_escrow":  31,
+        "willow_merchant_cash":  79,
+        "player_assets_unchanged":  true,
+        "violations":  {
+
+                       },
+        "checkpoints":  [
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  73000,
+                                "day":  1,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  130512,
+                                "day":  5,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  124068,
+                                "day":  30,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  122372,
+                                "day":  60,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            },
+                            {
+                                "applied":  true,
+                                "audit":  true,
+                                "bytes":  122700,
+                                "day":  90,
+                                "different":  [
+
+                                              ],
+                                "error":  "",
+                                "on_disk_equal":  true,
+                                "read":  true,
+                                "restore_error":  "",
+                                "saved":  true
+                            }
+                        ]
+    }
+]

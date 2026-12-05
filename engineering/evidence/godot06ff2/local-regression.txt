@@ -1,0 +1,17 @@
+﻿CARLOS_ACTIVITY_VERIFY PASS: seven work/need views, idle timer, bounded frames, unload/rebind, physical delivery/hold
+CARLOS_ARMORY PASS checks=152
+CARLOS_CARAVANS PASS checks=13816
+CARLOS_CARAVAN_PATHS PASS checks=35900 terrain_samples=3278
+CARLOS_COMBAT PASS: 8 clear spawns, four behaviors, tells, village leash, aimed melee, axe timing, chest arrows, walls, one-winner loot and unload persistence
+CARLOS_COMBAT_REPAIRS PASS checks=94
+CARLOS_ECONOMY PASS checks=201
+CARLOS_FEEDBACK PASS checks=81
+CARLOS_FOLLOW PASS {"checks":418,"plan_max_ms":30.858,"route_build_ms":289.573,"travel_distance":2996.47542834282}
+CARLOS_GUILD PASS checks=8496
+CARLOS_GUILD_SAVES PASS checks=106 roundtrips=["attached-B", "offered-escrow", "npc-joining", "npc-battle", "npc-paid", "player-accepted", "player-failed", "npc-airborne", "claimed-enemy-dead"]
+CARLOS_LIFECYCLE PASS checks=100
+CARLOS_MOUNT PASS checks=117
+CARLOS_PROGRESSION PASS checks=161
+CARLOS_RECOVERY PASS checks=1249
+CARLOS_SESSIONS PASS checks=30
+CARLOS_WORLD_SPEED PASS checks=445 world_hours=6 rates=1,2,4

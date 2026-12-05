@@ -119,7 +119,7 @@ func capture(game: Node) -> Dictionary:
 	var modules: Variant = game.get("persistence_modules")
 	if modules is Dictionary:
 		for name in modules:
-			if name in [&"guild", &"economic_recovery"] and modules[name].has_method("capture_save"):
+			if name in [&"guild", &"economic_recovery", &"village_livelihood"] and modules[name].has_method("capture_save"):
 				extensions[name] = modules[name].capture_save()
 	return {"format": 1, "rules": &"CARLOS_GODOT_05", "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
 		"player": _fields(game.player, POSE_FIELDS), "trade": _fields(game.trade, ["player", "used_gel", "villages", "sources"]),
@@ -193,7 +193,7 @@ func validate(state: Dictionary) -> Dictionary:
 			return _bad("SNAPSHOT_MOUNT_COMBAT_INVALID")
 	if not _trade_valid(state.trade, hour):
 		return _bad("SNAPSHOT_TRADE_INVALID")
-	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour, state.extensions.has(&"economic_recovery")):
+	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour, state.extensions.has(&"economic_recovery"),state.extensions.get(&"village_livelihood",{})):
 		return _bad("SNAPSHOT_ECONOMY_INVALID")
 	if state.extensions.has(&"mount") and state.extensions[&"mount"].mounted and not state.economy.player_job.is_empty():
 		return _bad("SNAPSHOT_MOUNT_WORK_INVALID")
@@ -222,7 +222,7 @@ func validate(state: Dictionary) -> Dictionary:
 	for name in state.extensions:
 		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount"]:
 			continue
-		if name not in [&"guild", &"economic_recovery"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
+		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
 		var checked: Variant = _module_models[name].validate_save(state.extensions[name])
 		if not checked is Dictionary or not checked.get("ok", false):
@@ -257,7 +257,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
 	for name in target_modules:
-		if name not in [&"guild", &"economic_recovery"] or not target_modules[name].has_method("apply_save"):
+		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not target_modules[name].has_method("apply_save"):
 			return _bad("SNAPSHOT_TARGET_MODULE_INVALID")
 	# The caller constructs a paused replacement scene. All validation above
 	# finishes before any mutation; the currently played scene is untouched.
@@ -397,7 +397,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._hint = ""
 	game._update_inventory()
 	game._progression_changed()
-	game._update_context()
+	game._update_context(false)
 	return {"ok": true, "error": ""}
 
 func _trade_valid(data: Variant, hour: float) -> bool:
@@ -421,7 +421,8 @@ func _trade_valid(data: Variant, hour: float) -> bool:
 				return false
 	return true
 
-func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funded := false) -> bool:
+func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funded := false, shared := {}) -> bool:
+	if not shared is Dictionary or not shared.get("tasks",{}) is Dictionary: return false
 	if not _num(data.now, 7.7, hour + 0.001) or hour - data.now > 0.1 \
 		or data._initial != _initial or data._caravans_enabled != true or data._recovery_enabled != true \
 		or not _shape(data.people, PEOPLE) or not _shape(resident_data, PEOPLE) \
@@ -447,6 +448,9 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funde
 	for id in PEOPLE:
 		var person: Variant = data.people[id]
 		var resident: Variant = resident_data[id]
+		var common_value: Variant = shared.get("tasks",{}).get(id,{})
+		if not common_value is Dictionary: return false
+		var common_task: Dictionary = common_value
 		if not _shape(person, ["copper", "inventory", "hunger", "last_need", "profession", "job", "haul", "next_attempt", "next_food_trip", "order_id"]) \
 			or not _integer(person.copper) or not _bag(person.inventory, false, true) \
 			or not _num(person.hunger, 0, 100) or not _num(person.last_need, 0, data.now) \
@@ -461,13 +465,17 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funde
 			or not resident.delivery_route is PackedVector2Array:
 			return false
 		if resident.delivery_route.is_empty():
-			if resident.delivery_waypoint != 0 or not person.haul.is_empty():
+			if resident.delivery_waypoint != 0 or not person.haul.is_empty() or not common_task.is_empty():
 				return false
 		else:
-			if person.haul.is_empty() or not _index(resident.delivery_waypoint, resident.delivery_route.size()):
+			if not common_task.is_empty():
+				if not person.job.is_empty() or not person.haul.is_empty() or not common_task.has("path") \
+					or resident.delivery_route != common_task.path or not _index(resident.delivery_waypoint,resident.delivery_route.size()): return false
+				if common_task.get("phase") == &"work" and resident.position.distance_to(resident.delivery_route[-1]) > 1.0: return false
+			elif person.haul.is_empty() or not _index(resident.delivery_waypoint, resident.delivery_route.size()):
 				return false
-			if not _shape(person.haul, ["profession", "stage", "inventory", "copper"], ["order_id"]) \
-				or person.haul.stage not in [&"out", &"back"] or resident.delivery_route != _delivery_path(id, person.haul.stage):
+			if common_task.is_empty() and (not _shape(person.haul, ["profession", "stage", "inventory", "copper"], ["order_id"]) \
+				or person.haul.stage not in [&"out", &"back"] or resident.delivery_route != _delivery_path(id, person.haul.stage)):
 				return false
 			for point in resident.delivery_route:
 				if not _inside(point):

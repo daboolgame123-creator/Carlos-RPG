@@ -1,0 +1,466 @@
+﻿[
+    {
+        "scenario":  "caravan_loss",
+        "day":  30,
+        "meals":  [
+                      494,
+                      494
+                  ],
+        "last7_meals":  [
+                            112,
+                            112
+                        ],
+        "last7_resident_peak":  [
+                                    13.1175000125187,
+                                    13.1175000125187
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          19,
+                                          19
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             22,
+                                             22
+                                         ],
+        "ending_bread_oak":  [
+                                 25,
+                                 25
+                             ],
+        "ending_bread_willow":  [
+                                    28,
+                                    28
+                                ],
+        "paid_production_wages":  [
+                                      71,
+                                      71
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     13,
+                                                     13
+                                                 ],
+        "caravan_sale_events":  [
+                                    10,
+                                    10
+                                ],
+        "common_export_units":  0,
+        "common_cash_oak":  [
+                                6,
+                                6
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "caravan_loss",
+        "day":  90,
+        "meals":  [
+                      1454,
+                      1454
+                  ],
+        "last7_meals":  [
+                            112,
+                            112
+                        ],
+        "last7_resident_peak":  [
+                                    13.1174999829444,
+                                    13.1174999829444
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          19,
+                                          19
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             22,
+                                             22
+                                         ],
+        "ending_bread_oak":  [
+                                 25,
+                                 25
+                             ],
+        "ending_bread_willow":  [
+                                    28,
+                                    28
+                                ],
+        "paid_production_wages":  [
+                                      71,
+                                      71
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     13,
+                                                     13
+                                                 ],
+        "caravan_sale_events":  [
+                                    10,
+                                    10
+                                ],
+        "common_export_units":  0,
+        "common_cash_oak":  [
+                                6,
+                                6
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "concentrated",
+        "day":  30,
+        "meals":  [
+                      590,
+                      590
+                  ],
+        "last7_meals":  [
+                            140,
+                            140
+                        ],
+        "last7_resident_peak":  [
+                                    14.8875000029463,
+                                    14.8875000029463
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          14,
+                                          14
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             15,
+                                             15
+                                         ],
+        "ending_bread_oak":  [
+                                 22,
+                                 22
+                             ],
+        "ending_bread_willow":  [
+                                    21,
+                                    21
+                                ],
+        "paid_production_wages":  [
+                                      0,
+                                      0
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     5,
+                                                     5
+                                                 ],
+        "caravan_sale_events":  [
+                                    3,
+                                    3
+                                ],
+        "common_export_units":  0,
+        "common_cash_oak":  [
+                                0,
+                                0
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "concentrated",
+        "day":  90,
+        "meals":  [
+                      1790,
+                      1790
+                  ],
+        "last7_meals":  [
+                            140,
+                            140
+                        ],
+        "last7_resident_peak":  [
+                                    13.1174999829444,
+                                    13.1174999829444
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          14,
+                                          14
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             15,
+                                             15
+                                         ],
+        "ending_bread_oak":  [
+                                 22,
+                                 22
+                             ],
+        "ending_bread_willow":  [
+                                    27,
+                                    27
+                                ],
+        "paid_production_wages":  [
+                                      0,
+                                      0
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     5,
+                                                     5
+                                                 ],
+        "caravan_sale_events":  [
+                                    3,
+                                    3
+                                ],
+        "common_export_units":  0,
+        "common_cash_oak":  [
+                                0,
+                                0
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "normal",
+        "day":  30,
+        "meals":  [
+                      590,
+                      590
+                  ],
+        "last7_meals":  [
+                            140,
+                            140
+                        ],
+        "last7_resident_peak":  [
+                                    14.8875000077921,
+                                    14.8875000077921
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          14,
+                                          14
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             14,
+                                             14
+                                         ],
+        "ending_bread_oak":  [
+                                 20,
+                                 20
+                             ],
+        "ending_bread_willow":  [
+                                    24,
+                                    22
+                                ],
+        "paid_production_wages":  [
+                                      71,
+                                      71
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     12,
+                                                     13
+                                                 ],
+        "caravan_sale_events":  [
+                                    11,
+                                    12
+                                ],
+        "common_export_units":  2,
+        "common_cash_oak":  [
+                                0,
+                                6
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "normal",
+        "day":  90,
+        "meals":  [
+                      1790,
+                      1790
+                  ],
+        "last7_meals":  [
+                            140,
+                            140
+                        ],
+        "last7_resident_peak":  [
+                                    13.1174999829444,
+                                    13.1174999829444
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          12,
+                                          14
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             14,
+                                             14
+                                         ],
+        "ending_bread_oak":  [
+                                 22,
+                                 20
+                             ],
+        "ending_bread_willow":  [
+                                    24,
+                                    24
+                                ],
+        "paid_production_wages":  [
+                                      71,
+                                      71
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     12,
+                                                     13
+                                                 ],
+        "caravan_sale_events":  [
+                                    11,
+                                    12
+                                ],
+        "common_export_units":  2,
+        "common_cash_oak":  [
+                                0,
+                                6
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "tool_shortage",
+        "day":  30,
+        "meals":  [
+                      512,
+                      512
+                  ],
+        "last7_meals":  [
+                            112,
+                            112
+                        ],
+        "last7_resident_peak":  [
+                                    13.1175000125187,
+                                    13.1175000125187
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          22,
+                                          22
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             17,
+                                             17
+                                         ],
+        "ending_bread_oak":  [
+                                 28,
+                                 28
+                             ],
+        "ending_bread_willow":  [
+                                    23,
+                                    23
+                                ],
+        "paid_production_wages":  [
+                                      34,
+                                      34
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     7,
+                                                     7
+                                                 ],
+        "caravan_sale_events":  [
+                                    7,
+                                    7
+                                ],
+        "common_export_units":  0,
+        "common_cash_oak":  [
+                                0,
+                                0
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    },
+    {
+        "scenario":  "tool_shortage",
+        "day":  90,
+        "meals":  [
+                      1472,
+                      1472
+                  ],
+        "last7_meals":  [
+                            112,
+                            112
+                        ],
+        "last7_resident_peak":  [
+                                    13.1174999829444,
+                                    13.1174999829444
+                                ],
+        "last7_hourly_food_min_oak":  [
+                                          22,
+                                          22
+                                      ],
+        "last7_hourly_food_min_willow":  [
+                                             17,
+                                             17
+                                         ],
+        "ending_bread_oak":  [
+                                 28,
+                                 28
+                             ],
+        "ending_bread_willow":  [
+                                    23,
+                                    23
+                                ],
+        "paid_production_wages":  [
+                                      34,
+                                      34
+                                  ],
+        "caravan_purchase_events_all_purposes":  [
+                                                     7,
+                                                     7
+                                                 ],
+        "caravan_sale_events":  [
+                                    7,
+                                    7
+                                ],
+        "common_export_units":  0,
+        "common_cash_oak":  [
+                                0,
+                                0
+                            ],
+        "common_cash_willow":  [
+                                   0,
+                                   0
+                               ],
+        "copper":  624,
+        "complete":  true,
+        "errors":  [
+
+                   ]
+    }
+]

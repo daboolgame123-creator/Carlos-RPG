@@ -96,6 +96,7 @@ var departure_gate: Callable
 var travel_gate: Callable
 var pending_departures: Dictionary = {}
 var recovery_policy: RefCounted
+var village_policy: RefCounted
 
 func configure(market, resident_models: Dictionary, start_hour := 7.7, enable_caravans := false, enable_recovery := false) -> void:
 	assert(not _configured, "Economic genesis may only be applied once")
@@ -156,6 +157,7 @@ func advance(absolute_hour: float) -> void:
 	if not _configured or absolute_hour < now:
 		return
 	now = absolute_hour
+	if village_policy != null: village_policy.prepare(now)
 	player_hunger = minf(100.0, player_hunger + now - _last_player_need)
 	_last_player_need = now
 	_check_player_job()
@@ -172,12 +174,17 @@ func advance(absolute_hour: float) -> void:
 		person.hunger = minf(100.0, person.hunger + (now - person.last_need))
 		person.last_need = now
 		_eat(id)
+		# One dispatcher owns both livelihood reservations and paid jobs/hauls.
+		if village_policy != null and village_policy.state.tasks.has(id):
+			village_policy.dispatch(id)
+			continue
 		if not person.haul.is_empty():
 			_advance_haul(id)
 			continue
 		if not person.job.is_empty():
 			_advance_job(id)
 			continue
+		if village_policy != null and village_policy.dispatch(id): continue
 		var profession: StringName = person.profession
 		if RECIPES.has(profession):
 			_try_work(id, profession)
@@ -186,6 +193,9 @@ func advance(absolute_hour: float) -> void:
 	changed.emit()
 
 func activity_for(id: StringName) -> StringName:
+	if village_policy != null:
+		var shared: StringName = village_policy.activity(id)
+		if shared != &"": return shared
 	if not people.has(id):
 		return &"idle"
 	var person: Dictionary = people[id]
@@ -283,7 +293,7 @@ func _try_work(id: StringName, profession: StringName) -> void:
 	if _recovery_enabled and profession == &"smith" and employer.tool_uses <= 0 \
 		and employer.inventory[&"tools"] <= 0 and _begin_maintenance(id):
 		return
-	if person.hunger >= 8.0 and person.inventory[&"bread"] == 0 \
+	if person.hunger >= 12.0 and person.inventory[&"bread"] == 0 \
 		and (not _caravans_enabled or now >= person.next_food_trip):
 		_start_haul(id, profession)
 		return
@@ -367,7 +377,11 @@ func _advance_job(id: StringName) -> void:
 		order.custody = &"site"
 	_record(recipe.village, &"production", {"worker": id, "profession": job.profession,
 		"inputs": job.inputs.duplicate(), "outputs": recipe.outputs.duplicate(), "wage": job.wage})
-	_start_haul(id, job.profession)
+	# Old saves/orders keep their exact settlement path. Ordinary paid batches
+	# now share a delivery instead of making one road roundtrip per small batch.
+	if village_policy == null or order_id > 0 or employer.inventory[recipe.outputs.keys()[0]] >= 8 \
+		or not _has(employer.inventory,recipe.inputs) and not recipe.source:
+		_start_haul(id, job.profession)
 
 func _start_haul(id: StringName, profession: StringName) -> void:
 	var person: Dictionary = people[id]
@@ -375,6 +389,17 @@ func _start_haul(id: StringName, profession: StringName) -> void:
 		return
 	var recipe: Dictionary = RECIPES[profession]
 	var employer: Dictionary = sites[profession]
+	if village_policy != null and person.order_id == 0:
+		var local: Dictionary = trade.villages[recipe.village]
+		var needed := false
+		for item in recipe.outputs:
+			if item in trade.RESOURCES and employer.inventory[item] > 0 and local.merchant_copper >= local.sell[item]: needed = true
+		if not recipe.source:
+			for item in recipe.inputs:
+				if item in trade.RESOURCES and employer.inventory[item] < recipe.inputs[item] and local.stock[item] > 0 and employer.copper >= local.buy[item]: needed = true
+		if employer.tool_uses == 0 and employer.inventory[&"tools"] == 0 and local.stock[&"tools"] > 0 and employer.copper >= local.buy[&"tools"]: needed = true
+		if person.hunger >= 12 and person.inventory[&"bread"] == 0 and local.stock[&"bread"] > 0 and person.copper >= local.buy[&"bread"]: needed = true
+		if not needed: return
 	var cargo := _bag()
 	for item in recipe.outputs:
 		if item not in trade.RESOURCES:
@@ -431,6 +456,7 @@ func _advance_haul(id: StringName) -> void:
 			haul.copper += quantity * price
 			_record(recipe.village, &"local_delivery", {"worker": id, "resource": item, "quantity": quantity, "copper": quantity * price})
 		_shop_person(id, recipe.village)
+		if village_policy != null: village_policy.buy_inputs(id,haul)
 		if _recovery_enabled:
 			_place_order(id, haul)
 		if not recipe.source and person.order_id == 0:
@@ -529,7 +555,7 @@ func _shop_person(id: StringName, village: StringName) -> void:
 
 func _eat(id: StringName) -> void:
 	var person: Dictionary = people[id]
-	if person.hunger < 8.0 or person.inventory[&"bread"] < 1:
+	if person.hunger < 12.0 or person.inventory[&"bread"] < 1:
 		return
 	person.inventory[&"bread"] -= 1
 	person.hunger = maxf(0.0, person.hunger - 12.0)
@@ -589,12 +615,18 @@ func _local_demand(village: StringName) -> Dictionary:
 		result[item] = maxi(0, MARKET_TARGET[village][item] - trade.villages[village].stock[item])
 		if recovery_policy != null:
 			result[item] = mini(result[item], int(trade.villages[village].merchant_copper / maxi(1, trade.villages[village].sell[item])))
+	# Local common meals supersede speculative survival-food imports. A small
+	# retail buffer is replenished only after real consumers have depleted it.
+	if village_policy != null:
+		var local: Dictionary = trade.villages[village]
+		result[&"bread"] = mini(maxi(0,2-local.stock[&"bread"]),
+			int(local.merchant_copper / maxi(1,local.sell[&"bread"])))
 	return result
 
 func _advance_caravan(caravan) -> void:
 	caravan.hunger = minf(100.0, caravan.hunger + now - caravan.last_need)
 	caravan.last_need = now
-	if caravan.hunger >= 8.0 and caravan.food > 0:
+	if caravan.hunger >= 12.0 and caravan.food > 0:
 		caravan.food -= 1
 		caravan.hunger = maxf(0.0, caravan.hunger - 12.0)
 		consumed[&"bread"] += 1
@@ -691,40 +723,52 @@ func _caravan_food(caravan, village: StringName) -> void:
 	trade.changed.emit()
 
 func _caravan_buy(caravan, village: StringName, other: StringName) -> void:
+	if not caravan.knows(other,now): return
 	var local: Dictionary = trade.villages[village]
 	var quote: Dictionary = caravan.quotes[other]
 	var best_item: StringName = &""
 	var best_quantity := 0
 	var best_profit := 2
 	var best_price := 0
+	var best_seller: StringName = &"market"
 	var room: int = Caravan.CAPACITY - caravan.load_size()
 	for item in trade.RESOURCES:
-		var price: int = local.buy[item]
-		var margin: int = quote.sell[item] - price
-		if margin <= 0:
-			continue
-		var known_need: int = maxi(0, quote.demand[item] - caravan.inventory[item])
-		var quantity: int = mini(room, mini(local.stock[item], mini(known_need, int(maxi(0, caravan.copper - 4) / price))))
-		var expected := quantity * margin
-		if expected > best_profit:
-			best_profit = expected
-			best_quantity = quantity
-			best_item = item
-			best_price = price
+		var offers := {&"market":{"quantity":local.stock[item],"price":local.buy[item]}}
+		if village_policy != null:
+			var shared: Dictionary = village_policy.caravan_offer(caravan,village,item)
+			if not shared.is_empty(): offers[&"commons"] = shared
+		for seller in offers:
+			var offer: Dictionary = offers[seller]
+			var price: int = offer.price
+			var margin: int = quote.sell[item] - price
+			if margin <= 0: continue
+			var known_need: int = maxi(0, quote.demand[item] - caravan.inventory[item])
+			var quantity: int = mini(room, mini(offer.quantity, mini(known_need, int(maxi(0, caravan.copper - 4) / price))))
+			var expected := quantity * margin
+			if expected > best_profit:
+				best_profit = expected
+				best_quantity = quantity
+				best_item = item
+				best_price = price
+				best_seller = seller
 	if best_quantity <= 0:
 		return
-	local.stock[best_item] -= best_quantity
-	local.merchant_copper += best_quantity * best_price
-	caravan.inventory[best_item] += best_quantity
-	caravan.costs[best_item] += best_quantity * best_price
-	caravan.copper -= best_quantity * best_price
-	caravan.purchases += best_quantity
+	if best_seller == &"commons":
+		if not village_policy.sell_to_caravan(caravan,village,best_item,best_quantity,best_price): return
+	else:
+		local.stock[best_item] -= best_quantity
+		local.merchant_copper += best_quantity * best_price
+		caravan.inventory[best_item] += best_quantity
+		caravan.costs[best_item] += best_quantity * best_price
+		caravan.copper -= best_quantity * best_price
+		caravan.purchases += best_quantity
 	caravan.last_plan = {"mode": &"profit", "from": village, "to": other, "resource": best_item,
 		"quantity": best_quantity, "expected_profit": best_profit, "quote_hour": quote.hour,
-		"expected_bid": quote.sell[best_item], "purchase_ask": best_price}
+		"expected_bid": quote.sell[best_item], "purchase_ask": best_price, "seller":best_seller}
 	_record(village, &"caravan_buy", {"worker": caravan.id, "title": caravan.title,
 		"resource": best_item, "quantity": best_quantity, "copper": best_quantity * best_price,
-		"expected_profit": best_profit, "quote_hour": quote.hour})
+		"expected_profit": best_profit, "quote_hour": quote.hour,"seller":best_seller,
+		"quoted_demand":quote.demand[best_item],"expected_bid":quote.sell[best_item],"purchase_ask":best_price})
 	trade.changed.emit()
 
 func _depart_caravan(caravan, target: StringName, gate_satisfied := false) -> void:
@@ -991,6 +1035,7 @@ func live_totals() -> Dictionary:
 	for order in orders.values():
 		result[&"copper"] += order.cash
 		_put(result, order.inventory)
+	if village_policy != null: _put(result,village_policy.live_totals())
 	return result
 
 func audit() -> Dictionary:

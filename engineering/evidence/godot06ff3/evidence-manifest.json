@@ -1,0 +1,37 @@
+﻿[
+    {
+        "file":  "caravan_loss-90.json",
+        "sha256":  "a39fb470a1f57309aeefdaf62dc81150ad71bf7122b8bc960693965ad7f8aa77",
+        "bytes":  550226
+    },
+    {
+        "file":  "concentrated-90.json",
+        "sha256":  "33f2c4624d7cc70bcaed1098ec35f4f639d2ac152a598daba6cb25d9381f9d06",
+        "bytes":  552427
+    },
+    {
+        "file":  "normal-90.json",
+        "sha256":  "52a6164ef2a5369e778832e03df085d5543bff8ddc3ebf0854fadb732ec7fe88",
+        "bytes":  569222
+    },
+    {
+        "file":  "tool_shortage-90.json",
+        "sha256":  "412bcc25bdad05b25c70b5b444aee60ee3b3a695f81f908af0f2f21f714dbc78",
+        "bytes":  552094
+    },
+    {
+        "file":  "ci-legacy/collapse-30.json",
+        "sha256":  "c306fa17d23a11bed7c47e3a8cda6bd0c51aabb8c58b2479bac1e8adc4bbca0d",
+        "bytes":  590883
+    },
+    {
+        "file":  "ci-legacy/fresh-90.json",
+        "sha256":  "feb3a16da3d8da1bc1b384856436ebb07c2687e0ff2ee4d6b20b1c168e1134aa",
+        "bytes":  1374153
+    },
+    {
+        "file":  "ci-proof/exports.json",
+        "sha256":  "2a492d76465b4f04caf7ab2f5585109f57946a89fd91352cf10ccee37f9ecd0d",
+        "bytes":  47734
+    }
+]

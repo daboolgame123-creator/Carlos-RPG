@@ -2,7 +2,7 @@ name: Carlos Godot Windows prototype
 
 on:
   push:
-    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui]
+    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui, 'feature/godot-06ff2-*']
     paths:
       - 'godot_game/**'
       - '.github/workflows/godot-prototype.yml'
@@ -129,6 +129,22 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-economic-recovery-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_economic_recovery.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify village founding migration, capacity and seven actual days
+        timeout-minutes: 5
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-village-seven-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_village_livelihood.gd -- "--output=$env:RUNNER_TEMP/village-seven.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify autonomous common export, transport saves and disabled custody
+        timeout-minutes: 5
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-commons-export-user'
+          $proof = Join-Path $PWD 'ci-commons-export'
+          New-Item -ItemType Directory -Force -Path $proof | Out-Null
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_review_fixes.gd -- "--output=$proof/review-fixes.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_commons_exports.gd -- "--output=$proof/exports.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify guild contracts and persistent journeys
         timeout-minutes: 4
         run: |
@@ -172,6 +188,13 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
+          name: Carlos-06FF3-export-proof
+          path: ci-commons-export/
+          retention-days: 30
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
           name: Carlos-06FC-economic-evidence
           path: ci-economy-evidence/
           retention-days: 30
@@ -180,5 +203,46 @@ jobs:
         with:
           name: Carlos-Godot-Windows-x64
           path: dist/
+          retention-days: 30
+          if-no-files-found: error
+
+  village-endurance:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [normal, caravan_loss, tool_shortage, concentrated]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Godot and import original project
+        run: |
+          $tag = '4.7.2-stable'
+          $zip = Join-Path $env:RUNNER_TEMP 'village-editor.zip'
+          $folder = Join-Path $env:RUNNER_TEMP 'village-editor'
+          curl.exe -fsSL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/$tag/Godot_v${tag}_win64.exe.zip" -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $folder
+          $editor = (Get-ChildItem -LiteralPath $folder -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-village-acceptance-user'
+          & $editor --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Actual thirty and ninety day acceptance after seven-day gate
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-village-acceptance-user'
+          $output = Join-Path $PWD 'village-evidence'
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_village_livelihood.gd -- --days=90 "--scenario=${{ matrix.scenario }}" "--output=$output/${{ matrix.scenario }}-90.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-06FF3-${{ matrix.scenario }}
+          path: village-evidence/
           retention-days: 30
           if-no-files-found: error
