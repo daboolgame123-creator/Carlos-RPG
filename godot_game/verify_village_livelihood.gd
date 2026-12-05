@@ -12,6 +12,7 @@ var peak := {}
 var max_movement := 0.0
 var outputs := {}
 var duty := {}
+var food_min := {}
 
 func _initialize() -> void: call_deferred("run")
 func expect(ok: bool, message: String) -> void:
@@ -34,7 +35,7 @@ func sample(day: int) -> Dictionary:
 	for id in world.economy.caravans:
 		var c = world.economy.caravans[id]
 		caravans[id] = {"hunger":c.hunger,"food":c.food,"copper":c.copper,"position":c.position,"traveling":c.traveling,"hp":world.guild.caravan_condition[id].hp}
-	return {"day":day,"hour":world.clock.hours,"people":p,"caravans":caravans,"duty":duty.duplicate(true),"peak":peak.duplicate(),"commons":world.village_livelihood.capture_save(),"economy":world.economy.audit(),"world":world.world_audit(),"facts":facts.duplicate()}.duplicate(true)
+	return {"day":day,"hour":world.clock.hours,"people":p,"caravans":caravans,"duty":duty.duplicate(true),"peak":peak.duplicate(),"food_min_hourly":food_min.duplicate(),"commons":world.village_livelihood.capture_save(),"economy":world.economy.audit(),"world":world.world_audit(),"facts":facts.duplicate()}.duplicate(true)
 
 func directed() -> void:
 	var old := Codec.decode(FileAccess.get_file_as_bytes("res://../engineering/evidence/godot06fc/baseline-day5.carlos"))
@@ -169,6 +170,8 @@ func run() -> void:
 	for day in range(1,days+1):
 		peak.clear()
 		duty.clear()
+		food_min.clear()
+		for v in V.VILLAGES: food_min[v] = world.village_livelihood.state.villages[v].inventory[&"bread"]
 		for id in world.residents: duty[id] = {"work":0.0,"walk":0.0,"home_rest":0.0,"merchant_present":0.0}
 		if day == 6 and scenario == "caravan_loss": world.economy.travel_gate = func(_c): return false
 		for tick in 28800:
@@ -186,6 +189,7 @@ func run() -> void:
 				if n.at_home and not world.economy._working(n): duty[id].home_rest += 1.0/1200.0
 				if n.at_work and world.economy._working(n): duty[id].merchant_present += 1.0/1200.0
 			if tick % 1200 == 0:
+				for v in V.VILLAGES: food_min[v] = mini(food_min[v],world.village_livelihood.state.villages[v].inventory[&"bread"])
 				expect(world.world_audit().valid,"hourly world ledger day%d tick%d" % [day,tick])
 				expect(world.trade.player == player and world.progression.state.total_xp == xp,"idle player assets/progress")
 				for id in world.village_livelihood.state.tasks:
