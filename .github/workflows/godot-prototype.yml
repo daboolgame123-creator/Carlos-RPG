@@ -141,6 +141,8 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-commons-export-user'
           $proof = Join-Path $PWD 'ci-commons-export'
           New-Item -ItemType Directory -Force -Path $proof | Out-Null
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_review_fixes.gd -- "--output=$proof/review-fixes.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_commons_exports.gd -- "--output=$proof/exports.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify guild contracts and persistent journeys

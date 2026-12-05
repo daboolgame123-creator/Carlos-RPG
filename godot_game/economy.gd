@@ -24,7 +24,7 @@ func work_reason(profession: StringName, absolute_hour: float, own := false) -> 
 
 func bread_reason() -> StringName:
 	if trade.player.get(&"bread", 0) < 1: return &"no_food"
-	return &"not_hungry" if player_hunger < 12.0 else &""
+	return &"not_hungry" if player_hunger <= 0.0 else &""
 
 ## Disposable Godot-session economy. All capital/resources below are declared
 ## genesis endowments, never a periodic refill. The renderer does not own state.
@@ -564,7 +564,7 @@ func _eat(id: StringName) -> void:
 	_record(residents[id].definition.region, &"meal", {"worker": id, "resource": &"bread", "quantity": 1})
 
 func consume_player_bread() -> bool:
-	if trade.player[&"bread"] < 1 or player_hunger < 12.0:
+	if trade.player[&"bread"] < 1 or player_hunger <= 0.0:
 		return false
 	trade.player[&"bread"] -= 1
 	player_hunger = maxf(0.0, player_hunger - 12.0)
@@ -617,7 +617,10 @@ func _local_demand(village: StringName) -> Dictionary:
 			result[item] = mini(result[item], int(trade.villages[village].merchant_copper / maxi(1, trade.villages[village].sell[item])))
 	# Local common meals supersede speculative survival-food imports. A small
 	# retail buffer is replenished only after real consumers have depleted it.
-	if village_policy != null: result[&"bread"] = maxi(0,2-trade.villages[village].stock[&"bread"])
+	if village_policy != null:
+		var local: Dictionary = trade.villages[village]
+		result[&"bread"] = mini(maxi(0,2-local.stock[&"bread"]),
+			int(local.merchant_copper / maxi(1,local.sell[&"bread"])))
 	return result
 
 func _advance_caravan(caravan) -> void:

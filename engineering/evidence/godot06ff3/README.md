@@ -1,5 +1,8 @@
 # Native common exports —06F-F3
 
+Follow-up at ea2f48d: [two review fixes and targeted evidence](review-fixes/README.md).
+The historical CI/endurance results below predate those fixes.
+
 Base dab4a3c8974e09000f97ccd6e240c2f0df6864f2; existing branch
 feature/godot-06ff2-village-livelihood. One agent, no merge/desktop install.
 

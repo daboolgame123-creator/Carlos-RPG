@@ -1,0 +1,362 @@
+{
+	"checks": 257,
+	"errors": [
+		"budget/stock demand oak:0:0",
+		"quote lost funded demand",
+		"budget/stock demand oak:0:2",
+		"quote lost funded demand",
+		"budget/stock demand oak:0:3",
+		"quote lost funded demand",
+		"budget/stock demand oak:0:5",
+		"quote lost funded demand",
+		"budget/stock demand oak:1:0",
+		"quote lost funded demand",
+		"budget/stock demand oak:1:2",
+		"quote lost funded demand",
+		"village-only unfunded bread demand",
+		"budget/stock demand willow:0:0",
+		"quote lost funded demand",
+		"budget/stock demand willow:0:3",
+		"quote lost funded demand",
+		"budget/stock demand willow:0:4",
+		"quote lost funded demand",
+		"budget/stock demand willow:0:7",
+		"quote lost funded demand",
+		"budget/stock demand willow:1:0",
+		"quote lost funded demand",
+		"budget/stock demand willow:1:3",
+		"quote lost funded demand",
+		"village-only unfunded bread demand",
+		"funded quote quantity",
+		"purchase exceeded/ignored funded quote",
+		"purchase cash transfer",
+		"owned cargo cost",
+		"unfunded quote caused speculative purchase",
+		"funded quote quantity",
+		"purchase exceeded/ignored funded quote",
+		"purchase cash transfer",
+		"owned cargo cost",
+		"remote budget change rewrote personal quote",
+		"delivery custody",
+		"delivery cost settlement",
+		"delivery actual funding",
+		"destination failure refunded seller",
+		"manual meal at positive hunger 0.001000",
+		"manual single loaf accounting",
+		"manual hunger/event",
+		"manual meal at positive hunger 1.000000",
+		"manual single loaf accounting",
+		"manual hunger/event",
+		"manual meal at positive hunger 11.999000",
+		"manual single loaf accounting",
+		"manual hunger/event",
+		"direct positive manual meal"
+	],
+	"trades": [
+		{
+			"ask": 2,
+			"audit": {
+				"expired_loot": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"explained": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"horse": {
+					"count": 1,
+					"owner": "oak",
+					"source": "finite_oak_horse"
+				},
+				"initial": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"renewable_sources": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"valid": true
+			},
+			"bid": 5,
+			"budget_loaves": 0,
+			"events": [
+				{
+					"details": {
+						"copper": 4,
+						"expected_bid": 5,
+						"expected_profit": 6,
+						"purchase_ask": 2,
+						"quantity": 2,
+						"quote_hour": 7.7,
+						"quoted_demand": 2,
+						"resource": "bread",
+						"seller": "commons",
+						"title": "باسل",
+						"worker": "basil"
+					},
+					"hour": 7.7,
+					"kind": "caravan_buy",
+					"sequence": 2,
+					"village": "oak"
+				}
+			],
+			"exhausted_in_transit": false
+		},
+		{
+			"ask": 2,
+			"audit": {
+				"expired_loot": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"explained": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"horse": {
+					"count": 1,
+					"owner": "oak",
+					"source": "finite_oak_horse"
+				},
+				"initial": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"renewable_sources": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"valid": true
+			},
+			"bid": 5,
+			"budget_loaves": 1,
+			"events": [
+				{
+					"details": {
+						"copper": 4,
+						"expected_bid": 5,
+						"expected_profit": 6,
+						"purchase_ask": 2,
+						"quantity": 2,
+						"quote_hour": 7.7,
+						"quoted_demand": 2,
+						"resource": "bread",
+						"seller": "commons",
+						"title": "باسل",
+						"worker": "basil"
+					},
+					"hour": 7.7,
+					"kind": "caravan_buy",
+					"sequence": 2,
+					"village": "oak"
+				},
+				{
+					"details": {
+						"copper": 5,
+						"cost": 2,
+						"quantity": 1,
+						"resource": "bread",
+						"title": "باسل",
+						"worker": "basil"
+					},
+					"hour": 7.7,
+					"kind": "caravan_sale",
+					"sequence": 3,
+					"village": "willow"
+				}
+			],
+			"exhausted_in_transit": false
+		},
+		{
+			"ask": 2,
+			"audit": {
+				"expired_loot": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"explained": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"horse": {
+					"count": 1,
+					"owner": "oak",
+					"source": "finite_oak_horse"
+				},
+				"initial": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"renewable_sources": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"valid": true
+			},
+			"bid": 5,
+			"budget_loaves": 2,
+			"events": [
+				{
+					"details": {
+						"copper": 4,
+						"expected_bid": 5,
+						"expected_profit": 6,
+						"purchase_ask": 2,
+						"quantity": 2,
+						"quote_hour": 7.7,
+						"quoted_demand": 2,
+						"resource": "bread",
+						"seller": "commons",
+						"title": "باسل",
+						"worker": "basil"
+					},
+					"hour": 7.7,
+					"kind": "caravan_buy",
+					"sequence": 2,
+					"village": "oak"
+				},
+				{
+					"details": {
+						"copper": 10,
+						"cost": 4,
+						"quantity": 2,
+						"resource": "bread",
+						"title": "باسل",
+						"worker": "basil"
+					},
+					"hour": 7.7,
+					"kind": "caravan_sale",
+					"sequence": 3,
+					"village": "willow"
+				}
+			],
+			"exhausted_in_transit": false
+		},
+		{
+			"ask": 2,
+			"audit": {
+				"expired_loot": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"explained": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"horse": {
+					"count": 1,
+					"owner": "oak",
+					"source": "finite_oak_horse"
+				},
+				"initial": {
+					"bread": 36,
+					"copper": 624,
+					"gel": 2,
+					"grain": 24,
+					"hide": 4,
+					"iron_ore": 131,
+					"seed": 5,
+					"tools": 0,
+					"water": 84,
+					"wood": 130
+				},
+				"renewable_sources": {
+					"gel": 0,
+					"hide": 0,
+					"iron_ore": 0
+				},
+				"valid": true
+			},
+			"bid": 5,
+			"budget_loaves": 2,
+			"events": [
+				{
+					"details": {
+						"copper": 4,
+						"expected_bid": 5,
+						"expected_profit": 6,
+						"purchase_ask": 2,
+						"quantity": 2,
+						"quote_hour": 7.7,
+						"quoted_demand": 2,
+						"resource": "bread",
+						"seller": "commons",
+						"title": "باسل",
+						"worker": "basil"
+					},
+					"hour": 7.7,
+					"kind": "caravan_buy",
+					"sequence": 2,
+					"village": "oak"
+				}
+			],
+			"exhausted_in_transit": true
+		}
+	],
+	"version": "4.7.2-stable (official)"
+}
