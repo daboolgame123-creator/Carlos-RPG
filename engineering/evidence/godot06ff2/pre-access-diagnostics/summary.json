@@ -1,0 +1,3262 @@
+﻿[
+    {
+        "scenario":  "caravan_loss",
+        "day":  30,
+        "checks":  7376,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  494,
+        "resident_meals":  472,
+        "driver_meals":  22,
+        "meals_last7":  112,
+        "facts_last7":  {
+                            "arrival":  0,
+                            "caravan_arrival":  0,
+                            "caravan_buy":  0,
+                            "caravan_departure":  0,
+                            "caravan_meal":  0,
+                            "caravan_sale":  0,
+                            "commons_ration":  70,
+                            "commons_surplus_sale":  0,
+                            "departure":  0,
+                            "food_purchase":  0,
+                            "input_purchase":  0,
+                            "livelihood_departure":  36,
+                            "livelihood_production":  36,
+                            "local_delivery":  0,
+                            "meal":  112,
+                            "production":  0,
+                            "tool_used":  0,
+                            "work_cancelled":  0,
+                            "work_started":  0
+                        },
+        "production_total":  {
+                                 "bread":  528,
+                                 "gel":  0,
+                                 "grain":  316,
+                                 "hide":  0,
+                                 "iron_ore":  8,
+                                 "seed":  58,
+                                 "tools":  5,
+                                 "water":  80,
+                                 "wood":  172
+                             },
+        "production_last7":  {
+                                 "bread":  112,
+                                 "gel":  0,
+                                 "grain":  60,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  11,
+                                 "tools":  0,
+                                 "water":  16,
+                                 "wood":  28
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  231,
+                               "allocated:willow":  228,
+                               "deliveries:oak":  84,
+                               "deliveries:willow":  93,
+                               "produced:oak:bread":  256,
+                               "produced:oak:grain":  144,
+                               "produced:oak:seed":  20,
+                               "produced:oak:water":  40,
+                               "produced:oak:wood":  76,
+                               "produced:willow:bread":  256,
+                               "produced:willow:grain":  140,
+                               "produced:willow:seed":  30,
+                               "produced:willow:water":  40,
+                               "produced:willow:wood":  72,
+                               "sold:oak:wood":  1,
+                               "task_hours:oak":  407.310000007454,
+                               "task_hours:willow":  448.890000008211,
+                               "work_hours:oak":  266.5,
+                               "work_hours:willow":  260.5
+                           },
+        "common_last7":  {
+                             "allocated:oak":  56,
+                             "allocated:willow":  56,
+                             "deliveries:oak":  17,
+                             "deliveries:willow":  19,
+                             "produced:oak:bread":  56,
+                             "produced:oak:grain":  32,
+                             "produced:oak:seed":  4,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  16,
+                             "produced:willow:bread":  56,
+                             "produced:willow:grain":  28,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  8,
+                             "produced:willow:wood":  12,
+                             "sold:oak:wood":  0,
+                             "task_hours:oak":  91.470000006156,
+                             "task_hours:willow":  98.910000006657,
+                             "work_hours:oak":  58.0,
+                             "work_hours:willow":  52.0
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  80,
+                                      "wood":  148
+                                  },
+        "resident_hunger_max_last7":  13.1175000125187,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  25,
+                                                        "gel":  0,
+                                                        "grain":  16,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  4,
+                                                        "wood":  11
+                                                    },
+                                         "daily_end_min_last7":  25,
+                                         "daily_end_max_last7":  25,
+                                         "hourly_min_last7":  null,
+                                         "copper":  6
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  28,
+                                                           "gel":  0,
+                                                           "grain":  12,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  1,
+                                                           "tools":  0,
+                                                           "water":  5,
+                                                           "wood":  8
+                                                       },
+                                            "daily_end_min_last7":  28,
+                                            "daily_end_max_last7":  28,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  21,
+                                               "walk":  6.1775,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  52.9958
+                                           },
+                                  "faris":  {
+                                                "work":  21,
+                                                "walk":  6.1775,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  52.9958
+                                            },
+                                  "hazem":  {
+                                                "work":  13.02,
+                                                "walk":  11.8208,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  33.3408
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  21,
+                                                 "walk":  39.375,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  41.6325
+                                             },
+                                  "rashid":  {
+                                                 "work":  24,
+                                                 "walk":  25.825,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  31.1758
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  10.02,
+                                                 "walk":  13.1667,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  57.3817
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  1,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9775000140573,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  4,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  8,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2436.0, -186.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  2,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  4,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  73,
+                                       "food":  0,
+                                       "hp":  6,
+                                       "hunger":  100.0,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  true
+                                   },
+                         "nadia":  {
+                                       "copper":  108,
+                                       "food":  0,
+                                       "hp":  6,
+                                       "hunger":  100.0,
+                                       "position":  "(1890.0, -302.0)",
+                                       "traveling":  true
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  4,
+                               "chop":  12,
+                               "farm":  8,
+                               "mine":  4,
+                               "smith":  5
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  71,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "caravan_loss",
+        "day":  90,
+        "checks":  7376,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  1454,
+        "resident_meals":  1432,
+        "driver_meals":  22,
+        "meals_last7":  112,
+        "facts_last7":  {
+                            "arrival":  0,
+                            "caravan_arrival":  0,
+                            "caravan_buy":  0,
+                            "caravan_departure":  0,
+                            "caravan_meal":  0,
+                            "caravan_sale":  0,
+                            "commons_ration":  70,
+                            "commons_surplus_sale":  0,
+                            "departure":  0,
+                            "food_purchase":  0,
+                            "input_purchase":  0,
+                            "livelihood_departure":  36,
+                            "livelihood_production":  36,
+                            "local_delivery":  0,
+                            "meal":  112,
+                            "production":  0,
+                            "tool_used":  0,
+                            "work_cancelled":  0,
+                            "work_started":  0
+                        },
+        "production_total":  {
+                                 "bread":  1488,
+                                 "gel":  0,
+                                 "grain":  796,
+                                 "hide":  0,
+                                 "iron_ore":  8,
+                                 "seed":  148,
+                                 "tools":  5,
+                                 "water":  200,
+                                 "wood":  412
+                             },
+        "production_last7":  {
+                                 "bread":  112,
+                                 "gel":  0,
+                                 "grain":  60,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  11,
+                                 "tools":  0,
+                                 "water":  16,
+                                 "wood":  28
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  711,
+                               "allocated:willow":  708,
+                               "deliveries:oak":  219,
+                               "deliveries:willow":  258,
+                               "produced:oak:bread":  736,
+                               "produced:oak:grain":  384,
+                               "produced:oak:seed":  50,
+                               "produced:oak:water":  100,
+                               "produced:oak:wood":  196,
+                               "produced:willow:bread":  736,
+                               "produced:willow:grain":  380,
+                               "produced:willow:seed":  90,
+                               "produced:willow:water":  100,
+                               "produced:willow:wood":  192,
+                               "sold:oak:wood":  1,
+                               "task_hours:oak":  1139.27999999558,
+                               "task_hours:willow":  1313.78999999292,
+                               "work_hours:oak":  724.0,
+                               "work_hours:willow":  718.0
+                           },
+        "common_last7":  {
+                             "allocated:oak":  56,
+                             "allocated:willow":  56,
+                             "deliveries:oak":  17,
+                             "deliveries:willow":  19,
+                             "produced:oak:bread":  56,
+                             "produced:oak:grain":  32,
+                             "produced:oak:seed":  4,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  16,
+                             "produced:willow:bread":  56,
+                             "produced:willow:grain":  28,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  8,
+                             "produced:willow:wood":  12,
+                             "sold:oak:wood":  0,
+                             "task_hours:oak":  91.59000001170,
+                             "task_hours:willow":  99.06000001195,
+                             "work_hours:oak":  58.0,
+                             "work_hours:willow":  52.0
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  200,
+                                      "wood":  388
+                                  },
+        "resident_hunger_max_last7":  13.1174999829444,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  25,
+                                                        "gel":  0,
+                                                        "grain":  16,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  4,
+                                                        "wood":  11
+                                                    },
+                                         "daily_end_min_last7":  25,
+                                         "daily_end_max_last7":  25,
+                                         "hourly_min_last7":  null,
+                                         "copper":  6
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  28,
+                                                           "gel":  0,
+                                                           "grain":  12,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  1,
+                                                           "tools":  0,
+                                                           "water":  5,
+                                                           "wood":  8
+                                                       },
+                                            "daily_end_min_last7":  28,
+                                            "daily_end_max_last7":  28,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  21.06,
+                                               "walk":  6.1833,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  53.0075
+                                           },
+                                  "faris":  {
+                                                "work":  21.06,
+                                                "walk":  6.1833,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  53.0075
+                                            },
+                                  "hazem":  {
+                                                "work":  13.05,
+                                                "walk":  11.8208,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  33.3167
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  21.06,
+                                                 "walk":  39.375,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  41.6325
+                                             },
+                                  "rashid":  {
+                                                 "work":  24.03,
+                                                 "walk":  25.825,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  31.1458
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  10.05,
+                                                 "walk":  13.1667,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  57.3875
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  1,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9774999876016,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  4,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  8,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2436.0, -186.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  2,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  4,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  73,
+                                       "food":  0,
+                                       "hp":  6,
+                                       "hunger":  100.0,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  true
+                                   },
+                         "nadia":  {
+                                       "copper":  108,
+                                       "food":  0,
+                                       "hp":  6,
+                                       "hunger":  100.0,
+                                       "position":  "(1890.0, -302.0)",
+                                       "traveling":  true
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  4,
+                               "chop":  12,
+                               "farm":  8,
+                               "mine":  4,
+                               "smith":  5
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  71,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "concentrated",
+        "day":  30,
+        "checks":  7703,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  590,
+        "resident_meals":  472,
+        "driver_meals":  118,
+        "meals_last7":  140,
+        "facts_last7":  {
+                            "caravan_arrival":  7,
+                            "caravan_buy":  0,
+                            "caravan_departure":  7,
+                            "caravan_meal":  28,
+                            "caravan_sale":  0,
+                            "commons_ration":  94,
+                            "food_purchase":  0,
+                            "livelihood_departure":  42,
+                            "livelihood_production":  44,
+                            "meal":  112
+                        },
+        "production_total":  {
+                                 "bread":  616,
+                                 "gel":  0,
+                                 "grain":  336,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  54,
+                                 "tools":  0,
+                                 "water":  96,
+                                 "wood":  174
+                             },
+        "production_last7":  {
+                                 "bread":  136,
+                                 "gel":  0,
+                                 "grain":  72,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  12,
+                                 "tools":  0,
+                                 "water":  20,
+                                 "wood":  40
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  290,
+                               "allocated:willow":  283,
+                               "deliveries:oak":  96,
+                               "deliveries:willow":  104,
+                               "produced:oak:bread":  312,
+                               "produced:oak:grain":  172,
+                               "produced:oak:seed":  23,
+                               "produced:oak:water":  48,
+                               "produced:oak:wood":  88,
+                               "produced:willow:bread":  304,
+                               "produced:willow:grain":  164,
+                               "produced:willow:seed":  31,
+                               "produced:willow:water":  48,
+                               "produced:willow:wood":  86,
+                               "task_hours:oak":  471.480000008943,
+                               "task_hours:willow":  500.340000009359,
+                               "work_hours:oak":  318.5,
+                               "work_hours:willow":  308.0
+                           },
+        "common_last7":  {
+                             "allocated:oak":  72,
+                             "allocated:willow":  66,
+                             "deliveries:oak":  21,
+                             "deliveries:willow":  23,
+                             "produced:oak:bread":  72,
+                             "produced:oak:grain":  36,
+                             "produced:oak:seed":  5,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  20,
+                             "produced:willow:bread":  64,
+                             "produced:willow:grain":  36,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  12,
+                             "produced:willow:wood":  20,
+                             "task_hours:oak":  107.460000007232,
+                             "task_hours:willow":  112.950000007602,
+                             "work_hours:oak":  70.0,
+                             "work_hours:willow":  67.5
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  96,
+                                      "wood":  174
+                                  },
+        "resident_hunger_max_last7":  14.8875000029463,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  22,
+                                                        "gel":  0,
+                                                        "grain":  16,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  5,
+                                                        "wood":  10
+                                                    },
+                                         "daily_end_min_last7":  20,
+                                         "daily_end_max_last7":  24,
+                                         "hourly_min_last7":  null,
+                                         "copper":  0
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  21,
+                                                           "gel":  0,
+                                                           "grain":  12,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  1,
+                                                           "tools":  0,
+                                                           "water":  7,
+                                                           "wood":  10
+                                                       },
+                                            "daily_end_min_last7":  21,
+                                            "daily_end_max_last7":  23,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  27,
+                                               "walk":  7.0242,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  52.1025
+                                           },
+                                  "faris":  {
+                                                "work":  24,
+                                                "walk":  6.6008,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  52.5492
+                                            },
+                                  "hazem":  {
+                                                "work":  16.02,
+                                                "walk":  12.8725,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  29.2483
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  27,
+                                                 "walk":  34.1067,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  46.945
+                                             },
+                                  "rashid":  {
+                                                 "work":  27,
+                                                 "walk":  27.705,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  26.2592
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  16.1167,
+                                                 "walk":  14.935,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  55.0642
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  6,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9775000140573,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  6,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2436.0, -186.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  1,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  59,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9775000140572,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  false
+                                   },
+                         "nadia":  {
+                                       "copper":  52,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9775000140572,
+                                       "position":  "(1890.0, -302.0)",
+                                       "traveling":  false
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  0,
+                               "chop":  0,
+                               "farm":  0,
+                               "mine":  0,
+                               "smith":  0
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  0,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "concentrated",
+        "day":  90,
+        "checks":  7703,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  1790,
+        "resident_meals":  1432,
+        "driver_meals":  358,
+        "meals_last7":  140,
+        "facts_last7":  {
+                            "caravan_arrival":  7,
+                            "caravan_buy":  0,
+                            "caravan_departure":  7,
+                            "caravan_meal":  28,
+                            "caravan_sale":  0,
+                            "commons_ration":  96,
+                            "food_purchase":  0,
+                            "livelihood_departure":  45,
+                            "livelihood_production":  43,
+                            "meal":  112
+                        },
+        "production_total":  {
+                                 "bread":  1824,
+                                 "gel":  0,
+                                 "grain":  932,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  153,
+                                 "tools":  0,
+                                 "water":  244,
+                                 "wood":  470
+                             },
+        "production_last7":  {
+                                 "bread":  144,
+                                 "gel":  0,
+                                 "grain":  68,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  12,
+                                 "tools":  0,
+                                 "water":  20,
+                                 "wood":  32
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  890,
+                               "allocated:willow":  885,
+                               "deliveries:oak":  266,
+                               "deliveries:willow":  295,
+                               "produced:oak:bread":  912,
+                               "produced:oak:grain":  468,
+                               "produced:oak:seed":  62,
+                               "produced:oak:water":  124,
+                               "produced:oak:wood":  236,
+                               "produced:willow:bread":  912,
+                               "produced:willow:grain":  464,
+                               "produced:willow:seed":  91,
+                               "produced:willow:water":  120,
+                               "produced:willow:wood":  234,
+                               "task_hours:oak":  1340.24999999288,
+                               "task_hours:willow":  1458.35999999325,
+                               "work_hours:oak":  886.0,
+                               "work_hours:willow":  881.0
+                           },
+        "common_last7":  {
+                             "allocated:oak":  70,
+                             "allocated:willow":  72,
+                             "deliveries:oak":  21,
+                             "deliveries:willow":  22,
+                             "produced:oak:bread":  72,
+                             "produced:oak:grain":  36,
+                             "produced:oak:seed":  5,
+                             "produced:oak:water":  12,
+                             "produced:oak:wood":  16,
+                             "produced:willow:bread":  72,
+                             "produced:willow:grain":  32,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  8,
+                             "produced:willow:wood":  16,
+                             "task_hours:oak":  104.94000001129,
+                             "task_hours:willow":  109.98000001418,
+                             "work_hours:oak":  67.5,
+                             "work_hours:willow":  64.0
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  244,
+                                      "wood":  470
+                                  },
+        "resident_hunger_max_last7":  13.1174999829444,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  22,
+                                                        "gel":  0,
+                                                        "grain":  12,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  7,
+                                                        "wood":  8
+                                                    },
+                                         "daily_end_min_last7":  20,
+                                         "daily_end_max_last7":  28,
+                                         "hourly_min_last7":  null,
+                                         "copper":  0
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  27,
+                                                           "gel":  0,
+                                                           "grain":  8,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  0,
+                                                           "tools":  0,
+                                                           "water":  2,
+                                                           "wood":  6
+                                                       },
+                                            "daily_end_min_last7":  21,
+                                            "daily_end_max_last7":  27,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  27.09,
+                                               "walk":  7.03,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  52.1142
+                                           },
+                                  "faris":  {
+                                                "work":  27.06,
+                                                "walk":  7.03,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  52.1142
+                                            },
+                                  "hazem":  {
+                                                "work":  13.56,
+                                                "walk":  12.6792,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  31.925
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  24.06,
+                                                 "walk":  36.8767,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  44.1442
+                                             },
+                                  "rashid":  {
+                                                 "work":  27.06,
+                                                 "walk":  27.705,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  26.1992
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  13.4633,
+                                                 "walk":  12.9725,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  57.5833
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  6,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9774999876016,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  6,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  2,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2283.0, -270.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  1,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  6,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  59,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9774999876017,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  false
+                                   },
+                         "nadia":  {
+                                       "copper":  52,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9774999876017,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  false
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  0,
+                               "chop":  0,
+                               "farm":  0,
+                               "mine":  0,
+                               "smith":  0
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  0,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "normal",
+        "day":  30,
+        "checks":  7712,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  590,
+        "resident_meals":  472,
+        "driver_meals":  118,
+        "meals_last7":  140,
+        "facts_last7":  {
+                            "arrival":  0,
+                            "caravan_arrival":  7,
+                            "caravan_buy":  0,
+                            "caravan_departure":  7,
+                            "caravan_meal":  28,
+                            "caravan_sale":  0,
+                            "commons_ration":  100,
+                            "departure":  0,
+                            "food_purchase":  0,
+                            "input_purchase":  0,
+                            "livelihood_departure":  43,
+                            "livelihood_production":  41,
+                            "local_delivery":  0,
+                            "meal":  112,
+                            "production":  0,
+                            "tool_used":  0,
+                            "work_cancelled":  0,
+                            "work_started":  0
+                        },
+        "production_total":  {
+                                 "bread":  624,
+                                 "gel":  0,
+                                 "grain":  360,
+                                 "hide":  0,
+                                 "iron_ore":  8,
+                                 "seed":  62,
+                                 "tools":  5,
+                                 "water":  92,
+                                 "wood":  192
+                             },
+        "production_last7":  {
+                                 "bread":  136,
+                                 "gel":  0,
+                                 "grain":  68,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  12,
+                                 "tools":  0,
+                                 "water":  16,
+                                 "wood":  32
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  284,
+                               "allocated:willow":  280,
+                               "deliveries:oak":  98,
+                               "deliveries:willow":  103,
+                               "produced:oak:bread":  304,
+                               "produced:oak:grain":  168,
+                               "produced:oak:seed":  24,
+                               "produced:oak:water":  48,
+                               "produced:oak:wood":  84,
+                               "produced:willow:bread":  304,
+                               "produced:willow:grain":  160,
+                               "produced:willow:seed":  30,
+                               "produced:willow:water":  44,
+                               "produced:willow:wood":  84,
+                               "task_hours:oak":  461.250000008647,
+                               "task_hours:willow":  484.950000009514,
+                               "work_hours:oak":  309.5,
+                               "work_hours:willow":  303.0
+                           },
+        "common_last7":  {
+                             "allocated:oak":  70,
+                             "allocated:willow":  74,
+                             "deliveries:oak":  19,
+                             "deliveries:willow":  22,
+                             "produced:oak:bread":  64,
+                             "produced:oak:grain":  36,
+                             "produced:oak:seed":  5,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  16,
+                             "produced:willow:bread":  72,
+                             "produced:willow:grain":  32,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  8,
+                             "produced:willow:wood":  16,
+                             "task_hours:oak":  99.870000006721,
+                             "task_hours:willow":  110.100000007410,
+                             "work_hours:oak":  64.0,
+                             "work_hours:willow":  64.0
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  92,
+                                      "wood":  168
+                                  },
+        "resident_hunger_max_last7":  14.8875000077921,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  20,
+                                                        "gel":  0,
+                                                        "grain":  16,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  6,
+                                                        "wood":  8
+                                                    },
+                                         "daily_end_min_last7":  20,
+                                         "daily_end_max_last7":  26,
+                                         "hourly_min_last7":  null,
+                                         "copper":  0
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  24,
+                                                           "gel":  0,
+                                                           "grain":  8,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  0,
+                                                           "tools":  0,
+                                                           "water":  2,
+                                                           "wood":  8
+                                                       },
+                                            "daily_end_min_last7":  20,
+                                            "daily_end_max_last7":  26,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  24,
+                                               "walk":  6.6008,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  52.5492
+                                           },
+                                  "faris":  {
+                                                "work":  27,
+                                                "walk":  7.0242,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  52.1025
+                                            },
+                                  "hazem":  {
+                                                "work":  13.02,
+                                                "walk":  11.8208,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  33.3408
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  24,
+                                                 "walk":  36.8783,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  44.1425
+                                             },
+                                  "rashid":  {
+                                                 "work":  27,
+                                                 "walk":  27.705,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  26.2592
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  13.4333,
+                                                 "walk":  13.1975,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  56.9083
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  1,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9775000140573,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  4,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  8,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  2,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2283.0, -270.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  11,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  2,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  4,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  2,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(1886.002, -227.2511)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  83,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9775000140572,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  false
+                                   },
+                         "nadia":  {
+                                       "copper":  138,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9775000140572,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  false
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  4,
+                               "chop":  12,
+                               "farm":  8,
+                               "mine":  4,
+                               "smith":  5
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  71,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "normal",
+        "day":  90,
+        "checks":  7712,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  1790,
+        "resident_meals":  1432,
+        "driver_meals":  358,
+        "meals_last7":  140,
+        "facts_last7":  {
+                            "arrival":  0,
+                            "caravan_arrival":  7,
+                            "caravan_buy":  0,
+                            "caravan_departure":  7,
+                            "caravan_meal":  28,
+                            "caravan_sale":  0,
+                            "commons_ration":  99,
+                            "departure":  0,
+                            "food_purchase":  0,
+                            "input_purchase":  0,
+                            "livelihood_departure":  44,
+                            "livelihood_production":  42,
+                            "local_delivery":  0,
+                            "meal":  112,
+                            "production":  0,
+                            "tool_used":  0,
+                            "work_cancelled":  0,
+                            "work_started":  0
+                        },
+        "production_total":  {
+                                 "bread":  1824,
+                                 "gel":  0,
+                                 "grain":  956,
+                                 "hide":  0,
+                                 "iron_ore":  8,
+                                 "seed":  161,
+                                 "tools":  5,
+                                 "water":  240,
+                                 "wood":  492
+                             },
+        "production_last7":  {
+                                 "bread":  144,
+                                 "gel":  0,
+                                 "grain":  64,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  11,
+                                 "tools":  0,
+                                 "water":  16,
+                                 "wood":  36
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  882,
+                               "allocated:willow":  880,
+                               "deliveries:oak":  268,
+                               "deliveries:willow":  294,
+                               "produced:oak:bread":  904,
+                               "produced:oak:grain":  464,
+                               "produced:oak:seed":  63,
+                               "produced:oak:water":  120,
+                               "produced:oak:wood":  236,
+                               "produced:willow:bread":  904,
+                               "produced:willow:grain":  460,
+                               "produced:willow:seed":  90,
+                               "produced:willow:water":  120,
+                               "produced:willow:wood":  232,
+                               "task_hours:oak":  1332.68999999365,
+                               "task_hours:willow":  1441.58999999368,
+                               "work_hours:oak":  879.5,
+                               "work_hours:willow":  873.5
+                           },
+        "common_last7":  {
+                             "allocated:oak":  68,
+                             "allocated:willow":  74,
+                             "deliveries:oak":  20,
+                             "deliveries:willow":  22,
+                             "produced:oak:bread":  72,
+                             "produced:oak:grain":  32,
+                             "produced:oak:seed":  4,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  20,
+                             "produced:willow:bread":  72,
+                             "produced:willow:grain":  32,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  8,
+                             "produced:willow:wood":  16,
+                             "task_hours:oak":  100.77000001201,
+                             "task_hours:willow":  110.94000001437,
+                             "work_hours:oak":  67.0,
+                             "work_hours:willow":  64.0
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  240,
+                                      "wood":  468
+                                  },
+        "resident_hunger_max_last7":  13.1174999829444,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  22,
+                                                        "gel":  0,
+                                                        "grain":  12,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  4,
+                                                        "wood":  10
+                                                    },
+                                         "daily_end_min_last7":  18,
+                                         "daily_end_max_last7":  24,
+                                         "hourly_min_last7":  null,
+                                         "copper":  0
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  24,
+                                                           "gel":  0,
+                                                           "grain":  8,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  0,
+                                                           "tools":  0,
+                                                           "water":  3,
+                                                           "wood":  6
+                                                       },
+                                            "daily_end_min_last7":  20,
+                                            "daily_end_max_last7":  26,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  27.09,
+                                               "walk":  7.03,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  52.1142
+                                           },
+                                  "faris":  {
+                                                "work":  27.06,
+                                                "walk":  7.03,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  52.1142
+                                            },
+                                  "hazem":  {
+                                                "work":  16.08,
+                                                "walk":  12.8725,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  29.1942
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  24.06,
+                                                 "walk":  36.8767,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  44.1442
+                                             },
+                                  "rashid":  {
+                                                 "work":  24.03,
+                                                 "walk":  23.3025,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  33.6608
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  13.4633,
+                                                 "walk":  14.1008,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  56.4433
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  1,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9774999876016,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  4,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  8,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  2,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2283.0, -270.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  11,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  2,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  4,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  83,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9774999876017,
+                                       "position":  "(354.0, 274.0)",
+                                       "traveling":  false
+                                   },
+                         "nadia":  {
+                                       "copper":  138,
+                                       "food":  2,
+                                       "hp":  6,
+                                       "hunger":  11.9774999876017,
+                                       "position":  "(1890.0, -302.0)",
+                                       "traveling":  false
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  4,
+                               "chop":  12,
+                               "farm":  8,
+                               "mine":  4,
+                               "smith":  5
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  71,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "tool_shortage",
+        "day":  30,
+        "checks":  7403,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  512,
+        "resident_meals":  472,
+        "driver_meals":  40,
+        "meals_last7":  112,
+        "facts_last7":  {
+                            "arrival":  0,
+                            "caravan_arrival":  0,
+                            "caravan_buy":  0,
+                            "caravan_departure":  0,
+                            "caravan_disabled":  0,
+                            "caravan_meal":  0,
+                            "caravan_sale":  0,
+                            "commons_ration":  70,
+                            "departure":  0,
+                            "food_purchase":  0,
+                            "input_purchase":  0,
+                            "livelihood_departure":  33,
+                            "livelihood_production":  33,
+                            "local_delivery":  0,
+                            "maintenance_completed":  0,
+                            "maintenance_started":  0,
+                            "meal":  112,
+                            "production":  0,
+                            "tool_used":  0,
+                            "work_cancelled":  0,
+                            "work_started":  0
+                        },
+        "production_total":  {
+                                 "bread":  536,
+                                 "gel":  0,
+                                 "grain":  308,
+                                 "hide":  0,
+                                 "iron_ore":  8,
+                                 "seed":  55,
+                                 "tools":  3,
+                                 "water":  84,
+                                 "wood":  158
+                             },
+        "production_last7":  {
+                                 "bread":  112,
+                                 "gel":  0,
+                                 "grain":  52,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  10,
+                                 "tools":  0,
+                                 "water":  12,
+                                 "wood":  24
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  244,
+                               "allocated:willow":  241,
+                               "deliveries:oak":  86,
+                               "deliveries:willow":  95,
+                               "produced:oak:bread":  272,
+                               "produced:oak:grain":  148,
+                               "produced:oak:seed":  20,
+                               "produced:oak:water":  44,
+                               "produced:oak:wood":  76,
+                               "produced:willow:bread":  264,
+                               "produced:willow:grain":  144,
+                               "produced:willow:seed":  31,
+                               "produced:willow:water":  40,
+                               "produced:willow:wood":  74,
+                               "task_hours:oak":  416.670000006625,
+                               "task_hours:willow":  462.720000008198,
+                               "work_hours:oak":  276.0,
+                               "work_hours:willow":  268.0
+                           },
+        "common_last7":  {
+                             "allocated:oak":  56,
+                             "allocated:willow":  56,
+                             "deliveries:oak":  15,
+                             "deliveries:willow":  18,
+                             "produced:oak:bread":  56,
+                             "produced:oak:grain":  24,
+                             "produced:oak:seed":  3,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  12,
+                             "produced:willow:bread":  56,
+                             "produced:willow:grain":  28,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  4,
+                             "produced:willow:wood":  12,
+                             "task_hours:oak":  79.440000005347,
+                             "task_hours:willow":  97.500000006562,
+                             "work_hours:oak":  49.0,
+                             "work_hours:willow":  51.5
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  84,
+                                      "wood":  150
+                                  },
+        "resident_hunger_max_last7":  13.1175000125187,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  28,
+                                                        "gel":  0,
+                                                        "grain":  12,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  7,
+                                                        "wood":  8
+                                                    },
+                                         "daily_end_min_last7":  28,
+                                         "daily_end_max_last7":  28,
+                                         "hourly_min_last7":  null,
+                                         "copper":  0
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  23,
+                                                           "gel":  0,
+                                                           "grain":  12,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  1,
+                                                           "tools":  0,
+                                                           "water":  4,
+                                                           "wood":  8
+                                                       },
+                                            "daily_end_min_last7":  23,
+                                            "daily_end_max_last7":  23,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  21,
+                                               "walk":  6.1775,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  52.9958
+                                           },
+                                  "faris":  {
+                                                "work":  21,
+                                                "walk":  6.1775,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  52.9958
+                                            },
+                                  "hazem":  {
+                                                "work":  10.02,
+                                                "walk":  10.7692,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  37.4333
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  21,
+                                                 "walk":  39.375,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  41.6325
+                                             },
+                                  "rashid":  {
+                                                 "work":  18,
+                                                 "walk":  23.945,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  39.0925
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  9.51,
+                                                 "walk":  12.3133,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  58.7742
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  1,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9775000140573,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  2,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  1,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2436.0, -186.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  5,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  1,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9775000140573,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  8,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9775000140573,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  112,
+                                       "food":  0,
+                                       "hp":  0,
+                                       "hunger":  100.0,
+                                       "position":  "(2436.0, 192.5)",
+                                       "traveling":  true
+                                   },
+                         "nadia":  {
+                                       "copper":  62,
+                                       "food":  0,
+                                       "hp":  0,
+                                       "hunger":  100.0,
+                                       "position":  "(2436.0, 43.0)",
+                                       "traveling":  true
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  0,
+                               "chop":  4,
+                               "farm":  4,
+                               "mine":  4,
+                               "smith":  3
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  34,
+        "paid_wages_last7":  0
+    },
+    {
+        "scenario":  "tool_shortage",
+        "day":  90,
+        "checks":  7403,
+        "errors":  [
+
+                   ],
+        "complete":  true,
+        "copper":  624,
+        "world_valid":  true,
+        "meals":  1472,
+        "resident_meals":  1432,
+        "driver_meals":  40,
+        "meals_last7":  112,
+        "facts_last7":  {
+                            "arrival":  0,
+                            "caravan_arrival":  0,
+                            "caravan_buy":  0,
+                            "caravan_departure":  0,
+                            "caravan_disabled":  0,
+                            "caravan_meal":  0,
+                            "caravan_sale":  0,
+                            "commons_ration":  70,
+                            "departure":  0,
+                            "food_purchase":  0,
+                            "input_purchase":  0,
+                            "livelihood_departure":  33,
+                            "livelihood_production":  33,
+                            "local_delivery":  0,
+                            "maintenance_completed":  0,
+                            "maintenance_started":  0,
+                            "meal":  112,
+                            "production":  0,
+                            "tool_used":  0,
+                            "work_cancelled":  0,
+                            "work_started":  0
+                        },
+        "production_total":  {
+                                 "bread":  1496,
+                                 "gel":  0,
+                                 "grain":  788,
+                                 "hide":  0,
+                                 "iron_ore":  8,
+                                 "seed":  145,
+                                 "tools":  3,
+                                 "water":  204,
+                                 "wood":  398
+                             },
+        "production_last7":  {
+                                 "bread":  112,
+                                 "gel":  0,
+                                 "grain":  52,
+                                 "hide":  0,
+                                 "iron_ore":  0,
+                                 "seed":  10,
+                                 "tools":  0,
+                                 "water":  12,
+                                 "wood":  24
+                             },
+        "common_metrics":  {
+                               "allocated:oak":  724,
+                               "allocated:willow":  721,
+                               "deliveries:oak":  221,
+                               "deliveries:willow":  260,
+                               "produced:oak:bread":  752,
+                               "produced:oak:grain":  388,
+                               "produced:oak:seed":  50,
+                               "produced:oak:water":  104,
+                               "produced:oak:wood":  196,
+                               "produced:willow:bread":  744,
+                               "produced:willow:grain":  384,
+                               "produced:willow:seed":  91,
+                               "produced:willow:water":  100,
+                               "produced:willow:wood":  194,
+                               "task_hours:oak":  1148.63999999293,
+                               "task_hours:willow":  1327.6199999931,
+                               "work_hours:oak":  733.5,
+                               "work_hours:willow":  725.5
+                           },
+        "common_last7":  {
+                             "allocated:oak":  56,
+                             "allocated:willow":  56,
+                             "deliveries:oak":  15,
+                             "deliveries:willow":  18,
+                             "produced:oak:bread":  56,
+                             "produced:oak:grain":  24,
+                             "produced:oak:seed":  3,
+                             "produced:oak:water":  8,
+                             "produced:oak:wood":  12,
+                             "produced:willow:bread":  56,
+                             "produced:willow:grain":  28,
+                             "produced:willow:seed":  7,
+                             "produced:willow:water":  4,
+                             "produced:willow:wood":  12,
+                             "task_hours:oak":  79.56000000925,
+                             "task_hours:willow":  97.65000001205,
+                             "work_hours:oak":  49.0,
+                             "work_hours:willow":  51.5
+                         },
+        "natural_harvest_total":  {
+                                      "bread":  0,
+                                      "gel":  0,
+                                      "grain":  0,
+                                      "hide":  0,
+                                      "iron_ore":  0,
+                                      "seed":  2,
+                                      "tools":  0,
+                                      "water":  204,
+                                      "wood":  390
+                                  },
+        "resident_hunger_max_last7":  13.1174999829444,
+        "resident_home_rest_min_last7":  12.3958333333302,
+        "common_stock":  {
+                             "oak":  {
+                                         "ending":  {
+                                                        "bread":  28,
+                                                        "gel":  0,
+                                                        "grain":  12,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  1,
+                                                        "tools":  0,
+                                                        "water":  7,
+                                                        "wood":  8
+                                                    },
+                                         "daily_end_min_last7":  28,
+                                         "daily_end_max_last7":  28,
+                                         "hourly_min_last7":  null,
+                                         "copper":  0
+                                     },
+                             "willow":  {
+                                            "ending":  {
+                                                           "bread":  23,
+                                                           "gel":  0,
+                                                           "grain":  12,
+                                                           "hide":  0,
+                                                           "iron_ore":  0,
+                                                           "seed":  1,
+                                                           "tools":  0,
+                                                           "water":  4,
+                                                           "wood":  8
+                                                       },
+                                            "daily_end_min_last7":  23,
+                                            "daily_end_max_last7":  23,
+                                            "hourly_min_last7":  null,
+                                            "copper":  0
+                                        }
+                         },
+        "labor_hours_last7":  {
+                                  "adel":  {
+                                               "work":  21.06,
+                                               "walk":  6.1833,
+                                               "home_rest":  108.64,
+                                               "merchant_present":  53.0075
+                                           },
+                                  "faris":  {
+                                                "work":  21.06,
+                                                "walk":  6.1833,
+                                                "home_rest":  108.64,
+                                                "merchant_present":  53.0075
+                                            },
+                                  "hazem":  {
+                                                "work":  10.05,
+                                                "walk":  10.7692,
+                                                "home_rest":  109.585,
+                                                "merchant_present":  37.4092
+                                            },
+                                  "layla":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "maryam":  {
+                                                 "work":  21.06,
+                                                 "walk":  39.375,
+                                                 "home_rest":  86.7708,
+                                                 "merchant_present":  41.6325
+                                             },
+                                  "rashid":  {
+                                                 "work":  18.03,
+                                                 "walk":  23.945,
+                                                 "home_rest":  86.8875,
+                                                 "merchant_present":  39.0625
+                                             },
+                                  "salma":  {
+                                                "work":  0,
+                                                "walk":  3.5583,
+                                                "home_rest":  91.3383,
+                                                "merchant_present":  73.1383
+                                            },
+                                  "suhail":  {
+                                                 "work":  9.54,
+                                                 "walk":  12.3133,
+                                                 "home_rest":  96.285,
+                                                 "merchant_present":  58.78
+                                             }
+                              },
+        "people":  {
+                       "adel":  {
+                                    "copper":  1,
+                                    "haul":  {
+
+                                             },
+                                    "hunger":  11.9774999876016,
+                                    "inventory":  {
+                                                      "bread":  0,
+                                                      "gel":  0,
+                                                      "grain":  0,
+                                                      "hide":  0,
+                                                      "iron_ore":  0,
+                                                      "seed":  0,
+                                                      "tools":  0,
+                                                      "water":  0,
+                                                      "wood":  0
+                                                  },
+                                    "job":  {
+
+                                            },
+                                    "position":  "(264.3788, 349.7416)"
+                                },
+                       "faris":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1800.384, -226.2618)"
+                                 },
+                       "hazem":  {
+                                     "copper":  2,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  0,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(460.06, 352.9195)"
+                                 },
+                       "layla":  {
+                                     "copper":  0,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(1890.0, -302.0)"
+                                 },
+                       "maryam":  {
+                                      "copper":  1,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2436.0, -186.0)"
+                                  },
+                       "rashid":  {
+                                      "copper":  5,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(900.0, 237.0)"
+                                  },
+                       "salma":  {
+                                     "copper":  1,
+                                     "haul":  {
+
+                                              },
+                                     "hunger":  11.9774999876016,
+                                     "inventory":  {
+                                                       "bread":  2,
+                                                       "gel":  0,
+                                                       "grain":  0,
+                                                       "hide":  0,
+                                                       "iron_ore":  0,
+                                                       "seed":  0,
+                                                       "tools":  0,
+                                                       "water":  0,
+                                                       "wood":  0
+                                                   },
+                                     "job":  {
+
+                                             },
+                                     "position":  "(354.0, 274.0)"
+                                 },
+                       "suhail":  {
+                                      "copper":  8,
+                                      "haul":  {
+
+                                               },
+                                      "hunger":  11.9774999876016,
+                                      "inventory":  {
+                                                        "bread":  0,
+                                                        "gel":  0,
+                                                        "grain":  0,
+                                                        "hide":  0,
+                                                        "iron_ore":  0,
+                                                        "seed":  0,
+                                                        "tools":  0,
+                                                        "water":  0,
+                                                        "wood":  0
+                                                    },
+                                      "job":  {
+
+                                              },
+                                      "position":  "(2121.0, -344.0)"
+                                  }
+                   },
+        "caravans":  {
+                         "basil":  {
+                                       "copper":  112,
+                                       "food":  0,
+                                       "hp":  0,
+                                       "hunger":  100.0,
+                                       "position":  "(2436.0, 192.5)",
+                                       "traveling":  true
+                                   },
+                         "nadia":  {
+                                       "copper":  62,
+                                       "food":  0,
+                                       "hp":  0,
+                                       "hunger":  100.0,
+                                       "position":  "(2436.0, 43.0)",
+                                       "traveling":  true
+                                   }
+                     },
+        "paid_completed":  {
+                               "bake":  0,
+                               "chop":  4,
+                               "farm":  4,
+                               "mine":  4,
+                               "smith":  3
+                           },
+        "paid_completed_last7":  {
+                                     "bake":  0,
+                                     "chop":  0,
+                                     "farm":  0,
+                                     "mine":  0,
+                                     "smith":  0
+                                 },
+        "paid_wages":  34,
+        "paid_wages_last7":  0
+    }
+]

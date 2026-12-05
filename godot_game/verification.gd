@@ -323,8 +323,15 @@ func _region_journey() -> void:
 	var wallet: int = _game.trade.player[&"copper"]
 	var grain_before: int = _game.trade.player[&"grain"]
 	var price: int = _game.trade.villages[&"willow"].buy[&"grain"]
+	var grain_stock: int = _game.trade.villages[&"willow"].stock[&"grain"]
 	_game.hud.market_action.emit(&"buy")
-	_expect(_game.trade.player[&"grain"] == grain_before + 1 and _game.trade.player[&"copper"] == wallet - price, "willow grain purchase")
+	# Earlier autonomous purchases may exhaust this finite market. Never refill
+	# it or require an impossible trade merely to keep the verification journey.
+	if grain_stock > 0:
+		_expect(_game.trade.player[&"grain"] == grain_before + 1 and _game.trade.player[&"copper"] == wallet - price, "funded willow grain purchase")
+	else:
+		_expect(_game.trade.player[&"grain"] == grain_before and _game.trade.player[&"copper"] == wallet
+			and _game.trade.last_error == &"stock", "depleted willow market changed player assets")
 	_game.hud.resource_requested.emit(&"iron_ore")
 	_game.hud.market_action.emit(&"list")
 	await _wait_until(func() -> bool: return not _game.trade.villages[&"willow"].offers.has(&"iron_ore"), 1800)
@@ -414,6 +421,12 @@ func _all_home() -> bool:
 	return true
 
 func _economy() -> void:
+	var willow := Economy.new()
+	var willow_totals: Dictionary = willow.totals()
+	var willow_cash: int = willow.player[&"copper"]
+	_expect(willow.buy(&"willow",&"grain") and willow.player[&"grain"] == 1
+		and willow.player[&"copper"] == willow_cash-willow.villages[&"willow"].buy[&"grain"]
+		and willow.totals() == willow_totals, "funded stocked willow grain transfer")
 	var ledger := Economy.new()
 	var totals: Dictionary = ledger.totals()
 	_expect(not ledger.buy(&"missing", &"wood") and not ledger.buy(&"oak", &"forged"), "invalid market/resource")

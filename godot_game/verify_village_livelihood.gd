@@ -96,6 +96,14 @@ func directed() -> void:
 	var paid: int = a.copper
 	fixture.village_livelihood.buy_inputs(&"adel",haul)
 	expect(a.copper == paid,"duplicate unnecessary purchase")
+	var driver = fixture.economy.caravans[&"basil"]
+	driver.traveling = true; driver.position = fixture.economy.MARKETS[&"oak"]
+	driver.hunger = 12; driver.food = 0
+	fixture.village_livelihood.prepare(fixture.economy.now)
+	expect(driver.food == 2,"physically present disabled departure denied food")
+	driver.food = 0; driver.position += Vector2(100,0)
+	fixture.village_livelihood.prepare(fixture.economy.now)
+	expect(driver.food == 0,"remote driver received teleported food")
 	fixture.free()
 
 func capacity() -> Dictionary:
@@ -173,7 +181,10 @@ func run() -> void:
 		food_min.clear()
 		for v in V.VILLAGES: food_min[v] = world.village_livelihood.state.villages[v].inventory[&"bread"]
 		for id in world.residents: duty[id] = {"work":0.0,"walk":0.0,"home_rest":0.0,"merchant_present":0.0}
-		if day == 6 and scenario == "caravan_loss": world.economy.travel_gate = func(_c): return false
+		if day == 6 and scenario == "caravan_loss":
+			# Lose road access after departure, rather than freezing a driver at
+			# the public warehouse and confusing transport with local food access.
+			world.economy.travel_gate = func(c): return c.position.distance_to(world.economy.MARKETS[c.village]) < 100.0
 		for tick in 28800:
 			var positions := {}
 			for id in world.residents: positions[id] = world.residents[id].position

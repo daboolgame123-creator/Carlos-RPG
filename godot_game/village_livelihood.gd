@@ -49,7 +49,9 @@ func prepare(hour: float) -> void:
 	# Idle merchants and present drivers collect only at the actual public store.
 	for id in economy.people: feed_present(id)
 	for c in economy.caravans.values():
-		if c.traveling or c.hunger < 10 or c.food >= 2: continue
+		# Physical access matters: a disabled departure can remain marked traveling
+		# while still standing at the warehouse. No ration is sent down the road.
+		if c.hunger < 10 or c.food >= 2: continue
 		for v in VILLAGES:
 			if c.position.distance_to(E.MARKETS[v]) > 1: continue
 			var bag: Dictionary = state.villages[v].inventory

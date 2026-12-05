@@ -45,7 +45,8 @@ $editor = Join-Path $env:LOCALAPPDATA 'CarlosRPG/Tools/Godot/4.7.2/Godot_v4.7.2-
 ```
 
 Other scenarios: `caravan_loss`, `tool_shortage`, `concentrated`.
-Loss disables transport in place from day6 using the native travel capability;
+Loss disables transport from day6 after the first100pixels out of the warehouse,
+using the native travel capability;
 cash/cargo/positions are neither deleted nor teleported. Road-stranded drivers
 remain in separate caravan hunger statistics. Village food access is tested for
 all eight residents; no driver is silently treated as fed or removed from totals.
@@ -74,4 +75,15 @@ separately. No old obligation is manufactured merely to force current commerce.
 `initial-seven-day.json` preserves the first implementation diagnostic (not an
 accepted run). Its collision-blocked well approach and premature surplus sale
 were corrected before the accepted seven-day test. The661-check accepted short
-run and final CI/long-run data must be read separately from that initial probe.
+run (`final-seven-day.json` repeats it after the physical driver access correction)
+and final CI/long-run data must be read separately from that initial probe. Two
+additional targeted checks in final CI cover a disabled departure physically at
+the warehouse versus a remote driver.
+
+`pre-access-diagnostics/` retains the first four successful local90-day ledger
+runs before that access correction and the precise road-loss setup. They are
+diagnostics, not final-code acceptance. Final-code90-day results come from the
+four-case CI matrix, and its artifacts are retained with the run SHA. The
+PowerShell `summarize.ps1` only aggregates recorded Godot JSON; it does not run
+an economic model. A null hourly minimum means that older observer did not
+record intraday troughs; it must not be interpreted as a zero or a passed check.
