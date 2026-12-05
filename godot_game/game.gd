@@ -3,6 +3,7 @@ extends Node2D
 const Actor = preload("res://actor.gd")
 const Resident = preload("res://resident.gd")
 const WorldClock = preload("res://world_clock.gd")
+const CaveEnvironment = preload("res://cave_environment.gd")
 const Trade = preload("res://market.gd")
 const Hud = preload("res://hud.gd")
 const Stream = preload("res://region_stream.gd")
@@ -80,6 +81,8 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _light := CanvasModulate.new()
+var _cave_canvas := CanvasLayer.new()
+var _cave_veil := CaveEnvironment.create_veil()
 var _camera := Camera2D.new()
 var _interact_pending := false
 var _attack_pending := false
@@ -149,6 +152,9 @@ func _ready() -> void:
 	trade.transaction.connect(_trade_fact)
 	player.add_child(_work_view)
 
+	_cave_canvas.layer = 0
+	_cave_canvas.add_child(_cave_veil)
+	add_child(_cave_canvas)
 	add_child(hud)
 	add_child(progression_panel)
 	hud.progression_requested.connect(_toggle_progression)
@@ -333,7 +339,7 @@ func _process(delta: float) -> void:
 	stream.update_position(player.position)
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
-	_light.color = clock.daylight()
+	_update_environment()
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
@@ -816,11 +822,17 @@ func _trade_fact(village: StringName, kind: StringName, resource: StringName, qu
 	news.accept_fact({"village": village, "kind": kind, "hour": clock.hours,
 		"details": {"resource": resource, "quantity": quantity, "copper": copper}})
 
+func _update_environment() -> void:
+	_light.color = CaveEnvironment.lighting(player.position,clock.daylight())
+	var weight := CaveEnvironment.interior_weight(player.position)
+	_cave_veil.visible = weight > 0.0
+	_cave_veil.modulate.a = weight
+
 func _start_session() -> void:
 	session_started = true
 	session_menu.close()
 	clock.set_process(true)
-	_light.color = clock.daylight()
+	_update_environment()
 	_activate_player_camera()
 
 func _activate_player_camera() -> void:
