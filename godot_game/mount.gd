@@ -3,6 +3,7 @@ extends RefCounted
 signal changed
 signal rejected(code: StringName)
 const HorseView = preload("res://horse_view.gd")
+const CaveInterior = preload("res://cave_interior.gd")
 const HorseRoutes = preload("res://horse_routes.gd")
 const PRICE := 18
 const SPEED := 240.0
@@ -73,6 +74,7 @@ func buy() -> bool:
 
 func ride_reason() -> StringName:
 	if not _game.session_started: return &"no_session"
+	if CaveInterior.contains(_game.player.position): return &"cave_horse"
 	if _game.player.hp <= 0: return &"dead"
 	if state.owner != &"player": return &"horse_not_owned"
 	if state.mounted: return &"no_landing" if not landing().is_finite() else &""
@@ -169,6 +171,7 @@ static func validate(data: Variant, player_position: Vector2, hp: int) -> bool:
 
 func follow_reason() -> StringName:
 	if not _game.session_started: return &"no_session"
+	if CaveInterior.contains(_game.player.position): return &"cave_horse"
 	if _game.player.hp <= 0: return &"dead"
 	if state.owner != &"player": return &"horse_not_owned"
 	return &"horse_ridden" if state.mounted else &""
@@ -232,6 +235,7 @@ func advance(delta: float) -> void:
 	follow_max_ms = maxf(follow_max_ms,(Time.get_ticks_usec() - started)/1000.0)
 
 func _advance_follow(delta: float) -> void:
+	if CaveInterior.contains(_game.player.position): return
 	if state.owner != &"player" or state.mounted or state.mode != &"follow" or _game.player.hp <= 0: return
 	var target: Vector2 = _game.player.position
 	if state.position.distance_to(target) <= FOLLOW_GAP + FOLLOW_EPSILON and HorseRoutes.segment_clear(state.position, target):

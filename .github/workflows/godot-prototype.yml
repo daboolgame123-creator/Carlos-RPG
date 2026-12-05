@@ -67,8 +67,8 @@ jobs:
         run: |
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify cave threshold, exterior restoration, physical traversal and saved positions
-        timeout-minutes: 2
+      - name: Verify detached cave, independent lighting, horse, traversal and saved positions
+        timeout-minutes: 3
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave.gd -- "--output=$PWD/ci-cave-proof"
