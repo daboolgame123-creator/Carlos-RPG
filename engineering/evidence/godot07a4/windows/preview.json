@@ -1,0 +1,54 @@
+{
+	"godot": "4.7.2-stable (official)",
+	"screenshots": [
+		{
+			"light": "(1.0, 1.0, 1.0, 1.0)",
+			"name": "surface-town",
+			"position": "(306.0, 306.0)",
+			"saved": true
+		},
+		{
+			"light": "(1.0, 1.0, 1.0, 1.0)",
+			"name": "surface-gate",
+			"position": "(2656.0, 910.0)",
+			"saved": true
+		},
+		{
+			"light": "(1.0, 1.0, 1.0, 1.0)",
+			"name": "surface-facade",
+			"position": "(2656.0, 910.0)",
+			"saved": true
+		},
+		{
+			"light": "(0.54, 0.58, 0.69, 1.0)",
+			"name": "interior-entry",
+			"position": "(8672.0, 4740.0)",
+			"saved": true
+		},
+		{
+			"light": "(0.54, 0.58, 0.69, 1.0)",
+			"name": "interior-hall",
+			"position": "(8672.0, 4436.0)",
+			"saved": true
+		},
+		{
+			"light": "(0.54, 0.58, 0.69, 1.0)",
+			"name": "crystals",
+			"position": "(9024.0, 4432.0)",
+			"saved": true
+		},
+		{
+			"light": "(0.54, 0.58, 0.69, 1.0)",
+			"name": "atlas",
+			"position": "(9024.0, 4432.0)",
+			"saved": true
+		},
+		{
+			"light": "(1.0, 1.0, 1.0, 1.0)",
+			"name": "surface-return",
+			"position": "(2656.0, 910.0)",
+			"saved": true
+		}
+	],
+	"state_valid": true
+}

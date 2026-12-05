@@ -29,6 +29,9 @@ func run() -> void:
 	await shot(n,"surface-town")
 	n.stream.ensure_region(&"hollow"); n.player.position = Cave.RETURN_POINT
 	await shot(n,"surface-gate")
+	n._camera.offset = Vector2(65,-110)
+	await shot(n,"surface-facade")
+	n._camera.offset = Vector2.ZERO
 	n.player.position = Cave.OUTSIDE_PORTAL; n._interact()
 	await shot(n,"interior-entry")
 	n.player.position = Cave.ORIGIN+Vector2(480,340)

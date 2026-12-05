@@ -1,0 +1,97 @@
+[
+    {
+        "file":  "bake.txt",
+        "sha256":  "b85e1c8764253fb0f1fd12609d111afa150c828c5926db5c39e1046aec9009d3",
+        "bytes":  794
+    },
+    {
+        "file":  "baseline-hollow.png",
+        "sha256":  "3abb217b5c9c54a7b685b15252987e336b4cdb63adc991fe5599181ba5bb5ca6",
+        "bytes":  52900
+    },
+    {
+        "file":  "cave.txt",
+        "sha256":  "a4f85bb8b79dd002ea61654ccbb432ba64913e241180389b375b233687f7b867",
+        "bytes":  649
+    },
+    {
+        "file":  "parity.json",
+        "sha256":  "8286c9b063a1c9b8cd6df39bdcf4c046aec59e9c4b6f11d6041253d3a8c2c70e",
+        "bytes":  1554
+    },
+    {
+        "file":  "regions.txt",
+        "sha256":  "ee841cbbf6a8d56310d51eff9899bc328abc2740d3b9835370814d1d56f6dfb9",
+        "bytes":  649
+    },
+    {
+        "file":  "saves.txt",
+        "sha256":  "fd92fc70d63bf5d08a072b9686745a80ab6d8c4ab7222c1042966a37c184f318",
+        "bytes":  898
+    },
+    {
+        "file":  "targeted/cave.json",
+        "sha256":  "12839421618bcff15f7f5e3bc3542ec5420ecee0ec69016cb4aa9f0f47e60fd0",
+        "bytes":  70
+    },
+    {
+        "file":  "windows/atlas.png",
+        "sha256":  "7df95dc07d9da0aec0cd9d8e7c5c92a3eb75ec76cfce9f2293eeb31cf035e2fd",
+        "bytes":  94160
+    },
+    {
+        "file":  "windows/crystals.png",
+        "sha256":  "6ccab904334960feae105807044cf98cbeee380173230822717f06e30021e6c6",
+        "bytes":  278433
+    },
+    {
+        "file":  "windows/interior-entry.png",
+        "sha256":  "6202f7a6330cb0363bef31bff37ce5280adfba9af9db511cbc828257fb23b79e",
+        "bytes":  208274
+    },
+    {
+        "file":  "windows/interior-hall.png",
+        "sha256":  "eca1b0999c969e59a52dc30ddec757a2ae53ddb911e8d83ebd27a33799a7fc2b",
+        "bytes":  269780
+    },
+    {
+        "file":  "windows/interior.carlos",
+        "sha256":  "823be5dc6dd8263a362568aa75a2a117cc2cb65cfdd635ede86e65ce325b76f1",
+        "bytes":  29912
+    },
+    {
+        "file":  "windows/preview.json",
+        "sha256":  "d58dce669ef2caccafc16464078a095bf18a795e7ecca1a015f3b580b9b7c0ca",
+        "bytes":  1078
+    },
+    {
+        "file":  "windows/stderr.log",
+        "sha256":  "ca4a2b2c30f27bb907cccaf84cacbd102f28d7c7ef44c8383f7dddf23fb2025d",
+        "bytes":  182
+    },
+    {
+        "file":  "windows/stdout.log",
+        "sha256":  "bc9b8c7364e6490546aac478bd3c66ce8372b916327e46be59ec0b330b75e2db",
+        "bytes":  288
+    },
+    {
+        "file":  "windows/surface-facade.png",
+        "sha256":  "4ae4c4175d8c4d4145002983c65093bcc83be2057bea4f3f6ee99857c06ba349",
+        "bytes":  46136
+    },
+    {
+        "file":  "windows/surface-gate.png",
+        "sha256":  "3230fd1f567879cca530061eb8ab36ad2ac3f89388ce3b9b0d6d658ad5f44951",
+        "bytes":  45527
+    },
+    {
+        "file":  "windows/surface-return.png",
+        "sha256":  "3230fd1f567879cca530061eb8ab36ad2ac3f89388ce3b9b0d6d658ad5f44951",
+        "bytes":  45527
+    },
+    {
+        "file":  "windows/surface-town.png",
+        "sha256":  "81d31654499b7aeeb4df2618572898fb8082b2265c973d0dc8aa239608731d0b",
+        "bytes":  46431
+    }
+]

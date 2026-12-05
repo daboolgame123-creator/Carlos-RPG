@@ -1,0 +1,38 @@
+[
+    {
+        "base_sha256":  "6202f7a6330cb0363bef31bff37ce5280adfba9af9db511cbc828257fb23b79e",
+        "new_sha256":  "6202f7a6330cb0363bef31bff37ce5280adfba9af9db511cbc828257fb23b79e",
+        "identical":  true,
+        "file":  "interior-entry.png"
+    },
+    {
+        "base_sha256":  "eca1b0999c969e59a52dc30ddec757a2ae53ddb911e8d83ebd27a33799a7fc2b",
+        "new_sha256":  "eca1b0999c969e59a52dc30ddec757a2ae53ddb911e8d83ebd27a33799a7fc2b",
+        "identical":  true,
+        "file":  "interior-hall.png"
+    },
+    {
+        "base_sha256":  "6ccab904334960feae105807044cf98cbeee380173230822717f06e30021e6c6",
+        "new_sha256":  "6ccab904334960feae105807044cf98cbeee380173230822717f06e30021e6c6",
+        "identical":  true,
+        "file":  "crystals.png"
+    },
+    {
+        "base_sha256":  "7df95dc07d9da0aec0cd9d8e7c5c92a3eb75ec76cfce9f2293eeb31cf035e2fd",
+        "new_sha256":  "7df95dc07d9da0aec0cd9d8e7c5c92a3eb75ec76cfce9f2293eeb31cf035e2fd",
+        "identical":  true,
+        "file":  "atlas.png"
+    },
+    {
+        "base_sha256":  "81d31654499b7aeeb4df2618572898fb8082b2265c973d0dc8aa239608731d0b",
+        "new_sha256":  "81d31654499b7aeeb4df2618572898fb8082b2265c973d0dc8aa239608731d0b",
+        "identical":  true,
+        "file":  "surface-town.png"
+    },
+    {
+        "base_sha256":  "823be5dc6dd8263a362568aa75a2a117cc2cb65cfdd635ede86e65ce325b76f1",
+        "new_sha256":  "823be5dc6dd8263a362568aa75a2a117cc2cb65cfdd635ede86e65ce325b76f1",
+        "identical":  true,
+        "file":  "interior.carlos"
+    }
+]

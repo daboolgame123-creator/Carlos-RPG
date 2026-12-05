@@ -54,6 +54,15 @@ func atlas_check(n: Node, inside: bool) -> void:
 
 func run() -> void:
 	var n = game()
+	var surface := Image.load_from_file(ProjectSettings.globalize_path("res://assets/regions/hollow.png"))
+	var previous := Image.load_from_file(ProjectSettings.globalize_path("res://../engineering/evidence/godot07a4/baseline-hollow.png"))
+	expect(surface.get_size() == previous.get_size(),"surface facade changed map dimensions")
+	# Former exposed floor/corridor/crystals now have opaque mountain material.
+	for point in [Vector2i(1064,168),Vector2i(1200,180),Vector2i(1307,146),Vector2i(1355,191),Vector2i(1120,220)]:
+		expect(surface.get_pixelv(point) != previous.get_pixelv(point) and surface.get_pixelv(point).a == 1.0,"old recess/crystal sample survived: "+str(point))
+	# The facade must not disturb the RNG-generated grove or neighboring content.
+	for rect in [Rect2i(0,0,1536,48),Rect2i(0,48,885,246),Rect2i(1486,48,50,246),Rect2i(0,294,1536,282)]:
+		expect(surface.get_region(rect).get_data() == previous.get_region(rect).get_data(),"facade altered exterior terrain outside its bounds")
 	expect(n.stream.INTERIOR.bounds == Cave.BOUNDS,"interior definition mismatch")
 	expect(n.stream.definitions.size() == 4,"exterior route graph changed")
 	expect(Cave.contains_floor(Cave.ARRIVAL) and Cave.contains_floor(Cave.EXIT_POINT),"portal floor")

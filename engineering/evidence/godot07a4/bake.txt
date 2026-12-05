@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot_v4.7.2-stable_win64_console.exe : ERROR: Failed to read the root certificate store.
+At line:2 char:162
++ ... nsole.exe'; & $editor --headless --path godot_game --script res://wor ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Failed t...tificate store.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+Baked Oak with 74 rectangles and 0 polygon colliders.
+Baked Forest with 132 rectangles and 3 polygon colliders.
+Baked Willow with 63 rectangles and 2 polygon colliders.
+Baked Hollow with 68 rectangles and 2 polygon colliders.
