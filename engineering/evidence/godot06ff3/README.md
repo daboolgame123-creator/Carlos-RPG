@@ -3,6 +3,17 @@
 Base dab4a3c8974e09000f97ccd6e240c2f0df6864f2; existing branch
 feature/godot-06ff2-village-livelihood. One agent, no merge/desktop install.
 
+Final code `b41790f4d9c234185cf68b046bbfd7b065a815b5`, Godot tree
+`bc86e5aca8a7e2d0e302952165c0903d7a6ebe9e`. CI
+[47532425062](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47532425062)
+completed SUCCESS: full Windows suite plus all four90-day scenarios. See
+`ci-results.json` for job/artifact receipts, `ci-proof/exports.json` for the final
+508-check trade proof, and `*-90.json` for the final endurance data. Downloaded
+ZIPs matched GitHub SHA256 digests; `evidence-manifest.json` hashes extracted raw
+JSON. `local-export-proof.json` is the earlier successful504-check local proof;
+CI adds the depletion and destination-funding checks. Documentation/evidence
+commits do not change the tested game/workflow. [Arabic report](../../CARLOS_GODOT_06FF3_REPORT.md).
+
 Implementation only adds a second seller to Economy._caravan_buy. Common seller
 offers use the existing local producer bid (`local.sell`, as in F2 local-input
 sales), while private market offers retain their existing retail ask (`buy`).
@@ -59,3 +70,9 @@ Full CI keeps every original Windows test, adds this bounded positive trade
 proof, and retains old-save30/fresh90 plus the four F2 90-day scenarios. Compare
 recorded30/90 meals, hunger, food troughs, exports and wages with F2 evidence.
 Do not count an empty exploration journey as a sale or require perpetual trade.
+
+`compare.ps1` reuses F2's recorded-data summarizer and produces `summary.json`,
+`comparison.json` (F2/F3 paired values at30/90), and `natural-comparison.json`
+(actual unit purchases/sales and wallets from the original endurance harness).
+Purchase event counts include food purchases and are labeled accordingly; the
+natural unit counters do not. No Python economic experiment or new model is run.
