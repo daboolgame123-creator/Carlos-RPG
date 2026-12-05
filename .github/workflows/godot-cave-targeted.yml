@@ -1,0 +1,43 @@
+name: GODOT-07A3 targeted cave checks
+on:
+  push:
+    branches: [feature/godot-07a3-cave-style]
+    paths: ['godot_game/**', '.github/workflows/godot-cave-targeted.yml', 'engineering/evidence/godot07a3/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cave:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Godot
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+      - name: Import and run only targeted cave, terrain and save checks
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07A3-user'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave.gd -- "--output=$PWD/cave-proof"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/verify_regions.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-07A3-targeted-proof
+          path: cave-proof/
+          if-no-files-found: warn

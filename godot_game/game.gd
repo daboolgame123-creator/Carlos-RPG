@@ -355,7 +355,7 @@ func _process(delta: float) -> void:
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
 	_update_environment()
-	atlas.update_player(CaveInterior.OUTSIDE_PORTAL if CaveInterior.contains(player.position) else player.position, discovered)
+	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
 		_status_elapsed = 0.0
@@ -445,6 +445,7 @@ func _toggle_atlas() -> void:
 	livelihood.close()
 	equipment.close()
 	hud.close_market()
+	atlas.update_player(player.position, discovered)
 	atlas.toggle()
 
 func _toggle_equipment() -> void:

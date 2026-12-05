@@ -1,0 +1,132 @@
+[
+    {
+        "file":  "cave.txt",
+        "sha256":  "263aaef0dcd4a85fd69156f8991970d1c7fa5f93f0c101f89eeacbf6d0beebb0",
+        "bytes":  648
+    },
+    {
+        "file":  "regions.txt",
+        "sha256":  "55b7835fe9b9391e2c77625d77fde2ab448fe3167b28d5a8621ae20f89608cbc",
+        "bytes":  648
+    },
+    {
+        "file":  "saves.txt",
+        "sha256":  "ed87ba2b1e991789c05f0b2a525030c4feae2fa8940efd7ee3ad49d599e87bcb",
+        "bytes":  898
+    },
+    {
+        "file":  "baseline/atlas.png",
+        "sha256":  "e9d0a573aab2f800d36f9615dbd3cd6caff776d41bf06085febd0100ced9d0c7",
+        "bytes":  94602
+    },
+    {
+        "file":  "baseline/crystals.png",
+        "sha256":  "1fe2dc36b37609ec1da19282810c666a1fa85e54cbfa8fc19a44de4b788fc917",
+        "bytes":  214185
+    },
+    {
+        "file":  "baseline/interior-entry.png",
+        "sha256":  "69b59b79b125e9ee3724b3fc2f9773bd569fc96f84a11168b3b24ea9f09d4a2f",
+        "bytes":  160430
+    },
+    {
+        "file":  "baseline/interior-hall.png",
+        "sha256":  "7e074fd38732da8217d73f494060aed7e0f7f55d2243d063a677e31742f1228a",
+        "bytes":  206018
+    },
+    {
+        "file":  "baseline/interior.carlos",
+        "sha256":  "823be5dc6dd8263a362568aa75a2a117cc2cb65cfdd635ede86e65ce325b76f1",
+        "bytes":  29912
+    },
+    {
+        "file":  "baseline/preview.json",
+        "sha256":  "d20e9610a1b79780b17859c688818e4bcb1631fe35f3f9c257b2cfa8ef23ab94",
+        "bytes":  953
+    },
+    {
+        "file":  "baseline/stderr.log",
+        "sha256":  "ca4a2b2c30f27bb907cccaf84cacbd102f28d7c7ef44c8383f7dddf23fb2025d",
+        "bytes":  182
+    },
+    {
+        "file":  "baseline/stdout.log",
+        "sha256":  "bc9b8c7364e6490546aac478bd3c66ce8372b916327e46be59ec0b330b75e2db",
+        "bytes":  288
+    },
+    {
+        "file":  "baseline/surface-gate.png",
+        "sha256":  "a778e12e5e6817fc107edfe7e0c626dd51e7bd9f537945c3d53966576cc1d62d",
+        "bytes":  46530
+    },
+    {
+        "file":  "baseline/surface-return.png",
+        "sha256":  "a778e12e5e6817fc107edfe7e0c626dd51e7bd9f537945c3d53966576cc1d62d",
+        "bytes":  46530
+    },
+    {
+        "file":  "baseline/surface-town.png",
+        "sha256":  "81d31654499b7aeeb4df2618572898fb8082b2265c973d0dc8aa239608731d0b",
+        "bytes":  46431
+    },
+    {
+        "file":  "final/atlas.png",
+        "sha256":  "7df95dc07d9da0aec0cd9d8e7c5c92a3eb75ec76cfce9f2293eeb31cf035e2fd",
+        "bytes":  94160
+    },
+    {
+        "file":  "final/crystals.png",
+        "sha256":  "6ccab904334960feae105807044cf98cbeee380173230822717f06e30021e6c6",
+        "bytes":  278433
+    },
+    {
+        "file":  "final/interior-entry.png",
+        "sha256":  "6202f7a6330cb0363bef31bff37ce5280adfba9af9db511cbc828257fb23b79e",
+        "bytes":  208274
+    },
+    {
+        "file":  "final/interior-hall.png",
+        "sha256":  "eca1b0999c969e59a52dc30ddec757a2ae53ddb911e8d83ebd27a33799a7fc2b",
+        "bytes":  269780
+    },
+    {
+        "file":  "final/interior.carlos",
+        "sha256":  "823be5dc6dd8263a362568aa75a2a117cc2cb65cfdd635ede86e65ce325b76f1",
+        "bytes":  29912
+    },
+    {
+        "file":  "final/preview.json",
+        "sha256":  "d20e9610a1b79780b17859c688818e4bcb1631fe35f3f9c257b2cfa8ef23ab94",
+        "bytes":  953
+    },
+    {
+        "file":  "final/stderr.log",
+        "sha256":  "ca4a2b2c30f27bb907cccaf84cacbd102f28d7c7ef44c8383f7dddf23fb2025d",
+        "bytes":  182
+    },
+    {
+        "file":  "final/stdout.log",
+        "sha256":  "bc9b8c7364e6490546aac478bd3c66ce8372b916327e46be59ec0b330b75e2db",
+        "bytes":  288
+    },
+    {
+        "file":  "final/surface-gate.png",
+        "sha256":  "c3743176dba234c2f5c0f153e55703080c429d66e0a621e0584be3691e99b316",
+        "bytes":  46442
+    },
+    {
+        "file":  "final/surface-return.png",
+        "sha256":  "c3743176dba234c2f5c0f153e55703080c429d66e0a621e0584be3691e99b316",
+        "bytes":  46442
+    },
+    {
+        "file":  "final/surface-town.png",
+        "sha256":  "81d31654499b7aeeb4df2618572898fb8082b2265c973d0dc8aa239608731d0b",
+        "bytes":  46431
+    },
+    {
+        "file":  "targeted/cave.json",
+        "sha256":  "130a4acafcfc576051b4ca95ebe8dcbe34ee565db01fca07a07ba62f842fc4d9",
+        "bytes":  70
+    }
+]

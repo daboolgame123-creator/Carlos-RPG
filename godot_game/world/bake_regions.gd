@@ -41,13 +41,16 @@ func _write_region(name: String, design: Design) -> bool:
 
 	var cave := key == "hollow"
 	var lines := PackedStringArray([
-		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2 + int(cave)),
+		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2 + 2*int(cave)),
 		"",
 		'[ext_resource type="Texture2D" path="%s" id="1_map"]' % png_path,
 		"",
 	])
 	if cave:
 		lines.append('[ext_resource type="Script" path="res://cave_environment.gd" id="2_cave"]')
+		lines.append("")
+		lines.append('[sub_resource type="RectangleShape2D" id="CaveGate"]')
+		lines.append('size = Vector2(44, 10)')
 		lines.append("")
 	for dimensions in shapes:
 		lines.append('[sub_resource type="RectangleShape2D" id="%s"]' % shapes[dimensions])
@@ -76,6 +79,13 @@ func _write_region(name: String, design: Design) -> bool:
 		'collision_mask = 0',
 		"",
 	]))
+	if cave:
+		lines.append_array(PackedStringArray([
+			'[node name="CaveGate" type="CollisionShape2D" parent="TerrainColliders"]',
+			'position = Vector2(1120, 288)',
+			'shape = SubResource("CaveGate")',
+			"",
+		]))
 	for index in range(design.solids.size()):
 		var rect: Rect2i = design.solids[index]
 		var center := Vector2(rect.position) + Vector2(rect.size) * 0.5

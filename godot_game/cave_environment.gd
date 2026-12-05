@@ -73,3 +73,6 @@ func _draw() -> void:
 	for x in [1090,1150]:
 		draw_circle(Vector2(x,287),18,Color("#e8aa5010"))
 		draw_circle(Vector2(x,287),9,Color("#e8aa5020"))
+	draw_rect(Rect2(1098,276,44,17),Color("#3e3430"))
+	for x in range(1100,1142,7): draw_rect(Rect2(x,277,5,15),Color("#795840"))
+	draw_rect(Rect2(1098,282,44,3),Color("#a57b53"))
