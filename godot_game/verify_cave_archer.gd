@@ -86,14 +86,14 @@ func run() -> void:
 	n._interact()
 	await step(n,120)
 	expect(n.player.hp == 8 and not threat.engaged and is_instance_valid(threat.actor),"entry not safe")
-	expect(is_instance_valid(threat.actor._warning_overlay),"cave archer tell lacks contrast")
+	expect(is_instance_valid(threat.actor._warning_overlay) and threat.actor.physical_archer and not threat.actor.uses_ground_warning(),"cave archer did not use the physical bow tell")
 	# Fixture positions the player in the eastern chamber to exercise the
 	# actual archer AI, locked warning and projectile movement.
 	n.player.position = Cave.ORIGIN+Vector2(848,270)
 	for tick in 60:
 		await step(n,1)
 		if threat.windup > 0: break
-	expect(threat.windup > 0 and threat.aim.y < -0.9,"archer did not aim at player")
+	expect(threat.windup > 0 and threat.aim.y < -0.9 and threat.actor.archer_pose().action==&"archer_draw","archer did not aim/draw at player")
 	var aim: Vector2 = threat.aim
 	var hp: int = n.player.hp
 	for tick in 45:

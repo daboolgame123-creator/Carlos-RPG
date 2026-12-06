@@ -95,6 +95,12 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-goblin-tactics-test'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_goblin_tactics.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify physical cave archer bow and obstacle-aware spacing
+        if: startsWith(github.ref_name, 'feature/godot-08d5-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-archer-tactics'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_archer_tactics.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify read-only cave playtest respawn and normal save isolation
         if: startsWith(github.ref_name, 'feature/godot-08d5-')
         run: |
@@ -121,7 +127,7 @@ jobs:
           if (-not (Test-Path "$PWD/combat-proof/cave-loading/loading-enter.png") -or -not (Test-Path "$PWD/combat-proof/cave-loading/loading-exit.png")) { throw 'Missing loading evidence' }
       - name: Regression of existing combat, world speed, mount and save contracts
         run: |
-          foreach ($test in @('combat','combat_repairs','world_speed','mount','saves','guild','guild_saves','cave_guardian','cave_complete')) {
+          foreach ($test in @('combat','combat_repairs','world_speed','mount','saves','guild','guild_saves','cave_archer','cave_guardian','cave_complete')) {
             $env:APPDATA = Join-Path $env:RUNNER_TEMP "Carlos-08A-$test"
             & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://verify_$test.gd" -- "--output=$PWD/combat-proof/$test"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

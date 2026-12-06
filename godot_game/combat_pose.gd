@@ -10,6 +10,25 @@ const GOBLIN := &"goblin"
 const GOBLIN_HEAVY := &"goblin_heavy"
 const GOBLIN_HEAVY_IMPACT := &"goblin_heavy_impact"
 const GOBLIN_EVADE := &"goblin_evade"
+const ARCHER_IDLE:=&"archer_idle"
+const ARCHER_DRAW:=&"archer_draw"
+const ARCHER_RELEASE:=&"archer_release"
+
+# Bow limbs, string, both hands and the nocked arrow share one aim.
+# Visual sampling uses the existing tell/swing, not an extra shot clock.
+static func archer(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var side:=d.orthogonal()
+	var center:=Vector2(0,-12)
+	var pull:=0.0
+	if action==ARCHER_DRAW: pull=smoothstep(0.0,0.84,t)
+	var bow:=center+d*(10.0 if action!=ARCHER_IDLE else 7.0)
+	var string:=bow-d*(3.0+11.0*pull)
+	if action==ARCHER_RELEASE: string=bow-d*3.0
+	var hand:=string if action!=ARCHER_RELEASE else center-d*lerpf(7.0,2.0,t)
+	return {"action":action,"aim":d,"bow":bow,"string":string,"hand":hand,"tip_a":bow-d*4.0+side*10.0,"tip_b":bow-d*4.0-side*10.0,"arrow_tip":bow+d*6.0,"progress":t,"nocked":action==ARCHER_DRAW}
+
 
 # Species-specific two-handed club silhouette; the player sword guard
 # and its directional/collision contract remain unchanged.

@@ -8,6 +8,8 @@ const DAMAGE_LAYER := 8
 const GoblinTactics = preload("res://goblin_tactics.gd")
 
 var kind: StringName = &"wolf"
+# Derived from region/species on spawn, not saved presentation state.
+var physical_archer:=false
 var body_radius := 8.0
 var warning_range := 26.0
 var warning_cone := 0.45
@@ -39,7 +41,10 @@ func enable_warning_contrast() -> void:
 	_warning_overlay.material = ink
 	add_child(_warning_overlay)
 	_warning_overlay.draw.connect(func() -> void:
-		if kind!=&"goblin" and hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
+		if uses_ground_warning() and hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
+
+func uses_ground_warning() -> bool:
+	return kind!=&"goblin" and not physical_archer
 
 
 func _ready() -> void:
@@ -88,7 +93,7 @@ func _draw() -> void:
 		_draw_corpse()
 		draw_set_transform(Vector2.ZERO)
 		return
-	if kind!=&"goblin" and (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
+	if uses_ground_warning() and (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
 	if kind == &"wolf":
 		_draw_wolf()
@@ -186,7 +191,10 @@ func _draw_goblin() -> void:
 		draw_circle(facing * 10.0 + Vector2(0, -12 if guarding else -5), 6.0, Color("#b9a46a") if guarding else Color("#68716c"))
 		return
 	if kind == &"archer":
-		draw_arc(Vector2(9, -15), 7.0, -1.2, 1.2, 8, Color("#be8a56"), 2.0)
+		if physical_archer:
+			_draw_physical_bow(green,coat)
+		else:
+			draw_arc(Vector2(9, -15), 7.0, -1.2, 1.2, 8, Color("#be8a56"), 2.0)
 		return
 	# Goblin hand and club follow the same locked threat direction.
 	var inverse:=Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()
@@ -216,6 +224,39 @@ func _draw_goblin() -> void:
 		draw_rect(Rect2(14,-3,2,2),AMBER)
 	draw_set_transform(Vector2.ZERO)
 
+
+func archer_pose() -> Dictionary:
+	if _warn_time>0.0: return Pose.archer(Pose.ARCHER_DRAW,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
+	if swing>0.0: return Pose.archer(Pose.ARCHER_RELEASE,attack_facing,1.0-swing/0.24)
+	return Pose.archer(Pose.ARCHER_IDLE,facing,0.0)
+
+func _draw_physical_bow(green: Color,coat: Color) -> void:
+	var pose:=archer_pose()
+	var d: Vector2=pose.aim
+	var side:=d.orthogonal()
+	var bow: Vector2=pose.bow
+	var hand: Vector2=pose.hand
+	var a: Vector2=pose.tip_a
+	var b: Vector2=pose.tip_b
+	var string: Vector2=pose.string
+	var limbs:=PackedVector2Array([a,bow+d*2.0+side*5.0,bow+d*3.0,bow+d*2.0-side*5.0,b])
+	draw_line(Vector2(-4,-15),bow.round(),OUTLINE,6.0)
+	draw_line(Vector2(-4,-15),bow.round(),coat,4.0)
+	draw_line(Vector2(4,-15),hand.round(),OUTLINE,6.0)
+	draw_line(Vector2(4,-15),hand.round(),coat,4.0)
+	draw_polyline(limbs,OUTLINE,4.0)
+	draw_polyline(limbs,Color("#be8a56"),2.0)
+	draw_line(a,string,Color("#eee0c7"),1.0)
+	draw_line(b,string,Color("#eee0c7"),1.0)
+	draw_rect(Rect2(bow.round()-Vector2(2,2),Vector2(4,4)),green)
+	draw_rect(Rect2(hand.round()-Vector2(2,2),Vector2(4,4)),green)
+	if pose.nocked:
+		var tip: Vector2=pose.arrow_tip
+		draw_line(string,tip,Color("#d9bc82"),2.0)
+		draw_line(tip-d*4.0+side*2.0,tip,Color("#eee0c7"),1.0)
+		draw_line(tip-d*4.0-side*2.0,tip,Color("#eee0c7"),1.0)
+		# Brief highlight on the actual arrowhead, never on the floor.
+		if _warn_time<=0.11: draw_rect(Rect2(tip.round()-Vector2.ONE,Vector2(3,3)),AMBER)
 
 func _draw_guardian() -> void:
 	body_transform()

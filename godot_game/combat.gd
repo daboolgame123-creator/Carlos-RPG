@@ -16,6 +16,7 @@ const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
+const ArcherTactics = preload("res://archer_tactics.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
@@ -620,9 +621,63 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	_move_goblin(threat,actor,facing,distance,intent,delta)
 	return false
 
+# First ranged slice is deliberately limited to the two cave archers.
+# Keep the existing surface/road profile and all projectile custody.
+func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> bool:
+	var profile: Dictionary=SPECIES[&"archer"]
+	var target:=player.global_position
+	var offset:=target-actor.global_position
+	var distance:=offset.length()
+	var facing:=offset.normalized() if not offset.is_zero_approx() else actor.facing
+	threat.cooldown=maxf(0.0,threat.cooldown-delta)
+	if not same_space(target,actor.global_position) or not TERRITORIES[threat.region].has_point(target) or target.distance_to(threat.home)>profile.leash:
+		_return_home(threat,actor,profile.speed,delta)
+		return false
+	if threat.windup>0.0:
+		# No tracking, retreat or cancellation on a player action once the
+		# bow is drawn. A wall still intercepts the actual projectile.
+		threat.windup=maxf(0.0,threat.windup-delta)
+		actor.facing=threat.aim
+		actor.show_warning(threat.windup,profile.tell,threat.aim)
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position=actor.global_position
+		if threat.windup>0.0: return false
+		return _impact(threat,actor,profile)
+	var detection: float=profile.leash if threat.engaged else profile.detect
+	if distance>detection or _blocked(actor.global_position,target):
+		_return_home(threat,actor,profile.speed,delta)
+		return false
+	threat.engaged=true
+	if threat.cooldown<=0.0 and distance<=profile.reach:
+		threat.windup=profile.tell
+		threat.aim=facing
+		actor.facing=facing
+		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.show_warning(threat.windup,profile.tell,facing)
+		threat.position=actor.global_position
+		return false
+	var intent:=ArcherTactics.intent(threat.cooldown,distance,profile)
+	var speed:=ArcherTactics.speed(intent,profile.speed)
+	var heading:=Vector2.ZERO
+	for candidate in ArcherTactics.directions(intent,facing):
+		var motion:=candidate*speed*delta
+		var destination:=actor.global_position+motion
+		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>profile.leash: continue
+		if actor.test_move(actor.global_transform,motion): continue
+		# A retreat or sidestep should not abandon a viable firing lane.
+		if _blocked(destination,target): continue
+		heading=candidate
+		break
+	actor.drive(heading,speed,delta)
+	actor.facing=facing
+	actor.queue_redraw()
+	threat.position=actor.global_position
+	return false
+
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
 	if threat.kind == &"goblin": return _tick_goblin(threat,actor,delta)
+	if threat.kind == &"archer" and threat.region==Cave.REGION_ID: return _tick_cave_archer(threat,actor,delta)
 	var profile: Dictionary = SPECIES[threat.kind]
 	var territory: Rect2 = TERRITORIES[threat.region]
 	var target := player.global_position
@@ -918,6 +973,7 @@ func _spawn(threat: Dictionary) -> void:
 	var profile: Dictionary = guardian_profile(threat.step_clock) if threat.kind == &"guardian" else (goblin_profile(threat.step_clock) if threat.kind==&"goblin" else SPECIES[threat.kind])
 	var actor := MonsterActor.new()
 	actor.kind = threat.kind
+	actor.physical_archer=threat.kind==&"archer" and threat.region==Cave.REGION_ID
 	actor.body_radius = profile.radius
 	actor.warning_range = profile.reach
 	actor.warning_cone = profile.cone

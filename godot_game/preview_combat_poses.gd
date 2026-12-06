@@ -32,7 +32,9 @@ func shot(label: String) -> void:
 	var goblin: Dictionary=world.combat.threats[4]
 	var enemy_pose: Dictionary=goblin.actor.goblin_pose() if is_instance_valid(goblin.actor) else {}
 	var player_pose: Dictionary=world.player.combat_pose()
-	shots.append({"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
+	var archer_data: Dictionary=world.combat.extra_threats[2]
+	var archer_pose: Dictionary=archer_data.actor.archer_pose() if is_instance_valid(archer_data.actor) else {}
+	shots.append({"archer_action":str(archer_pose.get("action","")),"archer_windup":archer_data.windup,"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
 
 # Separate real encounter for the new enemy phases. Positioning the
 # player is a fixture; do not set enemy timers, damage, pose or state.
@@ -114,6 +116,37 @@ func preview_reactive_guard() -> void:
 		return
 	await shot("17-goblin-guard-metal-impact")
 
+func preview_cave_archer() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.lifecycle.advance(world.clock.hours,world.player.position)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var a: Dictionary=world.combat.extra_threats[2]
+	world.player.position=Cave.ORIGIN+Vector2(848,270)
+	await step(1)
+	if a.windup<=0.0 or a.actor.uses_ground_warning():
+		errors.append("physical bow preview tell missing")
+		return
+	await shot("18-archer-raise-bow")
+	await step(24)
+	if a.actor.archer_pose().action!=Pose.ARCHER_DRAW:
+		errors.append("physical bow preview draw missing")
+		return
+	await shot("19-archer-draw-string")
+	for i in range(45):
+		if not world.combat.enemy_shots.is_empty(): break
+		await step(1)
+	if world.combat.enemy_shots.is_empty() or a.actor.archer_pose().action!=Pose.ARCHER_RELEASE:
+		errors.append("physical bow preview release missing")
+		return
+	await shot("20-archer-release")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -174,6 +207,7 @@ func run() -> void:
 	await shot("12-focus-recovery")
 	await preview_enemy_defense()
 	await preview_reactive_guard()
+	await preview_cave_archer()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")
