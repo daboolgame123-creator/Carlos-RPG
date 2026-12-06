@@ -1,0 +1,6 @@
+# GODOT-07C — second full regression review
+
+Head `ee34e0fd774e061fa6ceeb2cc2cb7bd8d088b946`, [run 47633955509](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47633955509).
+Previous legacy progression and combat-repair checks now pass (161 and 94 respectively); armory 155, lifecycle 102, speed 445, feedback 82, mount 117, follow 418, economy 201, caravans 13816, caravan paths 35900, production recovery 1249. All cumulative cave suites passed again. Full gate stopped at economic recovery with exactly "legacy core reset: combat". No later full tests or 30/90-day acceptance confirmed in this run.
+
+Inspection identified two remaining pre-cave comparisons: economic recovery compares every core section of its old collapse fixture to the original unrelocated state; commons exports compares the entire old F2 snapshot to the original unrelocated state. Use the existing independent cave migration expectation in both, retaining every comparison including the full F2 snapshot, and every economic repair/replay/conservation assertion. The latter is preventive, not an observed failure. No runtime modifications, fixture edits, relaxed checks or workflow changes. Re-run full gate before release or merge.

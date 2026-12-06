@@ -1,4 +1,5 @@
 extends SceneTree
+const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 # Positive proof uses untouched genesis and native NPC decisions only. Deliberate
 # negative/disablement cases are isolated clones of that observed world.
 const Scene = preload("res://game.tscn")
@@ -167,7 +168,7 @@ func run() -> void:
 	expect(old.ok,"authentic F2 save decode")
 	if old.ok:
 		var legacy = game(old.state)
-		expect(legacy.load_result.ok and legacy._snapshot.capture(legacy) == old.state,"F2 save assets/progress/contracts changed on load")
+		expect(legacy.load_result.ok and legacy._snapshot.capture(legacy) == CaveMigrationContract.expected(old.state,legacy._snapshot),"F2 save assets/progress/contracts changed beyond cave migration")
 		expect(legacy.world_audit().valid,"F2 migration ledger")
 		legacy.free()
 	var player: Dictionary = world.trade.player.duplicate(true)
