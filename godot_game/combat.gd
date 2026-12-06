@@ -78,6 +78,8 @@ var extra_threats: Array[Dictionary] = [
 	_dormant(&"armored_ruin", &"hollow", &"armored", Vector2(2470, 1020)),
 	_dormant(Cave.ARCHER_ID, Cave.REGION_ID, &"archer", Cave.ARCHER_HOME),
 	_dormant(Cave.GUARDIAN_ID, Cave.REGION_ID, &"guardian", Cave.GUARDIAN_HOME),
+	_dormant(Cave.MINE_GOBLIN_ID, Cave.REGION_ID, &"goblin", Cave.MINE_GOBLIN_HOME),
+	_dormant(Cave.DEEP_ARCHER_ID, Cave.REGION_ID, &"archer", Cave.DEEP_ARCHER_HOME),
 ]
 var _active_regions := {}
 var enemy_shots: Array[Dictionary] = []

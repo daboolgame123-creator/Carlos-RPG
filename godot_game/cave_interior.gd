@@ -20,6 +20,11 @@ const ARCHER_ID := &"cave_archer"
 const ARCHER_HOME := ORIGIN + Vector2(848,380)
 const GUARDIAN_ID := &"cave_guardian"
 const GUARDIAN_HOME := ORIGIN + Vector2(128,128)
+# New optional encounters in the 07D1 wings; original homes are immutable.
+const MINE_GOBLIN_ID := &"cave_mine_goblin"
+const MINE_GOBLIN_HOME := ORIGIN + Vector2(-176,272)
+const DEEP_ARCHER_ID := &"cave_deep_archer"
+const DEEP_ARCHER_HOME := ORIGIN + Vector2(1200,368)
 # A single optional landmark in the existing west alcove, not new terrain.
 const CHEST_POINT := ORIGIN + Vector2(880,224)
 const INSCRIPTION_ID := &"rock_cave_wayfarer"

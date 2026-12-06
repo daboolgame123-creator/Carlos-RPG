@@ -52,8 +52,8 @@ func _cycles() -> void:
 	var game = _game()
 	var wolf: Dictionary = game.combat.threats[0]
 	game.lifecycle.advance(game.clock.hours, game.player.position)
-	_expect(game.combat.threats.size() == 8 and game.combat.extra_threats.size() == 4 and game.combat.extra_threats[0].hp == 6, "old roster/new species activation")
-	_expect(game.world_audit().valid and game.lifecycle.state.created[&"iron_ore"] == 4, "opening new monster sources not explained")
+	_expect(game.combat.threats.size() == 8 and game.combat.extra_threats.size() == 6 and game.combat.extra_threats[0].hp == 6, "old roster/new species activation")
+	_expect(game.world_audit().valid and game.lifecycle.state.created[&"iron_ore"] == 6, "opening new monster sources not explained")
 	game.combat.damage_threat(wolf, wolf.actor, 32, &"sword")
 	var death: float = game.clock.hours
 	_expect(game.progression.state.total_xp == 60 and game.lifecycle.state.lives[wolf.id].due == death + Life.RESPAWN_HOURS, "kill reward or deadline")

@@ -99,7 +99,7 @@ func battle() -> void:
 	await step(n,120)
 	var g := goblin(n)
 	expect(n.player.hp == 8 and g.hp == 7 and not g.engaged and g.position == Cave.GOBLIN_HOME,"entry not safe")
-	expect(n.combat.threats.size() == 8 and n.combat.extra_threats.size() == 4,"unexpected monster roster")
+	expect(n.combat.threats.size() == 8 and n.combat.extra_threats.size() == 6,"unexpected monster roster")
 	expect(is_instance_valid(g.actor._warning_overlay) and g.actor._warning_overlay.material.light_mode == CanvasItemMaterial.LIGHT_MODE_UNSHADED,"cave tell contrast material")
 	n.player.position = g.position+Vector2(0,38)
 	await step(n,1)

@@ -53,9 +53,11 @@ func run() -> void:
 	expect(Cave.GUARDIAN_HOME.distance_to(Cave.ARRIVAL)>400.0 and Cave.GUARDIAN_HOME.distance_to(Cave.GOBLIN_HOME)>300.0,"entry or original goblin too close")
 	# Exact pre-boss 07B4 contract, with all prior state unchanged.
 	var prior: Dictionary = initial.duplicate(true)
-	prior.extensions.lifecycle.extra.pop_back()
-	prior.extensions.lifecycle.lives.erase(Cave.GUARDIAN_ID)
-	prior.extensions.progression.encounters.erase(Cave.GUARDIAN_ID)
+	# The pre-guardian roster has the first three extras only.
+	for id in [Cave.GUARDIAN_ID,Cave.MINE_GOBLIN_ID,Cave.DEEP_ARCHER_ID]:
+		prior.extensions.lifecycle.lives.erase(id)
+		prior.extensions.progression.encounters.erase(id)
+	prior.extensions.lifecycle.extra.resize(3)
 	expect(n._snapshot.validate(prior).ok,"07B4 roster rejected")
 	var migrated = game(prior)
 	expect(migrated.load_result.ok and migrated._snapshot.capture(migrated)==initial,"append-only boss migration mismatch")
