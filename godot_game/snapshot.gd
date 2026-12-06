@@ -49,6 +49,9 @@ var _extra_templates: Array = []
 var _bounds: Array[Rect2] = []
 var _places: Array = []
 var _module_models: Dictionary = {}
+# Runtime-only validator setting, enabled exclusively in a non-writing
+# cave playtest session. Ordinary saves still reject repeated guardians.
+var cave_playtest:=false
 
 func _init() -> void:
 	var models := {}
@@ -191,7 +194,7 @@ func validate(state: Dictionary) -> Dictionary:
 		if lifecycle.extra.size() not in [2,3,4,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
-			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour):
+			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour,cave_playtest):
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		for shot in lifecycle.enemy_shots:
 			if shot.owner in [CaveInterior.ARCHER_ID,CaveInterior.DEEP_ARCHER_ID]:

@@ -16,6 +16,7 @@ var _quit: Button
 var _resume: Button
 var _confirm_new := false
 var _in_session := false
+var _cave_playtest := false
 var _exit_without_save := false
 var _name: LineEdit
 
@@ -52,19 +53,24 @@ func _ready() -> void:
 	_name.hide()
 	_overlay.hide()
 
-func open_menu(in_session: bool, has_save: bool, message := "") -> void:
+func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=false) -> void:
 	_in_session = in_session
+	_cave_playtest=cave_playtest
 	_overlay.color = Color("#07100c80") if in_session else Color("#07100ce8")
 	_confirm_new = false
 	_name.hide()
 	_exit_without_save = false
 	Feedback.button(_resume, &"" if in_session else &"no_session")
-	Feedback.button(_save, &"" if in_session else &"no_session")
+	Feedback.button(_save, &"" if in_session and not _cave_playtest else &"no_session")
 	Feedback.button(_continue, &"" if has_save else &"no_save")
 	_new.text = "لعبة جديدة"
 	_quit.text = "احفظ واخرج" if in_session else "خروج"
 	_title.text = "كارلوس · استراحة" if in_session else "كارلوس · إقليم الطريق"
 	_message.text = message if not message.is_empty() else ("الحفظ تلقائي دوريًا وعند الخروج الطبيعي." if in_session else "عالم مستقل، وحياة تبدأ بقرارك.")
+	if _cave_playtest:
+		_title.text="كارلوس · اختبار الكهف"
+		_quit.text="خروج دون حفظ"
+		_message.text=message if not message.is_empty() else "وضع اختبار: تعود الوحوش عند الدخول. لا يُحفظ التقدم."
 	_overlay.show()
 
 func feedback(message: String) -> void:
@@ -79,7 +85,7 @@ func _request_new() -> void:
 	if not _confirm_new:
 		_confirm_new = true
 		_new.text = "أنشئ الشخصية"
-		_message.text = "اختر اسمك أدناه؛ إنسان بلا فئة ثابتة. سيصبح العالم الجديد خانة المتابعة عند حفظه."
+		_message.text = "اختر اسم شخصيتك للاختبار؛ لن تتغير خانة الحفظ الأصلية." if _cave_playtest else "اختر اسمك أدناه؛ إنسان بلا فئة ثابتة. سيصبح العالم الجديد خانة المتابعة عند حفظه."
 		_name.show()
 		_name.grab_focus()
 		return

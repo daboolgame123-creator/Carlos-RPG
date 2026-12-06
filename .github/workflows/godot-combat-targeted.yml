@@ -95,6 +95,14 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-goblin-tactics-test'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_goblin_tactics.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify read-only cave playtest respawn and normal save isolation
+        if: startsWith(github.ref_name, 'feature/godot-08d5-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-respawn-test'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_test_respawn.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_test_respawn.gd -- --cave-test-respawn
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compare original and batched cave rendering with pixel parity
         if: startsWith(github.ref_name, 'feature/godot-08d5-')
         timeout-minutes: 4

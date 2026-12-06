@@ -10,6 +10,8 @@ const GOODS := [&"gel", &"hide", &"iron_ore"]
 var state: Dictionary = {}
 var combat: Node
 var can_respawn: Callable
+# Explicit read-only owner playtest, never part of canonical saved rules.
+var cave_playtest:=false
 
 func configure(model: Node, hour: float, guard: Callable) -> void:
 	combat = model
@@ -49,14 +51,31 @@ func advance(hour: float, player_position: Vector2) -> void:
 			or player_position.distance_to(threat.position) < CORPSE_CLEARANCE \
 			or combat.road_claims.has(threat.id) or (can_respawn.is_valid() and not can_respawn.call(threat.id)):
 			continue
-		var item: StringName = Combat.SPECIES[threat.kind].loot
-		if life.generation >= 0 and threat.loot:
-			state.discarded[item] += 1
-		life.generation += 1
-		life.died_at = -1.0
-		life.due = -1.0
-		state.created[item] += 1
-		combat.respawn_threat(threat, life.generation)
+		_respawn(threat,life)
+
+func _respawn(threat: Dictionary,life: Dictionary) -> void:
+	var item: StringName = Combat.SPECIES[threat.kind].loot
+	if life.generation >= 0 and threat.loot:
+		state.discarded[item] += 1
+	life.generation += 1
+	life.died_at = -1.0
+	life.due = -1.0
+	state.created[item] += 1
+	combat.respawn_threat(threat, life.generation)
+
+# Invoke only after a successful portal entry in an explicitly unsavable
+# test session. Use the same accounting and generation/XP custody as
+# ordinary renewal. No teleporting, healing or duplication of living mobs.
+func respawn_cave_playtest(arrival: Vector2) -> int:
+	if not cave_playtest or arrival!=Cave.ARRIVAL: return 0
+	var count:=0
+	for threat in combat.all_threats():
+		if threat.region!=Cave.REGION_ID or threat.hp>0: continue
+		var life: Dictionary=state.lives[threat.id]
+		if life.generation>=MAX_GENERATION or arrival.distance_to(threat.home)<CORPSE_CLEARANCE or combat.road_claims.has(threat.id) or (can_respawn.is_valid() and not can_respawn.call(threat.id)): continue
+		_respawn(threat,life)
+		count+=1
+	return count
 
 func spawned(id: StringName) -> bool:
 	return state.lives[id].generation >= 0
@@ -64,7 +83,7 @@ func spawned(id: StringName) -> bool:
 static func _bag() -> Dictionary:
 	return {&"gel": 0, &"hide": 0, &"iron_ore": 0}
 
-static func validate(data: Variant, core: Array, extra: Array, hour: float) -> bool:
+static func validate(data: Variant, core: Array, extra: Array, hour: float, cave_playtest:=false) -> bool:
 	if not data is Dictionary or data.size() != 7 or data.get("version") != 1 \
 		or not data.get("lives") is Dictionary or data.lives.size() != core.size() + extra.size() \
 		or typeof(data.get("speed")) != TYPE_INT or data.speed not in [1, 2, 4] or not data.get("enemy_shots") is Array or data.enemy_shots.size() > 32:
@@ -78,7 +97,7 @@ static func validate(data: Variant, core: Array, extra: Array, hour: float) -> b
 	for threat in core + extra:
 		var life: Variant = data.lives.get(threat.id)
 		var is_extra: bool = threat in extra
-		var max_generation := 0 if threat.id == Cave.GUARDIAN_ID else MAX_GENERATION
+		var max_generation := 0 if threat.id == Cave.GUARDIAN_ID and not cave_playtest else MAX_GENERATION
 		if not life is Dictionary or life.size() != 3 or not _int(life.get("generation"), -1 if is_extra else 0, max_generation): return false
 		var generation: int = life.generation
 		for field in ["died_at", "due"]:

@@ -128,6 +128,8 @@ var _world_genesis: Dictionary = {}
 var boot_mode: StringName = &"menu"
 var incoming_snapshot: Dictionary = {}
 var persistence_enabled := true
+# Deliberate opt-in. Read the usual save but never write or autosave it.
+var cave_playtest := false
 var test_persistence_override := false
 var force_boot_menu := false
 var save_directory := "user://saves"
@@ -265,6 +267,11 @@ func _ready() -> void:
 	if "--benchmark" in arguments and "--benchmark-saves" in arguments:
 		test_persistence_override = true
 		save_directory = "user://saves/tests/benchmark-%d" % OS.get_process_id()
+	cave_playtest=cave_playtest or "--cave-test-respawn" in arguments
+	if cave_playtest:
+		persistence_enabled=false
+		test_persistence_override=false
+	_snapshot.cave_playtest=cave_playtest
 	_initialize_persistence_modules()
 	mount.configure(self)
 	mount.rejected.connect(_operation_rejected)
@@ -1257,6 +1264,9 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 	player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
 	stream.update_position(player.position)
+	if enter and cave_playtest and not persistence_enabled:
+		var restored: int=lifecycle.respawn_cave_playtest(player.position)
+		hud.notify("اختبار الكهف دون حفظ · عاد %d من الوحوش" % restored)
 	mount.sync()
 	_sync_caravan_views(0.0)
 	guild_views.sync(0.0)
@@ -1310,7 +1320,7 @@ func _open_session_menu(message := "") -> void:
 	player.show_sword_guard(false,Vector2.ZERO)
 	Input.action_release(&"guard")
 	_special_pending = false
-	session_menu.open_menu(session_started, _save_store.has_save(), message)
+	session_menu.open_menu(session_started, _save_store.has_save(), message,cave_playtest)
 
 func _resume_session() -> void:
 	if session_started:
@@ -1354,6 +1364,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	replacement.initial_character_name = character_name
 	replacement.incoming_snapshot = state.duplicate(true)
 	replacement.persistence_enabled = persistence_enabled
+	replacement.cave_playtest = cave_playtest
 	replacement.test_persistence_override = test_persistence_override
 	replacement.save_directory = save_directory
 	get_parent().add_child(replacement)
@@ -1370,7 +1381,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	return replacement
 
 func save_now() -> Dictionary:
-	if not persistence_enabled or not session_started:
+	if cave_playtest or not persistence_enabled or not session_started:
 		return {"ok": false, "error": "لم تبدأ جلسة قابلة للحفظ."}
 	_finish_save()
 	var state: Dictionary = _snapshot.capture(self)
@@ -1378,7 +1389,7 @@ func save_now() -> Dictionary:
 	return _last_save_result
 
 func _save_async() -> void:
-	if not persistence_enabled or not session_started:
+	if cave_playtest or not persistence_enabled or not session_started:
 		return
 	var capture_started := Time.get_ticks_usec()
 	var state: Dictionary = _snapshot.capture(self)
@@ -1421,6 +1432,7 @@ func _initialize_persistence_modules() -> void:
 	persistence_modules[&"village_livelihood"] = village_livelihood
 	lifecycle = MonsterLifecycle.new()
 	lifecycle.configure(combat, clock.hours, _can_respawn)
+	lifecycle.cave_playtest=cave_playtest and not persistence_enabled
 	hud.speed_requested.connect(_cycle_world_speed)
 	hud.show_speed(clock.rate)
 
