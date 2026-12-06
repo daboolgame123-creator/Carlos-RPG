@@ -29,6 +29,18 @@ var moving := false
 var running := false
 var dodging := false
 var sword_guard_direction := Vector2.ZERO
+var special_family: StringName=&""
+var special_direction:=Vector2.ZERO
+var special_reach:=0.0
+var special_cone:=0.0
+
+func show_special(family: StringName,direction: Vector2,reach: float,cone: float) -> void:
+	if family==special_family and direction==special_direction and reach==special_reach and cone==special_cone: return
+	special_family=family
+	special_direction=direction
+	special_reach=reach
+	special_cone=cone
+	queue_redraw()
 
 func show_sword_guard(active: bool, direction: Vector2) -> void:
 	var next := direction if active else Vector2.ZERO
@@ -122,6 +134,12 @@ func show_damage(actual: int) -> void:
 	damage_numbers.add_damage(actual)
 
 func _draw() -> void:
+	if role==ROLE_PLAYER and special_family!=&"":
+		var half:=acos(clampf(special_cone,-1.0,1.0))
+		var angle:=special_direction.angle()
+		draw_arc(Vector2.ZERO,special_reach,angle-half,angle+half,28,Color("#e4cd86"),2.0)
+		if special_cone>-1.0:
+			for edge in [-half,half]: draw_line(Vector2.ZERO,Vector2.from_angle(angle+float(edge))*special_reach,Color("#e4cd8680"),1.0)
 	if role==ROLE_PLAYER and not sword_guard_direction.is_zero_approx():
 		var heading := sword_guard_direction.angle()
 		draw_arc(Vector2(0,-8),20.0,heading-1.0472,heading+1.0472,12,Color("#e9cf8e"),3.0)

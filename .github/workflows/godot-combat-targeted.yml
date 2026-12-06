@@ -1,7 +1,7 @@
 name: GODOT combat targeted checks
 on:
   push:
-    branches: ['feature/godot-08a-*','feature/godot-08b-*']
+    branches: ['feature/godot-08a-*','feature/godot-08b-*','feature/godot-08c1-*']
     paths: ['godot_game/**', '.github/workflows/godot-combat-targeted.yml']
   workflow_dispatch:
 permissions:
@@ -32,10 +32,16 @@ jobs:
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_dodge.gd -- "--output=$PWD/combat-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify directional sword guard, attack sources and saved timing
-        if: startsWith(github.ref_name, 'feature/godot-08b-')
+        if: startsWith(github.ref_name, 'feature/godot-08b-') || startsWith(github.ref_name, 'feature/godot-08c1-')
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-guard-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_guard.gd -- "--output=$PWD/combat-proof"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify committed melee specials and shared cooldown
+        if: startsWith(github.ref_name, 'feature/godot-08c1-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-special-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_special.gd -- "--output=$PWD/combat-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Regression of existing combat, world speed, mount and save contracts
         run: |

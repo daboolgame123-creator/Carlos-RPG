@@ -48,6 +48,9 @@ var _dodge_label: Label
 var _guard_label: Label
 var _guard_bar: ProgressBar
 var _guard_card: Panel
+var _special_card: Panel
+var _special_label: Label
+var _special_bar: ProgressBar
 var _balance: Label
 var _goods: Label
 var _weapon: Label
@@ -116,6 +119,13 @@ func show_sword_guard(sword: bool, active: bool, cooldown: float, maximum: float
 	_guard_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
 	var caption := "صد F · جاهز" if cooldown<=0.0 else ("صد · نشط" if active else "صد · استعادة")
 	if _guard_label.text!=caption: _guard_label.text=caption
+
+func show_special(title: String,active: bool,cooldown: float,maximum: float) -> void:
+	_special_card.visible=not title.is_empty()
+	if title.is_empty(): return
+	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
+	var caption := "Q · "+title+" · "+("جاهزة" if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
+	if _special_label.text!=caption: _special_label.text=caption
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 	_health.max_value = max_hp
@@ -270,6 +280,20 @@ func _build_status() -> void:
 	_dodge_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_dodge_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
 	_dodge_bar.add_theme_stylebox_override("fill",_style(Color("#81b5a2"),Color("#81b5a2"),false))
+	_special_card=_panel(_chrome,Rect2(244,41,204,28))
+	_special_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_special_label=_label(_special_card,Rect2(5,2,194,15),"",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_special_bar=ProgressBar.new()
+	_special_card.add_child(_special_bar)
+	_special_bar.position=Vector2(6,19)
+	_special_bar.size=Vector2(192,4)
+	_special_bar.max_value=1.0
+	_special_bar.step=0.0
+	_special_bar.value=1.0
+	_special_bar.show_percentage=false
+	_special_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_special_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
+	_special_bar.add_theme_stylebox_override("fill",_style(GOLD,GOLD,false))
 	var player := _panel(_chrome, Rect2(454, 8, 178, 53))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
 	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
@@ -319,7 +343,7 @@ func _build_controls() -> void:
 	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
-	_help_card = _panel(_chrome, Rect2(420, 154, 212, 164), PANEL, BRASS)
+	_help_card = _panel(_chrome, Rect2(420, 138, 212, 180), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
 	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
@@ -328,7 +352,8 @@ func _build_controls() -> void:
 	_label(_help_card, Rect2(8, 87, 196, 15), "T · الحديث مع بعض السكان", 10, TEXT)
 	_label(_help_card, Rect2(8, 103, 196, 15), "زر أيمن أو V · مراوغة", 10, TEXT)
 	_label(_help_card, Rect2(8,119,196,15),"F · صد أمامي بالسيف",10,TEXT)
-	_label(_help_card, Rect2(8, 135, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
+	_label(_help_card, Rect2(8,135,196,15),"Q · قدرة السلاح المجهز",10,TEXT)
+	_label(_help_card, Rect2(8, 151, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
 	_help_card.hide()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)

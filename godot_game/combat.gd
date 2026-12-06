@@ -143,13 +143,15 @@ func equip(id: StringName) -> bool:
 
 const Guard = preload("res://player_guard.gd")
 var guard := Guard.new()
+const Special = preload("res://player_special.gd")
+var special := Special.new()
 
 func can_switch_weapon() -> bool:
-	return not guard.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+	return not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
-	if guard.active(): return
+	if guard.active() or special.active(): return
 	if player.mounted:
 		last_error = &"mounted_combat"
 		rejected.emit(last_error)
@@ -171,6 +173,38 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		_pending_time = weapon.windup
 
 
+func special_profile(family: StringName) -> Dictionary:
+	var definition: Dictionary=Special.DATA[family]
+	var profile: Dictionary=weapon_profile(family).duplicate()
+	profile.range+=definition.reach_bonus
+	profile.damage+=definition.bonus
+	profile.cone=definition.cone
+	profile.single=definition.single
+	return profile
+
+func begin_special(aim: Vector2) -> bool:
+	if player.mounted or player.hp<=0 or not Special.DATA.has(weapon_id) or armory.equipped_family()!=weapon_id or not can_switch_weapon() or _attack_cooldown>0.0: return false
+	if not special.begin(weapon_id,aim): return false
+	player.facing=special.state.direction
+	player_attacked.emit()
+	sync_special_view()
+	return true
+
+func sync_special_view() -> void:
+	if special.active():
+		var family: StringName=special.state.family
+		var profile := special_profile(family)
+		player.show_special(family,special.state.direction,profile.range,profile.cone)
+	else:
+		player.show_special(&"",Vector2.ZERO,0.0,0.0)
+
+func _resolve_special(family: StringName, aim: Vector2) -> void:
+	if player.hp<=0 or player.mounted or family!=weapon_id or armory.equipped_family()!=family: return
+	var profile := special_profile(family)
+	player.facing=aim
+	player.strike(profile.range)
+	_resolve_melee(family,aim,profile,Special.DATA[family].pierce_guard)
+
 func tick(delta: float) -> bool:
 	if lifecycle != null:
 		lifecycle.advance(current_hour(), player.global_position)
@@ -182,6 +216,9 @@ func tick(delta: float) -> bool:
 		if _pending_time <= 0.0:
 			_resolve_attack(_pending_weapon, _pending_direction)
 			_pending_weapon = &""
+	var committed := special.advance(delta)
+	if not committed.is_empty(): _resolve_special(committed.family,committed.direction)
+	sync_special_view()
 	_step_projectiles(delta)
 	var hurt := _step_enemy_shots(delta)
 
@@ -448,7 +485,7 @@ func player_threatened() -> bool:
 		if threat.hp > 0 and threat.engaged and not road_claims.has(threat.id): return true
 	for shot in enemy_shots:
 		if shot.position.distance_squared_to(player.position + AIM_OFFSET) < 250.0 * 250.0: return true
-	return _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
+	return special.active() or _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
@@ -479,6 +516,9 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		arrow.reset_physics_interpolation()
 		_shots.append(arrow)
 		return
+	_resolve_melee(id,aim,weapon)
+
+func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false) -> void:
 	var nearest: Dictionary = {}
 	var nearest_distance := INF
 	for threat in all_threats():
@@ -495,9 +535,9 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 					nearest_distance = offset.length_squared()
 					nearest = threat
 			else:
-				_damage(threat, actor, weapon.damage, id, player.global_position)
+				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard)
 	if not nearest.is_empty():
-		_damage(nearest, nearest.actor, weapon.damage, id, player.global_position)
+		_damage(nearest, nearest.actor, weapon.damage, id, player.global_position,pierce_guard)
 
 
 func _step_projectiles(delta: float) -> void:
@@ -516,16 +556,16 @@ func _step_projectiles(delta: float) -> void:
 			shot.queue_free()
 
 
-func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF) -> void:
-	damage_threat(threat, actor, amount, weapon, source)
+func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false) -> void:
+	damage_threat(threat, actor, amount, weapon, source,pierce_guard)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF) -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false) -> bool:
 	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
 	if before <= 0 or amount <= 0:
 		return false
-	if threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
+	if not pierce_guard and threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
 		var position: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 		var facing: Vector2 = actor.facing if is_instance_valid(actor) else threat.aim
 		if (source - position).normalized().dot(facing) > 0.5:
@@ -552,6 +592,8 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	special.cancel()
+	sync_special_view()
 	_pending_weapon = &""
 	_effect.advance(_effect.time_left, weapon_id, player.facing)
 	for shot in _shots:

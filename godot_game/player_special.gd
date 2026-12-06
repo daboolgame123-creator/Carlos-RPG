@@ -1,0 +1,52 @@
+extends RefCounted
+## Shared real-time recovery across weapon families. Only a committed attack
+## is persisted; no resource, damage, range or target data is trusted from saves.
+const COOLDOWN := 3.0
+const EPS := 0.000001
+const DATA := {
+	&"sword":{"title":"دائرة النصل","windup":0.35,"reach_bonus":12.0,"cone":-1.0,"bonus":0,"single":false,"pierce_guard":false},
+	&"axe":{"title":"كاسر الدرع","windup":0.40,"reach_bonus":5.0,"cone":0.82,"bonus":1,"single":true,"pierce_guard":true},
+}
+var state := idle()
+
+static func idle() -> Dictionary:
+	return {"version":1,"remaining":0.0,"cooldown":0.0,"family":&"","direction":Vector2.ZERO}
+
+func active() -> bool:
+	return state.remaining>0.0
+
+func begin(family: StringName, direction: Vector2) -> bool:
+	if state.cooldown>0.0 or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
+	state={"version":1,"remaining":DATA[family].windup,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}
+	return true
+
+func cancel() -> void:
+	state.remaining=0.0
+	state.family=&""
+	state.direction=Vector2.ZERO
+
+func reset() -> void:
+	state=idle()
+
+func advance(delta: float) -> Dictionary:
+	var impact := {}
+	if state.cooldown<=0.0: return impact
+	state.cooldown=maxf(0.0,state.cooldown-delta)
+	if active():
+		state.remaining=maxf(0.0,state.remaining-delta)
+		if state.remaining<=EPS:
+			impact={"family":state.family,"direction":state.direction}
+			cancel()
+	if state.cooldown<=EPS: reset()
+	return impact
+
+static func validate(data: Variant) -> bool:
+	if not data is Dictionary or data.size()!=5 or data.get("version")!=1: return false
+	for key in ["remaining","cooldown"]:
+		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
+	if not data.get("direction") is Vector2 or not data.direction.is_finite(): return false
+	if typeof(data.get("family"))!=TYPE_STRING_NAME or data.remaining<0.0 or data.cooldown<=0.0 or data.cooldown>COOLDOWN: return false
+	if data.remaining==0.0: return data.family==&"" and data.direction==Vector2.ZERO
+	if not DATA.has(data.family): return false
+	var windup: float=DATA[data.family].windup
+	return data.remaining<=windup and absf(data.direction.length()-1.0)<0.001 and absf(data.cooldown-data.remaining-(COOLDOWN-windup))<0.00001
