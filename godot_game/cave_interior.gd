@@ -15,6 +15,8 @@ const EXIT_POINT := ORIGIN + Vector2(480, 688)
 const GOBLIN_HOME := ORIGIN + Vector2(480,300)
 const ARCHER_ID := &"cave_archer"
 const ARCHER_HOME := ORIGIN + Vector2(848,380)
+const GUARDIAN_ID := &"cave_guardian"
+const GUARDIAN_HOME := ORIGIN + Vector2(128,128)
 # A single optional landmark in the existing west alcove, not new terrain.
 const CHEST_POINT := ORIGIN + Vector2(880,224)
 const INSCRIPTION_ID := &"rock_cave_wayfarer"
@@ -26,11 +28,14 @@ const AMBIENT := Color(0.54, 0.58, 0.69)
 const FLOORS := [
 	Rect2i(12, 18, 6, 4), Rect2i(14, 12, 2, 7), Rect2i(7, 5, 16, 8),
 	Rect2i(22, 8, 4, 3), Rect2i(25, 6, 3, 7), Rect2i(4, 8, 4, 4),
+	# Northwest chamber and two-tile approach; old floors/rocks stay intact.
+	Rect2i(1, 1, 6, 6), Rect2i(6, 5, 2, 2),
 ]
 const ROCKS := [Vector2i(9, 6), Vector2i(20, 11), Vector2i(13, 8), Vector2i(26, 7)]
 const TORCHES := [
 	Vector2(410, 625), Vector2(550, 625), Vector2(454, 544),
 	Vector2(276, 210), Vector2(680, 210), Vector2(372, 370), Vector2(162, 310),
+	Vector2(64, 76), Vector2(192, 76),
 ]
 const CRYSTALS := [Vector2(850, 270), Vector2(837, 375), Vector2(608, 198)]
 static var _glow_texture: GradientTexture2D
@@ -116,7 +121,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	# Match the exterior's muted earth/stone palette and small pixel clusters.
-	# Solid cells are still the exact07A2 layout; surface texture has no tile grid.
+	# Preserve all existing floors, and extend only into the northwest chamber.
 	draw_rect(Rect2(Vector2.ZERO, BOUNDS.size), Color("#151d1d"))
 	var random := RandomNumberGenerator.new()
 	random.seed = 71303
@@ -170,6 +175,12 @@ func _draw() -> void:
 		draw_line(inscription+Vector2(-8,-5+i*3),inscription+Vector2(6-i*2,-5+i*3),Color("#414b43"),1)
 	for p in [Vector2(236,340),Vector2(231,344),Vector2(226,339)]:
 		draw_rect(Rect2(p,Vector2(2,3)),Color("#a09d80"))
+	# Broken ceremonial stonework hints at the guardian without blocking dodges.
+	var altar := GUARDIAN_HOME-ORIGIN
+	draw_rect(Rect2(altar+Vector2(-38,-38),Vector2(76,76)),Color("#484e45"))
+	draw_rect(Rect2(altar+Vector2(-34,-34),Vector2(68,68)),Color("#6d6d5b"),false,2)
+	for offset in [Vector2(-32,-32),Vector2(32,-32),Vector2(-32,32),Vector2(32,32)]:
+		draw_rect(Rect2(altar+offset-Vector2(3,3),Vector2(6,6)),Color("#a29a7a"))
 	# The chest is low foreground decoration on the existing floor, not a collider.
 	# Open/closed art derives from the unique weapon's actual custody.
 	var chest := CHEST_POINT-ORIGIN

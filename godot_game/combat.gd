@@ -38,6 +38,9 @@ const SPECIES := {
 	&"armored": {"name": "كوبلن مدرع", "loot": &"iron_ore", "hp": 12, "radius": 9.0, "speed": 42.0,
 		"detect": 125.0, "leash": 160.0, "reach": 32.0, "cone": 0.55, "tell": 0.65,
 		"cooldown": 1.15, "damage": 2},
+	&"guardian": {"name": "حارس الصخر", "loot": &"iron_ore", "hp": 18, "radius": 12.0, "speed": 52.0,
+		"detect": 146.0, "leash": 176.0, "reach": 54.0, "cone": 0.40, "tell": 0.70,
+		"cooldown": 1.20, "damage": 2},
 }
 const RESOURCE_NAMES := {&"gel": "هلام", &"hide": "جلد", &"iron_ore": "خام حديد"}
 
@@ -74,6 +77,7 @@ var extra_threats: Array[Dictionary] = [
 	_dormant(&"archer_ridge", &"forest", &"archer", Vector2(2820, 380)),
 	_dormant(&"armored_ruin", &"hollow", &"armored", Vector2(2470, 1020)),
 	_dormant(Cave.ARCHER_ID, Cave.REGION_ID, &"archer", Cave.ARCHER_HOME),
+	_dormant(Cave.GUARDIAN_ID, Cave.REGION_ID, &"guardian", Cave.GUARDIAN_HOME),
 ]
 var _active_regions := {}
 var enemy_shots: Array[Dictionary] = []
@@ -243,7 +247,63 @@ func warm_up() -> void:
 	viewport.queue_free()
 
 
+# For the guardian, the existing saved species-specific step_clock is a
+# discrete attack mode: 0 before the first tell, 1 sweep, 2 radial slam.
+# It stays locked through windup, strike and recovery, including save/resume.
+static func guardian_profile(mode: float) -> Dictionary:
+	var profile: Dictionary = SPECIES[&"guardian"].duplicate()
+	if mode == 2.0:
+		profile.merge({"reach":63.0,"cone":-1.0,"tell":0.90,"cooldown":1.45,"damage":3},true)
+	return profile
+
+func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
+	var base: Dictionary = SPECIES[&"guardian"]
+	var target := player.global_position
+	var offset := target-actor.global_position
+	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
+	var eligible: bool = same_space(target,actor.global_position) and Cave.BOUNDS.has_point(target) \
+		and target.distance_to(threat.home) <= base.leash
+	threat.cooldown = maxf(0.0,threat.cooldown-delta)
+	if not eligible:
+		_return_home(threat,actor,base.speed,delta)
+		return false
+	if threat.windup > 0.0:
+		var locked := guardian_profile(threat.step_clock)
+		threat.windup = maxf(0.0,threat.windup-delta)
+		actor.show_warning(threat.windup,locked.tell,threat.aim)
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position = actor.global_position
+		return _impact(threat,actor,locked) if threat.windup <= 0.0 else false
+	var detection: float = base.leash if threat.engaged else base.detect
+	if offset.length() > detection or _blocked(actor.global_position,target):
+		_return_home(threat,actor,base.speed,delta)
+		return false
+	if not threat.engaged:
+		_notify("حارس الصخر — راقب إنذار الهجمة واغتنم فترة تعافيه.")
+	threat.engaged = true
+	# A genuine recovery window: no chasing and no new attack until it ends.
+	if threat.cooldown > 0.0:
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position = actor.global_position
+		return false
+	var next_mode := 2.0 if threat.step_clock == 1.0 else 1.0
+	var attack := guardian_profile(next_mode)
+	if offset.length() <= attack.reach:
+		threat.step_clock = next_mode
+		threat.windup = attack.tell
+		threat.aim = facing
+		actor.warning_range = attack.reach
+		actor.warning_cone = attack.cone
+		actor.facing = facing
+		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.show_warning(threat.windup,attack.tell,facing)
+	else:
+		_approach(threat,actor,attack,facing,offset.length(),delta)
+	threat.position = actor.global_position
+	return false
+
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
+	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
 	var profile: Dictionary = SPECIES[threat.kind]
 	var territory: Rect2 = TERRITORIES[threat.region]
 	var target := player.global_position
@@ -382,7 +442,7 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 		threat.windup = 0.0
 	threat.engaged = false
 	threat.lunge = 0.0
-	threat.step_clock = 0.0
+	if threat.kind != &"guardian": threat.step_clock = 0.0
 	var to_home: Vector2 = threat.home - actor.global_position
 	if to_home.length_squared() > 0.2:
 		actor.drive(to_home.normalized(), minf(speed, to_home.length() / delta), delta)
@@ -467,7 +527,10 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		actor.disable_collisions()
 		actor.velocity = Vector2.ZERO
 		actor.show_loot(threat.loot)
-		_notify("سقط %s. اقترب من الغنيمة لالتقاطها." % SPECIES[threat.kind].name)
+		if threat.id == Cave.GUARDIAN_ID:
+			_notify("هزمت حارس الصخر! لن يعود. يمكنك جمع غنيمته.")
+		else:
+			_notify("سقط %s. اقترب من الغنيمة لالتقاطها." % SPECIES[threat.kind].name)
 	return true
 
 
@@ -502,7 +565,7 @@ func _find_loot() -> Dictionary:
 
 
 func _spawn(threat: Dictionary) -> void:
-	var profile: Dictionary = SPECIES[threat.kind]
+	var profile: Dictionary = guardian_profile(threat.step_clock) if threat.kind == &"guardian" else SPECIES[threat.kind]
 	var actor := MonsterActor.new()
 	actor.kind = threat.kind
 	actor.body_radius = profile.radius

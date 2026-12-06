@@ -1,7 +1,7 @@
 name: GODOT cave targeted checks
 on:
   push:
-    branches: [feature/godot-07a3-cave-style, feature/godot-07a4-rock-facade, feature/godot-07b1-cave-combat, feature/godot-07b2-cave-discovery, feature/godot-07b3-cave-archer, feature/godot-07b4-cave-treasure]
+    branches: [feature/godot-07a3-cave-style, feature/godot-07a4-rock-facade, feature/godot-07b1-cave-combat, feature/godot-07b2-cave-discovery, feature/godot-07b3-cave-archer, feature/godot-07b4-cave-treasure, feature/godot-07b5-rock-guardian]
     paths: ['godot_game/**', '.github/workflows/godot-cave-targeted.yml', 'engineering/evidence/godot07a3/**', 'engineering/evidence/godot07a4/**', 'engineering/evidence/godot07b1/**']
   workflow_dispatch:
 permissions:
@@ -36,7 +36,7 @@ jobs:
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify only cave combat, original combat and generation contracts
-        if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery' || github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure'
+        if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery' || github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian'
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B1-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_combat.gd -- "--output=$PWD/cave-proof/combat"
@@ -46,24 +46,30 @@ jobs:
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_lifecycle.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify optional cave landmark and discovery persistence
-        if: github.ref_name == 'feature/godot-07b2-cave-discovery' || github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure'
+        if: github.ref_name == 'feature/godot-07b2-cave-discovery' || github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian'
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B2-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_discovery.gd -- "--output=$PWD/cave-proof/discovery"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify eastern archer, lifecycle migration and projectile isolation
-        if: github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure'
+        if: github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian'
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B3-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_archer.gd -- "--output=$PWD/cave-proof/archer"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify finite cave treasure and original ownership contracts
-        if: github.ref_name == 'feature/godot-07b4-cave-treasure'
+        if: github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian'
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B4-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_treasure.gd -- "--output=$PWD/cave-proof/treasure"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_armory.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify finite rock guardian, two telegraphs and recovery
+        if: github.ref_name == 'feature/godot-07b5-rock-guardian'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B5-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_guardian.gd -- "--output=$PWD/cave-proof/guardian"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Export exact cave Windows candidate
         if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery'

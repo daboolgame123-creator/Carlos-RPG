@@ -155,9 +155,10 @@ func validate(state: Dictionary) -> Dictionary:
 	if has_lifecycle:
 		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
-		# The only accepted prior roster has the two original extras in order.
-		# Validate every old field before the append-only migration on apply.
-		var templates := _extra_templates.slice(0,2) if lifecycle.extra.size() == 2 else _extra_templates
+		# Only the exact previous ordered rosters (2 or 3 extras) and current
+		# roster are accepted. Validate fully before append-only migration.
+		if lifecycle.extra.size() not in [2,3,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour):
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
@@ -271,7 +272,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			checked = validate(state)
 			if not checked.ok: return checked
 			break
-	if state.extensions.has(&"lifecycle") and state.extensions[&"lifecycle"].extra.size() == 2:
+	if state.extensions.has(&"lifecycle") and state.extensions[&"lifecycle"].extra.size() < _extra_templates.size():
 		state = _expand_cave_roster(state)
 		checked = validate(state)
 		if not checked.ok: return checked
@@ -717,6 +718,10 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 		for key in ["cooldown", "windup", "lunge", "step_clock"]:
 			if not _num(threat[key], 0, 1000000000.0):
 				return false
+		if threat.kind == &"guardian":
+			if threat.step_clock not in [0.0,1.0,2.0] or threat.lunge != 0.0: return false
+			var attack := Combat.guardian_profile(threat.step_clock)
+			if threat.windup > attack.tell or threat.cooldown > attack.cooldown or (threat.windup > 0.0 and threat.step_clock == 0.0): return false
 		if not threat.pose.is_empty():
 			if not _pose(threat.pose, Combat.SPECIES[threat.kind].hp, true) or threat.pose.position != threat.position \
 				or threat.pose.hp != threat.hp or not _shape(threat.pose.warning, ["time", "duration", "aim", "loot_visible"]) \
@@ -725,18 +730,18 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 				return false
 	return true
 
-# Prior canonical saves are validated as-is, then receive one dormant life.
-# No loot, XP, currency or generation is minted by loading the save.
+# Prior canonical saves are validated as-is, then receive missing dormant
+# lives in the trusted roster order. No loot, XP or generation on loading.
 func _expand_cave_roster(source: Dictionary) -> Dictionary:
 	var result := source.duplicate(true)
 	if not result.extensions.has(&"lifecycle"): return result
 	var recurrent: Dictionary = result.extensions[&"lifecycle"]
-	if recurrent.extra.size() != 2: return result
-	var record: Dictionary = _extra_templates[2].duplicate(true)
-	record.pose = {}
-	recurrent.extra.append(record)
-	recurrent.lives[CaveInterior.ARCHER_ID] = {"generation":-1,"died_at":-1.0,"due":result.clock.hours}
-	result.extensions[&"progression"].encounters[CaveInterior.ARCHER_ID] = Progression._encounter(0,-1)
+	for index in range(recurrent.extra.size(),_extra_templates.size()):
+		var record: Dictionary = _extra_templates[index].duplicate(true)
+		record.pose = {}
+		recurrent.extra.append(record)
+		recurrent.lives[record.id] = {"generation":-1,"died_at":-1.0,"due":result.clock.hours}
+		result.extensions[&"progression"].encounters[record.id] = Progression._encounter(0,-1)
 	return result
 
 func _upgrade_cave_rewards(source: Dictionary) -> Dictionary:
