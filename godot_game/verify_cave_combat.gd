@@ -124,7 +124,9 @@ func battle() -> void:
 	await step(n,28)
 	expect(n.player.hp == hp-1,"standing in goblin swing did not deal1")
 	n.player.position = g.actor.position+Vector2(0,26)
-	n.combat.attack(Vector2.UP); await step(n,1)
+	n.combat.attack(Vector2.UP)
+	expect(g.hp==7,"native sword damaged before contact")
+	await step(n,5)
 	expect(g.hp < 7 and g.hp > 0,"native sword did not wound")
 	n = await roundtrip(n,"wounded")
 	var wounded_hp: int = goblin(n).hp

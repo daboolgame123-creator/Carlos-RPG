@@ -152,6 +152,7 @@ func _real_attacks() -> void:
 	var original: Dictionary = game.progression.state.duplicate(true)
 	game.player.position = Vector2(2300, 306)
 	combat.attack(Vector2.DOWN)
+	for frame in 5: combat.tick(1.0/60.0)
 	_expect(game.progression.state == original, "swinging into air awarded XP")
 	combat._clear_attacks()
 	combat._attack_cooldown = 0.0
@@ -168,7 +169,9 @@ func _real_attacks() -> void:
 	game.add_child(wall)
 	await physics_frame
 	await physics_frame
+	combat.road_claims[wolf.id]=1
 	combat.attack(Vector2.RIGHT)
+	for frame in 5: combat.tick(1.0/60.0)
 	_expect(wolf.hp == 6 and game.progression.state == original, "blocked/fictitious melee awarded XP")
 	wall.queue_free()
 	await physics_frame
@@ -176,7 +179,9 @@ func _real_attacks() -> void:
 	combat._clear_attacks()
 	combat._attack_cooldown = 0.0
 	combat.attack(Vector2.RIGHT)
+	for frame in 5: combat.tick(1.0/60.0)
 	_expect(wolf.hp == 4 and game.progression.state.masteries[&"sword"].xp == 20, "real melee damage failed mastery hookup")
+	combat.road_claims.erase(wolf.id)
 	combat._clear_attacks()
 	combat._attack_cooldown = 0.0
 	combat.equip(&"bow")

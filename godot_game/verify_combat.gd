@@ -148,12 +148,15 @@ func _check_weapons_and_loot() -> void:
 	_player.position = Vector2(2500, 270)
 	_expect(not _combat.equip(&"unknown"), "unknown weapon equipped")
 	_combat.attack(Vector2.LEFT)
-	_expect(wolf_body.hp == 6, "sword hit behind the aimed direction")
+	_expect(wolf_body.hp == 6, "sword dealt damage before contact")
 	_expect(not _combat.equip(&"axe"), "weapon switched during sword swing")
 	await _advance(22)
+	_expect(wolf_body.hp == 6, "sword hit behind the aimed direction")
 	_combat.attack(Vector2.RIGHT)
-	_expect(wolf_body.hp == 4, "sword missed aimed nearby wolf")
-	await _advance(22)
+	_expect(wolf_body.hp == 6, "aimed sword dealt immediate damage")
+	await _advance(5)
+	_expect(wolf_body.hp == 4, "sword missed aimed nearby wolf at contact")
+	await _advance(17)
 
 	var slime := _threat(&"slime_spring")
 	var slime_body: Monster = slime.actor

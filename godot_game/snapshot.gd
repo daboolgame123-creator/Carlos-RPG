@@ -17,6 +17,7 @@ const Dodge = preload("res://player_dodge.gd")
 const Guard = preload("res://player_guard.gd")
 const Special = preload("res://player_special.gd")
 const Resources = preload("res://combat_resources.gd")
+const SwordCombo = preload("res://sword_combo.gd")
 const Mount = preload("res://mount.gd")
 const CaveInterior = preload("res://cave_interior.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
@@ -118,6 +119,7 @@ func capture(game: Node) -> Dictionary:
 	if game.combat.guard.state.cooldown>0.0: extensions[&"guard"]=game.combat.guard.state.duplicate()
 	if game.combat.special.state.cooldown>0.0: extensions[&"special"]=game.combat.special.state.duplicate()
 	if not game.combat.resources.full(): extensions[&"combat_resources"]=game.combat.resources.state.duplicate()
+	if game.combat.sword_combo.active(): extensions[&"sword_combo"]=game.combat.sword_combo.capture()
 	extensions[&"mount"] = game.mount.state.duplicate()
 	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
@@ -166,6 +168,12 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_SPECIAL_INVALID")
 	if state.extensions.has(&"combat_resources") and not Resources.validate(state.extensions[&"combat_resources"]):
 		return _bad("SNAPSHOT_COMBAT_RESOURCES_INVALID")
+	if state.extensions.has(&"sword_combo"):
+		var combo: Variant=state.extensions[&"sword_combo"]
+		if not SwordCombo.validate(combo) or combo.move not in [1,2,3]:
+			return _bad("SNAPSHOT_SWORD_COMBO_INVALID")
+		if state.combat.weapon_id!=&"sword" or state.combat.pending_weapon!=&"" or state.combat.effect.time_left>0.0 or absf(state.combat.attack_cooldown-(SwordCombo.duration(combo.move,combo.period)-combo.elapsed))>0.00001:
+			return _bad("SNAPSHOT_SWORD_COMBO_CLOCK_INVALID")
 	var growth: Variant = state.extensions.get(&"progression", {})
 	var has_lifecycle: bool = state.extensions.has(&"lifecycle")
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
@@ -238,6 +246,9 @@ func validate(state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"special") and state.extensions[&"special"].remaining>0.0:
 		if state.player.hp<=0 or state.combat.weapon_id!=state.extensions[&"special"].family or state.combat.pending_weapon!=&"" or state.combat.attack_cooldown>0.0 or state.extensions.get(&"mount",{}).get("mounted",false) or not state.economy.player_job.is_empty() or state.extensions.get(&"dodge",{}).get("remaining",0.0)>0.0 or state.extensions.get(&"guard",{}).get("remaining",0.0)>0.0:
 			return _bad("SNAPSHOT_SPECIAL_CONTEXT_INVALID")
+	if state.extensions.has(&"sword_combo"):
+		if state.player.hp<=0 or state.extensions.get(&"mount",{}).get("mounted",false) or state.extensions.get(&"dodge",{}).get("remaining",0.0)>0.0 or state.extensions.get(&"guard",{}).get("remaining",0.0)>0.0 or state.extensions.get(&"special",{}).get("remaining",0.0)>0.0:
+			return _bad("SNAPSHOT_SWORD_COMBO_CONTEXT_INVALID")
 	if state.extensions.has(&"mount") and state.extensions[&"mount"].mounted and not state.economy.player_job.is_empty():
 		return _bad("SNAPSHOT_MOUNT_WORK_INVALID")
 	if state.extensions.has(&"economic_recovery"):
@@ -271,7 +282,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -319,7 +330,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -354,6 +365,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.guard.state=state.extensions.get(&"guard",Guard.idle()).duplicate()
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
 	game.combat.resources.state=state.extensions.get(&"combat_resources",Resources.initial()).duplicate()
+	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
 	game._sprint_exhausted=false
 	game._special_pending=false
 	game._guard_pending=false

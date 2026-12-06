@@ -94,23 +94,29 @@ func _swords_and_numbers() -> void:
 		await physics_frame
 		var wolf: Dictionary = game.combat.threats[0]
 		game.player.position = wolf.home - Vector2(43, 0)
-		game.combat.attack(Vector2.RIGHT)
-		_expect(wolf.hp == (6 if item == &"starter_sword" else 3), "actual sword range/damage at 43 pixels")
-		var profile: Dictionary = game.combat.weapon_profile(&"sword")
-		var first: int = wolf.hp
-		game.combat.attack(Vector2.RIGHT)
-		_expect(wolf.hp == first, "same-frame cooldown bypass")
-		game.player.position = wolf.home - Vector2(30, 0)
-		# Isolate weapon timing from enemy AI while using the real combat tick.
+		# Keep target position fixed across the new windup/contact, not just the old instant hit.
 		game.combat.road_claims[wolf.id] = 1
-		for frame in 20: game.combat.tick(1.0 / 60.0)
 		game.combat.attack(Vector2.RIGHT)
-		_expect(wolf.hp == (4 if item == &"starter_sword" else 3), "actual basic/long period at 0.333 seconds")
+		_expect(wolf.hp == 6, "damage before sword contact")
+		var profile: Dictionary = game.combat.weapon_profile(&"sword")
+		var energy: float=game.combat.resources.state.stamina
+		game.combat.attack(Vector2.RIGHT)
+		_expect(game.combat.resources.state.stamina==energy and wolf.hp==6, "same-frame cooldown bypass")
+		for frame in 7: game.combat.tick(1.0 / 60.0)
+		_expect(wolf.hp == (6 if item == &"starter_sword" else 3), "actual sword range/damage at 43 pixels")
+		game.player.position = wolf.home - Vector2(30, 0)
+		for frame in 13: game.combat.tick(1.0 / 60.0)
+		game.combat.attack(Vector2.RIGHT)
 		if item == &"oak_sword":
+			_expect(game.combat.resources.state.stamina==energy and game.combat.sword_combo.state.move==1 and wolf.hp==3, "long sword started before 0.44 seconds")
 			for frame in 7: game.combat.tick(1.0 / 60.0)
-			game.combat.attack(Vector2.RIGHT)
-			_expect(wolf.hp == 0, "long sword did not become available after 0.45 seconds")
+			_expect(game.combat.sword_combo.state.move==2 and game.combat.resources.state.stamina==energy-8.0 and wolf.hp==3, "long sword buffered stroke did not commit at recovery")
+			for frame in 10: game.combat.tick(1.0 / 60.0)
+			_expect(wolf.hp==0, "long sword second contact failed")
 		else:
+			_expect(game.combat.sword_combo.state.move==1 and game.combat.resources.state.stamina==energy-8.0 and wolf.hp==6, "basic sword not ready at 0.333 seconds")
+			for frame in 5: game.combat.tick(1.0 / 60.0)
+			_expect(wolf.hp==4, "basic sword contact failed")
 			game.combat.damage_threat(wolf, wolf.actor, 99, &"sword")
 		var popup = wolf.actor.damage_numbers
 		_expect(popup != null and popup.entries.size() == 2 and popup.entries[-1].amount == (4 if item == &"starter_sword" else 3), "actual damage numbers duplicated or overkill displayed")

@@ -36,6 +36,12 @@ jobs:
         run: |
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_sword_combo_model.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify live normal sword combo, movement and disk resume
+        if: startsWith(github.ref_name, 'feature/godot-08d3-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-sword-combo-live'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_sword_combo_live.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify directional sword guard, attack sources and saved timing
         if: startsWith(github.ref_name, 'feature/godot-08b-') || startsWith(github.ref_name, 'feature/godot-08c1-') || startsWith(github.ref_name, 'feature/godot-08d1-') || startsWith(github.ref_name, 'feature/godot-08d2-') || startsWith(github.ref_name, 'feature/godot-08d3-')
         run: |

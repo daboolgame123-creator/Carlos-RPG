@@ -111,7 +111,9 @@ func run() -> void:
 	# Real sword input wounds the boss; native settlement below isolates
 	# permanent reward tests from human timing/balance.
 	n.player.position = threat.position+Vector2(28,0)
-	n.combat.attack(Vector2.LEFT); await step(n,1)
+	n.combat.attack(Vector2.LEFT)
+	expect(threat.hp==18,"native sword damaged before contact")
+	await step(n,5)
 	expect(threat.hp==16,"native sword hit failed")
 	var wounded: int = threat.hp
 	n.player.position = Cave.ORIGIN+Vector2(480,668); n._interact()

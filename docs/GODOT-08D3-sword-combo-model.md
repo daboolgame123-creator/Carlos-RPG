@@ -15,3 +15,8 @@ Baseline: `0cca40cdbfcfffa0ce69eb995dcc29f8943999eb` (08D2, successful targeted 
 - https://doi.org/10.1109/TG.2021.3072241 — game feel: physicality, feedback and support for intent.
 - https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i- — prioritize animation and fast timing iteration.
 - https://www.jacobfernandez.dev/projects/combat-system — timing-driven contact and bounded buffering as a concrete developer implementation. Values above are not copied from these games.
+
+## 08D3 normal-sword integration candidate
+This follow-up connects normal sword attacks through the same live and direct combat path. Q remains the older special until a separately verified focus integration. _attack_cooldown is a derived compatibility mirror while a sword stroke is active; the elapsed sword timeline is authoritative. Old saves without the optional extension retain the legacy pending/effect timing. New saves do not replay an already elapsed contact or persist an uncommitted key press. Sprinting is suppressed during committed normal strokes and movement is reduced but not frozen. No dodge cancellation or hit feedback changes yet.
+
+Tests expecting old instant damage now assert no pre-contact damage and check the same damage/range/XP at the new contact. The long-sword test checks the intentionally changed late-buffer behavior and does not accept early spending or damage. The original cave completion regression remains required. CI must pass before calling this candidate verified.

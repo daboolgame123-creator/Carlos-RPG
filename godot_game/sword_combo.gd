@@ -41,10 +41,16 @@ func active() -> bool:
 func progress() -> float:
 	return float(state.elapsed)/duration(state.move,state.period) if active() else 0.0
 
-func reset() -> void:
-	state=idle()
+func remaining() -> float:
+	return maxf(0.0,duration(state.move,state.period)-float(state.elapsed)) if active() else 0.0
+
+func discard_buffer() -> void:
 	_buffered=false
 	_next_aim=Vector2.ZERO
+
+func reset() -> void:
+	state=idle()
+	discard_buffer()
 
 static func _aim_ok(aim: Vector2) -> bool:
 	return aim.is_finite() and not aim.is_zero_approx()

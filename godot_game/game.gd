@@ -310,7 +310,7 @@ func _physics_process(delta: float) -> void:
 	if dodge.active() and not dodge_allowed: dodge.cancel()
 	if _dodge_pending:
 		_dodge_pending=false
-		if dodge_allowed and not combat.special.active() and not combat.guard.active() and combat._pending_weapon==&"":
+		if dodge_allowed and not combat.sword_combo.active() and not combat.special.active() and not combat.guard.active() and combat._pending_weapon==&"":
 			var heading: Vector2 = player.facing if direction.is_zero_approx() else direction
 			if dodge.state.cooldown<=0.0:
 				if not combat.resources.can_spend_stamina(Resources.DODGE_COST): combat.resource_rejected()
@@ -340,9 +340,19 @@ func _physics_process(delta: float) -> void:
 	if dodging_this_frame:
 		direction=dodge.state.direction
 		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
+	# A new normal sword stroke begins before movement so its slowdown applies
+	# on the commitment frame as well. Keep E/portal interaction priority.
+	if _attack_pending and combat.weapon_id==&"sword" and not _interact_pending:
+		_attack_pending=false
+		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
+			combat.attack(_attack_direction)
+		_attack_direction=Vector2.ZERO
+	var sword_this_frame: bool=combat.sword_combo.active()
+	if sword_this_frame:
+		speed*=combat.sword_movement_factor()
 	var sprinting:=false
 	var run_cost:=Resources.SPRINT_PER_SECOND*delta
-	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not direction.is_zero_approx():
+	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not direction.is_zero_approx():
 		if combat.resources.can_spend_stamina(run_cost):
 			speed=progression.run_speed()
 			sprinting=true
@@ -355,6 +365,7 @@ func _physics_process(delta: float) -> void:
 	player.show_dodge(dodging_this_frame)
 	combat.sync_combat_presentation(1.0-float(dodge.state.remaining)/Dodge.DURATION if dodging_this_frame else 0.0)
 	player.drive(direction, speed, delta)
+	if sword_this_frame: player.facing=combat.sword_combo.state.aim
 	if sprinting and player.position.distance_to(previous_position)>0.04:
 		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)
@@ -370,6 +381,8 @@ func _physics_process(delta: float) -> void:
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
 			combat.attack(_attack_direction)
 		_attack_direction = Vector2.ZERO
+	# A modal/work interaction must not start an uncommitted follow-up.
+	if _modal_open() or not economy.player_job.is_empty(): combat.sword_combo.discard_buffer()
 
 	for step in clock.rate:
 		_world_step(delta, delta if step == 0 else 0.0)
@@ -456,7 +469,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _modal_open(): _special_pending=true
 	elif event.is_action_pressed(&"talk"):
 		_talk_cave_contact()
-	elif event.is_action_pressed(&"attack"):
+	elif event.is_action_pressed(&"attack") and not event.is_echo():
 		_attack_pending = true
 	elif event.is_action_pressed(&"equipment"):
 		_toggle_equipment()
@@ -1152,6 +1165,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	combat.sword_combo.discard_buffer()
 	mount_panel.close()
 	clock.set_process(false)
 	_interact_pending = false

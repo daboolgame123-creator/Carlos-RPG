@@ -149,6 +149,8 @@ const Special = preload("res://player_special.gd")
 var special := Special.new()
 const Resources = preload("res://combat_resources.gd")
 var resources := Resources.new()
+const SwordCombo = preload("res://sword_combo.gd")
+var sword_combo := SwordCombo.new()
 
 func resource_rejected() -> void:
 	last_error=&"stamina_low"
@@ -164,7 +166,7 @@ func begin_guard(aim: Vector2) -> bool:
 	return true
 
 func can_switch_weapon() -> bool:
-	return not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+	return not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
@@ -173,13 +175,24 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		last_error = &"mounted_combat"
 		rejected.emit(last_error)
 		return
-	if _attack_cooldown > 0.0 or player.hp == 0 or weapon_id == &"" or armory.equipped_family() != weapon_id:
-		return
-	if not resources.spend_stamina(Resources.ATTACK_COST):
-		resource_rejected()
+	if player.hp == 0 or weapon_id == &"" or armory.equipped_family() != weapon_id:
 		return
 	var aim := player.facing if direction.is_zero_approx() or not direction.is_finite() else direction.normalized()
 	var weapon: Dictionary = weapon_profile(weapon_id)
+	if weapon_id==&"sword":
+		# Accept one deliberate late press; old in-flight attacks retain their old clock.
+		if not sword_combo.active() and (_attack_cooldown>0.0 or not can_switch_weapon()): return
+		var outcome:=sword_combo.request_normal(aim,weapon.cooldown,resources)
+		if outcome==&"stamina_low": resource_rejected()
+		elif outcome==&"started":
+			_start_sword_stroke(aim)
+			_attack_cooldown=sword_combo.remaining()
+			sync_combat_presentation()
+		return
+	if _attack_cooldown>0.0: return
+	if not resources.spend_stamina(Resources.ATTACK_COST):
+		resource_rejected()
+		return
 	player.facing = aim
 	_attack_cooldown = weapon.cooldown
 	player_attacked.emit()
@@ -193,6 +206,30 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		_pending_direction = aim
 		_pending_time = weapon.windup
 
+
+func _start_sword_stroke(aim: Vector2) -> void:
+	player.facing=aim
+	player.swing=0.0
+	player_attacked.emit()
+
+func _advance_sword_combo(delta: float) -> void:
+	for event in sword_combo.advance(delta,resources):
+		match event.type:
+			&"started": _start_sword_stroke(event.aim)
+			&"rejected": resource_rejected()
+			&"impact":
+				if player.hp<=0 or player.mounted or weapon_id!=&"sword" or armory.equipped_family()!=&"sword": continue
+				var profile:=weapon_profile(&"sword")
+				profile.damage=maxi(1,roundi(float(profile.damage)*SwordCombo.damage_factor(event.move)))
+				player.facing=event.aim
+				player.strike(profile.range)
+				# The authoritative combo pose replaces the old independent swing animation.
+				player.swing=0.0
+				_resolve_melee(&"sword",event.aim,profile)
+	_attack_cooldown=sword_combo.remaining()
+
+func sword_movement_factor() -> float:
+	return SwordCombo.movement_factor(sword_combo.state.move)
 
 func special_profile(family: StringName) -> Dictionary:
 	var definition: Dictionary=Special.DATA[family]
@@ -221,6 +258,7 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	if special.active(): special_t=1.0-float(special.state.remaining)/float(Special.DATA[special.state.family].windup)
 	var attack_time: float=_effect.time_left if _effect._attack==&"sword" else 0.0
 	player.set_combat_presentation(weapon_id,attack_time,_effect._duration,_effect._direction,special_t,roll_t)
+	player.set_sword_combo_presentation(sword_combo.state.move,sword_combo.progress(),sword_combo.state.aim)
 
 func sync_special_view() -> void:
 	if special.active():
@@ -240,7 +278,8 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 func tick(delta: float) -> bool:
 	if lifecycle != null:
 		lifecycle.advance(current_hour(), player.global_position)
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if sword_combo.active(): _advance_sword_combo(delta)
+	else: _attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_effect.advance(delta, weapon_id, player.facing)
 	sync_weapon_view()
 	if _pending_weapon != &"":
@@ -519,7 +558,7 @@ func player_threatened() -> bool:
 		if threat.hp > 0 and threat.engaged and not road_claims.has(threat.id): return true
 	for shot in enemy_shots:
 		if shot.position.distance_squared_to(player.position + AIM_OFFSET) < 250.0 * 250.0: return true
-	return special.active() or _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
+	return sword_combo.active() or special.active() or _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
@@ -626,10 +665,15 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	if sword_combo.active():
+		sword_combo.reset()
+		_attack_cooldown=0.0
+		player.swing=0.0
 	special.cancel()
 	sync_special_view()
 	_pending_weapon = &""
 	_effect.advance(_effect.time_left, weapon_id, player.facing)
+	sync_combat_presentation()
 	for shot in _shots:
 		shot.queue_free()
 	_shots.clear()

@@ -1,0 +1,17 @@
+# GODOT-08 — Deferred owner playtest register
+
+Status: pending human acceptance; do not block development on computer availability. Run after 08D3–08D5 are combined and a verified Windows build is available. Do not mark human tests passed based on CI.
+
+| ID | Check | Expected observation | State |
+| --- | --- | --- | --- |
+| D3-H01 | Single click, deliberate clicks, fast repeated clicks | Immediate visible preparation; three distinct strokes; no unwanted automatic attack or runaway queued input | Pending |
+| D3-H02 | Move in different directions while attacking | Movement remains controllable at reduced speed; aim and visible contact agree; no wall clipping | Pending |
+| D3-H03 | Sword variants and stamina | Distinct weight/reach; each committed stroke costs once; no free spam; walking remains useful | Pending |
+| D3-H04 | Q focused strike after integration | Clear longer preparation and stronger payoff; greater resource cost, directional readable contact; not a drawn circle | Pending |
+| D3-H05 | Save during preparation and after impact | Resumes the committed strike without repeating damage, XP, or payment | Pending |
+| D4-H01 | Strike normal, armored, and heavy foes | Visible brief reaction to actual damage; distinguish normal and heavy hits without depending on damage numbers | Pending |
+| D4-H02 | Receive enemy hits and roll | Clear player reaction, sensible displacement, no accidental immunity or terrain penetration | Pending |
+| D4-H03 | Evaluate flash, recoil, particles, short hitstop, audio and selective camera shake | Use only effects that improve readability and weight; no blinding flashes or excessive shaking; visual recoil need not become physical stun | Pending |
+| D5-H01 | Fight the redesigned goblin using stamina, normal/focus strikes and defenses | Fair anticipation, meaningful attack opportunities, readable recovery, no input-reading or unfair simultaneous attacks | Pending |
+
+Owner feedback on 2026-12-06: vary enemy hit color/flash and reaction opposite the strike; investigate stronger alternatives if appropriate. Effects are design goals, not instructions to copy every effect literally. Keep 08D4 separate from combo timing. Physical knockback/stagger changes must be distinguished from purely visual feedback and must preserve collision, world time and save rules.
