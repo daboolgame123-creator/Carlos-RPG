@@ -42,6 +42,12 @@ var mount_panel := MountPanel.new()
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
 const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
+# Optional local lore, not automatic knowledge of player actions.
+const CAVE_RUMORS := {
+	&"hazem": "شرق غدير السدر بوابة منجم مهجور.",
+	&"rashid": "يقال إن في كهف الصخر نصلًا قديمًا.",
+	&"faris": "سمعت عن حارس من حجر في وهدة الصخر.",
+}
 const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب", &"gel": "هلام علاجي", &"hide": "جلود", &"bread": "الخبز", &"tools": "الأدوات", &"seed": "البذور", &"water": "الماء"}
 const WORKERS := {&"mine": &"hazem", &"farm": &"maryam", &"chop": &"suhail", &"bake": &"adel", &"smith": &"rashid"}
 const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(1890, -310)}
@@ -376,6 +382,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"interact"):
 		_interact_pending = true
+	elif event.is_action_pressed(&"talk"):
+		_talk_cave_contact()
 	elif event.is_action_pressed(&"attack"):
 		_attack_pending = true
 	elif event.is_action_pressed(&"equipment"):
@@ -471,6 +479,7 @@ func _bind_input() -> void:
 	_add_action(&"move_down", [KEY_S, KEY_DOWN])
 	_add_action(&"run", [KEY_SHIFT])
 	_add_action(&"interact", [KEY_E])
+	_add_action(&"talk", [KEY_T])
 	_add_action(&"attack", [KEY_SPACE])
 	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
@@ -512,6 +521,30 @@ func _region_deactivated(id: StringName) -> void:
 
 func _near(spot: Vector2) -> bool:
 	return player.position.distance_squared_to(spot) <= REACH * REACH
+
+# Residents speak only when actually nearby, loaded and unobstructed.
+func _near_cave_contact() -> StringName:
+	if not session_started or player.hp <= 0 or mount.state.mounted or CaveInterior.contains(player.position):
+		return &""
+	var region: Resource = stream.region_at(player.position)
+	var nearest: StringName = &""
+	var best := REACH * REACH
+	for id in CAVE_RUMORS:
+		var resident: Node = residents[id]
+		if resident.definition.region != region.id or not is_instance_valid(resident.actor): continue
+		var distance: float = player.position.distance_squared_to(resident.actor.position)
+		if distance > best or (nearest != &"" and distance >= best): continue
+		if combat._blocked(player.position,resident.actor.position): continue
+		nearest = id
+		best = distance
+	return nearest
+
+func _talk_cave_contact() -> bool:
+	if _modal_open(): return false
+	var id := _near_cave_contact()
+	if id == &"": return false
+	hud.notify("%s: %s" % [residents[id].definition.title,CAVE_RUMORS[id]])
+	return true
 
 func _can_read_cave_inscription() -> bool:
 	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.INSCRIPTION_POINT) \
@@ -740,6 +773,9 @@ func _update_context(discover := true) -> void:
 			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
 		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"
+	elif not _modal_open() and hint.is_empty():
+		var contact := _near_cave_contact()
+		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
