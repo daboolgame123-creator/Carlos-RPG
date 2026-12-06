@@ -21,6 +21,18 @@ var _warn_time := 0.0
 var _warn_duration := 1.0
 var _warn_aim := Vector2.RIGHT
 var _hurtbox := Area2D.new()
+var _warning_overlay: Node2D
+
+func enable_warning_contrast() -> void:
+	if is_instance_valid(_warning_overlay): return
+	_warning_overlay = Node2D.new()
+	_warning_overlay.show_behind_parent = true
+	var ink := CanvasItemMaterial.new()
+	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_warning_overlay.material = ink
+	add_child(_warning_overlay)
+	_warning_overlay.draw.connect(func() -> void:
+		if hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
 
 
 func _ready() -> void:
@@ -53,6 +65,7 @@ func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
 	_warn_duration = duration
 	_warn_aim = aim
 	queue_redraw()
+	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 
 
 func show_loot(visible_pickup: bool) -> void:
@@ -62,10 +75,11 @@ func show_loot(visible_pickup: bool) -> void:
 
 
 func _draw() -> void:
+	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 	if hp == 0:
 		_draw_corpse()
 		return
-	if _warn_time > 0.0 or swing > 0.0:
+	if (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
 	if kind == &"wolf":
 		_draw_wolf()
@@ -81,23 +95,29 @@ func _draw() -> void:
 	_draw_health()
 
 
-func _draw_warning() -> void:
+func _draw_warning(canvas: Node2D = null) -> void:
+	var painter := self if canvas == null else canvas
 	var angle := _warn_aim.angle()
 	var half := acos(warning_cone)
 	var progress := clampf(1.0 - _warn_time / _warn_duration, 0.0, 1.0)
 	var glow := AMBER.lerp(DANGER, progress)
 	var color := Color(glow, 0.63 if swing <= 0.0 else 0.95)
-	draw_arc(Vector2.ZERO, warning_range, angle - half, angle + half, 24, color, 2.0)
+	if canvas != null:
+		painter.draw_arc(Vector2.ZERO,warning_range,angle-half,angle+half,24,Color("#172124"),4)
+		painter.draw_line(Vector2.ZERO,Vector2.from_angle(angle-half)*warning_range,Color("#172124"),3)
+		painter.draw_line(Vector2.ZERO,Vector2.from_angle(angle+half)*warning_range,Color("#172124"),3)
+		painter.draw_dashed_line(Vector2.ZERO,_warn_aim*warning_range,Color("#172124"),4,5)
+	painter.draw_arc(Vector2.ZERO, warning_range, angle - half, angle + half, 24, color, 2.0)
 	if kind != &"slime":
 		var edge := Vector2.from_angle(angle - half) * warning_range
 		var other := Vector2.from_angle(angle + half) * warning_range
-		draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
-		draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
+		painter.draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
+		painter.draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
 	if kind == &"goblin":
-		draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
+		painter.draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
 	elif kind == &"slime":
 		var inner := warning_range * lerpf(0.45, 0.88, progress)
-		draw_arc(Vector2.ZERO, inner, 0.0, TAU, 20, Color(glow, 0.8), 1.0)
+		painter.draw_arc(Vector2.ZERO, inner, 0.0, TAU, 20, Color(glow, 0.8), 1.0)
 
 
 func _draw_slime() -> void:

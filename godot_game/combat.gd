@@ -11,11 +11,13 @@ const Projectile = preload("res://projectile.gd")
 const WeaponEffect = preload("res://weapon_effect.gd")
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
+const Cave = preload("res://cave_interior.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
 	&"forest": Rect2(1536, 0, 1536, 576),
 	&"hollow": Rect2(1536, 576, 1536, 576),
+	&"rock_cave": Cave.BOUNDS,
 }
 const SPECIES := {
 	&"wolf": {"name": "ذئب", "loot": &"hide", "hp": 6, "radius": 8.0, "speed": 90.0,
@@ -44,7 +46,7 @@ var threats: Array[Dictionary] = [
 	_threat(&"bear_ruins", &"forest", &"bear", Vector2(2036, 424)),
 	_threat(&"slime_spring", &"forest", &"slime", Vector2(2666, 225)),
 	_threat(&"goblin_pass", &"forest", &"goblin", Vector2(2436, 120)),
-	_threat(&"goblin_cave", &"hollow", &"goblin", Vector2(2656, 845)),
+	_threat(Cave.GOBLIN_ID, Cave.REGION_ID, &"goblin", Cave.GOBLIN_HOME),
 	_threat(&"slime_glade", &"hollow", &"slime", Vector2(2866, 987)),
 	_threat(&"bear_lookout", &"hollow", &"bear", Vector2(1696, 822)),
 	_threat(&"wolf_hollow", &"hollow", &"wolf", Vector2(2150, 876)),
@@ -81,6 +83,9 @@ func all_threats() -> Array[Dictionary]:
 
 func current_hour() -> float:
 	return world_hour.call() if world_hour.is_valid() else 7.7
+
+static func same_space(a: Vector2, b: Vector2) -> bool:
+	return Cave.contains(a) == Cave.contains(b)
 
 func weapon_profile(id: StringName) -> Dictionary:
 	if progression != null:
@@ -243,7 +248,7 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var target := player.global_position
 	var offset := target - actor.global_position
 	var distance := offset.length_squared()
-	var eligible: bool = territory.has_point(target) and target.distance_squared_to(threat.home) <= profile.leash * profile.leash
+	var eligible: bool = same_space(target,actor.global_position) and territory.has_point(target) and target.distance_squared_to(threat.home) <= profile.leash * profile.leash
 	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
 
 	threat.cooldown = maxf(0.0, threat.cooldown - delta)
@@ -299,6 +304,7 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 
 
 func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bool:
+	if not same_space(player.global_position,actor.global_position): return false
 	threat.cooldown = profile.cooldown
 	actor.strike()
 	if threat.kind == &"archer":
@@ -307,7 +313,7 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 				"position": actor.global_position + AIM_OFFSET, "direction": threat.aim, "range_left": 230.0, "damage": 1})
 		return false
 	var offset := player.global_position - actor.global_position
-	var connected: bool = offset.length_squared() <= profile.reach * profile.reach
+	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
 	if connected and not _blocked(actor.global_position, player.global_position):
 		player.hurt(profile.damage)
@@ -404,6 +410,7 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
 		var offset := actor.global_position - player.global_position
+		if not same_space(actor.global_position,player.global_position): continue
 		if offset.length_squared() > weapon.range * weapon.range or aim.dot(offset.normalized()) < weapon.cone:
 			continue
 		if not _blocked(player.global_position, actor.global_position):
@@ -420,6 +427,8 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 func _step_projectiles(delta: float) -> void:
 	for index in range(_shots.size() - 1, -1, -1):
 		var shot := _shots[index]
+		if not same_space(player.global_position,shot.global_position):
+			_shots.remove_at(index); shot.queue_free(); continue
 		var hit := shot.advance(delta)
 		if hit is MonsterActor:
 			for threat in all_threats():
@@ -435,6 +444,8 @@ func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: Strin
 	damage_threat(threat, actor, amount, weapon, source)
 
 func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF) -> bool:
+	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
+	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
 	if before <= 0 or amount <= 0:
 		return false
@@ -466,13 +477,21 @@ func _clear_attacks() -> void:
 		shot.queue_free()
 	_shots.clear()
 
+func clear_boundary_attacks() -> void:
+	_clear_attacks()
+	_pending_time = 0.0
+	_pending_direction = Vector2.DOWN
+	player.swing = 0.0
+	enemy_shots.clear()
+	_enemy_view.queue_redraw()
+
 
 func _find_loot() -> Dictionary:
 	var nearest: Dictionary = {}
 	var reach := LOOT_REACH * LOOT_REACH
 	for threat in all_threats():
 		var actor: MonsterActor = threat.actor
-		if not is_instance_valid(actor) or actor.hp > 0 or not threat.loot:
+		if not is_instance_valid(actor) or actor.hp > 0 or not threat.loot or not same_space(player.global_position,actor.global_position):
 			continue
 		var distance := player.global_position.distance_squared_to(actor.global_position)
 		if distance <= reach and not _blocked(player.global_position, actor.global_position):
@@ -492,6 +511,7 @@ func _spawn(threat: Dictionary) -> void:
 	actor.hp = threat.hp
 	actor.guarding = threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35
 	actors.add_child(actor)
+	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
 	actor.global_position = threat.position
 	actor.home = threat.home
 	actor.reset_physics_interpolation()
@@ -546,7 +566,7 @@ func _step_enemy_shots(delta: float) -> bool:
 		var wall := player.get_world_2d().direct_space_state.intersect_ray(query)
 		var end: Vector2 = wall.position if not wall.is_empty() else next
 		var closest := Geometry2D.get_closest_point_to_segment(player.global_position + AIM_OFFSET, shot.position, end)
-		var hit := player.hp > 0 and closest.distance_to(player.global_position + AIM_OFFSET) <= 9.0
+		var hit := same_space(player.global_position,shot.position) and player.hp > 0 and closest.distance_to(player.global_position + AIM_OFFSET) <= 9.0
 		if hit:
 			player.hurt(shot.damage)
 			hurt = true

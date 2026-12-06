@@ -234,8 +234,9 @@ func _legacy(path: String, label: String) -> void:
 	_expect(result.ok, label + " apply: " + result.error)
 	if result.ok:
 		var current: Dictionary = game._snapshot.capture(game)
+		var relocated: Dictionary = game._snapshot._relocate_cave_goblin(decoded.state)
 		for key in decoded.state:
-			if key != "extensions": _expect(current[key] == decoded.state[key], label + " changed old core: " + key)
+			if key != "extensions": _expect(current[key] == relocated[key], label + " changed unrelated old core: " + key)
 		for module in [&"guild", &"armory"]:
 			if decoded.state.extensions.has(module): _expect(current.extensions[module] == decoded.state.extensions[module], label + " changed " + str(module))
 		if decoded.state.extensions.has(&"progression"):

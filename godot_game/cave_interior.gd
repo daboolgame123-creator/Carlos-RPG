@@ -2,6 +2,8 @@ extends Node2D
 ## A detached interior scene. The surface simulation and its actors retain
 ## their canonical coordinates and ownership; no copy of the world is made.
 const REGION_ID := &"rock_cave"
+const GOBLIN_ID := &"goblin_cave"
+const LEGACY_GOBLIN_HOME := Vector2(2656,845)
 const ORIGIN := Vector2(8192, 4096)
 const BOUNDS := Rect2(8192, 4096, 960, 768)
 const TILE := 32
@@ -10,6 +12,7 @@ const OUTSIDE_PORTAL := Vector2(2656, 882)
 const RETURN_POINT := Vector2(2656, 910)
 const ARRIVAL := ORIGIN + Vector2(480, 644)
 const EXIT_POINT := ORIGIN + Vector2(480, 688)
+const GOBLIN_HOME := ORIGIN + Vector2(480,300)
 const GATE := Rect2(384, 682, 192, 12)
 const AMBIENT := Color(0.54, 0.58, 0.69)
 const FLOORS := [
@@ -26,6 +29,9 @@ static var _glow_texture: GradientTexture2D
 
 static func contains(point: Vector2) -> bool:
 	return BOUNDS.has_point(point)
+
+static func legacy_goblin(data: Dictionary) -> bool:
+	return data.get("id") == GOBLIN_ID and data.get("region") == &"hollow" and data.get("home") == LEGACY_GOBLIN_HOME
 
 static func walkable_cell(cell: Vector2i) -> bool:
 	if cell in ROCKS: return false

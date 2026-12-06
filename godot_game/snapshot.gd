@@ -186,6 +186,8 @@ func validate(state: Dictionary) -> Dictionary:
 			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
 	if not _pose(state.player, health) or not _player_area(state.player.position):
 		return _bad("SNAPSHOT_PLAYER_INVALID")
+	for shot in state.combat.shots:
+		if not Combat.same_space(state.player.position,shot.position): return _bad("SNAPSHOT_SHOT_SPACE_INVALID")
 	if state.extensions.has(&"mount"):
 		var mount: Variant = state.extensions[&"mount"]
 		if not Mount.validate(mount, state.player.position, state.player.hp) or not _inside(mount.position):
@@ -250,6 +252,14 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	var checked := validate(state)
 	if not checked.ok:
 		return checked
+	# The exact legacy signature is the migration discriminator. Validate before
+	# copying; never mutate the caller's save or create a new encounter/reward.
+	for threat in state.combat.threats:
+		if CaveInterior.legacy_goblin(threat):
+			state = _relocate_cave_goblin(state)
+			checked = validate(state)
+			if not checked.ok: return checked
+			break
 	var target_modules: Variant = game.get("persistence_modules")
 	if not target_modules is Dictionary:
 		target_modules = {}
@@ -269,7 +279,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		actor.get_parent().remove_child(actor)
 		actor.queue_free()
 	game._caravan_views.clear()
-	for id in [&"forest", &"hollow"]:
+	for id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		game.combat.set_region_active(id, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
@@ -347,7 +357,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for resident in game.residents.values():
 		if game.stream.loaded.has(resident.definition.region):
 			resident.bind(game._actors)
-	for id in [&"forest", &"hollow"]:
+	for id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
 	for data in state.combat.shots:
@@ -674,12 +684,17 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 	for index in threats.size():
 		var threat: Variant = threats[index]
 		var template: Dictionary = templates[index]
+		var legacy := threat is Dictionary and CaveInterior.legacy_goblin(threat)
+		if legacy:
+			template = template.duplicate()
+			template.region = &"hollow"; template.home = CaveInterior.LEGACY_GOBLIN_HOME
 		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
 			or threat.kind != template.kind or threat.home != template.home or not threat.position is Vector2 \
 			or not Combat.TERRITORIES[threat.region].has_point(threat.position) \
 			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
 			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:
 			return false
+		if threat.id == CaveInterior.GOBLIN_ID and not legacy and not CaveInterior.contains_floor(threat.position): return false
 		for key in ["cooldown", "windup", "lunge", "step_clock"]:
 			if not _num(threat[key], 0, 1000000000.0):
 				return false
@@ -690,6 +705,21 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 				or not _direction(threat.pose.warning.aim) or not threat.pose.warning.loot_visible is bool:
 				return false
 	return true
+
+func _relocate_cave_goblin(source: Dictionary) -> Dictionary:
+	var result := source.duplicate(true)
+	for threat in result.combat.threats:
+		if not CaveInterior.legacy_goblin(threat): continue
+		threat.region = CaveInterior.REGION_ID
+		threat.home = CaveInterior.GOBLIN_HOME
+		threat.position = CaveInterior.GOBLIN_HOME
+		threat.windup = 0.0; threat.lunge = 0.0; threat.engaged = false
+		if not threat.pose.is_empty():
+			threat.pose.position = threat.position; threat.pose.home = threat.home
+			threat.pose.velocity = Vector2.ZERO; threat.pose.moving = false
+			threat.pose.stride = 0.0; threat.pose.swing = 0.0
+			threat.pose.warning.time = 0.0
+	return result
 
 func _news_valid(data: Variant, sequence: int, hour: float) -> bool:
 	if not _shape(data, ["entries", "seen"]) or not _shape(data.entries, VILLAGES) or not data.seen is Dictionary:

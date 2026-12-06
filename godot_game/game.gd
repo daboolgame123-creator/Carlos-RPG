@@ -500,14 +500,14 @@ func _region_activated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.bind(_actors)
-	if id in [&"forest", &"hollow"]:
+	if id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		combat.set_region_active(id, true)
 
 func _region_deactivated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.unbind()
-	if id in [&"forest", &"hollow"]:
+	if id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		combat.set_region_active(id, false)
 
 func _near(spot: Vector2) -> bool:
@@ -644,6 +644,9 @@ func _update_context(discover := true) -> void:
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	combat.clear_boundary_attacks()
+	_attack_pending = false
+	_attack_direction = Vector2.ZERO
 	mount.on_defeat()
 	mount_panel.close()
 	progression_panel.close()
@@ -863,7 +866,7 @@ func _cross_cave(enter: bool) -> bool:
 			mount.set_following(false)
 	else:
 		if not inside or not _near(CaveInterior.EXIT_POINT): return false
-	combat._clear_attacks()
+	combat.clear_boundary_attacks()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
 	stream.ensure_region(CaveInterior.REGION_ID if enter else &"hollow")

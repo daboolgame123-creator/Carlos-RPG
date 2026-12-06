@@ -46,7 +46,8 @@ func _run() -> void:
 func _check_spawns() -> void:
 	var terrain: Array[Node2D] = []
 	for region: StringName in Combat.TERRITORIES:
-		var scene := load("res://world/regions/%s.tscn" % region) as PackedScene
+		var path := "cave_interior" if region == &"rock_cave" else str(region)
+		var scene := load("res://world/regions/%s.tscn" % path) as PackedScene
 		var region_node := scene.instantiate() as Node2D
 		region_node.position = Combat.TERRITORIES[region].position
 		_world.add_child(region_node)
@@ -70,6 +71,7 @@ func _check_spawns() -> void:
 	_expect(_actors.get_child_count() == 1, "monster mounted in a village")
 	_combat.set_region_active(&"forest", true)
 	_combat.set_region_active(&"hollow", true)
+	_combat.set_region_active(&"rock_cave", true)
 	_expect(_actors.get_child_count() == 9, "unexpected threat count")
 
 

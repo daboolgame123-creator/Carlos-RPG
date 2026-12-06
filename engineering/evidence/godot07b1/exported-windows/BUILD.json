@@ -1,0 +1,10 @@
+{
+    "game_tree":  "1e802b25e0bde361a532ef05c0b28e9189efb7df",
+    "godot":  "4.7.2-stable",
+    "startup_exit":  0,
+    "source_base":  "2e4f9e9129eec3b8c5cf6dcbc245f4958e69d414",
+    "executable":  "Carlos-RPG.exe",
+    "source_context":  "staged godot_game source; before commit",
+    "rendered_startup_frames":  120,
+    "sha256":  "47411F01062899BC893ACAB5ED32354C7E35A1A6B5520A10DF2842741C5A2EDC"
+}

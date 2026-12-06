@@ -1,0 +1,211 @@
+{
+	"cases": [
+		{
+			"goblin": {
+				"aim": "(1.0, 0.0)",
+				"cooldown": 0.0,
+				"engaged": false,
+				"home": "(2656.0, 845.0)",
+				"hp": 7,
+				"id": "goblin_cave",
+				"kind": "goblin",
+				"loot": true,
+				"lunge": 0.0,
+				"pose": {
+					"attack_facing": "(0.0, 1.0)",
+					"facing": "(0.0, 1.0)",
+					"flash": 0.0,
+					"home": "(2656.0, 845.0)",
+					"hp": 7,
+					"max_hp": 7,
+					"moving": false,
+					"position": "(2656.0, 845.0)",
+					"running": false,
+					"stride": 0.0,
+					"swing": 0.0,
+					"velocity": "(0.0, 0.0)",
+					"warning": {
+						"aim": "(1.0, 0.0)",
+						"duration": 1.0,
+						"loot_visible": false,
+						"time": 0.0
+					}
+				},
+				"position": "(2656.0, 845.0)",
+				"region": "hollow",
+				"step_clock": 0.0,
+				"windup": 0.0
+			},
+			"iron": 0,
+			"life": {
+				"died_at": -1.0,
+				"due": -1.0,
+				"generation": 0
+			},
+			"name": "alive",
+			"xp": 0
+		},
+		{
+			"goblin": {
+				"aim": "(1.0, 0.0)",
+				"cooldown": 0.0,
+				"engaged": false,
+				"home": "(2656.0, 845.0)",
+				"hp": 4,
+				"id": "goblin_cave",
+				"kind": "goblin",
+				"loot": true,
+				"lunge": 0.0,
+				"pose": {
+					"attack_facing": "(0.0, 1.0)",
+					"facing": "(0.0, 1.0)",
+					"flash": 0.2,
+					"home": "(2656.0, 845.0)",
+					"hp": 4,
+					"max_hp": 7,
+					"moving": false,
+					"position": "(2656.0, 845.0)",
+					"running": false,
+					"stride": 0.0,
+					"swing": 0.0,
+					"velocity": "(0.0, 0.0)",
+					"warning": {
+						"aim": "(1.0, 0.0)",
+						"duration": 1.0,
+						"loot_visible": false,
+						"time": 0.0
+					}
+				},
+				"position": "(2656.0, 845.0)",
+				"region": "hollow",
+				"step_clock": 0.0,
+				"windup": 0.0
+			},
+			"iron": 0,
+			"life": {
+				"died_at": -1.0,
+				"due": -1.0,
+				"generation": 0
+			},
+			"name": "wounded",
+			"xp": 0
+		},
+		{
+			"goblin": {
+				"aim": "(1.0, 0.0)",
+				"cooldown": 0.0,
+				"engaged": false,
+				"home": "(2656.0, 845.0)",
+				"hp": 0,
+				"id": "goblin_cave",
+				"kind": "goblin",
+				"loot": true,
+				"lunge": 0.0,
+				"pose": {
+					"attack_facing": "(0.0, 1.0)",
+					"facing": "(0.0, 1.0)",
+					"flash": 0.2,
+					"home": "(2656.0, 845.0)",
+					"hp": 0,
+					"max_hp": 7,
+					"moving": false,
+					"position": "(2656.0, 845.0)",
+					"running": false,
+					"stride": 0.0,
+					"swing": 0.0,
+					"velocity": "(0.0, 0.0)",
+					"warning": {
+						"aim": "(1.0, 0.0)",
+						"duration": 1.0,
+						"loot_visible": true,
+						"time": 0.0
+					}
+				},
+				"position": "(2656.0, 845.0)",
+				"region": "hollow",
+				"step_clock": 0.0,
+				"windup": 0.0
+			},
+			"iron": 0,
+			"life": {
+				"died_at": 7.7,
+				"due": 19.7,
+				"generation": 0
+			},
+			"name": "dead-uncollected",
+			"xp": 70
+		},
+		{
+			"goblin": {
+				"aim": "(1.0, 0.0)",
+				"cooldown": 0.0,
+				"engaged": false,
+				"home": "(2656.0, 845.0)",
+				"hp": 0,
+				"id": "goblin_cave",
+				"kind": "goblin",
+				"loot": false,
+				"lunge": 0.0,
+				"pose": {
+					"attack_facing": "(0.0, 1.0)",
+					"facing": "(0.0, 1.0)",
+					"flash": 0.2,
+					"home": "(2656.0, 845.0)",
+					"hp": 0,
+					"max_hp": 7,
+					"moving": false,
+					"position": "(2656.0, 845.0)",
+					"running": false,
+					"stride": 0.0,
+					"swing": 0.0,
+					"velocity": "(0.0, 0.0)",
+					"warning": {
+						"aim": "(1.0, 0.0)",
+						"duration": 1.0,
+						"loot_visible": false,
+						"time": 0.0
+					}
+				},
+				"position": "(2656.0, 845.0)",
+				"region": "hollow",
+				"step_clock": 0.0,
+				"windup": 0.0
+			},
+			"iron": 1,
+			"life": {
+				"died_at": 7.7,
+				"due": 19.7,
+				"generation": 0
+			},
+			"name": "collected",
+			"xp": 70
+		},
+		{
+			"goblin": {
+				"aim": "(1.0, 0.0)",
+				"cooldown": 0.0,
+				"engaged": false,
+				"home": "(2656.0, 845.0)",
+				"hp": 7,
+				"id": "goblin_cave",
+				"kind": "goblin",
+				"loot": true,
+				"lunge": 0.0,
+				"pose": {},
+				"position": "(2656.0, 845.0)",
+				"region": "hollow",
+				"step_clock": 0.0,
+				"windup": 0.0
+			},
+			"iron": 1,
+			"life": {
+				"died_at": -1.0,
+				"due": -1.0,
+				"generation": 1
+			},
+			"name": "generation-one",
+			"xp": 70
+		}
+	],
+	"source_commit": "2e4f9e9129eec3b8c5cf6dcbc245f4958e69d414"
+}
