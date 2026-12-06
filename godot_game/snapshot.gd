@@ -275,6 +275,10 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		state = _expand_cave_roster(state)
 		checked = validate(state)
 		if not checked.ok: return checked
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version == 1:
+		state = _upgrade_cave_rewards(state)
+		checked = validate(state)
+		if not checked.ok: return checked
 	var target_modules: Variant = game.get("persistence_modules")
 	if not target_modules is Dictionary:
 		target_modules = {}
@@ -733,6 +737,12 @@ func _expand_cave_roster(source: Dictionary) -> Dictionary:
 	recurrent.extra.append(record)
 	recurrent.lives[CaveInterior.ARCHER_ID] = {"generation":-1,"died_at":-1.0,"due":result.clock.hours}
 	result.extensions[&"progression"].encounters[CaveInterior.ARCHER_ID] = Progression._encounter(0,-1)
+	return result
+
+func _upgrade_cave_rewards(source: Dictionary) -> Dictionary:
+	var result := source.duplicate(true)
+	if result.extensions.has(&"armory"):
+		result.extensions[&"armory"] = Armory.upgrade_save(result.extensions[&"armory"])
 	return result
 
 func _relocate_cave_goblin(source: Dictionary) -> Dictionary:

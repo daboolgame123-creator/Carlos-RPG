@@ -527,10 +527,39 @@ func _read_cave_inscription() -> bool:
 	atlas.update_player(player.position, discovered)
 	return true
 
+func _near_cave_chest() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.CHEST_POINT) \
+		and not combat._blocked(player.position,CaveInterior.CHEST_POINT)
+
+func _cave_chest_guard_defeated() -> bool:
+	for threat in combat.extra_threats:
+		if threat.id == CaveInterior.ARCHER_ID:
+			return threat.hp == 0 and lifecycle.spawned(threat.id)
+	return false
+
+func _sync_cave_chest() -> void:
+	var cave: Variant = stream.loaded.get(CaveInterior.REGION_ID)
+	if is_instance_valid(cave): cave.set_chest_opened(armory.cave_chest_opened())
+
+func _open_cave_chest() -> bool:
+	if not session_started or not _near_cave_chest(): return false
+	if armory.cave_chest_opened():
+		hud.notify("الصندوق فارغ؛ أخذت كنزه سابقًا.")
+		return false
+	if not _cave_chest_guard_defeated():
+		hud.notify("اهزم رامِي الكهف أولًا لفتح الصندوق.")
+		return false
+	if not armory.claim_cave_blade(): return false
+	_sync_cave_chest()
+	hud.notify("وجدت نصل الرحّال! جهّزه من حقيبتك عبر I.")
+	return true
+
 func _interact() -> void:
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT): _cross_cave(false)
-		elif not combat.collect_loot(): _read_cave_inscription()
+		elif not combat.collect_loot():
+			if _near_cave_chest(): _open_cave_chest()
+			else: _read_cave_inscription()
 		return
 	if _near(CaveInterior.OUTSIDE_PORTAL):
 		if combat.has_loot_nearby(): combat.collect_loot()
@@ -650,8 +679,11 @@ func _update_context(discover := true) -> void:
 	elif player.position.distance_to(mount.state.position) <= Mount.REACH:
 		hint = "E أو H · حصانك" if mount.state.owner == &"player" else "H · حصان سلمى للبيع قرب السوق"
 	if CaveInterior.contains(player.position):
+		_sync_cave_chest()
 		if _near(CaveInterior.EXIT_POINT): hint = "E · الخروج من كهف الصخر"
-		elif not combat.has_loot_nearby() and _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
+		elif not combat.has_loot_nearby():
+			if _near_cave_chest(): hint = "E · تفقد الصندوق" if armory.cave_chest_opened() else "E · فتح صندوق الرحّال"
+			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
 		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"
 	if hint != _hint:

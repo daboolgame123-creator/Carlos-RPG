@@ -16,6 +16,7 @@ const GOBLIN_HOME := ORIGIN + Vector2(480,300)
 const ARCHER_ID := &"cave_archer"
 const ARCHER_HOME := ORIGIN + Vector2(848,380)
 # A single optional landmark in the existing west alcove, not new terrain.
+const CHEST_POINT := ORIGIN + Vector2(880,224)
 const INSCRIPTION_ID := &"rock_cave_wayfarer"
 const INSCRIPTION_POINT := ORIGIN + Vector2(160,350)
 const INSCRIPTION_TITLE := "نقش الرحّال"
@@ -33,6 +34,12 @@ const TORCHES := [
 ]
 const CRYSTALS := [Vector2(850, 270), Vector2(837, 375), Vector2(608, 198)]
 static var _glow_texture: GradientTexture2D
+var chest_opened := false
+
+func set_chest_opened(value: bool) -> void:
+	if chest_opened == value: return
+	chest_opened = value
+	queue_redraw()
 
 static func contains(point: Vector2) -> bool:
 	return BOUNDS.has_point(point)
@@ -163,6 +170,21 @@ func _draw() -> void:
 		draw_line(inscription+Vector2(-8,-5+i*3),inscription+Vector2(6-i*2,-5+i*3),Color("#414b43"),1)
 	for p in [Vector2(236,340),Vector2(231,344),Vector2(226,339)]:
 		draw_rect(Rect2(p,Vector2(2,3)),Color("#a09d80"))
+	# The chest is low foreground decoration on the existing floor, not a collider.
+	# Open/closed art derives from the unique weapon's actual custody.
+	var chest := CHEST_POINT-ORIGIN
+	draw_rect(Rect2(chest+Vector2(-15,1),Vector2(30,4)),Color("#303832"))
+	draw_rect(Rect2(chest+Vector2(-14,-9),Vector2(28,13)),Color("#46372d"))
+	draw_rect(Rect2(chest+Vector2(-12,-7),Vector2(24,9)),Color("#916b47"))
+	for x in [-10,8]:
+		draw_rect(Rect2(chest+Vector2(x,-8),Vector2(3,11)),Color("#b6a376"))
+	if chest_opened:
+		draw_rect(Rect2(chest+Vector2(-14,-17),Vector2(28,8)),Color("#62513e"))
+		draw_rect(Rect2(chest+Vector2(-10,-14),Vector2(20,5)),Color("#292e29"))
+		draw_rect(Rect2(chest+Vector2(-10,-6),Vector2(20,5)),Color("#302c27"))
+	else:
+		draw_rect(Rect2(chest+Vector2(-14,-13),Vector2(28,5)),Color("#bc9b66"))
+		draw_rect(Rect2(chest+Vector2(-2,-9),Vector2(4,5)),Color("#f0d998"))
 	# The gate and stone shoulders span the whole passage: no walking around it.
 	var door := EXIT_POINT-ORIGIN
 	draw_rect(GATE,Color("#4e5250"))

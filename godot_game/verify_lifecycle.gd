@@ -238,7 +238,7 @@ func _legacy(path: String, label: String) -> void:
 		for key in decoded.state:
 			if key != "extensions": _expect(current[key] == relocated[key], label + " changed unrelated old core: " + key)
 		for module in [&"guild", &"armory"]:
-			if decoded.state.extensions.has(module): _expect(current.extensions[module] == decoded.state.extensions[module], label + " changed " + str(module))
+			if decoded.state.extensions.has(module): _expect(current.extensions[module] == game._snapshot._upgrade_cave_rewards(decoded.state).extensions[module], label + " changed " + str(module))
 		if decoded.state.extensions.has(&"progression"):
 			_expect(current.extensions[&"progression"] == Progression.upgrade_save(decoded.state.extensions[&"progression"], game.combat.all_threats()), label + " reset progress")
 		_expect(game.clock.rate == 1 and game.lifecycle.state.created == Life._bag(), label + " invented retroactive lives/resources or changed default speed")

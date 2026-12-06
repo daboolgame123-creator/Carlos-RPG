@@ -42,7 +42,7 @@ func legacy_cases() -> void:
 		expect(g.id == original.combat.threats[4].id and g.region == Cave.REGION_ID and g.home == Cave.GOBLIN_HOME and g.position == Cave.GOBLIN_HOME,"legacy unique relocation "+name)
 		expect(g.hp == original.combat.threats[4].hp and g.loot == original.combat.threats[4].loot,"health/loot changed "+name)
 		var actual: Dictionary = n._snapshot.capture(n)
-		var expanded: Dictionary = n._snapshot._expand_cave_roster(original)
+		var expanded: Dictionary = n._snapshot._upgrade_cave_rewards(n._snapshot._expand_cave_roster(original))
 		for key in ["clock","player","trade","residents","economy","caravans","news","world","extensions"]:
 			expect(actual[key] == expanded[key],"migration changed "+name+":"+key)
 		for i in n.combat.threats.size():
