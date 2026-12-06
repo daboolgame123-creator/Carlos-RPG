@@ -3,6 +3,7 @@ extends SceneTree
 const Actor = preload("res://actor.gd")
 const Combat = preload("res://combat.gd")
 const Monster = preload("res://monster_actor.gd")
+const Cave = preload("res://cave_interior.gd")
 const STEP := 1.0 / 60.0
 
 var _errors: Array[String] = []
@@ -49,7 +50,9 @@ func _check_spawns() -> void:
 		var path := "cave_interior" if region == &"rock_cave" else str(region)
 		var scene := load("res://world/regions/%s.tscn" % path) as PackedScene
 		var region_node := scene.instantiate() as Node2D
-		region_node.position = Combat.TERRITORIES[region].position
+		# Match RegionStream: the enlarged cave bounds no longer identify
+		# the canonical scene origin. Do not relocate the spawn fixture.
+		region_node.position = Cave.ORIGIN if region == Cave.REGION_ID else Combat.TERRITORIES[region].position
 		_world.add_child(region_node)
 		terrain.append(region_node)
 	await physics_frame
