@@ -45,8 +45,16 @@ func crossing(enter: bool) -> void:
 	expect(world.player.position.distance_to(source)<0.1 and world.clock.hours==hour and world.player.hp==hp,"transition leaked movement, world time or damage")
 	await RenderingServer.frame_post_draw
 	expect(world._cave_loading.visible and world._cave_loading_presented,"loading was not presented before commit")
+	var first_visible: int=world._cave_loading_first_frame_usec
+	var observed_poses: Dictionary={world._cave_loading.drawn_pose:true}
 	var path:=folder.path_join("loading-enter.png" if enter else "loading-exit.png")
 	expect(root.get_texture().get_image().save_png(path)==OK,"loading screenshot")
+	# On exit deliberately delay polling the real resource request, not
+	# resource loading itself. An expired minimum must not permit crossing
+	# until readiness, attachment and a rendered destination are observed.
+	if not enter:
+		await create_timer(1.10).timeout
+		expect(world._cave_loading_phase==1 and world._cave_loading.visible and world.player.position==source and world.clock.hours==hour,"minimum timer incorrectly completed an uncommitted crossing")
 	# Verify the displayed animation changes across actual preparation and
 	# attachment, not just an elapsed number or a static loading screenshot.
 	var transitions:=0
@@ -63,6 +71,7 @@ func crossing(enter: bool) -> void:
 		var cpu_end:=Time.get_ticks_usec()
 		if world._cave_loading_phase==0: break
 		await RenderingServer.frame_post_draw
+		observed_poses[world._cave_loading.drawn_pose]=true
 		var now:=Time.get_ticks_usec()
 		max_frame_ms=maxf(max_frame_ms,float(now-prior_usec)/1000.0)
 		prior_usec=now
@@ -72,9 +81,12 @@ func crossing(enter: bool) -> void:
 			if not before_pixels.is_empty() and before_pose!=world._cave_loading.drawn_pose and before_pixels!=runner_image():
 				changed+=1
 			expect(root.get_texture().get_image().save_png(folder.path_join(("entry" if enter else "exit")+"-stage-"+str(world._cave_loading_phase)+".png"))==OK,"animated stage screenshot")
+	var visible_usec:=Time.get_ticks_usec()-first_visible
 	expect(transitions==2 and changed==2,"loading stages did not present distinct runner poses")
+	expect(visible_usec>=1000000,"loading closed before one visible second")
+	if enter: expect(observed_poses.size()>=3,"one-second interval did not animate")
 	expect(world.stream.visible and world._actors.visible,"world remained hidden after crossing")
-	animation_records.append({"enter":enter,"stage_transitions":transitions,"distinct_rendered_poses":changed,"max_observed_frame_ms":max_frame_ms,"stages":stage_timings})
+	animation_records.append({"enter":enter,"stage_transitions":transitions,"distinct_rendered_poses":changed,"unique_poses":observed_poses.size(),"visible_ms":visible_usec/1000.0,"max_observed_frame_ms":max_frame_ms,"stages":stage_timings})
 	expect(world._cave_loading_phase==0 and not world._cave_loading.visible,"loading did not finish")
 	expect(world.player.position.distance_to(target)<0.1 and world.current_region==(Cave.REGION_ID if enter else &"hollow"),"wrong destination")
 	expect(world.stream.loaded.has(Cave.REGION_ID if enter else &"hollow"),"destination terrain not mounted")

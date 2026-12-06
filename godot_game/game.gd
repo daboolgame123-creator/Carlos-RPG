@@ -109,7 +109,9 @@ var _cave_loading := CaveLoading.new()
 var _cave_loading_phase := 0
 var _cave_loading_enter := false
 var _cave_loading_presented := false
+const CAVE_LOADING_MIN_USEC:=1000000
 var _cave_loading_started_usec := 0
+var _cave_loading_first_frame_usec:=0
 var _cave_loading_stream_visible:=true
 var _cave_loading_actors_visible:=true
 var _camera := Camera2D.new()
@@ -1150,6 +1152,7 @@ func _begin_cave_loading(enter: bool) -> bool:
 	_cave_loading_phase=1
 	_cave_loading_presented=false
 	_cave_loading_started_usec=Time.get_ticks_usec()
+	_cave_loading_first_frame_usec=0
 	player.drive(Vector2.ZERO,0.0,0.0)
 	_interact_pending=false
 	_attack_pending=false
@@ -1171,6 +1174,8 @@ func _begin_cave_loading(enter: bool) -> bool:
 	return true
 
 func _cave_loading_frame() -> void:
+	if _cave_loading_first_frame_usec==0:
+		_cave_loading_first_frame_usec=Time.get_ticks_usec()
 	_cave_loading_presented=true
 
 func _end_cave_loading() -> void:
@@ -1182,6 +1187,7 @@ func _end_cave_loading() -> void:
 	_update_environment()
 	_cave_loading_phase=0
 	_cave_loading_presented=false
+	_cave_loading_first_frame_usec=0
 	_cave_loading.hide()
 	_interact_pending=false
 	_attack_pending=false
@@ -1191,10 +1197,17 @@ func _end_cave_loading() -> void:
 	_special_pending=false
 
 func _poll_cave_loading() -> void:
-	# Yield a real rendered pose between resource preparation, attachment,
-	# and first destination draw. Never hold the player for a fake timer.
+	# Owner requested one real second of visible animation, not one
+	# additional second after loading. Finish only when both gates pass.
 	if not _cave_loading_presented: return
 	if _cave_loading_phase==3:
+		if Time.get_ticks_usec()-_cave_loading_first_frame_usec<CAVE_LOADING_MIN_USEC:
+			# Destination already drew once. Avoid rendering the covered
+			# expensive world during the remaining animation-only frames.
+			stream.hide()
+			_actors.hide()
+			_cave_veil.hide()
+			return
 		_end_cave_loading()
 		return
 	if _cave_loading_phase==1:

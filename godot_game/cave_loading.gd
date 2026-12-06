@@ -40,7 +40,8 @@ func begin(enter: bool) -> void:
 	queue_redraw()
 
 # Real presented work boundaries also advance the pose. Even a cached
-# resource crosses multiple distinct frames; no sleep/minimum timer.
+# resource crosses multiple distinct frames. The game owns the one-second
+# visible minimum without blocking this animation.
 func next_stage() -> void:
 	_animation_frame=(_animation_frame+1)%4
 	_last_step_usec=Time.get_ticks_usec()

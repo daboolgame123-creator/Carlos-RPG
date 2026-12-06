@@ -49,7 +49,8 @@ func preview_enemy_defense() -> void:
 	var g: Dictionary=world.combat.threats[4]
 	world.player.position=g.actor.position+Vector2(0,36)
 	await step(1)
-	world.player.position=g.actor.position+Vector2(38,0)
+	world.player.position=g.actor.position+Vector2(20,0)
+	world.player.facing=Vector2.LEFT
 	await step(28)
 	for i in range(50):
 		if g.actor.evade_progress>=0.0: break
@@ -66,10 +67,11 @@ func preview_enemy_defense() -> void:
 	await shot("14-goblin-evade-motion")
 	if g.actor.goblin_pose().action!=Pose.GOBLIN_EVADE or g.actor.position.distance_to(origin)<=0.1:
 		errors.append("evade motion not rendered")
-	# Follow at a fixture distance, without setting the attack clock,
-	# until the heavy attack and its visibly raised club brace occur.
-	for i in range(200):
+	# Observe the open cycle then a pressured guard from either attack.
+	# No test changes any enemy timer, decision or pose.
+	for i in range(300):
 		world.player.position=g.actor.position+Vector2(0,30)
+		world.player.facing=Vector2.UP
 		await step(1)
 		if g.actor.guarding: break
 	if g.actor.goblin_pose().action!=Pose.GUARD:

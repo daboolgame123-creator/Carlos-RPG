@@ -91,15 +91,17 @@ func goblin_actions() -> void:
 	expect(enemy.actor.goblin_pose()==loaded and n._snapshot.capture(n)==saved,"goblin pose lost on restore")
 	await step(n,13)
 	expect(n.player.hp==hp-1 and enemy.actor.goblin_pose().action==Pose.SWORD,"impact pose/damage mismatch")
+	n.player.position=enemy.actor.position+Vector2(20,0)
+	n.player.facing=Vector2.LEFT
 	# After the quick impact there must still be a stationary opening.
-	# The new committed evade starts at 0.68s remaining, not during the
+	# The new committed evade starts after 0.24s of recovery, not during the
 	# original recovery. Assert both sides of that transition and exit.
-	await step(n,14)
-	expect(enemy.actor.goblin_pose().action==Pose.IDLE and enemy.actor.evade_progress<0.0,"quick recovery lost its punishable idle pose")
+	await step(n,12)
+	expect(enemy.actor.evade_progress<0.0 and not enemy.actor.guarding,"quick recovery lost its punishable opening")
 	var rested: Vector2=enemy.actor.position
 	await step(n,4)
 	expect(enemy.actor.goblin_pose().action==Pose.GOBLIN_EVADE and enemy.actor.position==rested,"evade did not begin with a stationary crouch")
-	await step(n,26)
+	await step(n,22)
 	expect(enemy.actor.goblin_pose().action==Pose.IDLE and enemy.actor.evade_progress<0.0,"goblin evade pose stuck")
 	expect(n.world_audit().valid,"goblin presentation altered ledger")
 	n.free(); await process_frame

@@ -14,8 +14,9 @@ func model() -> void:
 			var next:=Tactics.next_mode(prior,distance)
 			expect(next==(Tactics.HEAVY if prior==Tactics.QUICK and distance<=34.0 else Tactics.QUICK),"distance-based selection")
 	expect(Tactics.motion(Tactics.QUICK,0.95,20.0,false,quick)==&"rest","real post-impact rest")
-	expect(Tactics.motion(Tactics.QUICK,0.60,20.0,false,quick)==&"retreat","short retreat")
-	expect(Tactics.motion(Tactics.QUICK,0.45,42.0,false,quick)==&"orbit","side-step")
+	expect(Tactics.motion(Tactics.QUICK,0.60,20.0,false,quick)==&"orbit","close pressure rather than automatic retreat")
+	expect(Tactics.motion(Tactics.QUICK,0.60,16.0,false,quick)==&"retreat","too-close clearance")
+	expect(Tactics.motion(Tactics.QUICK,0.45,42.0,false,quick)==&"chase","close gap during recovery")
 	expect(Tactics.motion(Tactics.QUICK,0.40,70.0,false,quick)==&"chase","close distance")
 	expect(Tactics.motion(Tactics.HEAVY,0.0,42.0,true,heavy)==&"orbit","group spacing")
 	expect(Tactics.speed(&"chase",75.0,65.0)>65.0 and Tactics.speed(&"retreat",25.0,65.0)>65.0,"burst speeds")
@@ -28,35 +29,48 @@ func model() -> void:
 		expect(is_equal_approx(c.weapon_angle,aim.angle()) and c.body.dot(aim)>0.0,"heavy contact matches aim")
 
 func guard_model() -> void:
-	var g: Dictionary={"kind":&"goblin","hp":7,"engaged":true,"step_clock":Tactics.HEAVY,"windup":0.0,"cooldown":0.55,"aim":Vector2.RIGHT}
-	expect(Tactics.guard_window(g) and Tactics.mitigates(g,Vector2.RIGHT,false),"guard model frontal")
-	expect(not Tactics.mitigates(g,Vector2.LEFT,false) and not Tactics.mitigates(g,Vector2.UP,false) and not Tactics.mitigates(g,Vector2.RIGHT,true),"guard model flank/heavy")
-	for time in [1.24,1.0,0.70,0.38,0.0]:
-		g.cooldown=time
-		expect(not Tactics.guard_window(g),"guard outside window "+str(time))
-	g.cooldown=0.55
-	g.windup=0.1
-	expect(not Tactics.guard_window(g),"guard during attack")
-	g.windup=0.0
-	g.step_clock=Tactics.QUICK
-	expect(not Tactics.guard_window(g),"guard every attack")
+	for kind in [Tactics.QUICK,Tactics.HEAVY]:
+		var clock:=Tactics.cooldown_for(kind)
+		var chosen:=Tactics.choose_defense(kind,clock-0.25,30.0,true,true)
+		expect(chosen==kind+6.0,"front pressure chooses guard independently of attack")
+		expect(Tactics.choose_defense(kind,clock-0.25,50.0,true,true)==kind+4.0,"distant opponent triggers pressure, not defense")
+		expect(Tactics.choose_defense(kind,clock-0.25,30.0,false,true)==kind+4.0,"unthreatened target does not trigger guard")
+		expect(Tactics.choose_defense(kind,clock-0.25,20.0,true,false)==kind+6.0,"blocked retreat falls back to guard")
+		expect(Tactics.choose_defense(kind,clock-0.10,20.0,true,true)==kind,"original recovery preserved")
+		expect(Tactics.choose_defense(kind,clock-0.50,20.0,true,true)==kind+4.0,"legacy save cannot start mid-dodge")
+		var g: Dictionary={"kind":&"goblin","hp":7,"engaged":true,"step_clock":chosen,"windup":0.0,"cooldown":clock-0.30,"aim":Vector2.RIGHT}
+		expect(Tactics.guard_window(g) and Tactics.mitigates(g,Vector2.RIGHT,false),"guard model frontal")
+		expect(not Tactics.mitigates(g,Vector2.LEFT,false) and not Tactics.mitigates(g,Vector2.UP,false) and not Tactics.mitigates(g,Vector2.RIGHT,true),"guard model flank/heavy")
+		expect(Tactics.choose_defense(chosen,clock-0.30,16.0,true,true)==chosen,"guard decision cannot change mid-stance")
+		for age in [0.0,0.10,0.20,0.55,0.70]:
+			g.cooldown=clock-age
+			expect(not Tactics.guard_window(g),"guard outside window "+str(age))
+		g.cooldown=clock-0.30
+		g.windup=0.1
+		expect(not Tactics.guard_window(g),"guard during attack")
+		g.windup=0.0
+		var skip:=Tactics.next_mode(chosen,30.0)
+		expect(skip in [Tactics.QUICK_SKIP,Tactics.HEAVY_SKIP],"next attack must be open")
+		expect(Tactics.choose_defense(skip,Tactics.cooldown_for(skip)-0.25,20.0,true,true)==skip,"consecutive defense forbidden")
+		expect(Tactics.pending(Tactics.next_mode(skip,30.0)),"defense eligibility returns after one open cycle")
 
 func evade_model() -> void:
-	var g: Dictionary={"kind":&"goblin","hp":7,"engaged":true,"step_clock":Tactics.QUICK,"windup":0.0,"cooldown":0.65,"aim":Vector2.RIGHT}
-	expect(Tactics.evade_progress(g)>=0.0 and not Tactics.guard_window(g),"quick dodge phase")
-	expect(Tactics.evade_motion_time(0.67,0.60)==0.0 and Tactics.evade_motion_time(0.37,0.30)==0.0,"motion during preparation or settling")
-	expect(is_equal_approx(Tactics.evade_motion_time(0.68,0.26)*Tactics.EVADE_SPEED,23.76),"bounded dodge displacement")
-	var heading:=Tactics.evade_direction(g.aim)
-	expect(is_equal_approx(heading.length(),1.0) and heading.dot(g.aim)<0.0 and absf(heading.y)>0.4,"diagonal away from committed aim")
-	for time in [0.96,0.72,0.69,0.26,0.0]:
-		g.cooldown=time
-		expect(Tactics.evade_progress(g)<0.0,"evasion during ordinary recovery/attack "+str(time))
-	g.cooldown=0.50
-	g.step_clock=Tactics.HEAVY
-	expect(Tactics.evade_progress(g)<0.0 and Tactics.guard_window(g),"heavy guard and dodge overlapped")
-	g.step_clock=Tactics.QUICK
-	g.windup=0.1
-	expect(Tactics.evade_progress(g)<0.0,"evasion during announced attack")
+	for kind in [Tactics.QUICK,Tactics.HEAVY]:
+		var clock:=Tactics.cooldown_for(kind)
+		var chosen:=Tactics.choose_defense(kind,clock-0.25,20.0,true,true)
+		expect(chosen==kind+8.0,"near pressure chooses dodge regardless of attack")
+		var g: Dictionary={"kind":&"goblin","hp":7,"engaged":true,"step_clock":chosen,"windup":0.0,"cooldown":clock-0.30,"aim":Vector2.RIGHT}
+		expect(Tactics.evade_progress(g)>=0.0 and not Tactics.guard_window(g),"dodge phase exclusive")
+		expect(Tactics.evade_motion_time(chosen,clock-0.25,clock-0.30)==0.0 and Tactics.evade_motion_time(chosen,clock-0.49,clock-0.55)==0.0,"motion during preparation or settling")
+		expect(is_equal_approx(Tactics.evade_motion_time(chosen,clock-0.24,clock-0.58)*Tactics.EVADE_SPEED,Tactics.EVADE_DISTANCE),"bounded dodge displacement")
+		var heading:=Tactics.evade_direction(g.aim)
+		expect(is_equal_approx(heading.length(),1.0) and heading.dot(g.aim)<0.0 and absf(heading.y)>0.4,"diagonal away from committed aim")
+		for age in [0.0,0.10,0.20,0.59,0.75]:
+			g.cooldown=clock-age
+			expect(Tactics.evade_progress(g)<0.0,"evasion outside interval "+str(age))
+		g.cooldown=clock-0.35
+		g.windup=0.1
+		expect(Tactics.evade_progress(g)<0.0,"evasion during announced attack")
 	for aim in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
 		var start:=Pose.sample(Pose.GOBLIN_EVADE,aim,0.0)
 		var middle:=Pose.sample(Pose.GOBLIN_EVADE,aim,0.5)
@@ -73,23 +87,24 @@ func evade_encounter() -> void:
 	n.player.position=g.actor.position+Vector2(0,36)
 	await step(n,1)
 	var locked: Vector2=g.aim
-	# Move off the announced attack line, then do not issue any attack.
-	n.player.position=g.actor.position+Vector2(38,0)
+	# Move off the attack line and close in, without issuing an attack.
+	n.player.position=g.actor.position+Vector2(20,0)
+	n.player.facing=Vector2.LEFT
 	await step(n,28)
 	var hp: int=n.player.hp
 	for i in range(40):
 		if g.actor.evade_progress>=0.0: break
 		await step(n,1)
-	expect(g.actor.evade_progress>=0.0 and g.actor.goblin_pose().action==Pose.GOBLIN_EVADE and g.aim==locked and g.windup==0.0,"dodge did not appear without player attack input")
+	expect(g.actor.evade_progress>=0.0 and g.actor.goblin_pose().action==Pose.GOBLIN_EVADE and g.aim.is_equal_approx(Vector2.RIGHT) and g.windup==0.0,"dodge did not appear without player attack input")
 	if g.actor.evade_progress<0.0:
 		n.free(); await process_frame; return
 	var origin: Vector2=g.actor.position
-	await step(n,5)
+	await step(n,4)
 	expect(g.actor.position.distance_to(origin)<0.1,"dodged before crouch")
 	for i in range(30):
-		if g.cooldown<0.51: break
+		if Tactics.elapsed(g.step_clock,g.cooldown)>0.40: break
 		await step(n,1)
-	expect(g.actor.position.distance_to(origin)>0.1 and g.actor.position.distance_to(origin)<=23.77,"physical dodge motion missing or excessive")
+	expect(g.actor.position.distance_to(origin)>0.1 and g.actor.position.distance_to(origin)<=Tactics.EVADE_DISTANCE+0.02,"physical dodge motion missing or excessive")
 	var expected_pose: Dictionary=g.actor.goblin_pose()
 	var save: Dictionary=n._snapshot.capture(n)
 	n=await roundtrip(n,"goblin-evade")
@@ -104,7 +119,26 @@ func evade_encounter() -> void:
 		if g.actor.evade_progress<0.0: break
 		end_of_evade=g.actor.position
 		await step(n,1)
-	expect(g.actor.evade_progress<0.0 and end_of_evade.distance_to(origin)<=24.0 and g.windup==0.0 and n.player.hp==hp and not g.actor.guarding,"evasion exceeded travel, attacked, or overlapped guard")
+	expect(g.actor.evade_progress<0.0 and end_of_evade.distance_to(origin)<=Tactics.EVADE_DISTANCE+0.02 and g.windup==0.0 and n.player.hp==hp and not g.actor.guarding,"evasion exceeded travel, attacked, or overlapped guard")
+	# The very next committed attack must skip defense even under the
+	# same close spatial pressure. The player can punish that cycle.
+	for i in range(100):
+		n.player.position=g.actor.position+Vector2(0,30)
+		n.player.facing=Vector2.UP
+		await step(n,1)
+		if g.windup>0.0: break
+	expect(g.step_clock in [Tactics.QUICK_SKIP,Tactics.HEAVY_SKIP] and g.windup>0.0,"defense repeated on next attack")
+	var saw_defense:=false
+	var next_hit:=false
+	for i in range(180):
+		n.player.position=g.actor.position+Vector2(0,30)
+		n.player.facing=Vector2.UP
+		await step(n,1)
+		saw_defense=saw_defense or g.actor.guarding or g.actor.evade_progress>=0.0
+		if Tactics.pending(g.step_clock) and g.windup>0.0:
+			next_hit=true
+			break
+	expect(next_hit and not saw_defense,"skip cycle did not recover and resume attacking")
 	expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"dodge affected save or economy")
 	n.free(); await process_frame
 
@@ -130,15 +164,20 @@ func encounter() -> void:
 	await physics_frame; await physics_frame
 	g=n.combat.threats[4]
 	expect(n.load_result.ok and n._snapshot.capture(n)==old and g.actor.goblin_pose().action==Pose.GOBLIN,"legacy quick restore")
-	n.player.position=origin+Vector2(38,0)
+	n.player.position=origin+Vector2(54,0)
+	n.player.facing=Vector2.RIGHT
 	await step(n,28)
 	expect(n.player.hp==hp and g.windup==0.0 and g.step_clock==Tactics.QUICK and g.aim==aim,"quick tracked the sidestep")
 	var rest: Vector2=g.actor.position
 	await step(n,10)
 	expect(g.actor.position.is_equal_approx(rest),"no punishable recovery")
-	# Keep a safe fixture distance while waiting, without writing AI clocks.
+	# Let the recovery choose pressure at distance. The goblin should
+	# move toward the player rather than performing a useless evade.
+	await step(n,10)
+	expect(g.step_clock==Tactics.QUICK_PRESS and not g.actor.guarding and g.actor.evade_progress<0.0 and g.actor.position.distance_to(origin)>0.1,"distant player triggered defensive stall instead of approach")
 	for i in range(120):
 		n.player.position=g.actor.position+Vector2(0,30)
+		n.player.facing=Vector2.UP
 		await step(n,1)
 		if g.windup>0.0: break
 	expect(g.step_clock==Tactics.HEAVY and is_equal_approx(g.windup,Tactics.HEAVY_TELL) and g.actor.goblin_pose().action==Pose.GOBLIN_HEAVY,"heavy attack never selected in close range")
@@ -148,6 +187,7 @@ func encounter() -> void:
 	var attack_origin: Vector2=g.actor.position
 	var locked: Vector2=g.aim
 	n.player.position=attack_origin+locked*30.0
+	n.player.facing=-locked
 	await step(n,12)
 	expect(n.player.hp==hp and g.actor.position==attack_origin and g.aim==locked,"heavy early damage, movement or tracking")
 	var active: Dictionary=n._snapshot.capture(n)
@@ -168,10 +208,8 @@ func encounter() -> void:
 	var recovering: Vector2=g.actor.position
 	await step(n,10)
 	expect(g.actor.position==recovering and n.player.hp==hp-2,"heavy recovery not punishable")
-	await step(n,8)
-	expect(g.actor.position.distance_to(recovering)>0.0 and n.player.hp==hp-2,"goblin did not actually retreat")
-	# The heavy recovery is not replaced by automatic blocking. Wait for
-	# the short, visibly raised club interval using normal physics.
+	# Close frontal pressure chooses guard after recovery, not retreat.
+	# Wait for the visibly raised club interval using normal physics.
 	for i in range(60):
 		if g.actor.guarding: break
 		await step(n,1)

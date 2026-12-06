@@ -557,18 +557,26 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_return_home(threat,actor,base.speed,delta)
 		return false
 	threat.engaged=true
-	# A visible, committed club brace, using the last announced heavy aim.
-	# The initial recovery is still punishable; attacks and pursuit do not
-	# overlap this stance. No instant reaction to a player button or hit.
+	# Observe proximity and the visible player's facing once, after the
+	# original recovery. No input/action inspection and no repeat decision.
+	if GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0:
+		var escape:=GoblinTactics.evade_direction(facing)*GoblinTactics.EVADE_DISTANCE
+		var escape_end:=actor.global_position+escape
+		var clear_escape: bool=distance<=23.0 and TERRITORIES[threat.region].has_point(escape_end) and escape_end.distance_to(threat.home)<=base.leash and not actor.test_move(actor.global_transform,escape)
+		var selected:=GoblinTactics.choose_defense(threat.step_clock,threat.cooldown,distance,player.facing.dot(-facing)>=0.5,clear_escape)
+		if selected!=threat.step_clock:
+			threat.step_clock=selected
+			if selected in [GoblinTactics.QUICK_GUARD,GoblinTactics.HEAVY_GUARD,GoblinTactics.QUICK_EVADE,GoblinTactics.HEAVY_EVADE]:
+				threat.aim=facing
 	var bracing:=GoblinTactics.guard_window(threat)
 	actor.show_guard(bracing)
 	var evade:=GoblinTactics.evade_progress(threat)
 	actor.show_evade(evade)
 	if evade>=0.0:
-		# A real, bounded collision-aware step, away from the OLD aim.
+		# A real, bounded collision-aware step, away from the committed aim.
 		# A wall or leash blocks travel rather than granting invulnerability.
 		var heading:=GoblinTactics.evade_direction(threat.aim)
-		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(previous_cooldown,threat.cooldown)
+		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(threat.step_clock,previous_cooldown,threat.cooldown)
 		var movement:=heading*travel
 		var destination:=actor.global_position+movement
 		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>base.leash or actor.test_move(actor.global_transform,movement):

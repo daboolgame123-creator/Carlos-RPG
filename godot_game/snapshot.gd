@@ -794,11 +794,12 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			var attack := Combat.guardian_profile(threat.step_clock)
 			if threat.windup > attack.tell or threat.cooldown > attack.cooldown or (threat.windup > 0.0 and threat.step_clock == 0.0): return false
 		if threat.kind==&"goblin":
-			if threat.step_clock not in [0.0,1.0,2.0] or threat.lunge!=0.0: return false
+			if threat.step_clock not in preload("res://goblin_tactics.gd").MODES or threat.lunge!=0.0: return false
 			# Mode zero remains the old save/road-combat representation.
 			if threat.step_clock!=0.0:
 				var attack:=Combat.goblin_profile(threat.step_clock)
 				if threat.windup>attack.tell or threat.cooldown>attack.cooldown: return false
+				if threat.step_clock>=5.0 and (threat.windup>0.0 or threat.cooldown>float(attack.cooldown)-0.24+0.000001): return false
 		if not threat.pose.is_empty():
 			if not _pose(threat.pose, Combat.SPECIES[threat.kind].hp, true) or threat.pose.position != threat.position \
 				or threat.pose.hp != threat.hp or not _shape(threat.pose.warning, ["time", "duration", "aim", "loot_visible"]) \
