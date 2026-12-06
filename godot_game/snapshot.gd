@@ -386,6 +386,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	else:
 		game.armory.attach_legacy(state.combat.weapon_id)
 	game.combat.sync_special_view()
+	game.combat.sync_combat_presentation(1.0-float(game.dodge.state.remaining)/Dodge.DURATION if game.dodge.active() else 0.0)
 	if state.extensions.has(&"lifecycle"):
 		var recurrent: Dictionary = state.extensions[&"lifecycle"]
 		game.lifecycle.state = _fields(recurrent, ["version", "lives", "created", "discarded"])

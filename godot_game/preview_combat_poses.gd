@@ -1,0 +1,76 @@
+extends SceneTree
+## Render actual in-game poses; fixture positioning only.
+const Scene=preload("res://game.tscn")
+const Cave=preload("res://cave_interior.gd")
+var world: Node
+var folder:=""
+var shots:=[]
+var errors: Array[String]=[]
+
+func _initialize() -> void: call_deferred("run")
+func step(frames: int) -> void:
+	for i in frames:
+		world._physics_process(1.0/60.0)
+		await physics_frame
+
+func press(code: int) -> void:
+	var event:=InputEventKey.new()
+	event.physical_keycode=code
+	event.pressed=true
+	world._unhandled_input(event)
+
+func shot(label: String) -> void:
+	world._update_environment()
+	world._update_context()
+	world.hud._toast_card.hide()
+	world._activate_player_camera()
+	await process_frame; await process_frame; await RenderingServer.frame_post_draw
+	var path:=folder.path_join(label+".png")
+	var saved:=root.get_texture().get_image().save_png(path)==OK
+	if not saved: errors.append("render "+label)
+	var goblin: Dictionary=world.combat.threats[4]
+	var enemy_pose: Dictionary=goblin.actor.goblin_pose() if is_instance_valid(goblin.actor) else {}
+	var player_pose: Dictionary=world.player.combat_pose()
+	shots.append({"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
+
+func run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
+	if folder.is_empty() or DisplayServer.get_name()=="headless": quit(2); return
+	DirAccess.make_dir_recursive_absolute(folder)
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	world.player.position=Cave.GOBLIN_HOME+Vector2(0,36)
+	await step(1)
+	await shot("01-goblin-start")
+	await step(20)
+	await shot("02-goblin-loaded")
+	await step(9)
+	await shot("03-goblin-impact")
+	world.player.facing=Vector2.UP
+	press(KEY_SPACE); await step(1)
+	await shot("04-sword-contact")
+	await step(5)
+	await shot("05-sword-follow-through")
+	await step(25)
+	press(KEY_F); await step(1)
+	await shot("06-sword-guard")
+	await step(24)
+	Input.action_press(&"move_down"); press(KEY_V); await step(1)
+	Input.action_release(&"move_down")
+	await step(5)
+	await shot("07-ground-roll")
+	await step(7)
+	await shot("08-roll-recovery")
+	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
+	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
+	if file==null: errors.append("preview json")
+	else: file.store_string(JSON.stringify(proof,"\t"))
+	print("CARLOS_COMBAT_POSE_PREVIEW ",JSON.stringify(proof))
+	world.free()
+	quit(0 if errors.is_empty() else 1)

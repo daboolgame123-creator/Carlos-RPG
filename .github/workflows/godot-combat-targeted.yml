@@ -1,7 +1,7 @@
 name: GODOT combat targeted checks
 on:
   push:
-    branches: ['feature/godot-08a-*','feature/godot-08b-*','feature/godot-08c1-*']
+    branches: ['feature/godot-08a-*','feature/godot-08b-*','feature/godot-08c1-*','feature/godot-08d1-*']
     paths: ['godot_game/**', '.github/workflows/godot-combat-targeted.yml']
   workflow_dispatch:
 permissions:
@@ -32,16 +32,25 @@ jobs:
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_dodge.gd -- "--output=$PWD/combat-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify directional sword guard, attack sources and saved timing
-        if: startsWith(github.ref_name, 'feature/godot-08b-') || startsWith(github.ref_name, 'feature/godot-08c1-')
+        if: startsWith(github.ref_name, 'feature/godot-08b-') || startsWith(github.ref_name, 'feature/godot-08c1-') || startsWith(github.ref_name, 'feature/godot-08d1-')
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-guard-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_guard.gd -- "--output=$PWD/combat-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify committed melee specials and shared cooldown
-        if: startsWith(github.ref_name, 'feature/godot-08c1-')
+        if: startsWith(github.ref_name, 'feature/godot-08c1-') || startsWith(github.ref_name, 'feature/godot-08d1-')
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-special-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_special.gd -- "--output=$PWD/combat-proof"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify pose sampling and rendered combat animation frames
+        if: startsWith(github.ref_name, 'feature/godot-08d1-')
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-pose-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat_poses.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --path godot_game --rendering-method gl_compatibility --resolution 960x540 --script res://preview_combat_poses.gd -- "--output=$PWD/combat-proof/poses"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Regression of existing combat, world speed, mount and save contracts
         run: |

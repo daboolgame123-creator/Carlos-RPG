@@ -2,9 +2,11 @@ extends CharacterBody2D
 
 signal motion_changed
 signal damaged(amount: int)
+signal combat_pose_changed
 
 const DamageNumbers = preload("res://damage_numbers.gd")
 const HorseView = preload("res://horse_view.gd")
+const Pose = preload("res://combat_pose.gd")
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
@@ -33,6 +35,31 @@ var special_family: StringName=&""
 var special_direction:=Vector2.ZERO
 var special_reach:=0.0
 var special_cone:=0.0
+var special_progress:=0.0
+var roll_progress:=0.0
+var sword_time:=0.0
+var sword_duration:=0.24
+var sword_aim:=Vector2.DOWN
+var equipped_view: StringName=&"sword"
+
+func set_combat_presentation(weapon: StringName,attack_time: float,duration: float,aim: Vector2,special_t: float,roll_t: float) -> void:
+	if weapon==equipped_view and attack_time==sword_time and duration==sword_duration and aim==sword_aim and special_t==special_progress and roll_t==roll_progress: return
+	equipped_view=weapon
+	sword_time=attack_time
+	sword_duration=duration
+	sword_aim=aim
+	special_progress=special_t
+	roll_progress=roll_t
+	queue_redraw()
+	combat_pose_changed.emit()
+
+func combat_pose() -> Dictionary:
+	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
+	if not sword_guard_direction.is_zero_approx(): return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
+	if special_family!=&"": return Pose.sample(Pose.SPECIAL,special_direction,special_progress)
+	if equipped_view==&"sword" and sword_time>0.0: return Pose.sample(Pose.SWORD,sword_aim,1.0-sword_time/maxf(0.001,sword_duration))
+	if swing>0.0 and equipped_view in [&"sword",&"axe",&"spear",&"dagger"]: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
+	return Pose.sample(Pose.IDLE,facing,0.0)
 
 func show_special(family: StringName,direction: Vector2,reach: float,cone: float) -> void:
 	if family==special_family and direction==special_direction and reach==special_reach and cone==special_cone: return
@@ -41,17 +68,20 @@ func show_special(family: StringName,direction: Vector2,reach: float,cone: float
 	special_reach=reach
 	special_cone=cone
 	queue_redraw()
+	combat_pose_changed.emit()
 
 func show_sword_guard(active: bool, direction: Vector2) -> void:
 	var next := direction if active else Vector2.ZERO
 	if next==sword_guard_direction: return
 	sword_guard_direction=next
 	queue_redraw()
+	combat_pose_changed.emit()
 
 func show_dodge(value: bool) -> void:
 	if dodging == value: return
 	dodging=value
 	queue_redraw()
+	combat_pose_changed.emit()
 var stride := 0.0
 var swing := 0.0
 var attack_facing := Vector2.DOWN
@@ -90,6 +120,7 @@ func drive(direction: Vector2, speed: float, delta: float) -> void:
 	flash = maxf(0.0, flash - delta)
 	if moving or was_moving or was_animated or not direction.is_zero_approx():
 		queue_redraw()
+	if role==ROLE_PLAYER and was_animated: combat_pose_changed.emit()
 
 func add_nameplate(display_name: String, font: Font) -> Label:
 	var label := Label.new()
@@ -115,6 +146,7 @@ func strike(reach := 26.0) -> void:
 	strike_reach = reach
 	attack_facing = facing
 	queue_redraw()
+	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
 func hurt(amount: int) -> void:
 	var actual := mini(hp, maxi(0, amount))
@@ -134,33 +166,38 @@ func show_damage(actual: int) -> void:
 	damage_numbers.add_damage(actual)
 
 func _draw() -> void:
-	if role==ROLE_PLAYER and special_family!=&"":
-		var half:=acos(clampf(special_cone,-1.0,1.0))
-		var angle:=special_direction.angle()
-		draw_arc(Vector2.ZERO,special_reach,angle-half,angle+half,28,Color("#e4cd86"),2.0)
-		if special_cone>-1.0:
-			for edge in [-half,half]: draw_line(Vector2.ZERO,Vector2.from_angle(angle+float(edge))*special_reach,Color("#e4cd8680"),1.0)
-	if role==ROLE_PLAYER and not sword_guard_direction.is_zero_approx():
-		var heading := sword_guard_direction.angle()
-		draw_arc(Vector2(0,-8),20.0,heading-1.0472,heading+1.0472,12,Color("#e9cf8e"),3.0)
-	if dodging and role==ROLE_PLAYER:
-		var tail := -facing
-		for i in [-5.0,0.0,5.0]:
-			var offset: Vector2 = facing.orthogonal()*float(i)+Vector2(0,-8)
-			draw_line(offset+tail*8.0,offset+tail*22.0,Color(0.71,0.85,0.80,0.65),2.0)
-	draw_rect(Rect2(-10, -2, 20, 5), Color(0.05, 0.09, 0.1, 0.38))
-	if role == ROLE_WOLF:
+	draw_rect(Rect2(-10,-2,20,5),Color(0.05,0.09,0.1,0.38))
+	if role==ROLE_WOLF:
 		_draw_wolf()
-	else:
-		if mounted:
-			HorseView.paint(self, facing, stride)
-			draw_set_transform(Vector2(0, -12))
+		return
+	if mounted:
+		HorseView.paint(self,facing,stride)
+		draw_set_transform(Vector2(0,-12))
 		_draw_person()
-		draw_set_transform(Vector2.ZERO)
-	if swing > 0.0:
-		_draw_swing()
+	elif role==ROLE_PLAYER:
+		var pose:=combat_pose()
+		if pose.roll:
+			_draw_roll(pose)
+		else:
+			draw_set_transform(pose.body,pose.angle,pose.scale)
+			_draw_person(pose)
+	else:
+		_draw_person()
+	draw_set_transform(Vector2.ZERO)
 
-func _draw_person() -> void:
+func _draw_roll(pose: Dictionary) -> void:
+	# Tucked head, knees and cloak, not a geometric motion trail.
+	draw_set_transform(pose.body,pose.angle,pose.scale)
+	_pix(-9,-8,18,16,Color("#222933"))
+	_pix(-7,-6,14,12,tint)
+	_pix(-8,-7,8,8,Color("#efbc89"))
+	_pix(-8,-9,9,4,Color("#5c3042"))
+	_pix(3,1,6,6,Color("#3c474f"))
+	_pix(2,4,7,4,Color("#222933"))
+	_pix(-2,-1,7,4,tint.darkened(0.2))
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_person(pose: Dictionary = {}) -> void:
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var lift := absi(phase)
 	var cloth := Color("#ffd7bb") if flash > 0.0 else tint
@@ -173,7 +210,8 @@ func _draw_person() -> void:
 	_pix(-4, -25 - lift, 8, 7, face)
 	_pix(-4, -17 - lift, 8, 10, cloth)
 	_pix(-7, -15 - lift, 3, 7, cloth.darkened(0.17))
-	_pix(4, -15 - lift, 3, 7, cloth.darkened(0.17))
+	if pose.is_empty() or pose.action==Pose.IDLE:
+		_pix(4, -15 - lift, 3, 7, cloth.darkened(0.17))
 	_pix(-4, -16 - lift, 8, 2, light)
 	_pix(-4, -10 - lift, 8, 2, Color("#805a41"))
 	_pix(-5, -7, 4, 6 + phase, Color("#3c474f"))
@@ -190,8 +228,16 @@ func _draw_person() -> void:
 	if role == ROLE_PLAYER:
 		_pix(-6, -29 - lift, 12, 3, Color("#5c3042"))
 		_pix(-4, -31 - lift, 8, 2, Color("#904a51"))
-		_pix(4, -10 - lift, 4, 2, Color("#f4c66e"))
-		_pix(6, -8 - lift, 2, 5, Color("#929fa5"))
+		if not pose.is_empty() and pose.action!=Pose.IDLE:
+			# The moving hand is the same anchor used by the held blade.
+			var local_hand: Vector2=(Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()*pose.hand).round()
+			var shoulder:=Vector2(3,-15-lift)
+			draw_line(shoulder,local_hand,Color("#222933"),6.0)
+			draw_line(shoulder,local_hand,cloth.darkened(0.17),4.0)
+			draw_rect(Rect2(local_hand-Vector2(2,2),Vector2(4,4)),face)
+		else:
+			_pix(4, -10 - lift, 4, 2, Color("#f4c66e"))
+			_pix(6, -8 - lift, 2, 5, Color("#929fa5"))
 		if running and moving:
 			_pix(-11, -3, 3, 1, Color("#b99b74"))
 
@@ -221,18 +267,6 @@ func _draw_wolf() -> void:
 	if hp < max_hp:
 		_pix(-13, -29, 26, 4, Color("#33252c"))
 		_pix(-12, -28, 24.0 * hp / max_hp, 2, Color("#da7759"))
-
-func _draw_swing() -> void:
-	var progress := 1.0 - swing / 0.24
-	var center := Vector2(0, -9)
-	var angle := attack_facing.angle() + lerpf(-1.0, 1.0, progress)
-	var radius := strike_reach if role == ROLE_PLAYER else 19.0
-	var glow := Color("#ffd983") if role == ROLE_PLAYER else Color("#e68975")
-	draw_arc(center, radius, angle - 0.65, angle + 0.25, 8, glow, 3.0)
-	draw_arc(center, radius - 4.0, angle - 0.42, angle + 0.29, 7, Color("#fff4d5"), 2.0)
-	if role == ROLE_PLAYER:
-		draw_line(center + Vector2.from_angle(angle) * 5.0,
-			center + Vector2.from_angle(angle) * (radius - 4.0), Color("#e5eced"), 2.0)
 
 func _pix(x: float, y: float, width: float, height: float, color: Color) -> void:
 	draw_rect(Rect2(x, y, width, height), color)

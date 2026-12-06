@@ -338,6 +338,7 @@ func _physics_process(delta: float) -> void:
 		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	var previous_position := player.position
 	player.show_dodge(dodging_this_frame)
+	combat.sync_combat_presentation(1.0-float(dodge.state.remaining)/Dodge.DURATION if dodging_this_frame else 0.0)
 	player.drive(direction, speed, delta)
 	dodge.advance(delta)
 	mount.constrain_travel(previous_position)

@@ -104,6 +104,7 @@ func weapon_profile(id: StringName) -> Dictionary:
 func _ready() -> void:
 	_effect = WeaponEffect.new()
 	player.add_child(_effect)
+	player.combat_pose_changed.connect(_effect.queue_redraw)
 	_effect.advance(0.0, weapon_id, player.facing)
 	_enemy_view = Node2D.new()
 	add_child(_enemy_view)
@@ -139,6 +140,7 @@ func equip(id: StringName) -> bool:
 		return false
 	weapon_id = armory.equipped_family()
 	_effect.advance(0.0, weapon_id, player.facing)
+	sync_combat_presentation()
 	return true
 
 const Guard = preload("res://player_guard.gd")
@@ -164,6 +166,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	_attack_cooldown = weapon.cooldown
 	player_attacked.emit()
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
+	sync_combat_presentation()
 	if weapon.windup == 0.0:
 		player.strike(weapon.range)
 		_resolve_attack(weapon_id, aim)
@@ -189,6 +192,12 @@ func begin_special(aim: Vector2) -> bool:
 	player_attacked.emit()
 	sync_special_view()
 	return true
+
+func sync_combat_presentation(roll_t:=0.0) -> void:
+	var special_t:=0.0
+	if special.active(): special_t=1.0-float(special.state.remaining)/float(Special.DATA[special.state.family].windup)
+	var attack_time: float=_effect.time_left if _effect._attack==&"sword" else 0.0
+	player.set_combat_presentation(weapon_id,attack_time,_effect._duration,_effect._direction,special_t,roll_t)
 
 func sync_special_view() -> void:
 	if special.active():
@@ -219,6 +228,7 @@ func tick(delta: float) -> bool:
 	var committed := special.advance(delta)
 	if not committed.is_empty(): _resolve_special(committed.family,committed.direction)
 	sync_special_view()
+	sync_combat_presentation(player.roll_progress)
 	_step_projectiles(delta)
 	var hurt := _step_enemy_shots(delta)
 

@@ -32,7 +32,7 @@ func enable_warning_contrast() -> void:
 	_warning_overlay.material = ink
 	add_child(_warning_overlay)
 	_warning_overlay.draw.connect(func() -> void:
-		if hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
+		if kind!=&"goblin" and hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
 
 
 func _ready() -> void:
@@ -80,7 +80,7 @@ func _draw() -> void:
 	if hp == 0:
 		_draw_corpse()
 		return
-	if (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
+	if kind!=&"goblin" and (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
 	if kind == &"wolf":
 		_draw_wolf()
@@ -142,7 +142,15 @@ func _draw_slime() -> void:
 	_pix(-12, -3, 24, 4, green.darkened(0.17))
 
 
+func goblin_pose() -> Dictionary:
+	if kind!=&"goblin": return Pose.sample(Pose.IDLE,facing,0.0)
+	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
+	if swing>0.0: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
+	return Pose.sample(Pose.IDLE,facing,0.0)
+
 func _draw_goblin() -> void:
+	var pose:=goblin_pose()
+	if kind==&"goblin": draw_set_transform(pose.body,pose.angle,pose.scale)
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var green := _flash_color(Color("#91aa62"))
 	var coat := _flash_color(Color("#75588a"))
@@ -164,9 +172,18 @@ func _draw_goblin() -> void:
 	if kind == &"archer":
 		draw_arc(Vector2(9, -15), 7.0, -1.2, 1.2, 8, Color("#be8a56"), 2.0)
 		return
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
-	draw_line(Vector2(6, -5), Vector2(17, -28), Color("#be8a56"), 2.0)
-	draw_line(Vector2(15, -23), Vector2(19, -32), Color("#e5dcce"), 3.0)
+	# Goblin hand and club follow the same locked threat direction.
+	var arm: Vector2=(Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()*pose.hand).round()
+	draw_line(Vector2(4*side,-15),arm,OUTLINE,6.0)
+	draw_line(Vector2(4*side,-15),arm,coat,4.0)
+	draw_rect(Rect2(arm-Vector2(2,2),Vector2(4,4)),green)
+	draw_set_transform(pose.hand.round(),pose.weapon_angle)
+	draw_rect(Rect2(-3,-2,17,4),OUTLINE)
+	draw_rect(Rect2(-2,-1,14,2),Color("#be8a56"))
+	draw_rect(Rect2(9,-3,8,6),Color("#e5dcce"))
+	if _warn_time>0.0 and _warn_time<=0.11:
+		# A brief red glint on the club itself, no floor warning.
+		draw_rect(Rect2(14,-3,3,3),DANGER)
 	draw_set_transform(Vector2.ZERO)
 
 

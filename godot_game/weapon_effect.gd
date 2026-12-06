@@ -45,13 +45,21 @@ func advance(delta: float, weapon: StringName, facing: Vector2) -> void:
 
 func _draw() -> void:
 	var direction := _direction if time_left > 0.0 else _facing
-	var hand := Vector2(0, -11) + direction * 9.0
+	var hand := Vector2(0,-11)+direction*9.0
 	var angle := direction.angle()
-	if time_left > 0.0 and _attack == &"axe":
-		_draw_axe_swing(direction, angle)
-	if time_left > 0.0 and _attack == &"bow" and _duration - time_left <= _tell:
-		var tip := hand + direction * 25.0
-		draw_dashed_line(hand, tip, GOLD, 1.5, 4.0)
+	var actor:=get_parent()
+	if actor!=null and actor.has_method("combat_pose"):
+		var pose: Dictionary=actor.combat_pose()
+		if pose.roll: return
+		if pose.action!=&"idle":
+			hand=pose.hand
+			angle=pose.weapon_angle
+	elif time_left>0.0 and _attack==&"sword":
+		angle+=1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
+	if time_left>0.0 and _attack==&"axe" and (actor==null or not actor.has_method("combat_pose") or actor.special_family==&""):
+		var progress:=1.0-time_left/maxf(0.001,_duration)
+		angle+=lerpf(-1.3,1.1,progress)*(1.0-progress)
+		hand=Vector2(0,-11)+Vector2.from_angle(angle)*9.0
 	draw_set_transform(hand.round(), angle)
 	match _weapon:
 		&"spear":
@@ -74,15 +82,3 @@ func _draw() -> void:
 			draw_line(Vector2(3, -7), Vector2(3, 7), STEEL, 1.0)
 	draw_set_transform(Vector2.ZERO)
 
-
-func _draw_axe_swing(direction: Vector2, angle: float) -> void:
-	var elapsed := _duration - time_left
-	var center := Vector2(0, -7)
-	if elapsed < _tell:
-		draw_arc(center, _reach - 1.0, angle - 1.5, angle + 1.5, 16, Color("#d8875377"), 2.0)
-	else:
-		var sweep := clampf((elapsed - _tell) / (_duration - _tell), 0.0, 1.0)
-		var blade_angle := lerpf(-1.45, 1.45, sweep) + angle
-		draw_arc(center, _reach - 3.0, blade_angle - 0.75, blade_angle + 0.35, 12, GOLD, 4.0)
-		draw_arc(center, _reach - 10.0, blade_angle - 0.52, blade_angle + 0.2, 8, STEEL, 2.0)
-		draw_line(center + direction * 4.0, center + Vector2.from_angle(blade_angle) * (_reach - 12.0), WOOD, 3.0)
