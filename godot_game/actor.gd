@@ -10,6 +10,7 @@ const Pose = preload("res://combat_pose.gd")
 const SwordCombo = preload("res://sword_combo.gd")
 const HitFeedback = preload("res://hit_feedback.gd")
 var hit_feedback := HitFeedback.new()
+var _hit_spark_view: Node2D
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
@@ -89,21 +90,47 @@ func hit_color(base: Color) -> Color:
 
 func advance_hit_feedback(delta: float) -> void:
 	if hit_feedback.advance(delta):
+		_sync_hit_sparks()
 		queue_redraw()
 		if role==ROLE_PLAYER: combat_pose_changed.emit()
 
 func clear_hit_feedback() -> void:
 	hit_feedback.clear()
+	_sync_hit_sparks()
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
 func body_transform(origin:=Vector2.ZERO,angle:=0.0,scale_value:=Vector2.ONE) -> void:
 	draw_set_transform(origin+hit_feedback.offset(),angle,scale_value)
 
-func draw_hit_sparks() -> void:
-	draw_set_transform(Vector2.ZERO)
+# Lazily create one small local canvas per struck actor. The particles
+# alone are unshaded; neither the actor nor the cave lighting is changed.
+# Dark outlines and bright cores remain readable on both light and dark stone.
+func _sync_hit_sparks() -> void:
+	var visible_sparks: bool=hit_feedback.active() and not hit_feedback.direction.is_zero_approx()
+	if not visible_sparks:
+		if is_instance_valid(_hit_spark_view):
+			_hit_spark_view.hide()
+		return
+	if not is_instance_valid(_hit_spark_view):
+		_hit_spark_view=Node2D.new()
+		_hit_spark_view.name="HitSparks"
+		_hit_spark_view.z_index=1
+		var ink:=CanvasItemMaterial.new()
+		ink.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_hit_spark_view.material=ink
+		add_child(_hit_spark_view)
+		_hit_spark_view.draw.connect(_paint_hit_sparks)
+	_hit_spark_view.show()
+	_hit_spark_view.queue_redraw()
+
+func _paint_hit_sparks() -> void:
 	for spark in hit_feedback.sparks():
-		draw_rect(Rect2(spark.position,Vector2.ONE*float(spark.size)),spark.color)
+		var rect:=Rect2(spark.position,Vector2.ONE*float(spark.size))
+		var edge:=Color("#25252c")
+		edge.a=float(spark.color.a)*0.85
+		_hit_spark_view.draw_rect(rect.grow(1.0),edge)
+		_hit_spark_view.draw_rect(rect,spark.color)
 
 func show_special(family: StringName,direction: Vector2,reach: float,cone: float) -> void:
 	if family==special_family and direction==special_direction and reach==special_reach and cone==special_cone: return
@@ -200,6 +227,7 @@ func hurt(amount: int, away:=Vector2.ZERO, style: StringName=HitFeedback.NORMAL,
 	damaged.emit(actual)
 	flash = 0.20
 	hit_feedback.begin(away,style,mass)
+	_sync_hit_sparks()
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
@@ -215,7 +243,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-10,-2,20,5),Color(0.05,0.09,0.1,0.38))
 	if role==ROLE_WOLF:
 		_draw_wolf()
-		draw_hit_sparks()
+		draw_set_transform(Vector2.ZERO)
 		return
 	if mounted:
 		HorseView.paint(self,facing,stride)
@@ -231,7 +259,7 @@ func _draw() -> void:
 	else:
 		body_transform()
 		_draw_person()
-	draw_hit_sparks()
+	draw_set_transform(Vector2.ZERO)
 
 func _roll_limb(a: Vector2,b: Vector2,c: Vector2,shade: Color,width: float) -> void:
 	var outline:=Color("#222933")

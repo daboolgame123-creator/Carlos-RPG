@@ -15,6 +15,15 @@ func model() -> void:
 		expect(f.offset().length()<peak.length() and f.color(Color.BLACK).r<initial.r,"decay "+str(kind))
 		f.advance(1.0)
 		expect(not f.active() and f.offset()==Vector2.ZERO and f.sparks().is_empty(),"expiry "+str(kind))
+		f.begin(Vector2.RIGHT,kind)
+		f.advance(0.12)
+		var readable:=f.sparks()
+		expect(f.active() and f.color(Color.BLACK).r>0.20 and readable.size()==Hit.PROFILES[kind].particles,"readability at 120ms "+str(kind))
+		for spark in readable:
+			expect(spark.position.is_finite() and spark.position.length()<=32.0 and spark.size>=2 and spark.size<=3 and spark.color.a>0.45,"bounded visible spark "+str(kind))
+		f.advance(float(Hit.PROFILES[kind].recoil_duration))
+		expect(f.offset().is_zero_approx(),"longer effect extended recoil "+str(kind))
+	expect(Hit.PROFILES[Hit.NORMAL].duration<Hit.PROFILES[Hit.HEAVY].duration and Hit.PROFILES[Hit.ARMOR].spark.b>Hit.PROFILES[Hit.ARMOR].spark.r and Hit.PROFILES[Hit.NORMAL].spark.r>Hit.PROFILES[Hit.NORMAL].spark.b,"impact type contrast")
 	f.begin(Vector2.RIGHT,Hit.HEAVY)
 	var large:=f.offset().length()
 	f.begin(Vector2.RIGHT,Hit.HEAVY,0.35)
@@ -47,16 +56,19 @@ func live_damage() -> void:
 	n.combat.tick(0.04)
 	expect(wolf.hp==4 and wolf.actor.hit_feedback.kind==Hit.NORMAL and wolf.actor.hit_feedback.offset().x>0.0,"normal confirmed feedback")
 	expect(wolf.actor.position==location and n.combat.hit_audio.last_kind==Hit.NORMAL and n.combat.hit_audio.events==sounds+1,"visual moved collision or wrong cue")
+	var overlay: Node2D=wolf.actor._hit_spark_view
+	expect(is_instance_valid(overlay) and overlay.visible and overlay.material.light_mode==CanvasItemMaterial.LIGHT_MODE_UNSHADED,"local contrast layer absent")
 	var saved: Dictionary=n._snapshot.capture(n)
 	expect(n._snapshot.validate(saved).ok and n.world_audit().valid and n.trade.player[&"copper"]==balance,"visual invalidated save or ledger")
 	n.combat.tick(0.24)
-	expect(not wolf.actor.hit_feedback.active() and wolf.actor.position==location,"stationary actor reaction failed to expire")
+	expect(not wolf.actor.hit_feedback.active() and wolf.actor.position==location and not overlay.visible,"stationary actor reaction failed to expire or left sparks")
 	n.combat.attack(Vector2.LEFT)
 	n.combat.tick(0.33)
 	expect(wolf.hp==4 and n.combat.hit_audio.events==sounds+1 and not wolf.actor.hit_feedback.active(),"rear miss produced hit")
 	expect(n.combat.begin_special(Vector2.RIGHT),"focused start")
 	n.combat.tick(0.36)
 	expect(wolf.hp==0 and wolf.actor.hit_feedback.kind==Hit.HEAVY and n.combat.hit_audio.last_kind==Hit.HEAVY,"focused heavy cue")
+	expect(wolf.actor._hit_spark_view==overlay and overlay.visible,"repeat hit allocated another canvas or omitted fatal cue")
 	expect(wolf.actor.position==location and wolf.actor.collision_layer==0,"fatal hit custody or collision")
 	var count: int=n.combat.hit_audio.events
 	expect(not n.combat.damage_threat(wolf,wolf.actor,4,&"sword",n.player.position) and n.combat.hit_audio.events==count,"corpse emitted repeat cue")
@@ -65,7 +77,7 @@ func live_damage() -> void:
 	n.combat.receive_player_hit(2,Vector2.LEFT)
 	expect(n.player.hp==hp-2 and n.player.hit_feedback.kind==Hit.HEAVY and n.player.hit_feedback.offset().x>0.0,"incoming directional cue")
 	expect(n.player.position==position and n.player.render_combat_pose().body!=n.player.combat_pose().body,"visual recoil moved player or missing")
-	n.combat.tick(0.21)
+	n.combat.tick(0.31)
 	expect(not n.player.hit_feedback.active() and n.player.position==position,"player recoil expiry")
 	n.free(); await process_frame
 
@@ -80,8 +92,10 @@ func armor_and_guard() -> void:
 	var hp: int=armor.hp
 	expect(n.combat.damage_threat(armor,armor.actor,3,&"sword",n.player.position),"armored actual damage")
 	expect(armor.hp==hp-2 and armor.actor.hit_feedback.kind==Hit.ARMOR and armor.actor.hit_feedback.offset().length()<1.0 and n.combat.hit_audio.last_kind==Hit.ARMOR,"armored distinct cue")
-	n.combat.tick(0.15)
-	expect(not armor.actor.hit_feedback.active(),"armor expiry")
+	n.combat.tick(0.23)
+	expect(not armor.actor.hit_feedback.active() and not armor.actor._hit_spark_view.visible,"armor expiry")
+	armor.actor.clear_hit_feedback()
+	expect(not armor.actor._hit_spark_view.visible,"reset left a visual cue")
 	n.player.position=Vector2(1000,306)
 	expect(n.combat.begin_guard(Vector2.RIGHT),"guard fixture")
 	var before: int=n.player.hp

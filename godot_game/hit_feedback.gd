@@ -5,9 +5,9 @@ const NORMAL:=&"normal"
 const HEAVY:=&"heavy"
 const ARMOR:=&"armor"
 const PROFILES:={
-	NORMAL:{"duration":0.14,"recoil":3.0,"tint":Color("#ffe2c9"),"particles":3},
-	HEAVY:{"duration":0.20,"recoil":6.0,"tint":Color("#fff0c8"),"particles":5},
-	ARMOR:{"duration":0.12,"recoil":1.5,"tint":Color("#d8e8eb"),"particles":4},
+	NORMAL:{"duration":0.24,"recoil_duration":0.14,"recoil":3.0,"tint":Color("#ffe2c9"),"spark":Color("#ffda98"),"particles":5},
+	HEAVY:{"duration":0.30,"recoil_duration":0.20,"recoil":6.0,"tint":Color("#fff0c8"),"spark":Color("#fff1b9"),"particles":7},
+	ARMOR:{"duration":0.22,"recoil_duration":0.12,"recoil":1.5,"tint":Color("#d8e8eb"),"spark":Color("#d2edff"),"particles":6},
 }
 var kind: StringName=&""
 var direction:=Vector2.ZERO
@@ -41,14 +41,17 @@ func progress() -> float:
 func offset() -> Vector2:
 	if not active(): return Vector2.ZERO
 	# Fast recoil, smooth return; purely a drawing translation.
-	var t:=progress()
+	# Keep the previous short recoil envelope. Longer readability comes
+	# from the tint and sparks, not a longer apparent displacement.
+	var t:=clampf(elapsed/float(PROFILES[kind].recoil_duration),0.0,1.0)
 	var weight:=lerpf(1.0,0.0,smoothstep(0.06,1.0,t))
 	return direction*float(PROFILES[kind].recoil)*mass_factor*weight
 
 func color(base: Color, legacy_flash:=0.0) -> Color:
 	if not active():
 		return base.lerp(Color("#ffe2c9"),clampf(legacy_flash/0.20,0.0,1.0)*0.7) if not seen else base
-	var weight:=0.85*(1.0-smoothstep(0.0,0.55,progress()))
+	# A brief stable onset, then one smooth fade, not repeated blinking.
+	var weight:=0.85*(1.0-smoothstep(0.15,0.86,progress()))
 	return base.lerp(PROFILES[kind].tint,weight)
 
 func sparks() -> Array[Dictionary]:
@@ -59,8 +62,8 @@ func sparks() -> Array[Dictionary]:
 	var side:=direction.orthogonal()
 	for i in count:
 		var spread:=float(i)-float(count-1)*0.5
-		var point:=Vector2(0,-12)+direction*(3.0+t*(8.0+float(i%2)*5.0))+side*spread*(2.0+4.0*t)
-		var tint: Color=PROFILES[kind].tint
-		tint.a=1.0-t
-		result.append({"position":point.round(),"color":tint,"size":2 if kind==HEAVY and i%2==0 else 1})
+		var point:=Vector2(0,-12)+direction*(5.0+t*(9.0+float(i%2)*5.0))+side*spread*(2.0+3.0*t)
+		var tint: Color=PROFILES[kind].spark
+		tint.a=1.0-smoothstep(0.30,1.0,t)
+		result.append({"position":point.round(),"color":tint,"size":3 if kind==HEAVY and i%2==0 else 2})
 	return result

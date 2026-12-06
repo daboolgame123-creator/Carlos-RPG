@@ -80,13 +80,13 @@ func _draw() -> void:
 	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 	if hp == 0:
 		_draw_corpse()
-		draw_hit_sparks()
+		draw_set_transform(Vector2.ZERO)
 		return
 	if kind!=&"goblin" and (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
 	if kind == &"wolf":
 		_draw_wolf()
-		draw_hit_sparks()
+		draw_set_transform(Vector2.ZERO)
 		return
 	_pix(-13, -3, 26, 6, Color("#13192389"))
 	match kind:
@@ -100,7 +100,7 @@ func _draw() -> void:
 			_draw_guardian()
 	draw_set_transform(Vector2.ZERO)
 	_draw_health()
-	draw_hit_sparks()
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_warning(canvas: Node2D = null) -> void:

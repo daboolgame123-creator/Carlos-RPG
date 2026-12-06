@@ -75,6 +75,14 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-hit-feedback-test'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_hit_feedback.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render confirmed impact cues and measure local contrast at 120ms
+        if: startsWith(github.ref_name, 'feature/godot-08d5-')
+        timeout-minutes: 3
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-hit-readability'
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 960x540 --script res://preview_hit_feedback.gd -- "--output=$PWD/combat-proof/hit-readability"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$PWD/combat-proof/hit-readability/preview.json")) { throw 'Missing hit readability proof' }
       - name: Verify recovery-only sword to roll transition and disk resume
         if: startsWith(github.ref_name, 'feature/godot-08d4-') || startsWith(github.ref_name, 'feature/godot-08d5-')
         run: |
