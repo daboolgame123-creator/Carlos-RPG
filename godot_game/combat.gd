@@ -250,12 +250,17 @@ func warm_up() -> void:
 
 
 # For the guardian, the existing saved species-specific step_clock is a
-# discrete attack mode: 0 before the first tell, 1 sweep, 2 radial slam.
-# It stays locked through windup, strike and recovery, including save/resume.
+# discrete attack mode: 0 before the first tell, 1 sweep, 2 radial slam,
+# 3 long narrow stone thrust. The old modes and timing remain compatible.
+# The mode stays locked through windup, strike and recovery, including save/resume.
+const GUARDIAN_ESCALATION_HP := 12
 static func guardian_profile(mode: float) -> Dictionary:
 	var profile: Dictionary = SPECIES[&"guardian"].duplicate()
 	if mode == 2.0:
 		profile.merge({"reach":63.0,"cone":-1.0,"tell":0.90,"cooldown":1.45,"damage":3},true)
+	elif mode == 3.0:
+		# A narrow forward threat encourages lateral movement, unlike the slam.
+		profile.merge({"reach":96.0,"cone":0.94,"tell":0.90,"cooldown":1.10,"damage":2},true)
 	return profile
 
 func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
@@ -289,6 +294,10 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 		threat.position = actor.global_position
 		return false
 	var next_mode := 2.0 if threat.step_clock == 1.0 else 1.0
+	if threat.hp <= GUARDIAN_ESCALATION_HP:
+		# Once cracked, alternate narrow thrust and radial slam. Do not
+		# interrupt a tell or recovery when the HP threshold is crossed.
+		next_mode = 2.0 if threat.step_clock == 3.0 else 3.0
 	var attack := guardian_profile(next_mode)
 	if offset.length() <= attack.reach:
 		threat.step_clock = next_mode
@@ -521,6 +530,8 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	if is_instance_valid(actor):
 		actor.hurt(before - after)
 	threat.hp = after
+	if threat.kind == &"guardian" and before > GUARDIAN_ESCALATION_HP and after > 0 and after <= GUARDIAN_ESCALATION_HP:
+		_notify("تصدع حارس الصخر! انتبه إلى الضربات الطويلة وتحرك جانبًا.")
 	if progression != null:
 		progression.record_damage(threat, before, after, weapon)
 	if after == 0 and lifecycle != null:

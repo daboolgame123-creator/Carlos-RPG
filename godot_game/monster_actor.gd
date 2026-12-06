@@ -122,7 +122,7 @@ func _draw_warning(canvas: Node2D = null) -> void:
 		var other := Vector2.from_angle(angle + half) * warning_range
 		painter.draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
 		painter.draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
-	if kind == &"goblin":
+	if kind == &"goblin" or (kind == &"guardian" and warning_cone >= 0.94):
 		painter.draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
 	elif kind == &"slime":
 		var inner := warning_range * lerpf(0.45, 0.88, progress)
@@ -186,6 +186,11 @@ func _draw_guardian() -> void:
 	_pix(-10,-22,20,14,stone)
 	_pix(-8,-21,16,3,bronze)
 	_pix(-3,-18,6,7,Color("#484f4b"))
+	if hp <= 12:
+		# Derived from HP: no extra presentation state or save field.
+		_pix(-2,-17,4,5,Color("#ca8958"))
+		draw_line(Vector2(-8,-22),Vector2(-2,-16),Color("#d3a06b"),1.0)
+		draw_line(Vector2(1,-15),Vector2(6,-9),Color("#d3a06b"),1.0)
 	_pix(-9,-7,6,7+phase,OUTLINE)
 	_pix(3,-7,6,7-phase,OUTLINE)
 	var raised := -10 if _warn_time > 0.0 and warning_cone == -1.0 else 0

@@ -106,6 +106,7 @@ func fight(n: Node, id: StringName) -> bool:
 	var attacks_at_start: int = metrics.attacks
 	var start_hp: int = n.player.hp
 	var warnings := 0
+	var warning_modes: Array = []
 	var was_warning := false
 	var min_hp := start_hp
 	var dodging := id == Cave.GUARDIAN_ID
@@ -117,14 +118,25 @@ func fight(n: Node, id: StringName) -> bool:
 		var direction := Vector2.ZERO
 		var aim := Vector2.ZERO
 		var warning: bool = t.windup > 0.0
-		if warning and not was_warning: warnings += 1
+		if warning and not was_warning:
+			warnings += 1
+			if dodging: warning_modes.append(t.step_clock)
 		was_warning = warning
 		# React to the displayed warning's reach, not a damage override.
 		# Sprint away until outside the indicated shape, then close during
 		# recovery. Ordinary enemies use simple close-range pressure.
 		if dodging and warning:
 			if distance < t.actor.warning_range+9.0:
-				direction = -offset
+				if t.actor.warning_cone >= 0.94:
+					# Narrow forward tell: dodge across its axis, not just away.
+					var radial := -offset
+					var side: Vector2 = t.aim.orthogonal()
+					if radial.dot(side)<0.0: side=-side
+					if radial.normalized().dot(t.aim) >= 0.90:
+						if clear_direction(n,side,true).dot(side)<0.5: side=-side
+						direction=side
+				else:
+					direction = -offset
 		else:
 			if distance > profile.range-4.0: direction = offset
 			if distance <= profile.range-1.0 and not n.combat._blocked(n.player.position,t.actor.position):
@@ -133,7 +145,7 @@ func fight(n: Node, id: StringName) -> bool:
 		min_hp = mini(min_hp,n.player.hp)
 	var result := {"enemy":str(id),"weapon":str(n.armory.state.equipped),"seconds":float(metrics.frames-started)/60.0,
 		"attacks":metrics.attacks-attacks_at_start,"damage_taken":metrics.damage_taken-damage_at_start,
-		"start_hp":start_hp,"end_hp":n.player.hp,"min_hp":min_hp,"warnings":warnings,"remaining_enemy_hp":t.hp,
+		"start_hp":start_hp,"end_hp":n.player.hp,"min_hp":min_hp,"warnings":warnings,"warning_modes":warning_modes,"remaining_enemy_hp":t.hp,
 		"player_local":[n.player.position.x-Cave.ORIGIN.x,n.player.position.y-Cave.ORIGIN.y]}
 	metrics.fights.append(result)
 	print("CARLOS_CAVE_ENCOUNTER ",JSON.stringify(result))

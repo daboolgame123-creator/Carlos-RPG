@@ -67,6 +67,10 @@ func run() -> void:
 	expect(threat.hp==0 and not threat.loot and n.lifecycle.state.lives[threat.id].generation==-1,"boss rewarded/activated on load")
 	n.lifecycle.advance(n.clock.hours,n.player.position)
 	expect(threat.hp==18 and threat.loot and n.lifecycle.state.lives[threat.id].generation==0 and n.world_audit().valid,"finite opening source invalid")
+	var premature: Dictionary = n._snapshot.capture(n)
+	for record in premature.extensions.lifecycle.extra:
+		if record.id==Cave.GUARDIAN_ID: record.step_clock=3.0
+	expect(not n._snapshot.validate(premature).ok,"full-health guardian accepted escalated mode")
 	n.stream.ensure_region(&"hollow"); n.player.position = Cave.OUTSIDE_PORTAL
 	n._interact(); await step(n,120)
 	expect(n.player.hp==8 and not threat.engaged and is_instance_valid(threat.actor),"unsafe entry")
@@ -115,6 +119,40 @@ func run() -> void:
 	n._interact()
 	await physics_frame
 	expect(threat.hp==wounded and is_instance_valid(threat.actor),"retreat healed/lost boss")
+	# Use ordinary authoritative damage to isolate the phase threshold,
+	# not a raw HP write. Reward settlement and actual normal-input
+	# adventures are tested independently.
+	expect(n.combat.damage_threat(threat,threat.actor,4,&"sword") and threat.hp==12,"escalation threshold")
+	n.player.position=threat.position+Vector2(0,-72)
+	for i in range(180):
+		await step(n,1)
+		if threat.windup>0.0 and threat.step_clock==3.0: break
+	expect(threat.step_clock==3.0 and is_equal_approx(threat.windup,0.90),"escalated thrust tell missing")
+	expect(threat.actor.warning_range==96.0 and threat.actor.warning_cone==0.94 and threat.aim.y < -0.9,"long narrow warning geometry")
+	var third_state: Dictionary = n._snapshot.capture(n)
+	var third_hp: int = n.player.hp
+	var third_aim: Vector2 = threat.aim
+	n=await roundtrip(n,"thrust-windup")
+	threat=guardian(n)
+	expect(threat.step_clock==3.0 and threat.actor.warning_range==96.0 and threat.aim==third_aim,"third tell not restored")
+	await step(n,56)
+	expect(n.player.hp==third_hp-2 and threat.cooldown>0.0,"standing in thrust did not take two damage")
+	# Replay the same stored warning using a different, real player input.
+	n.free(); await process_frame
+	n=game(third_state)
+	threat=guardian(n)
+	expect(n.load_result.ok and n._snapshot.capture(n)==third_state,"third tell branch reload")
+	await physics_frame
+	Input.action_press(&"move_right")
+	await step(n,32)
+	Input.action_release(&"move_right")
+	expect(threat.aim==third_aim,"thrust tracked lateral dodge")
+	await step(n,24)
+	expect(n.player.hp==third_hp and threat.cooldown>0.0,"lateral thrust dodge failed")
+	var thrust_recovery: Vector2 = threat.position
+	await step(n,10)
+	expect(threat.position==thrust_recovery and threat.cooldown>0.0,"thrust recovery chased")
+	wounded=threat.hp
 	n.player.position = threat.position+Vector2(28,0)
 	var before_xp: int = n.progression.state.total_xp
 	var before_iron: int = n.trade.player[&"iron_ore"]
@@ -130,7 +168,7 @@ func run() -> void:
 	var found_guardian := false
 	for record in forged.extensions.lifecycle.extra:
 		if record.id == Cave.GUARDIAN_ID:
-			record.step_clock = 3.0
+			record.step_clock = 4.0
 			found_guardian = true
 			break
 	expect(found_guardian,"guardian absent from forged fixture")
