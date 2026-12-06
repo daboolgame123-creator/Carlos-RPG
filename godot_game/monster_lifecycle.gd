@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Combat = preload("res://combat.gd")
+const Cave = preload("res://cave_interior.gd")
 const RESPAWN_HOURS := 12.0
 const PLAYER_CLEARANCE := 400.0
 const CORPSE_CLEARANCE := 80.0
@@ -91,7 +92,7 @@ static func validate(data: Variant, core: Array, extra: Array, hour: float) -> b
 		if data.created[item] != created[item] or data.discarded[item] > expired_limit[item]: return false
 	for shot in data.enemy_shots:
 		if not shot is Dictionary or shot.size() != 6 or not data.lives.has(shot.get("owner")) \
-			or shot.owner != &"archer_ridge" or not _int(shot.get("generation"), 0, data.lives[shot.owner].generation) \
+			or shot.owner not in [&"archer_ridge", Cave.ARCHER_ID] or not _int(shot.get("generation"), 0, data.lives[shot.owner].generation) \
 			or not shot.get("position") is Vector2 or not shot.position.is_finite() \
 			or not shot.get("direction") is Vector2 or not shot.direction.is_finite() or absf(shot.direction.length() - 1.0) > 0.001 \
 			or typeof(shot.get("range_left")) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(shot.range_left)) \

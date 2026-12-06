@@ -227,7 +227,7 @@ func _legacy() -> void:
 	_expect(game._snapshot.apply_validated(game, decoded.state).ok and game.world_audit().valid, "06D horse migration failed")
 	_expect(game.mount.state.owner == &"oak" and game.mount.state.position == Mount.HOME and not game.player.mounted, "old save invented owned horse")
 	_expect(game.trade.player == decoded.state.trade.player and game.armory.state == decoded.state.extensions[&"armory"] \
-		and game.progression.state == decoded.state.extensions[&"progression"] and game.clock.rate == 4 and game.player.hp == 6, "horse migration reset world/progress/recovery")
+		and game.progression.state == game._snapshot._expand_cave_roster(decoded.state).extensions[&"progression"] and game.clock.rate == 4 and game.player.hp == 6, "horse migration reset world/progress/recovery")
 	await _roundtrip(game, "authentic06D")
 	game.queue_free()
 	await process_frame

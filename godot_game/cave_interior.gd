@@ -13,6 +13,8 @@ const RETURN_POINT := Vector2(2656, 910)
 const ARRIVAL := ORIGIN + Vector2(480, 644)
 const EXIT_POINT := ORIGIN + Vector2(480, 688)
 const GOBLIN_HOME := ORIGIN + Vector2(480,300)
+const ARCHER_ID := &"cave_archer"
+const ARCHER_HOME := ORIGIN + Vector2(848,380)
 # A single optional landmark in the existing west alcove, not new terrain.
 const INSCRIPTION_ID := &"rock_cave_wayfarer"
 const INSCRIPTION_POINT := ORIGIN + Vector2(160,350)

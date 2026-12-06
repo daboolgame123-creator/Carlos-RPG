@@ -153,11 +153,18 @@ func validate(state: Dictionary) -> Dictionary:
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
 	var all_threats: Array = state.combat.threats.duplicate()
 	if has_lifecycle:
-		if not lifecycle is Dictionary or not _threats_valid(lifecycle.get("extra"), _extra_templates) \
+		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
+			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		# The only accepted prior roster has the two original extras in order.
+		# Validate every old field before the append-only migration on apply.
+		var templates := _extra_templates.slice(0,2) if lifecycle.extra.size() == 2 else _extra_templates
+		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour):
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		for shot in lifecycle.enemy_shots:
-			if not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
+			if shot.owner == CaveInterior.ARCHER_ID:
+				if not CaveInterior.contains(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
+			elif not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
 		all_threats.append_array(lifecycle.extra)
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
 		or not Progression.validate(growth, all_threats)):
@@ -189,6 +196,9 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_PLAYER_INVALID")
 	for shot in state.combat.shots:
 		if not Combat.same_space(state.player.position,shot.position): return _bad("SNAPSHOT_SHOT_SPACE_INVALID")
+	if has_lifecycle:
+		for shot in lifecycle.enemy_shots:
+			if not Combat.same_space(state.player.position,shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_SPACE_INVALID")
 	if state.extensions.has(&"mount"):
 		var mount: Variant = state.extensions[&"mount"]
 		if not Mount.validate(mount, state.player.position, state.player.hp) or not _inside(mount.position):
@@ -261,6 +271,10 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			checked = validate(state)
 			if not checked.ok: return checked
 			break
+	if state.extensions.has(&"lifecycle") and state.extensions[&"lifecycle"].extra.size() == 2:
+		state = _expand_cave_roster(state)
+		checked = validate(state)
+		if not checked.ok: return checked
 	var target_modules: Variant = game.get("persistence_modules")
 	if not target_modules is Dictionary:
 		target_modules = {}
@@ -695,7 +709,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
 			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:
 			return false
-		if threat.id == CaveInterior.GOBLIN_ID and not legacy and not CaveInterior.contains_floor(threat.position): return false
+		if threat.region == CaveInterior.REGION_ID and not CaveInterior.contains_floor(threat.position): return false
 		for key in ["cooldown", "windup", "lunge", "step_clock"]:
 			if not _num(threat[key], 0, 1000000000.0):
 				return false
@@ -706,6 +720,20 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 				or not _direction(threat.pose.warning.aim) or not threat.pose.warning.loot_visible is bool:
 				return false
 	return true
+
+# Prior canonical saves are validated as-is, then receive one dormant life.
+# No loot, XP, currency or generation is minted by loading the save.
+func _expand_cave_roster(source: Dictionary) -> Dictionary:
+	var result := source.duplicate(true)
+	if not result.extensions.has(&"lifecycle"): return result
+	var recurrent: Dictionary = result.extensions[&"lifecycle"]
+	if recurrent.extra.size() != 2: return result
+	var record: Dictionary = _extra_templates[2].duplicate(true)
+	record.pose = {}
+	recurrent.extra.append(record)
+	recurrent.lives[CaveInterior.ARCHER_ID] = {"generation":-1,"died_at":-1.0,"due":result.clock.hours}
+	result.extensions[&"progression"].encounters[CaveInterior.ARCHER_ID] = Progression._encounter(0,-1)
+	return result
 
 func _relocate_cave_goblin(source: Dictionary) -> Dictionary:
 	var result := source.duplicate(true)

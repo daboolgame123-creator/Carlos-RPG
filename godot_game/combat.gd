@@ -73,6 +73,7 @@ var world_hour: Callable
 var extra_threats: Array[Dictionary] = [
 	_dormant(&"archer_ridge", &"forest", &"archer", Vector2(2820, 380)),
 	_dormant(&"armored_ruin", &"hollow", &"armored", Vector2(2470, 1020)),
+	_dormant(Cave.ARCHER_ID, Cave.REGION_ID, &"archer", Cave.ARCHER_HOME),
 ]
 var _active_regions := {}
 var enemy_shots: Array[Dictionary] = []

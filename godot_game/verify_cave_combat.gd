@@ -42,8 +42,9 @@ func legacy_cases() -> void:
 		expect(g.id == original.combat.threats[4].id and g.region == Cave.REGION_ID and g.home == Cave.GOBLIN_HOME and g.position == Cave.GOBLIN_HOME,"legacy unique relocation "+name)
 		expect(g.hp == original.combat.threats[4].hp and g.loot == original.combat.threats[4].loot,"health/loot changed "+name)
 		var actual: Dictionary = n._snapshot.capture(n)
+		var expanded: Dictionary = n._snapshot._expand_cave_roster(original)
 		for key in ["clock","player","trade","residents","economy","caravans","news","world","extensions"]:
-			expect(actual[key] == original[key],"migration changed "+name+":"+key)
+			expect(actual[key] == expanded[key],"migration changed "+name+":"+key)
 		for i in n.combat.threats.size():
 			if i != 4: expect(actual.combat.threats[i] == original.combat.threats[i],"migration changed another monster")
 		expect(not is_instance_valid(g.actor),"old surface rendered moved goblin")
@@ -98,7 +99,7 @@ func battle() -> void:
 	await step(n,120)
 	var g := goblin(n)
 	expect(n.player.hp == 8 and g.hp == 7 and not g.engaged and g.position == Cave.GOBLIN_HOME,"entry not safe")
-	expect(n.combat.threats.size() == 8 and n.combat.extra_threats.size() == 2,"monster duplicated/added")
+	expect(n.combat.threats.size() == 8 and n.combat.extra_threats.size() == 3,"unexpected monster roster")
 	expect(is_instance_valid(g.actor._warning_overlay) and g.actor._warning_overlay.material.light_mode == CanvasItemMaterial.LIGHT_MODE_UNSHADED,"cave tell contrast material")
 	n.player.position = g.position+Vector2(0,38)
 	await step(n,1)

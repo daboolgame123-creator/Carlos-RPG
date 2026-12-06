@@ -159,7 +159,7 @@ func run() -> void:
 	expect(legacy.ok,"legacy fixture decode")
 	if legacy.ok:
 		var old = game(legacy.state)
-		var expected: Dictionary = old._snapshot._relocate_cave_goblin(legacy.state)
+		var expected: Dictionary = old._snapshot._expand_cave_roster(old._snapshot._relocate_cave_goblin(legacy.state))
 		expect(old.load_result.ok and old._snapshot.capture(old)==expected,"legacy exterior relocation changed unrelated state")
 		old.free()
 	var baseline := Codec.decode(FileAccess.get_file_as_bytes("res://../engineering/evidence/godot07a3/baseline/interior.carlos"))
@@ -169,7 +169,7 @@ func run() -> void:
 		var actual: Dictionary = original._snapshot.capture(original)
 		# A newly visible actor has a derived pose; all immutable progress/assets
 		# stay equal while the authorized relocation changes the goblin alone.
-		var expected: Dictionary = original._snapshot._relocate_cave_goblin(baseline.state)
+		var expected: Dictionary = original._snapshot._expand_cave_roster(original._snapshot._relocate_cave_goblin(baseline.state))
 		expected.combat.threats[4].pose = actual.combat.threats[4].pose
 		expect(original.load_result.ok and actual == expected,"authentic07A2 relocation changed unrelated state")
 		atlas_check(original,true)

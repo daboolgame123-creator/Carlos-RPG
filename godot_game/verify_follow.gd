@@ -299,7 +299,7 @@ func _legacy(path: String, authentic: bool) -> void:
 	if result.ok:
 		for field in ["trade","economy","caravans","news","world"]:
 			_expect(game._snapshot.capture(game)[field] == decoded.state[field],"legacy changed "+field)
-		_expect(game.progression.state == decoded.state.extensions[&"progression"] and game.player.hp == decoded.state.player.hp, "legacy reset XP/health")
+		_expect(game.progression.state == game._snapshot._expand_cave_roster(decoded.state).extensions[&"progression"] and game.player.hp == decoded.state.player.hp, "legacy reset XP/health")
 		if decoded.state.extensions.has(&"mount"):
 			_expect(game.mount.state == Mount.upgrade_save(decoded.state.extensions[&"mount"]),"legacy moved horse or changed ownership")
 		var expected_recovery: Dictionary = Recovery.upgrade_save(decoded.state.extensions.get(&"recovery",Recovery.new().state))
