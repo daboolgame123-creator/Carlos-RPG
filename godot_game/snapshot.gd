@@ -76,6 +76,7 @@ func _init() -> void:
 			_places.append(place.id)
 	_places.append(CaveInterior.REGION_ID)
 	_places.append(CaveInterior.INSCRIPTION_ID)
+	_places.append(CaveInterior.SECRET_ID)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
@@ -232,6 +233,14 @@ func validate(state: Dictionary) -> Dictionary:
 		if place not in _places or seen.has(place):
 			return _bad("SNAPSHOT_DISCOVERY_INVALID")
 		seen[place] = true
+	var secret_known := seen.has(CaveInterior.SECRET_ID)
+	if CaveInterior.secret_position(state.player.position) and not secret_known:
+		return _bad("SNAPSHOT_SECRET_POSITION_INVALID")
+	if secret_known and (not state.extensions.has(&"armory") or state.extensions[&"armory"].version < 4):
+		return _bad("SNAPSHOT_SECRET_DISCOVERY_INVALID")
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version == 4 \
+		and state.extensions[&"armory"].owners[Armory.SECRET_DAGGER] != Armory.CAVE_OWNER and not secret_known:
+		return _bad("SNAPSHOT_SECRET_CUSTODY_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
@@ -276,7 +285,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		state = _expand_cave_roster(state)
 		checked = validate(state)
 		if not checked.ok: return checked
-	if state.extensions.has(&"armory") and state.extensions[&"armory"].version in [1,2]:
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version in [1,2,3]:
 		state = _upgrade_cave_rewards(state)
 		checked = validate(state)
 		if not checked.ok: return checked

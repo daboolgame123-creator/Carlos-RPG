@@ -25,6 +25,7 @@ const CATALOG := {
 	&"bow_basic": {"family": &"bow", "title": "قوس صيد", "buy": 8, "sell": 4, "overrides": {}},
 	&"spear_basic": {"family": &"spear", "title": "رمح حديدي", "buy": 7, "sell": 3, "overrides": {}},
 	&"dagger_basic": {"family": &"dagger", "title": "خنجر حديدي", "buy": 4, "sell": 2, "overrides": {}},
+	&"dagger_hidden": {"family": &"dagger", "title": "ناب الظل", "buy": 8, "sell": 4, "overrides": {"range": 29.0}},
 }
 
 static func definition_profile(id: StringName) -> Dictionary:

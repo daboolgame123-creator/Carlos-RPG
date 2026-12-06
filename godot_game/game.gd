@@ -542,6 +542,7 @@ func _sync_cave_chest() -> void:
 	if is_instance_valid(cave):
 		cave.set_chest_opened(armory.cave_chest_opened())
 		cave.set_mine_cache_opened(armory.mine_cache_opened())
+		cave.set_secret_state(CaveInterior.SECRET_ID in discovered,armory.secret_chest_opened())
 
 func _open_cave_chest() -> bool:
 	if not session_started or not _near_cave_chest(): return false
@@ -576,12 +577,39 @@ func _open_mine_cache() -> bool:
 		return true
 	return false
 
+func _near_secret_switch() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and CaveInterior.SECRET_ID not in discovered \
+		and _near(CaveInterior.SECRET_SWITCH) and not combat._blocked(player.position,CaveInterior.SECRET_SWITCH)
+
+func _reveal_secret() -> bool:
+	if not session_started or not _near_secret_switch(): return false
+	discovered.append(CaveInterior.SECRET_ID)
+	_sync_cave_chest()
+	atlas.update_player(player.position,discovered)
+	hud.notify("تحرك الحجر المتشقق... اكتشفت مخبأً قديمًا!")
+	return true
+
+func _near_secret_chest() -> bool:
+	return player.hp > 0 and CaveInterior.SECRET_ID in discovered and CaveInterior.secret_position(player.position) \
+		and _near(CaveInterior.SECRET_CHEST) and not combat._blocked(player.position,CaveInterior.SECRET_CHEST)
+
+func _open_secret_chest() -> bool:
+	if not session_started or not _near_secret_chest(): return false
+	if not armory.claim_secret_dagger():
+		hud.notify("صندوق المخبأ فارغ.")
+		return false
+	_sync_cave_chest()
+	hud.notify("وجدت ناب الظل، خنجرًا نادرًا!")
+	return true
+
 func _interact() -> void:
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT): _cross_cave(false)
 		elif not combat.collect_loot():
 			if _near_cave_chest(): _open_cave_chest()
 			elif _near_mine_cache(): _open_mine_cache()
+			elif _near_secret_switch(): _reveal_secret()
+			elif _near_secret_chest(): _open_secret_chest()
 			else: _read_cave_inscription()
 		return
 	if _near(CaveInterior.OUTSIDE_PORTAL):
@@ -707,6 +735,8 @@ func _update_context(discover := true) -> void:
 		elif not combat.has_loot_nearby():
 			if _near_cave_chest(): hint = "E · تفقد الصندوق" if armory.cave_chest_opened() else "E · فتح صندوق الرحّال"
 			elif _near_mine_cache(): hint = "E · تفقد صندوق المنجم" if armory.mine_cache_opened() else "E · فتح صندوق المنجم"
+			elif _near_secret_switch(): hint = "E · تفحص الشق في الصخر"
+			elif _near_secret_chest(): hint = "E · تفقد الصندوق" if armory.secret_chest_opened() else "E · فتح صندوق المخبأ"
 			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
 		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"

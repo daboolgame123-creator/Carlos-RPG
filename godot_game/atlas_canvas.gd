@@ -133,6 +133,7 @@ func _choose_near(point: Vector2) -> void:
 
 func _near_place(point: Vector2) -> StringName:
 	if _interior:
+		if _known.has(Cave.SECRET_ID) and point.distance_squared_to(_from_world(Cave.SECRET_CHEST)) < 121: return Cave.SECRET_ID
 		if _known.has(Cave.INSCRIPTION_ID) and point.distance_squared_to(_from_world(Cave.INSCRIPTION_POINT)) < 121: return Cave.INSCRIPTION_ID
 		return Cave.REGION_ID if point.distance_squared_to(_from_world(Cave.EXIT_POINT)) < 121 else &""
 	var nearest: StringName = &""
@@ -220,7 +221,9 @@ func _draw_place(point: Vector2, selected: bool) -> void:
 
 func _draw_cave() -> void:
 	# Same canonical cells as the expanded terrain.
-	for room in Cave.FLOORS:
+	var rooms: Array = Cave.FLOORS.duplicate()
+	if _known.has(Cave.SECRET_ID): rooms.append_array(Cave.SECRET_FLOORS)
+	for room in rooms:
 		var start := _from_world(Cave.ORIGIN+Vector2(room.position*Cave.TILE))
 		var end := _from_world(Cave.ORIGIN+Vector2(room.end*Cave.TILE))
 		draw_rect(Rect2(start,end-start),Color("#85856c"))
@@ -231,6 +234,8 @@ func _draw_cave() -> void:
 	_draw_place(_from_world(Cave.EXIT_POINT),_selected == Cave.REGION_ID)
 	if _known.has(Cave.INSCRIPTION_ID):
 		_draw_place(_from_world(Cave.INSCRIPTION_POINT),_selected == Cave.INSCRIPTION_ID)
+	if _known.has(Cave.SECRET_ID):
+		_draw_place(_from_world(Cave.SECRET_CHEST),_selected == Cave.SECRET_ID)
 	_diamond(_from_world(_player),5.0,INK)
 	_diamond(_from_world(_player),3.0,PLAYER)
 	draw_rect(Rect2(Vector2(0.5,0.5),size-Vector2.ONE),FRAME,false,1)

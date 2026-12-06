@@ -14,6 +14,7 @@ signal transaction(village: StringName, kind: StringName, item: StringName, copp
 const Weapons = preload("res://weapons.gd")
 const CAVE_BLADE := &"wayfarer_blade"
 const MINE_AXE := &"miner_axe"
+const SECRET_DAGGER := &"hidden_fang"
 const CAVE_OWNER := &"rock_cave"
 # Explicit finite opening stock, not a production/refill rule. These identities
 # never change definition, and every identity has exactly one current custodian.
@@ -30,6 +31,7 @@ const GENESIS := {
 	&"legacy_bow": {"definition": &"bow_basic", "owner": &"player"},
 	CAVE_BLADE: {"definition": &"sword_wayfarer", "owner": CAVE_OWNER},
 	MINE_AXE: {"definition": &"axe_miner", "owner": CAVE_OWNER},
+	SECRET_DAGGER: {"definition": &"dagger_hidden", "owner": CAVE_OWNER},
 }
 var state: Dictionary = initial_state()
 var _trade: RefCounted
@@ -48,7 +50,7 @@ static func initial_state(legacy := false, equipped_family: StringName = &"sword
 			continue
 		owners[id] = GENESIS[id].owner
 	var equipped: StringName = {&"sword": &"starter_sword", &"axe": &"legacy_axe", &"bow": &"legacy_bow"}.get(equipped_family, &"starter_sword")
-	return {"version": 3, "legacy": legacy, "owners": owners, "equipped": equipped}
+	return {"version": 4, "legacy": legacy, "owners": owners, "equipped": equipped}
 
 # Called only after the previous exact roster has passed validation.
 # An old save gains a sealed finite chest, never an item in the player's bag.
@@ -60,6 +62,9 @@ static func upgrade_save(data: Dictionary) -> Dictionary:
 	if result.version == 2:
 		result.version = 3
 		result.owners[MINE_AXE] = CAVE_OWNER
+	if result.version == 3:
+		result.version = 4
+		result.owners[SECRET_DAGGER] = CAVE_OWNER
 	return result
 
 func cave_chest_opened() -> bool:
@@ -79,6 +84,15 @@ func mine_cache_opened() -> bool:
 func claim_mine_axe() -> bool:
 	if state.owners.get(MINE_AXE) != CAVE_OWNER: return false
 	state.owners[MINE_AXE] = &"player"
+	changed.emit()
+	return true
+
+func secret_chest_opened() -> bool:
+	return state.owners.get(SECRET_DAGGER) != CAVE_OWNER
+
+func claim_secret_dagger() -> bool:
+	if state.owners.get(SECRET_DAGGER) != CAVE_OWNER: return false
+	state.owners[SECRET_DAGGER] = &"player"
 	changed.emit()
 	return true
 
@@ -196,16 +210,17 @@ func sell(id: StringName, village: StringName) -> bool:
 	return true
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size() != 4 or data.get("version") not in [1,2,3] or not data.get("legacy") is bool \
+	if not data is Dictionary or data.size() != 4 or data.get("version") not in [1,2,3,4] or not data.get("legacy") is bool \
 		or not data.get("owners") is Dictionary or not data.get("equipped") is StringName:
 		return false
 	var initial := initial_state(data.legacy)
 	if data.version == 1: initial.owners.erase(CAVE_BLADE)
 	if data.version < 3: initial.owners.erase(MINE_AXE)
+	if data.version < 4: initial.owners.erase(SECRET_DAGGER)
 	if data.owners.size() != initial.owners.size():
 		return false
 	for id in initial.owners:
 		var allowed := [&"player", &"oak", &"willow"]
-		if id in [CAVE_BLADE, MINE_AXE]: allowed.append(CAVE_OWNER)
+		if id in [CAVE_BLADE, MINE_AXE, SECRET_DAGGER]: allowed.append(CAVE_OWNER)
 		if data.owners.get(id) not in allowed: return false
 	return data.equipped == &"" or data.owners.get(data.equipped) == &"player"

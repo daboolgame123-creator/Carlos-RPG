@@ -1,0 +1,9 @@
+# GODOT-07D4 — optional hidden vault
+
+Base `f93f4ec475fa6d12a0f7bf44e54c286e4d7c0f9e`; [CI 47648219395](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47648219395) passed all targeted steps, 54/54 wing checks, 155 armory, 33 treasure, 2643 geometry.
+
+Design: optional new northern-west alcove, 38 additional tiles, no removal or blocking of previous 616 tiles. A visible crack with proximity E prompt at the previously open west alcove reveals a real collision gate and map area. No global key system, required puzzle or new AI. New room initially dark and unlisted; discovery state persists in existing world.discovered. Door remains open on exit/load. Unique reward hidden_fang / dagger_hidden, ordinary dagger damage/cooldown and slightly longer 29px reach vs 25; buy 8, sell 4. No added cash, raw goods or XP. Exact old armory roster 1/2/3 validated before adding one sealed identity in v4. No free award at load. Reject undiscovered interior or claimed reward without discovery. No change to existing treasure or save positions.
+
+Tests: keep all cumulative 07D3 tests, check full geometry including closed gate, actual traversal/AI and E from surface, physically blocked gate before discovery, hidden/selectable atlas marker, actual claim/custody, repeat rejection, disk resume inside vault with open gate, exit. Check legacy v3 ownership and invalid save. No human visual or difficulty claim, intermediate install or merge. Existing cave boss unchanged.
+
+Design reference: [Level Design in a Day: Your Questions, Answered](https://www.gamedeveloper.com/design/level-design-in-a-day-your-questions-answered): Bethesda and Dead Space designers discuss optional exploration pockets and spaces that make worlds feel inhabited. Use a small optional discovery rather than forced progression; exact placement and reward are proposed design choices.

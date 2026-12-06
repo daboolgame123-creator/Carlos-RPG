@@ -49,7 +49,7 @@ func _run() -> void:
 func _ownership_and_trade() -> void:
 	var game = _game()
 	var armory = game.armory
-	_expect(armory.owned_items() == [&"starter_sword"] and armory.state.owners.size() == 10 and armory.state.owners[Armory.CAVE_BLADE] == Armory.CAVE_OWNER and armory.state.owners[Armory.MINE_AXE] == Armory.CAVE_OWNER, "fresh world does not start with exactly one sword and finite stock including sealed chest")
+	_expect(armory.owned_items() == [&"starter_sword"] and armory.state.owners.size() == 11 and armory.state.owners[Armory.CAVE_BLADE] == Armory.CAVE_OWNER and armory.state.owners[Armory.MINE_AXE] == Armory.CAVE_OWNER, "fresh world does not start with exactly one sword and finite stock including sealed chest")
 	_expect(not game.combat.equip(&"axe") and not game.combat.equip(&"oak_spear") and not game.combat.equip(&"staff"), "unowned/unknown weapon equipped")
 	var unchanged: Dictionary = game._snapshot.capture(game)
 	_expect(not armory.buy(&"oak_spear", &"oak") and game._snapshot.capture(game) == unchanged, "remote purchase changed state")

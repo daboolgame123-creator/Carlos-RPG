@@ -131,7 +131,8 @@ func _apply_discovery() -> void:
 	_heading.text = "أطلس كهف الصخر" if inside else "أطلس الطريق"
 	var places: Array = [{"id":Cave.REGION_ID,"name":"مخرج كهف الصخر",
 		"description":"الأخضر موقعك الحالي، والذهبي بوابة الخروج عبر E.","position":Cave.EXIT_POINT},
-		{"id":Cave.INSCRIPTION_ID,"name":Cave.INSCRIPTION_TITLE,"description":Cave.INSCRIPTION_TEXT,"position":Cave.INSCRIPTION_POINT}] if inside else _places
+		{"id":Cave.INSCRIPTION_ID,"name":Cave.INSCRIPTION_TITLE,"description":Cave.INSCRIPTION_TEXT,"position":Cave.INSCRIPTION_POINT},
+		{"id":Cave.SECRET_ID,"name":"مخبأ الصخر","description":"غرفة مخفية اكتشفتها خلف حجر متشقق.","position":Cave.SECRET_CHEST}] if inside else _places
 	for place: Dictionary in places:
 		if known.has(place["id"]):
 			_listed.append(place)
@@ -143,7 +144,7 @@ func _apply_discovery() -> void:
 	_map.show_known(known)
 	_map.show_player(_player_position)
 	var selected := _selected
-	if inside and selected not in [Cave.REGION_ID,Cave.INSCRIPTION_ID]: selected = Cave.REGION_ID
+	if inside and selected not in [Cave.REGION_ID,Cave.INSCRIPTION_ID,Cave.SECRET_ID]: selected = Cave.REGION_ID
 	_choose_place(selected)
 
 

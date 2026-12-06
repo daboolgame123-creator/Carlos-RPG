@@ -89,11 +89,12 @@ func mine_contract() -> void:
 	var n = game()
 	var canonical: Dictionary = n._snapshot.capture(n)
 	expect(Cave.contains_floor(Cave.MINE_CACHE_POINT),"cache outside floor")
-	expect(n.armory.state.version==3 and n.armory.state.owners[Armory.MINE_AXE]==Armory.CAVE_OWNER,"new cache not sealed")
+	expect(n.armory.state.version==4 and n.armory.state.owners[Armory.MINE_AXE]==Armory.CAVE_OWNER,"new cache not sealed")
 	expect(not n._open_mine_cache() and not n.combat.equip(Armory.MINE_AXE) and n._snapshot.capture(n)==canonical,"remote access or equip allowed")
 	var prior: Dictionary = canonical.duplicate(true)
 	prior.extensions.armory.version=2
 	prior.extensions.armory.owners.erase(Armory.MINE_AXE)
+	prior.extensions.armory.owners.erase(Armory.SECRET_DAGGER)
 	# Previously earned sword must remain owned and equipped on migration.
 	prior.extensions.armory.owners[Armory.CAVE_BLADE]=&"player"
 	prior.extensions.armory.equipped=Armory.CAVE_BLADE

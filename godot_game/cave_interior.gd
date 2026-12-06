@@ -32,6 +32,12 @@ const INSCRIPTION_ID := &"rock_cave_wayfarer"
 const INSCRIPTION_POINT := ORIGIN + Vector2(160,350)
 const INSCRIPTION_TITLE := "نقش الرحّال"
 const INSCRIPTION_TEXT := "من ضل الطريق فليتبع المصابيح جنوبًا؛ عندها بوابة العودة."
+const SECRET_ID := &"rock_cave_hidden_vault"
+const SECRET_SWITCH := ORIGIN + Vector2(-128,-80)
+const SECRET_CHEST := ORIGIN + Vector2(-144,-272)
+const SECRET_GATE := Rect2(-160,-118,64,12)
+# Entirely new tiles; never close a previously walkable position.
+const SECRET_FLOORS := [Rect2i(-7,-10,6,6),Rect2i(-5,-4,2,1)]
 const GATE := Rect2(384, 682, 192, 12)
 const AMBIENT := Color(0.54, 0.58, 0.69)
 const FLOORS := [
@@ -64,6 +70,10 @@ const CENTRAL_CRYSTAL := Vector2(432, 278)
 static var _glow_texture: GradientTexture2D
 var chest_opened := false
 var mine_cache_opened := false
+var secret_revealed := false
+var secret_chest_opened := false
+var _secret_gate: CollisionShape2D
+var _secret_light: PointLight2D
 
 func set_chest_opened(value: bool) -> void:
 	if chest_opened == value: return
@@ -75,6 +85,23 @@ func set_mine_cache_opened(value: bool) -> void:
 	mine_cache_opened = value
 	queue_redraw()
 
+func set_secret_state(revealed: bool, opened: bool) -> void:
+	if secret_revealed == revealed and secret_chest_opened == opened: return
+	secret_revealed = revealed
+	secret_chest_opened = opened
+	if is_instance_valid(_secret_gate): _secret_gate.set_deferred("disabled",revealed)
+	if is_instance_valid(_secret_light): _secret_light.visible = revealed
+	queue_redraw()
+
+static func secret_cell(cell: Vector2i) -> bool:
+	for rect in SECRET_FLOORS:
+		if rect.has_point(cell): return true
+	return false
+
+static func secret_position(point: Vector2) -> bool:
+	var local := (point-ORIGIN)/float(TILE)
+	return secret_cell(Vector2i(floori(local.x),floori(local.y)))
+
 static func contains(point: Vector2) -> bool:
 	return BOUNDS.has_point(point)
 
@@ -85,7 +112,7 @@ static func walkable_cell(cell: Vector2i) -> bool:
 	if cell in ROCKS: return false
 	for rect in FLOORS:
 		if rect.has_point(cell): return true
-	return false
+	return secret_cell(cell)
 
 static func contains_floor(point: Vector2) -> bool:
 	if not contains(point): return false
@@ -143,6 +170,17 @@ func _ready() -> void:
 	gate_collider.shape = gate_shape
 	gate_collider.position = GATE.get_center()
 	walls.add_child(gate_collider)
+	var secret_shape := RectangleShape2D.new()
+	secret_shape.size = SECRET_GATE.size
+	_secret_gate = CollisionShape2D.new()
+	_secret_gate.name = "SecretGate"
+	_secret_gate.shape = secret_shape
+	_secret_gate.position = SECRET_GATE.get_center()
+	_secret_gate.disabled = secret_revealed
+	walls.add_child(_secret_gate)
+	_secret_light = make_light(SECRET_CHEST-ORIGIN,Color("#ffc27a"),0.85,1.8)
+	_secret_light.visible = secret_revealed
+	add_child(_secret_light)
 	for point in TORCHES:
 		add_child(make_light(point, Color("#ffc27a"), 0.95, 2.2))
 	for point in CRYSTALS:
@@ -248,6 +286,7 @@ func _draw() -> void:
 	draw_rect(Rect2(door+Vector2(23,-15),Vector2(6,26)),Color("#8d7862"))
 	draw_rect(Rect2(door-Vector2(25,15),Vector2(50,5)),Color("#a18b70"))
 	draw_rect(Rect2(door-Vector2(20,-10),Vector2(40,3)),Color("#c3a875"))
+	_draw_secret()
 
 # Floor-level props retain the muted pixel palette and do not block combat.
 # Ore chips are visual traces, not renewable sources.
@@ -282,6 +321,28 @@ func _draw_wing_details() -> void:
 		draw_line(p+Vector2(-20,8),p+Vector2(-9,1),Color("#a39170"),2)
 	for y in [176,272,304]:
 		draw_line(Vector2(1184,y),Vector2(1194,y-4),Color("#8e8872"),2)
+
+func _draw_secret() -> void:
+	if not secret_revealed:
+		for rect in SECRET_FLOORS:
+			draw_rect(Rect2(Vector2(rect.position*TILE),Vector2(rect.size*TILE)),Color("#151d1d"))
+		draw_rect(Rect2(Vector2(-160,-128),Vector2(64,32)),Color("#696b5d"))
+		draw_line(Vector2(-145,-126),Vector2(-139,-116),Color("#414b43"),2)
+		draw_line(Vector2(-139,-116),Vector2(-132,-112),Color("#414b43"),2)
+		draw_line(Vector2(-132,-112),Vector2(-135,-99),Color("#414b43"),2)
+		draw_rect(Rect2(Vector2(-156,-99),Vector2(56,3)),Color("#81816b"))
+		return
+	var p := SECRET_CHEST-ORIGIN
+	draw_rect(Rect2(p+Vector2(-18,-10),Vector2(36,17)),Color("#433b32"))
+	draw_rect(Rect2(p+Vector2(-15,-8),Vector2(30,12)),Color("#786b57"))
+	for x in [-12,9]:
+		draw_rect(Rect2(p+Vector2(x,-9),Vector2(4,14)),Color("#9eac9a"))
+	if secret_chest_opened:
+		draw_rect(Rect2(p+Vector2(-14,-7),Vector2(28,7)),Color("#292e29"))
+		draw_rect(Rect2(p+Vector2(-18,-17),Vector2(36,7)),Color("#61574a"))
+	else:
+		draw_rect(Rect2(p+Vector2(-18,-14),Vector2(36,6)),Color("#aaa287"))
+		draw_rect(Rect2(p+Vector2(-2,-9),Vector2(4,6)),Color("#82d0ba"))
 
 func _stone(p: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([p+Vector2(-15,3),p+Vector2(-12,-6),p+Vector2(-4,-12),

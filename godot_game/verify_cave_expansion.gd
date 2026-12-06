@@ -93,7 +93,7 @@ func run() -> void:
 			var local := Vector2(cell*Cave.TILE)+Vector2(16,16)
 			query.transform = Transform2D(0.0,Cave.ORIGIN+local)
 			var solid: bool = not n.player.get_world_2d().direct_space_state.intersect_shape(query,1).is_empty()
-			var expected := not Cave.walkable_cell(cell) or Cave.GATE.has_point(local)
+			var expected := not Cave.walkable_cell(cell) or Cave.GATE.has_point(local) or Cave.SECRET_GATE.has_point(local)
 			expect(solid==expected,"physics/map mismatch "+str(cell))
 			samples += 1
 	# Actual player movement, with stationary enemies only for geometry.
