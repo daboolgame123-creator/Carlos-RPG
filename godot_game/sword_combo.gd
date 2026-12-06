@@ -5,6 +5,9 @@ extends RefCounted
 const Resources = preload("res://combat_resources.gd")
 const BUFFER_SECONDS := 0.16
 const FOCUS := 4
+# Provisional recovery-only cancel windows. Contact has already happened.
+const ROLL_CANCEL_NORMAL := 0.78
+const ROLL_CANCEL_FOCUS := 0.82
 const MOVES := [
 	{"duration":1.0,"contact":0.25,"speed":0.78,"damage":1.0,"sweep":-1.0,"extension":4.0},
 	{"duration":1.10,"contact":0.30,"speed":0.74,"damage":1.0,"sweep":1.0,"extension":4.8},
@@ -43,6 +46,11 @@ func progress() -> float:
 
 func remaining() -> float:
 	return maxf(0.0,duration(state.move,state.period)-float(state.elapsed)) if active() else 0.0
+
+func can_roll_cancel() -> bool:
+	if not active(): return false
+	var threshold:=ROLL_CANCEL_FOCUS if state.move==FOCUS else ROLL_CANCEL_NORMAL
+	return progress()>=threshold and float(state.elapsed)>=contact_time(state.move,state.period)
 
 func discard_buffer() -> void:
 	_buffered=false

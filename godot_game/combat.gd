@@ -235,6 +235,18 @@ func _advance_sword_combo(delta: float) -> void:
 				_resolve_melee(&"sword",event.aim,profile,false,event.move>=3)
 	_attack_cooldown=sword_combo.remaining()
 
+func can_roll_during_attack() -> bool:
+	return not guard.active() and not special.active() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
+
+func commit_roll_cancel() -> void:
+	# Called only after a valid, funded roll starts. Do not refund stamina,
+	# rewind damage or shorten the original remaining attack cooldown.
+	if not sword_combo.can_roll_cancel(): return
+	_attack_cooldown=sword_combo.remaining()
+	sword_combo.reset()
+	player.swing=0.0
+	sync_combat_presentation()
+
 func sword_movement_factor() -> float:
 	return SwordCombo.movement_factor(sword_combo.state.move)
 

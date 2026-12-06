@@ -312,11 +312,13 @@ func _physics_process(delta: float) -> void:
 	if dodge.active() and not dodge_allowed: dodge.cancel()
 	if _dodge_pending:
 		_dodge_pending=false
-		if dodge_allowed and not combat.sword_combo.active() and not combat.special.active() and not combat.guard.active() and combat._pending_weapon==&"":
+		if dodge_allowed and combat.can_roll_during_attack():
 			var heading: Vector2 = player.facing if direction.is_zero_approx() else direction
 			if dodge.state.cooldown<=0.0:
 				if not combat.resources.can_spend_stamina(Resources.DODGE_COST): combat.resource_rejected()
-				elif dodge.begin(heading): combat.resources.spend_stamina(Resources.DODGE_COST)
+				elif dodge.begin(heading):
+					combat.resources.spend_stamina(Resources.DODGE_COST)
+					combat.commit_roll_cancel()
 	var dodging_this_frame: bool = dodge.active()
 	if _guard_pending:
 		_guard_pending=false
