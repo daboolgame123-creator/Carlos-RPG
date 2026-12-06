@@ -11,6 +11,17 @@ const GOBLIN_HEAVY := &"goblin_heavy"
 const GOBLIN_HEAVY_IMPACT := &"goblin_heavy_impact"
 const GOBLIN_EVADE := &"goblin_evade"
 
+# Species-specific two-handed club silhouette; the player sword guard
+# and its directional/collision contract remain unchanged.
+static func goblin_brace(aim: Vector2) -> Dictionary:
+	var d:=aim.normalized() if not aim.is_zero_approx() and aim.is_finite() else Vector2.DOWN
+	var side:=d.orthogonal()
+	var result:=sample(GUARD,d,0.0)
+	result.hand=Vector2(0,-14)+d*11.0-side*6.0
+	result.support_hand=result.hand+side*9.0
+	result.weapon_angle=side.angle()
+	return result
+
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if not aim.is_zero_approx() and aim.is_finite() else Vector2.DOWN

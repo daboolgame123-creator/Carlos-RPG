@@ -54,6 +54,86 @@ func guard_model() -> void:
 		expect(Tactics.choose_defense(skip,Tactics.cooldown_for(skip)-0.25,20.0,true,true)==skip,"consecutive defense forbidden")
 		expect(Tactics.pending(Tactics.next_mode(skip,30.0)),"defense eligibility returns after one open cycle")
 
+func reactive_model() -> void:
+	for kind in [Tactics.QUICK,Tactics.HEAVY]:
+		var clock:=Tactics.cooldown_for(kind)
+		var g: Dictionary={"kind":&"goblin","hp":5,"engaged":true,"step_clock":kind,"windup":0.1,"cooldown":0.0,"aim":Vector2.RIGHT,"lunge":Tactics.HIT_MEMORY}
+		expect(not Tactics.can_react_to_hit(g,30.0),"confirmed hit cancelled announced attack")
+		g.windup=0.0
+		g.cooldown=clock-0.10
+		expect(not Tactics.can_react_to_hit(g,30.0),"confirmed hit cancelled recovery")
+		g.cooldown=clock-0.25
+		expect(Tactics.can_react_to_hit(g,40.0) and not Tactics.can_react_to_hit(g,51.0),"hit pressure range")
+		var reactive:=Tactics.reactive_guard_mode(kind)
+		expect(Tactics.attack_mode(reactive)==kind and Tactics.next_mode(reactive,30.0) in [Tactics.QUICK_SKIP,Tactics.HEAVY_SKIP],"reactive defense skip/attack identity")
+		g.step_clock=reactive; g.lunge=Tactics.REACTIVE_GUARD_TIME
+		expect(Tactics.guard_window(g) and not Tactics.mitigates(g,Vector2.RIGHT,false),"first visible raise was invulnerable")
+		g.lunge=0.30
+		expect(Tactics.mitigates(g,Vector2.RIGHT,false) and not Tactics.mitigates(g,Vector2.LEFT,false) and not Tactics.mitigates(g,Vector2.RIGHT,true),"reactive guard frontal only")
+		expect(not Tactics.can_remember_hit(reactive) and not Tactics.can_remember_hit(Tactics.next_mode(reactive,30.0)),"repeat hit could extend defense")
+		g.lunge=0.0
+		expect(not Tactics.guard_window(g),"reactive guard did not expire")
+		expect(Tactics.choose_defense(kind,clock-0.25,30.0,false,true,true)==kind+8.0,"physically closing player did not enable wider dodge")
+		expect(Tactics.choose_defense(kind,clock-0.25,30.0,false,true,false)==kind+4.0,"stationary distant target triggered dodge")
+		expect(Tactics.choose_defense(kind,clock-0.25,30.0,false,false,true)==kind+4.0,"blocked pursuit escape triggered dodge")
+		var brace:=Pose.goblin_brace(Vector2.RIGHT)
+		expect(brace.action==Pose.GUARD and brace.support_hand.distance_to(brace.hand)>8.0 and brace.hand.is_finite(),"two-handed brace not distinct")
+
+func reactive_encounter() -> void:
+	var n=game()
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact()
+	await step(n,2)
+	var g: Dictionary=n.combat.threats[4]
+	n.player.position=g.actor.position+Vector2(0,32)
+	await step(n,1)
+	var initial_aim: Vector2=g.aim
+	expect(g.windup>0.0,"reactive fixture lacks committed attack")
+	var hp: int=g.hp
+	# Use the real sword action and its delayed contact, not direct damage.
+	n.combat.attack(Vector2.UP)
+	await step(n,6)
+	expect(g.hp==hp-2 and g.lunge>0.0 and g.windup>0.0 and g.aim==initial_aim and not g.actor.guarding,"first sword contact did not deal full damage or cancelled attack")
+	if g.hp!=hp-2 or g.lunge<=0.0:
+		n.free(); await process_frame; return
+	n.player.facing=Vector2.DOWN
+	var memory: Dictionary=n._snapshot.capture(n)
+	var bad:=memory.duplicate(true)
+	bad.combat.threats[4].lunge=Tactics.HIT_MEMORY+0.1
+	expect(not n._snapshot.validate(bad).ok,"unbounded hit memory accepted")
+	n=await roundtrip(n,"goblin-hit-memory")
+	g=n.combat.threats[4]
+	expect(n._snapshot.capture(n)==memory,"hit memory was not durable")
+	for i in range(80):
+		if g.actor.guarding: break
+		n.player.facing=Vector2.DOWN
+		await step(n,1)
+	expect(g.actor.guarding and Tactics.reactive_mode(g.step_clock) and g.actor.goblin_pose().action==Pose.GUARD and g.windup==0.0,"actual hit did not produce a visible later brace")
+	if not g.actor.guarding or not Tactics.reactive_mode(g.step_clock):
+		n.free(); await process_frame; return
+	var remaining: float=g.lunge
+	var recovery: float=g.cooldown
+	expect(remaining>0.40 and recovery<=Tactics.QUICK_COOLDOWN-Tactics.RECOVERY_REST+Tactics.EPS,"guard was not newly raised within normal recovery")
+	var saved: Dictionary=n._snapshot.capture(n)
+	bad=saved.duplicate(true); bad.combat.threats[4].lunge=0.8
+	expect(not n._snapshot.validate(bad).ok,"unbounded reactive guard accepted")
+	n=await roundtrip(n,"goblin-reactive-guard")
+	g=n.combat.threats[4]
+	expect(n._snapshot.capture(n)==saved and g.actor.guarding and g.actor.goblin_pose().has("support_hand"),"reactive guard pose/timer not restored")
+	await step(n,7)
+	var before: int=g.hp
+	n.combat.attack((g.actor.position-n.player.position).normalized())
+	await step(n,6)
+	expect(g.hp==before-1 and g.actor.hit_feedback.kind==&"armor" and n.combat.hit_audio.last_kind==&"armor","real frontal sword did not produce partial mitigation and metallic cue")
+	expect(g.lunge<remaining and g.cooldown<recovery,"guard impact reset guard or attack timer")
+	for i in range(100):
+		if g.windup>0.0: break
+		await step(n,1)
+	expect(not g.actor.guarding and g.lunge==0.0 and g.step_clock in [Tactics.QUICK_SKIP,Tactics.HEAVY_SKIP] and g.windup>0.0,"reactive guard did not return to open attack")
+	expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"reactive defense changed save/economy")
+	n.free(); await process_frame
+
 func evade_model() -> void:
 	for kind in [Tactics.QUICK,Tactics.HEAVY]:
 		var clock:=Tactics.cooldown_for(kind)
@@ -273,9 +353,11 @@ func coordinated_arena() -> void:
 func run() -> void:
 	model()
 	guard_model()
+	reactive_model()
 	evade_model()
+	await reactive_encounter()
 	await evade_encounter()
 	await encounter()
 	await coordinated_arena()
-	print("CARLOS_GOBLIN_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"scope":"x1; two attacks, committed guard and dodge, no input prediction or immunity, bounded motion, group spacing and disk saves"}))
+	print("CARLOS_GOBLIN_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"scope":"x1; actual nonlethal sword contacts, deferred reactive guard and metal cue, physical pursuit, committed defense and open cycles, group spacing and disk saves"}))
 	quit(0 if errors.is_empty() else 1)

@@ -159,7 +159,7 @@ func goblin_pose() -> Dictionary:
 	var heavy:=is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL)
 	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
 	if swing>0.0: return Pose.sample(Pose.GOBLIN_HEAVY_IMPACT if heavy else Pose.SWORD,attack_facing,1.0-swing/0.24)
-	if guarding: return Pose.sample(Pose.GUARD,facing,0.0)
+	if guarding: return Pose.goblin_brace(facing)
 	if evade_progress>=0.0: return Pose.sample(Pose.GOBLIN_EVADE,facing,evade_progress)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
@@ -189,7 +189,13 @@ func _draw_goblin() -> void:
 		draw_arc(Vector2(9, -15), 7.0, -1.2, 1.2, 8, Color("#be8a56"), 2.0)
 		return
 	# Goblin hand and club follow the same locked threat direction.
-	var arm: Vector2=(Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()*pose.hand).round()
+	var inverse:=Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()
+	var arm: Vector2=(inverse*pose.hand).round()
+	if kind==&"goblin" and pose.action==Pose.GUARD:
+		var support: Vector2=(inverse*pose.support_hand).round()
+		draw_line(Vector2(-4*side,-15),support,OUTLINE,6.0)
+		draw_line(Vector2(-4*side,-15),support,coat,4.0)
+		draw_rect(Rect2(support-Vector2(2,2),Vector2(4,4)),green)
 	draw_line(Vector2(4*side,-15),arm,OUTLINE,6.0)
 	draw_line(Vector2(4*side,-15),arm,coat,4.0)
 	draw_rect(Rect2(arm-Vector2(2,2),Vector2(4,4)),green)
@@ -197,7 +203,12 @@ func _draw_goblin() -> void:
 	draw_rect(Rect2(-3,-2,17,4),OUTLINE)
 	draw_rect(Rect2(-2,-1,14,2),Color("#be8a56"))
 	draw_rect(Rect2(9,-3,8,6),Color("#e5dcce"))
-	if _warn_time>0.0 and _warn_time<=0.11:
+	if kind==&"goblin" and pose.action==Pose.GUARD:
+		# Glint on the held metal, stronger only on actual mitigated contact.
+		draw_rect(Rect2(10,-3,5,1),Color("#d2edff"))
+		if hit_feedback.kind==&"armor":
+			draw_rect(Rect2(12,-4,4,2),Color("#f0ffff"))
+	elif _warn_time>0.0 and _warn_time<=0.11:
 		# A brief red glint on the club itself, no floor warning.
 		draw_rect(Rect2(14,-3,3,3),DANGER)
 	elif _warn_time>0.0 and is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL):

@@ -535,6 +535,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var facing:=offset.normalized() if not offset.is_zero_approx() else actor.facing
 	var previous_cooldown: float=threat.cooldown
 	threat.cooldown=maxf(0.0,threat.cooldown-delta)
+	threat.lunge=maxf(0.0,threat.lunge-delta)
 	var eligible: bool=same_space(target,actor.global_position) and TERRITORIES[threat.region].has_point(target) and target.distance_to(threat.home)<=base.leash
 	if not eligible:
 		_return_home(threat,actor,base.speed,delta)
@@ -557,16 +558,25 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_return_home(threat,actor,base.speed,delta)
 		return false
 	threat.engaged=true
-	# Observe proximity and the visible player's facing once, after the
-	# original recovery. No input/action inspection and no repeat decision.
-	if GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0:
+	# Confirmed recent melee damage can inform a single subsequent guard,
+	# including a free approach or a later pressure phase. The original
+	# tell and initial recovery cannot be cancelled. No cooldown reset.
+	if GoblinTactics.can_react_to_hit(threat,distance):
+		threat.step_clock=GoblinTactics.reactive_guard_mode(threat.step_clock)
+		threat.lunge=GoblinTactics.REACTIVE_GUARD_TIME
+		threat.aim=facing
+	# Otherwise observe physical closing velocity as well as proximity and
+	# facing once at the old decision point; do not inspect player input.
+	elif GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0:
+		var closing: bool=player.velocity.dot(-facing)>GoblinTactics.PURSUIT_SPEED
 		var escape:=GoblinTactics.evade_direction(facing)*GoblinTactics.EVADE_DISTANCE
 		var escape_end:=actor.global_position+escape
-		var clear_escape: bool=distance<=23.0 and TERRITORIES[threat.region].has_point(escape_end) and escape_end.distance_to(threat.home)<=base.leash and not actor.test_move(actor.global_transform,escape)
-		var selected:=GoblinTactics.choose_defense(threat.step_clock,threat.cooldown,distance,player.facing.dot(-facing)>=0.5,clear_escape)
+		var clear_escape: bool=distance<=GoblinTactics.escape_distance(closing) and TERRITORIES[threat.region].has_point(escape_end) and escape_end.distance_to(threat.home)<=base.leash and not actor.test_move(actor.global_transform,escape)
+		var selected:=GoblinTactics.choose_defense(threat.step_clock,threat.cooldown,distance,player.facing.dot(-facing)>=0.5,clear_escape,closing)
 		if selected!=threat.step_clock:
 			threat.step_clock=selected
 			if selected in [GoblinTactics.QUICK_GUARD,GoblinTactics.HEAVY_GUARD,GoblinTactics.QUICK_EVADE,GoblinTactics.HEAVY_EVADE]:
+				threat.lunge=0.0
 				threat.aim=facing
 	var bracing:=GoblinTactics.guard_window(threat)
 	actor.show_guard(bracing)
@@ -595,6 +605,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var group_busy:=_nearby_goblin_committed(threat)
 	if threat.cooldown<=0.0 and not group_busy and distance<=base.reach:
 		threat.step_clock=GoblinTactics.next_mode(threat.step_clock,distance)
+		if not GoblinTactics.can_remember_hit(threat.step_clock): threat.lunge=0.0
 		attack=goblin_profile(threat.step_clock)
 		threat.windup=attack.tell
 		threat.aim=facing
@@ -840,6 +851,14 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
 			hit_audio.trigger(style)
 	threat.hp = after
+	# Record only confirmed, survived melee damage from the player.
+	# A claimed, dead, defending or skip-cycle goblin cannot accumulate
+	# another guard. This runs AFTER authoritative damage and feedback.
+	if threat.kind==&"goblin":
+		if after==0:
+			threat.lunge=0.0
+		elif not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in [&"sword",&"dagger",&"spear",&"axe"] and source.is_finite() and source.distance_to(player.global_position)<=0.1 and GoblinTactics.can_remember_hit(threat.step_clock):
+			threat.lunge=GoblinTactics.HIT_MEMORY
 	if threat.kind == &"guardian" and before > GUARDIAN_ESCALATION_HP and after > 0 and after <= GUARDIAN_ESCALATION_HP:
 		_notify("تصدع حارس الصخر! انتبه إلى الضربات الطويلة وتحرك جانبًا.")
 	if progression != null:

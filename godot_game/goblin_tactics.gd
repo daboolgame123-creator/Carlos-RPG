@@ -13,7 +13,9 @@ const QUICK_GUARD:=7.0
 const HEAVY_GUARD:=8.0
 const QUICK_EVADE:=9.0
 const HEAVY_EVADE:=10.0
-const MODES:=[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0]
+const QUICK_REACTIVE_GUARD:=11.0
+const HEAVY_REACTIVE_GUARD:=12.0
+const MODES:=[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0]
 const HEAVY_TELL:=0.64
 const QUICK_COOLDOWN:=0.96
 const HEAVY_COOLDOWN:=1.24
@@ -27,6 +29,15 @@ const RETREAT_SPEED:=82.0
 const ORBIT_SPEED:=42.0
 const GUARD_END:=0.54
 const GUARD_CONE:=0.65
+# Goblins never lunge. Their existing species-specific lunge field is
+# a bounded recent-hit memory, or the reactive guard clock while in
+# mode 11/12. A hit can inform a later decision, not prevent itself.
+const HIT_MEMORY:=1.10
+const REACTIVE_GUARD_TIME:=0.48
+const REACTIVE_RAISE:=0.10
+const REACTIVE_DISTANCE:=50.0
+const PURSUIT_DISTANCE:=32.0
+const PURSUIT_SPEED:=24.0
 # Timings relative to the completed attack impact, not extra cooldowns.
 const EVADE_START:=RECOVERY_REST
 const EVADE_MOVE_START:=0.34
@@ -49,13 +60,28 @@ static func elapsed(mode: float,cooldown: float) -> float:
 static func pending(mode: float) -> bool:
 	return mode in [QUICK,HEAVY]
 
-static func choose_defense(mode: float, cooldown: float, distance: float, facing_pressure: bool, clear_escape: bool) -> float:
+static func can_remember_hit(mode: float) -> bool:
+	return mode in [LEGACY,QUICK,HEAVY,QUICK_PRESS,HEAVY_PRESS]
+
+static func reactive_mode(mode: float) -> bool:
+	return mode in [QUICK_REACTIVE_GUARD,HEAVY_REACTIVE_GUARD]
+
+static func can_react_to_hit(threat: Dictionary,distance: float) -> bool:
+	return can_remember_hit(threat.step_clock) and threat.windup<=0.0 and float(threat.get("lunge",0.0))>0.0 and threat.cooldown<=cooldown_for(threat.step_clock)-RECOVERY_REST+EPS and distance<=REACTIVE_DISTANCE
+
+static func reactive_guard_mode(mode: float) -> float:
+	return HEAVY_REACTIVE_GUARD if attack_mode(mode)==HEAVY else QUICK_REACTIVE_GUARD
+
+static func escape_distance(closing_pressure: bool) -> float:
+	return PURSUIT_DISTANCE if closing_pressure else 23.0
+
+static func choose_defense(mode: float, cooldown: float, distance: float, facing_pressure: bool, clear_escape: bool, closing_pressure:=false) -> float:
 	# One observation after the original punishable opening. Never begin
 	# halfway through a motion when resuming a historical recovery save.
 	if not pending(mode) or cooldown<=0.0 or elapsed(mode,cooldown)<RECOVERY_REST-EPS: return mode
 	var kind:=attack_mode(mode)
 	if elapsed(mode,cooldown)>RECOVERY_REST+0.04: return kind+4.0
-	if distance<=23.0 and clear_escape: return kind+8.0
+	if distance<=escape_distance(closing_pressure) and clear_escape: return kind+8.0
 	if distance<=43.0 and facing_pressure: return kind+6.0
 	return kind+4.0
 
@@ -72,11 +98,16 @@ static func evade_motion_time(mode: float,previous: float,current: float) -> flo
 	return maxf(0.0,minf(elapsed(mode,current),EVADE_MOVE_END)-maxf(elapsed(mode,previous),EVADE_MOVE_START))
 
 static func guard_window(threat: Dictionary) -> bool:
-	if threat.kind!=&"goblin" or threat.hp<=0 or not threat.engaged or threat.step_clock not in [QUICK_GUARD,HEAVY_GUARD] or threat.windup>0.0: return false
+	if threat.kind!=&"goblin" or threat.hp<=0 or not threat.engaged or threat.windup>0.0: return false
+	if reactive_mode(threat.step_clock): return float(threat.get("lunge",0.0))>0.0
+	if threat.step_clock not in [QUICK_GUARD,HEAVY_GUARD]: return false
 	var age:=elapsed(threat.step_clock,threat.cooldown)
 	return age>=RECOVERY_REST-EPS and age<GUARD_END
 
 static func mitigates(threat: Dictionary,toward_source: Vector2,heavy: bool) -> bool:
+	# The raised club must be visible for 100ms before a reactive brace
+	# can mitigate damage. Do not catch the hit that caused this choice.
+	if reactive_mode(threat.step_clock) and float(threat.get("lunge",0.0))>REACTIVE_GUARD_TIME-REACTIVE_RAISE+EPS: return false
 	return not heavy and guard_window(threat) and toward_source.is_finite() and not toward_source.is_zero_approx() and threat.aim.dot(toward_source.normalized())>=GUARD_CONE
 
 static func profile(base: Dictionary, mode: float) -> Dictionary:
@@ -89,7 +120,7 @@ static func next_mode(previous: float, distance: float) -> float:
 	var kind:=HEAVY if attack_mode(previous)==QUICK and distance<=HEAVY_DISTANCE else QUICK
 	# After any committed defense, the next entire attack cycle is open.
 	# No consecutive defensive cycles; choosing pressure restores eligibility.
-	return kind+2.0 if previous in [QUICK_GUARD,HEAVY_GUARD,QUICK_EVADE,HEAVY_EVADE] else kind
+	return kind+2.0 if previous in [QUICK_GUARD,HEAVY_GUARD,QUICK_EVADE,HEAVY_EVADE,QUICK_REACTIVE_GUARD,HEAVY_REACTIVE_GUARD] else kind
 
 static func in_recovery(mode: float, cooldown: float, attack: Dictionary) -> bool:
 	return mode!=LEGACY and cooldown>float(attack.cooldown)-RECOVERY_REST+EPS

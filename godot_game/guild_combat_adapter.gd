@@ -80,7 +80,9 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 			threat[key] = state[key]
 	# Road combat owns this threat while claimed and continues using its
 	# original quick profile. Do not leak a player-facing heavy mode into it.
-	if threat.kind==&"goblin": threat.step_clock=0.0
+	if threat.kind==&"goblin":
+		threat.step_clock=0.0
+		threat.lunge=0.0
 	var actor: Variant = threat.actor
 	if not is_instance_valid(actor):
 		return

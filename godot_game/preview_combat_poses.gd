@@ -79,6 +79,41 @@ func preview_enemy_defense() -> void:
 		return
 	await shot("15-goblin-club-brace")
 
+func preview_reactive_guard() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var g: Dictionary=world.combat.threats[4]
+	world.player.position=g.actor.position+Vector2(0,32)
+	await step(1)
+	world.combat.attack(Vector2.UP)
+	await step(6)
+	if g.hp!=5 or g.windup<=0.0:
+		errors.append("reactive preview initial sword hit not confirmed")
+		return
+	for i in range(80):
+		if g.actor.guarding: break
+		world.player.facing=Vector2.DOWN
+		await step(1)
+	if not g.actor.guarding:
+		errors.append("reactive preview guard not reached")
+		return
+	await shot("16-goblin-after-hit-brace")
+	await step(7)
+	var hp: int=g.hp
+	world.combat.attack((g.actor.position-world.player.position).normalized())
+	await step(6)
+	if g.hp!=hp-1 or g.actor.hit_feedback.kind!=&"armor" or world.combat.hit_audio.last_kind!=&"armor":
+		errors.append("reactive preview metallic guard contact missing")
+		return
+	await shot("17-goblin-guard-metal-impact")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -138,6 +173,7 @@ func run() -> void:
 	await step(9)
 	await shot("12-focus-recovery")
 	await preview_enemy_defense()
+	await preview_reactive_guard()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")
