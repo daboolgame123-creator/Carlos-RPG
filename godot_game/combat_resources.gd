@@ -11,16 +11,25 @@ const SPRINT_PER_SECOND := 8.0
 const ATTACK_COST := 8.0
 const FOCUS_COST := 22.0
 const DODGE_COST := 18.0
-const GUARD_COST := 10.0
+const GUARD_COST := 10.0 # per point of incoming damage
+const GUARD_SLOW_TIME := 1.60
+const GUARD_STAMINA_RATE := 8.0
 const EPS := 0.000001
 
 var state := initial()
 
 static func initial() -> Dictionary:
-	return {"version":1,"stamina":MAX_STAMINA,"mana":MAX_MANA,"stamina_delay":0.0,"mana_delay":0.0}
+	return {"version":2,"stamina":MAX_STAMINA,"mana":MAX_MANA,"stamina_delay":0.0,"mana_delay":0.0,"guard_slow":0.0}
+
+static func upgrade_save(data: Dictionary) -> Dictionary:
+	var upgraded:=data.duplicate()
+	if upgraded.version==1:
+		upgraded.version=2
+		upgraded.guard_slow=0.0
+	return upgraded
 
 func full() -> bool:
-	return state.stamina==MAX_STAMINA and state.mana==MAX_MANA and state.stamina_delay==0.0 and state.mana_delay==0.0
+	return state==initial()
 
 func reset() -> void:
 	state=initial()
@@ -34,6 +43,17 @@ func spend_stamina(cost: float) -> bool:
 	state.stamina_delay=STAMINA_DELAY
 	return true
 
+# Charge only at a real directional impact. An unaffordable hit drains
+# what remains and breaks the guard; no negative stamina or free block.
+func spend_block(amount: int) -> bool:
+	if amount<=0: return false
+	var cost:=GUARD_COST*amount
+	var funded:=can_spend_stamina(cost)
+	state.stamina=maxf(0.0,float(state.stamina)-cost)
+	state.stamina_delay=STAMINA_DELAY
+	state.guard_slow=GUARD_SLOW_TIME
+	return funded
+
 func can_spend_mana(cost: float) -> bool:
 	return is_finite(cost) and cost>0.0 and state.mana+EPS>=cost
 
@@ -45,8 +65,13 @@ func spend_mana(cost: float) -> bool:
 
 func advance(delta: float) -> void:
 	if delta<=0.0 or not is_finite(delta): return
+	var slow:=minf(delta,float(state.guard_slow))
+	state.guard_slow=maxf(0.0,float(state.guard_slow)-delta)
+	if state.guard_slow<=EPS: state.guard_slow=0.0
 	if state.stamina<MAX_STAMINA:
-		_recover("stamina","stamina_delay",MAX_STAMINA,STAMINA_RATE,delta)
+		if slow>0.0: _recover("stamina","stamina_delay",MAX_STAMINA,GUARD_STAMINA_RATE,slow)
+		if delta>slow and state.stamina<MAX_STAMINA: _recover("stamina","stamina_delay",MAX_STAMINA,STAMINA_RATE,delta-slow)
+	if state.stamina==MAX_STAMINA: state.guard_slow=0.0
 	if state.mana<MAX_MANA:
 		_recover("mana","mana_delay",MAX_MANA,MANA_RATE,delta)
 
@@ -65,10 +90,13 @@ static func _bounded(value: Variant, high: float) -> bool:
 	return typeof(value) in [TYPE_FLOAT,TYPE_INT] and is_finite(float(value)) and value>=0.0 and value<=high
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version!=1: return false
+	if not data is Dictionary or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,2]: return false
+	if data.size()!=(5 if data.version==1 else 6): return false
+	if data.version==2 and not _bounded(data.get("guard_slow"),GUARD_SLOW_TIME): return false
 	if not _bounded(data.get("stamina"),MAX_STAMINA) or not _bounded(data.get("mana"),MAX_MANA): return false
 	if not _bounded(data.get("stamina_delay"),STAMINA_DELAY) or not _bounded(data.get("mana_delay"),MANA_DELAY): return false
 	if data.stamina==MAX_STAMINA and data.stamina_delay!=0.0: return false
 	if data.mana==MAX_MANA and data.mana_delay!=0.0: return false
 	# Fully recovered state is represented by absence of the optional extension.
-	return data!=initial()
+	if data.stamina==MAX_STAMINA and data.get("guard_slow",0.0)!=0.0: return false
+	return upgrade_save(data)!=initial()

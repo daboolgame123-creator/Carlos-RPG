@@ -116,7 +116,8 @@ func capture(game: Node) -> Dictionary:
 	extensions[&"recovery"] = game.recovery.state.duplicate()
 	# Idle dodge is omitted: every older snapshot keeps its exact shape.
 	if game.dodge.state.cooldown > 0.0: extensions[&"dodge"] = game.dodge.state.duplicate()
-	if game.combat.guard.state.cooldown>0.0: extensions[&"guard"]=game.combat.guard.state.duplicate()
+	# Held physical input is never written as a timed action. Old guard
+	# extensions are validated on read and retired without refunding stamina.
 	if game.combat.special.state.cooldown>0.0: extensions[&"special"]=game.combat.special.state.duplicate()
 	if not game.combat.resources.full(): extensions[&"combat_resources"]=game.combat.resources.state.duplicate()
 	if game.combat.sword_combo.active(): extensions[&"sword_combo"]=game.combat.sword_combo.capture()
@@ -368,9 +369,9 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.dodge.state = state.extensions.get(&"dodge",Dodge.idle()).duplicate()
 	game._dodge_pending=false
 	game.player.show_dodge(game.dodge.active())
-	game.combat.guard.state=state.extensions.get(&"guard",Guard.idle()).duplicate()
+	game.combat.guard.reset()
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
-	game.combat.resources.state=state.extensions.get(&"combat_resources",Resources.initial()).duplicate()
+	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
 	game._sprint_exhausted=false
 	game._special_pending=false

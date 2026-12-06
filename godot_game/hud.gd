@@ -50,7 +50,6 @@ var _mana_number: Label
 var _dodge_bar: ProgressBar
 var _dodge_label: Label
 var _guard_label: Label
-var _guard_bar: ProgressBar
 var _guard_card: Panel
 var _special_card: Panel
 var _special_label: Label
@@ -125,11 +124,12 @@ func show_dodge(cooldown: float, maximum: float, affordable:=true) -> void:
 	var caption := ("مراوغة · جاهزة" if affordable else "تحمّل قليل · V") if cooldown<=0.0 else "مراوغة · استعادة"
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
-func show_sword_guard(sword: bool, active: bool, cooldown: float, maximum: float, affordable:=true) -> void:
+func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
 	_guard_card.visible=sword
 	if not sword: return
-	_guard_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := ("صد F · جاهز" if affordable else "تحمّل قليل · F") if cooldown<=0.0 else ("صد · نشط" if active else "صد · استعادة")
+	var caption := "صد F · جاهز" if affordable else "تحمّل قليل · F"
+	if active: caption="صد · مستمر"
+	elif broken: caption="انكسر الدفاع"
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true) -> void:
@@ -266,19 +266,7 @@ func _build_status() -> void:
 
 	_guard_card=_panel(_chrome,Rect2(222,8,110,28))
 	_guard_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_guard_label=_label(_guard_card,Rect2(5,2,100,15),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	_guard_bar=ProgressBar.new()
-	_guard_card.add_child(_guard_bar)
-	_guard_bar.max_value=1.0
-	_guard_bar.step=0.0
-	_guard_bar.value=1.0
-	_guard_bar.show_percentage=false
-	_guard_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_guard_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
-	_guard_bar.add_theme_stylebox_override("fill",_style(GOLD,GOLD,false))
-	# Set geometry after removing the default percent label/minimum size.
-	_guard_bar.position=Vector2(6,19)
-	_guard_bar.size=Vector2(98,4)
+	_guard_label=_label(_guard_card,Rect2(5,6,100,16),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 28))
 	dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_dodge_label=_label(dodge_card,Rect2(5,2,100,15),"مراوغة · جاهزة",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)

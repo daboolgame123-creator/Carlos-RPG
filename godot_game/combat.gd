@@ -162,13 +162,9 @@ func resource_rejected() -> void:
 	rejected.emit(last_error)
 
 func begin_guard(aim: Vector2) -> bool:
-	if player.mounted or player.hp<=0 or weapon_id!=&"sword" or armory.equipped_family()!=&"sword" or not can_switch_weapon() or _attack_cooldown>0.0 or guard.state.cooldown>0.0: return false
-	if not resources.can_spend_stamina(Resources.GUARD_COST):
-		resource_rejected()
-		return false
-	if not guard.begin(aim): return false
-	resources.spend_stamina(Resources.GUARD_COST)
-	return true
+	if player.mounted or player.hp<=0 or weapon_id!=&"sword" or armory.equipped_family()!=&"sword" or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
+	if not resources.can_spend_stamina(Resources.GUARD_COST): return false
+	return guard.begin(aim)
 
 func can_switch_weapon() -> bool:
 	return not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
@@ -892,10 +888,16 @@ func receive_player_hit(amount: int, toward_source: Vector2, unblockable := fals
 	var actual := amount
 	var deflected:=false
 	if not unblockable and weapon_id==&"sword" and armory.equipped_family()==&"sword" and not player.mounted and guard.deflect(toward_source):
-		actual=maxi(0,amount-1)
-		deflected=true
-		player.show_sword_guard(false,Vector2.ZERO)
-		_notify("صد بالسيف — خُفّض الضرر بمقدار 1.")
+		if resources.spend_block(amount):
+			# Keep the established sword's one-point mitigation. Strong
+			# attacks can still deal chip damage; a sword is not a shield.
+			actual=maxi(0,amount-1)
+			deflected=true
+			_notify("صد بالسيف — خُفّض الضرر بمقدار 1.")
+		else:
+			guard.break_guard()
+			player.show_sword_guard(false,Vector2.ZERO)
+			_notify("انكسر الدفاع — التحمّل غير كافٍ.")
 	var style: StringName=HitFeedback.ARMOR if deflected else (HitFeedback.HEAVY if actual>=2 else HitFeedback.NORMAL)
 	player.hurt(actual,-toward_source,style)
 	if deflected or before>player.hp: hit_audio.trigger(style)

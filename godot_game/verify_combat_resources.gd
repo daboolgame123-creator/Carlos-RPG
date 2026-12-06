@@ -65,16 +65,24 @@ func actions() -> void:
 	expect(equal(r.state.stamina,82.0) and not n.combat.guard.active(),"repeat roll or guard charged cost")
 	await step(n,100)
 	expect(r.full(),"roll recovery did not refill")
+	Input.action_press(&"guard")
 	press(n,KEY_F)
 	await step(n,1)
-	expect(equal(r.state.stamina,90.0) and n.combat.guard.active(),"guard commitment cost")
+	expect(equal(r.state.stamina,100.0) and n.combat.guard.active(),"holding guard cost stamina")
 	var heading: Vector2=n.combat.guard.state.direction
 	var hp: int=n.player.hp
-	expect(n.combat.receive_player_hit(2,heading)==1 and n.player.hp==hp-1,"guard behavior changed")
-	expect(equal(r.state.stamina,90.0) and not n.combat.guard.active(),"guard double charged at impact")
-	expect(r.state.mana==100.0 and equal(n.hud._stamina_bar.value,90.0),"physical actions consumed mana or HUD mismatch")
-	await step(n,100)
-	expect(r.full(),"guard regeneration")
+	expect(n.combat.receive_player_hit(2,heading)==1 and n.player.hp==hp-1,"guard mitigation changed")
+	expect(equal(r.state.stamina,80.0) and n.combat.guard.active(),"heavy impact did not spend 20 stamina or cancelled held guard")
+	n._update_context()
+	expect(r.state.mana==100.0 and equal(n.hud._stamina_bar.value,80.0),"physical actions consumed mana or HUD mismatch")
+	await step(n,36)
+	expect(equal(r.state.stamina,80.0),"guard recharge started before delay")
+	await step(n,60)
+	expect(equal(r.state.stamina,88.0),"post-block slow recharge")
+	await step(n,36)
+	expect(r.full() and n.combat.guard.active(),"held guard prevented ordinary recovery after impact")
+	Input.action_release(&"guard")
+	await step(n,1)
 	# The actual input route rejects insufficient energy before any new action.
 	expect(r.spend_stamina(95.0),"low-energy fixture")
 	for key in [KEY_SPACE,KEY_Q,KEY_F,KEY_V]:
@@ -152,7 +160,7 @@ func persistence() -> void:
 			2: bad.extensions.combat_resources.stamina_delay=0.61
 			3: bad.extensions.combat_resources.mana_delay=1.51
 			4: bad.extensions.combat_resources.mana=NAN
-			5: bad.extensions.combat_resources.version=2
+			5: bad.extensions.combat_resources.version=99
 			6: bad.extensions.combat_resources.erase("stamina_delay")
 			7: bad.extensions.combat_resources.stamina=100.0
 			8: bad.extensions.combat_resources=ResourceModel.initial()

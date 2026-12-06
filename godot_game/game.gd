@@ -317,7 +317,11 @@ func _physics_process(delta: float) -> void:
 		combat.sync_special_view()
 	if combat.sword_focus_active() and (not dodge_allowed or combat.weapon_id!=&"sword"):
 		combat.cancel_sword_focus()
-	if combat.guard.active() and not guard_allowed: combat.guard.cancel()
+	var wants_guard:=Input.is_action_pressed(&"guard") or _guard_pending
+	var guard_pressed:=_guard_pending
+	_guard_pending=false
+	if not wants_guard: combat.guard.reset()
+	elif not guard_allowed: combat.guard.cancel()
 	if dodge.active() and not dodge_allowed: dodge.cancel()
 	if _dodge_pending:
 		_dodge_pending=false
@@ -329,11 +333,9 @@ func _physics_process(delta: float) -> void:
 					combat.resources.spend_stamina(Resources.DODGE_COST)
 					combat.commit_roll_cancel()
 	var dodging_this_frame: bool = dodge.active()
-	if _guard_pending:
-		_guard_pending=false
-		if guard_allowed and not dodging_this_frame and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
-			var heading: Vector2=player.facing if direction.is_zero_approx() else direction
-			combat.begin_guard(heading)
+	if wants_guard and guard_allowed and not dodging_this_frame and not combat.guard.active() and not combat.guard.broken and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
+		var heading: Vector2=player.facing if direction.is_zero_approx() else direction
+		if not combat.begin_guard(heading) and guard_pressed and not combat.resources.can_spend_stamina(Resources.GUARD_COST): combat.resource_rejected()
 	var guarding_this_frame: bool=combat.guard.active()
 	if _special_pending:
 		_special_pending=false
@@ -348,8 +350,7 @@ func _physics_process(delta: float) -> void:
 		speed=0.0
 	if guarding_this_frame:
 		player.facing=combat.guard.state.direction
-		direction=Vector2.ZERO
-		speed=0.0
+		speed*=Guard.MOVE_FACTOR
 	player.show_sword_guard(guarding_this_frame,combat.guard.state.direction)
 	if dodging_this_frame:
 		direction=dodge.state.direction
@@ -379,6 +380,7 @@ func _physics_process(delta: float) -> void:
 	player.show_dodge(dodging_this_frame)
 	combat.sync_combat_presentation(1.0-float(dodge.state.remaining)/Dodge.DURATION if dodging_this_frame else 0.0)
 	player.drive(direction, speed, delta)
+	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
 	if sprinting and player.position.distance_to(previous_position)>0.04:
 		combat.resources.spend_stamina(run_cost)
@@ -408,7 +410,6 @@ func _physics_process(delta: float) -> void:
 	if player.hp <= 0:
 		combat._clear_attacks()
 		_return_to_village()
-	combat.guard.advance(delta)
 	player.show_sword_guard(combat.guard.active(),combat.guard.state.direction)
 	if recovery.advance(player, delta, _player_in_combat()): _update_inventory()
 	_update_context()
@@ -481,8 +482,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact_pending = true
 	elif event.is_action_pressed(&"dodge"):
 		if not _modal_open(): _dodge_pending=true
-	elif event.is_action_pressed(&"guard"):
+	elif event.is_action_pressed(&"guard") and not event.is_echo():
 		if not _modal_open(): _guard_pending=true
+	elif event.is_action_released(&"guard"):
+		_guard_pending=false
+		combat.guard.reset()
+		player.show_sword_guard(false,Vector2.ZERO)
 	elif event.is_action_pressed(&"special"):
 		if not _modal_open(): _special_pending=true
 	elif event.is_action_pressed(&"talk"):
@@ -903,7 +908,7 @@ func _update_context(discover := true) -> void:
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
 	hud.show_dodge(dodge.state.cooldown,Dodge.COOLDOWN,combat.resources.can_spend_stamina(Resources.DODGE_COST))
-	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.state.cooldown,Guard.COOLDOWN,combat.resources.can_spend_stamina(Resources.GUARD_COST))
+	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.FOCUS_COST))
 	if hint != _hint:
 		_hint = hint
@@ -1267,6 +1272,9 @@ func _open_session_menu(message := "") -> void:
 	_attack_pending = false
 	_dodge_pending = false
 	_guard_pending = false
+	combat.guard.reset()
+	player.show_sword_guard(false,Vector2.ZERO)
+	Input.action_release(&"guard")
 	_special_pending = false
 	session_menu.open_menu(session_started, _save_store.has_save(), message)
 
@@ -1512,6 +1520,11 @@ func _request_quit() -> void:
 	get_tree().quit()
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT and is_node_ready():
+		_guard_pending=false
+		combat.guard.reset()
+		player.show_sword_guard(false,Vector2.ZERO)
+		Input.action_release(&"guard")
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and persistence_enabled:
 		_request_quit()
 
