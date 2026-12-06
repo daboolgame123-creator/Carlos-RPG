@@ -141,11 +141,15 @@ func equip(id: StringName) -> bool:
 	_effect.advance(0.0, weapon_id, player.facing)
 	return true
 
+const Guard = preload("res://player_guard.gd")
+var guard := Guard.new()
+
 func can_switch_weapon() -> bool:
-	return _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+	return not guard.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
+	if guard.active(): return
 	if player.mounted:
 		last_error = &"mounted_combat"
 		rejected.emit(last_error)
@@ -388,7 +392,7 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
 	if connected and not _blocked(actor.global_position, player.global_position):
-		player.hurt(profile.damage)
+		receive_player_hit(profile.damage,-offset,profile.cone<0.0)
 		return true
 	return false
 
@@ -631,6 +635,20 @@ func respawn_threat(threat: Dictionary, generation: int) -> void:
 	progression.restart_encounter(threat, generation)
 	if _active_regions.get(threat.region, false): _spawn(threat)
 
+# All directional enemy hits use one authoritative reduction path. The
+# source vector is supplied by the actual impact, never the current aim.
+# Radial impacts and damage without a known source cannot be deflected.
+func receive_player_hit(amount: int, toward_source: Vector2, unblockable := false) -> int:
+	var before: int=player.hp
+	if amount<=0 or before<=0: return 0
+	var actual := amount
+	if not unblockable and weapon_id==&"sword" and armory.equipped_family()==&"sword" and not player.mounted and guard.deflect(toward_source):
+		actual=maxi(0,amount-1)
+		player.show_sword_guard(false,Vector2.ZERO)
+		_notify("صد بالسيف — خُفّض الضرر بمقدار 1.")
+	player.hurt(actual)
+	return before-player.hp
+
 func _step_enemy_shots(delta: float) -> bool:
 	var hurt := false
 	var redraw := not enemy_shots.is_empty()
@@ -645,7 +663,7 @@ func _step_enemy_shots(delta: float) -> bool:
 		var closest := Geometry2D.get_closest_point_to_segment(player.global_position + AIM_OFFSET, shot.position, end)
 		var hit := same_space(player.global_position,shot.position) and player.hp > 0 and closest.distance_to(player.global_position + AIM_OFFSET) <= 9.0
 		if hit:
-			player.hurt(shot.damage)
+			receive_player_hit(shot.damage,-shot.direction)
 			hurt = true
 		if hit or not wall.is_empty() or shot.range_left <= step:
 			enemy_shots.remove_at(index)

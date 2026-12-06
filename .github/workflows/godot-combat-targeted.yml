@@ -1,7 +1,7 @@
 name: GODOT combat targeted checks
 on:
   push:
-    branches: ['feature/godot-08a-*']
+    branches: ['feature/godot-08a-*','feature/godot-08b-*']
     paths: ['godot_game/**', '.github/workflows/godot-combat-targeted.yml']
   workflow_dispatch:
 permissions:
@@ -31,9 +31,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_dodge.gd -- "--output=$PWD/combat-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify directional sword guard, attack sources and saved timing
+        if: startsWith(github.ref_name, 'feature/godot-08b-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-guard-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_guard.gd -- "--output=$PWD/combat-proof"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Regression of existing combat, world speed, mount and save contracts
         run: |
-          foreach ($test in @('combat','combat_repairs','world_speed','mount','saves','cave_guardian','cave_complete')) {
+          foreach ($test in @('combat','combat_repairs','world_speed','mount','saves','guild','guild_saves','cave_guardian','cave_complete')) {
             $env:APPDATA = Join-Path $env:RUNNER_TEMP "Carlos-08A-$test"
             & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://verify_$test.gd" -- "--output=$PWD/combat-proof/$test"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

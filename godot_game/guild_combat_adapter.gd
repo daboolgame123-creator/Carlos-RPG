@@ -52,6 +52,14 @@ func hurt_player(amount: int) -> void:
 		_combat.player.hurt(amount)
 		_combat.inventory_changed.emit()
 
+# Preserve the legacy adapter method for callers without a known source.
+# Real road impacts now report the actual damage to the guild's HP cache.
+func hurt_player_from(amount: int, source: Vector2) -> int:
+	if amount<=0 or amount>32 or not source.is_finite(): return 0
+	var dealt := _combat.receive_player_hit(amount,source-_combat.player.global_position)
+	_combat.inventory_changed.emit()
+	return dealt
+
 func terrain_blocked(from: Vector2, to: Vector2) -> bool:
 	var game: Node = _combat.get_parent()
 	# Unloaded-road geometry has already been verified by the route probes.

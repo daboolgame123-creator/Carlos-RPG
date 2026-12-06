@@ -330,7 +330,7 @@ func _tick_enemy(identifier: StringName, delta: float) -> void:
 			var impact: Vector2 = current.position - state.position
 			if current.hp > 0 and impact.length() <= profile.reach \
 				and (impact.is_zero_approx() or impact.normalized().dot(state.aim) >= profile.cone):
-				_hurt_target(state.target, profile.damage)
+				_hurt_target(state.target, profile.damage,state.position)
 			state.cooldown = profile.cooldown
 	elif offset.length() <= profile.reach and state.cooldown <= 0.0:
 		state.windup = profile.tell
@@ -368,11 +368,14 @@ func _target_pose(id: StringName) -> Dictionary:
 		return {"position": members[id].position, "hp": members[id].hp}
 	return {"position": economy.caravans[id].position, "hp": caravan_condition[id].hp}
 
-func _hurt_target(id: StringName, damage: int) -> void:
+func _hurt_target(id: StringName, damage: int, source := Vector2.INF) -> void:
 	if id == &"player":
-		if adapter.has_method("hurt_player"):
+		var dealt := damage
+		if source.is_finite() and adapter.has_method("hurt_player_from"):
+			dealt=adapter.hurt_player_from(damage,source)
+		elif adapter.has_method("hurt_player"):
 			adapter.hurt_player(damage)
-		_player_hp = maxi(0, _player_hp - damage)
+		_player_hp = maxi(0, _player_hp - dealt)
 	elif members.has(id):
 		var before: int = members[id].hp
 		members[id].hp = maxi(0, members[id].hp - damage)

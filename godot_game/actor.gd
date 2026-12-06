@@ -28,6 +28,13 @@ var facing := Vector2.DOWN
 var moving := false
 var running := false
 var dodging := false
+var sword_guard_direction := Vector2.ZERO
+
+func show_sword_guard(active: bool, direction: Vector2) -> void:
+	var next := direction if active else Vector2.ZERO
+	if next==sword_guard_direction: return
+	sword_guard_direction=next
+	queue_redraw()
 
 func show_dodge(value: bool) -> void:
 	if dodging == value: return
@@ -115,6 +122,9 @@ func show_damage(actual: int) -> void:
 	damage_numbers.add_damage(actual)
 
 func _draw() -> void:
+	if role==ROLE_PLAYER and not sword_guard_direction.is_zero_approx():
+		var heading := sword_guard_direction.angle()
+		draw_arc(Vector2(0,-8),20.0,heading-1.0472,heading+1.0472,12,Color("#e9cf8e"),3.0)
 	if dodging and role==ROLE_PLAYER:
 		var tail := -facing
 		for i in [-5.0,0.0,5.0]:

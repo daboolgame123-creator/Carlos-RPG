@@ -45,6 +45,9 @@ var _health: ProgressBar
 var _health_number: Label
 var _dodge_bar: ProgressBar
 var _dodge_label: Label
+var _guard_label: Label
+var _guard_bar: ProgressBar
+var _guard_card: Panel
 var _balance: Label
 var _goods: Label
 var _weapon: Label
@@ -106,6 +109,13 @@ func show_dodge(cooldown: float, maximum: float) -> void:
 	_dodge_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
 	var caption := "مراوغة · جاهزة" if cooldown<=0.0 else "مراوغة · استعادة"
 	if _dodge_label.text!=caption: _dodge_label.text=caption
+
+func show_sword_guard(sword: bool, active: bool, cooldown: float, maximum: float) -> void:
+	_guard_card.visible=sword
+	if not sword: return
+	_guard_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
+	var caption := "صد F · جاهز" if cooldown<=0.0 else ("صد · نشط" if active else "صد · استعادة")
+	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 	_health.max_value = max_hp
@@ -232,6 +242,20 @@ func _build_status() -> void:
 	_speed_button.text_direction = Control.TEXT_DIRECTION_LTR
 	_speed_button.tooltip_text = "زمن العالم ×1 / ×2 / ×4؛ حركة اللاعب والقتال والسهام تبقى طبيعية."
 
+	_guard_card=_panel(_chrome,Rect2(222,8,110,28))
+	_guard_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_guard_label=_label(_guard_card,Rect2(5,2,100,15),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_guard_bar=ProgressBar.new()
+	_guard_card.add_child(_guard_bar)
+	_guard_bar.position=Vector2(6,19)
+	_guard_bar.size=Vector2(98,4)
+	_guard_bar.max_value=1.0
+	_guard_bar.step=0.0
+	_guard_bar.value=1.0
+	_guard_bar.show_percentage=false
+	_guard_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_guard_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
+	_guard_bar.add_theme_stylebox_override("fill",_style(GOLD,GOLD,false))
 	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 28))
 	dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_dodge_label=_label(dodge_card,Rect2(5,2,100,15),"مراوغة · جاهزة",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
@@ -295,7 +319,7 @@ func _build_controls() -> void:
 	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
-	_help_card = _panel(_chrome, Rect2(420, 170, 212, 148), PANEL, BRASS)
+	_help_card = _panel(_chrome, Rect2(420, 154, 212, 164), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
 	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
@@ -303,7 +327,8 @@ func _build_controls() -> void:
 	_label(_help_card, Rect2(8, 71, 196, 15), "1–5 · تجهيز عائلة مملوكة", 10, TEXT)
 	_label(_help_card, Rect2(8, 87, 196, 15), "T · الحديث مع بعض السكان", 10, TEXT)
 	_label(_help_card, Rect2(8, 103, 196, 15), "زر أيمن أو V · مراوغة", 10, TEXT)
-	_label(_help_card, Rect2(8, 119, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
+	_label(_help_card, Rect2(8,119,196,15),"F · صد أمامي بالسيف",10,TEXT)
+	_label(_help_card, Rect2(8, 135, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
 	_help_card.hide()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)
