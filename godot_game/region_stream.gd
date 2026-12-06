@@ -67,7 +67,8 @@ func update_position(point: Vector2) -> void:
 func _mount(region: Resource, scene: PackedScene) -> void:
 	var started := Time.get_ticks_usec()
 	var node: Node2D = scene.instantiate()
-	node.position = region.bounds.position
+	# The cave bounds may expand without moving the saved local origin.
+	node.position = CaveInterior.ORIGIN if region.id == CaveInterior.REGION_ID else region.bounds.position
 	add_child(node)
 	loaded[region.id] = node
 	activated.emit(region.id)

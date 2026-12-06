@@ -6,5 +6,5 @@
 script = ExtResource("1")
 id = &"rock_cave"
 title = "كهف الصخر — الداخل"
-bounds = Rect2(8192, 4096, 960, 768)
+bounds = Rect2(7936, 3712, 1536, 1152)
 terrain_scene = "res://world/regions/cave_interior.tscn"

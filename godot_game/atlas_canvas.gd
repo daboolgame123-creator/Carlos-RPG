@@ -219,7 +219,7 @@ func _draw_place(point: Vector2, selected: bool) -> void:
 	draw_rect(Rect2(point - Vector2(1.5, 1.5), Vector2(3, 3)), INK)
 
 func _draw_cave() -> void:
-	# A simple plan of the existing interior, independent of surface coordinates.
+	# Same canonical cells as the expanded terrain.
 	for room in Cave.FLOORS:
 		var start := _from_world(Cave.ORIGIN+Vector2(room.position*Cave.TILE))
 		var end := _from_world(Cave.ORIGIN+Vector2(room.end*Cave.TILE))
@@ -227,6 +227,7 @@ func _draw_cave() -> void:
 	for rock in Cave.ROCKS:
 		var start := _from_world(Cave.ORIGIN+Vector2(rock*Cave.TILE))
 		draw_rect(Rect2(start,Vector2.ONE*Cave.TILE*_scale()),Color("#3b4b42"))
+	_diamond(_from_world(Cave.ORIGIN+Cave.CENTRAL_CRYSTAL),3.0,Color("#82b8a5"))
 	_draw_place(_from_world(Cave.EXIT_POINT),_selected == Cave.REGION_ID)
 	if _known.has(Cave.INSCRIPTION_ID):
 		_draw_place(_from_world(Cave.INSCRIPTION_POINT),_selected == Cave.INSCRIPTION_ID)

@@ -5,9 +5,12 @@ const REGION_ID := &"rock_cave"
 const GOBLIN_ID := &"goblin_cave"
 const LEGACY_GOBLIN_HOME := Vector2(2656,845)
 const ORIGIN := Vector2(8192, 4096)
-const BOUNDS := Rect2(8192, 4096, 960, 768)
+# Keep ORIGIN as the immutable coordinate anchor used by existing saves.
+const BOUNDS := Rect2(7936, 3712, 1536, 1152)
 const TILE := 32
-const GRID := Vector2i(30, 24)
+const GRID := Vector2i(48, 36)
+const CELL_MIN := Vector2i(-8, -12)
+const CELL_END := CELL_MIN + GRID
 const OUTSIDE_PORTAL := Vector2(2656, 882)
 const RETURN_POINT := Vector2(2656, 910)
 const ARRIVAL := ORIGIN + Vector2(480, 644)
@@ -30,14 +33,28 @@ const FLOORS := [
 	Rect2i(22, 8, 4, 3), Rect2i(25, 6, 3, 7), Rect2i(4, 8, 4, 4),
 	# Northwest chamber and two-tile approach; old floors/rocks stay intact.
 	Rect2i(1, 1, 6, 6), Rect2i(6, 5, 2, 2),
+	# West: mine, connecting tunnel and reserved exploration alcove.
+	Rect2i(-7, 6, 9, 6), Rect2i(1, 9, 4, 2),
+	Rect2i(-7, -3, 6, 6), Rect2i(-5, 3, 2, 4), Rect2i(-2, -2, 4, 2),
+	# North: extend guardian chamber; quiet antechamber.
+	Rect2i(1, -9, 10, 11), Rect2i(14, -3, 8, 6),
+	Rect2i(17, 2, 2, 4), Rect2i(10, -2, 5, 2),
+	# East: preserve the original archer retreat wall by connecting above it.
+	Rect2i(27, 6, 5, 2), Rect2i(31, 3, 8, 10),
+	Rect2i(30, -2, 3, 6), Rect2i(21, -2, 10, 2),
 ]
 const ROCKS := [Vector2i(9, 6), Vector2i(20, 11), Vector2i(13, 8), Vector2i(26, 7)]
 const TORCHES := [
 	Vector2(410, 625), Vector2(550, 625), Vector2(454, 544),
 	Vector2(276, 210), Vector2(680, 210), Vector2(372, 370), Vector2(162, 310),
 	Vector2(64, 76), Vector2(192, 76),
+	Vector2(-198, 280), Vector2(24, 318), Vector2(-182, -72),
+	Vector2(78, -248), Vector2(280, -248), Vector2(514, -80),
+	Vector2(752, -48), Vector2(1008, 118), Vector2(1200, 368),
 ]
 const CRYSTALS := [Vector2(850, 270), Vector2(837, 375), Vector2(608, 198)]
+# Reuse a solid rock for the prominent landmark; no saved-position change.
+const CENTRAL_CRYSTAL := Vector2(432, 278)
 static var _glow_texture: GradientTexture2D
 var chest_opened := false
 
@@ -92,14 +109,14 @@ func _ready() -> void:
 	walls.collision_layer = 1
 	walls.collision_mask = 0
 	add_child(walls)
-	for y in range(GRID.y):
-		var x := 0
-		while x < GRID.x:
+	for y in range(CELL_MIN.y, CELL_END.y):
+		var x := CELL_MIN.x
+		while x < CELL_END.x:
 			if walkable_cell(Vector2i(x, y)):
 				x += 1
 				continue
 			var start := x
-			while x < GRID.x and not walkable_cell(Vector2i(x, y)):
+			while x < CELL_END.x and not walkable_cell(Vector2i(x, y)):
 				x += 1
 			var shape := RectangleShape2D.new()
 			shape.size = Vector2((x-start)*TILE, TILE)
@@ -118,15 +135,16 @@ func _ready() -> void:
 		add_child(make_light(point, Color("#ffc27a"), 0.95, 2.2))
 	for point in CRYSTALS:
 		add_child(make_light(point, Color("#67d7d5"), 0.8, 1.7))
+	add_child(make_light(CENTRAL_CRYSTAL, Color("#67d7d5"), 0.95, 2.5))
 
 func _draw() -> void:
 	# Match the exterior's muted earth/stone palette and small pixel clusters.
-	# Preserve all existing floors, and extend only into the northwest chamber.
-	draw_rect(Rect2(Vector2.ZERO, BOUNDS.size), Color("#151d1d"))
+	# The same canonical tile coordinates serve rendering and collision.
+	draw_rect(Rect2(BOUNDS.position-ORIGIN, BOUNDS.size), Color("#151d1d"))
 	var random := RandomNumberGenerator.new()
 	random.seed = 71303
-	for y in range(GRID.y):
-		for x in range(GRID.x):
+	for y in range(CELL_MIN.y, CELL_END.y):
+		for x in range(CELL_MIN.x, CELL_END.x):
 			var cell := Vector2i(x,y)
 			var p := Vector2(cell*TILE)
 			if walkable_cell(cell):
@@ -145,8 +163,9 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([p+Vector2(1,9),p+Vector2(cut+1,4),
 					p+Vector2(25,6),p+Vector2(28,11),p+Vector2(19,14),p+Vector2(5,16)]),Color("#81816b"))
 				draw_line(p+Vector2(4,23),p+Vector2(22,20),Color("#4e5850"),2)
-	for i in 2700:
-		var p := Vector2(random.randi_range(0,953),random.randi_range(0,765))
+	# Fixed texture density per map area.
+	for i in 6480:
+		var p := Vector2(random.randi_range(CELL_MIN.x*TILE,CELL_END.x*TILE-7),random.randi_range(CELL_MIN.y*TILE,CELL_END.y*TILE-3))
 		if contains_floor(ORIGIN+p) and contains_floor(ORIGIN+p+Vector2(6,2)):
 			draw_rect(Rect2(p,Vector2(random.randi_range(2,6),1)),Color("#686b59") if i%3 == 0 else Color("#4c5349"))
 	for cell in ROCKS: _stone(Vector2(cell*TILE)+Vector2(16,23))
@@ -164,6 +183,12 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([point+Vector2(5,0),point+Vector2(7,-8),
 			point+Vector2(11,-10),point+Vector2(12,-5),point+Vector2(10,1)]),Color("#a9beb0"))
 		draw_rect(Rect2(point+Vector2(3,-8),Vector2(2,5)),Color("#a3c3ac"))
+	# Larger crystal silhouette on the old solid central rock.
+	var c := CENTRAL_CRYSTAL
+	draw_colored_polygon(PackedVector2Array([c+Vector2(-12,6),c+Vector2(-10,-16),c+Vector2(-3,-27),c+Vector2(5,-17),c+Vector2(7,7)]),Color("#547d79"))
+	draw_colored_polygon(PackedVector2Array([c+Vector2(-3,-27),c+Vector2(5,-17),c+Vector2(1,4),c+Vector2(-4,-10)]),Color("#a9d0bc"))
+	draw_colored_polygon(PackedVector2Array([c+Vector2(2,7),c+Vector2(6,-10),c+Vector2(11,-15),c+Vector2(15,-5),c+Vector2(12,7)]),Color("#7caaa1"))
+	draw_rect(Rect2(c+Vector2(-4,-20),Vector2(2,10)),Color("#c3e4ca"))
 	# Flat weathered stone and a few faded marks draw attention to the west
 	# alcove. This is a floor decoration, not a new blocking object.
 	var inscription := INSCRIPTION_POINT-ORIGIN

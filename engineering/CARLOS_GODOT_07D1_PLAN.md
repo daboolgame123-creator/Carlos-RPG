@@ -1,0 +1,10 @@
+# GODOT-07D1 — expanded cave blockout
+
+Base: `7267225da9ae42c795729c3461efd3ec1daafd60`, [CI 47634424087](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47634424087) completed 5/5. Owner tested 07C and described it as a good foundation, asked for expansion, approved the room diagram. PR219 stays draft; branch from the tested candidate without modifying prototype/godot-rpg.
+
+## Scope
+- Maintain world anchor (8192,4096), all 233 existing traversable tiles, gate, encounter identities/homes, inscription and chest. New bounds (7936,3712,1536,1152), 48×36 cells at 32 px; old 30×24. Bounding area 2.4×; actual traversable count measured separately.
+- West mine, reserved exploration alcove, enlarged north guardian chamber (old guardian home retained), antechamber, expanded east wing. Looped routes to main hall. Keep archer's east wall beside its home; connect at its north. Central crystal over old solid rock, additional non-shadowed lamps with existing palette. No new gameplay content or resources. Secret is an open reserved blockout, not implemented secrecy. Exact geometry differs from schematic to preserve saves. Guardian remains at original home until later encounter design.
+- Shared coordinate anchor for collision/render/atlas, region bounds expand while terrain node retains anchor. No economy, combat, reward, discovery or save schema change. Existing saves remain at original coordinates; backward readability of saves in new rooms is not promised.
+- Cumulative cave, original combat, terrain, save, discovery, treasure, guardian and actual live-AI playthrough gates. New independent checks: all 1728 cell-center physics samples, old tile coverage, connected floor, real walking with stationary enemies, atlas/camera, disk resume and exit. No intermediate install or merge; no claim of human visual QA.
+- Design basis: approved branching plan, Unity's [level design basics](https://unity.com/blog/level-design-basics), [Dungeon Architect layout concepts](https://docs.dungeonarchitect.dev/unreal/start-here/how-it-works/). No procedural generator.
