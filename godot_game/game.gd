@@ -4,6 +4,7 @@ const Actor = preload("res://actor.gd")
 const Resident = preload("res://resident.gd")
 const WorldClock = preload("res://world_clock.gd")
 const CaveEnvironment = preload("res://cave_environment.gd")
+const CaveLoading = preload("res://cave_loading.gd")
 const CaveInterior = preload("res://cave_interior.gd")
 const Trade = preload("res://market.gd")
 const Hud = preload("res://hud.gd")
@@ -103,6 +104,12 @@ var _cave_player_light: PointLight2D
 var _cave_fade_layer := CanvasLayer.new()
 var _cave_fade := ColorRect.new()
 var _cave_fade_tween: Tween
+var _cave_loading := CaveLoading.new()
+# 0 idle, 1 waiting for resource, 2 waiting for first destination frame.
+var _cave_loading_phase := 0
+var _cave_loading_enter := false
+var _cave_loading_presented := false
+var _cave_loading_started_usec := 0
 var _camera := Camera2D.new()
 var _interact_pending := false
 var _attack_pending := false
@@ -185,6 +192,8 @@ func _ready() -> void:
 	_cave_fade.modulate.a = 0.0
 	_cave_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cave_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cave_fade_layer.add_child(_cave_loading)
+	_cave_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(hud)
 	add_child(progression_panel)
 	hud.progression_requested.connect(_toggle_progression)
@@ -292,7 +301,7 @@ func _ready() -> void:
 		get_tree().auto_accept_quit = false
 
 func _physics_process(delta: float) -> void:
-	if not session_started or session_menu.is_open():
+	if not session_started or session_menu.is_open() or _cave_loading_phase!=0:
 		return
 	var direction := Vector2.ZERO
 	var speed := progression.walk_speed()
@@ -380,7 +389,8 @@ func _physics_process(delta: float) -> void:
 	if _interact_pending:
 		_interact_pending = false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
-			_interact()
+			_interact(DisplayServer.get_name()!="headless")
+	if _cave_loading_phase!=0: return
 	if _attack_pending:
 		_attack_pending = false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
@@ -438,6 +448,9 @@ func _world_step(delta: float, combat_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_poll_save()
+	if _cave_loading_phase!=0:
+		_poll_cave_loading()
+		return
 	hud.set_modal_active(_modal_open())
 	if not session_started:
 		return
@@ -457,7 +470,7 @@ func _process(delta: float) -> void:
 			_save_async()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not session_started or session_menu.is_open():
+	if not session_started or session_menu.is_open() or _cave_loading_phase!=0:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _modal_open():
@@ -514,6 +527,9 @@ func _input(event: InputEvent) -> void:
 		if DisplayServer.get_name()!="headless":
 			var window:=get_window()
 			window.mode=Window.MODE_WINDOWED if window.mode==Window.MODE_FULLSCREEN or window.mode==Window.MODE_EXCLUSIVE_FULLSCREEN else Window.MODE_FULLSCREEN
+		get_viewport().set_input_as_handled()
+		return
+	if _cave_loading_phase!=0:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"dismiss"):
@@ -740,9 +756,12 @@ func _open_secret_chest() -> bool:
 	hud.notify("وجدت ناب الظل، خنجرًا نادرًا!")
 	return true
 
-func _interact() -> void:
+func _interact(animated_crossing:=false) -> void:
+	if _cave_loading_phase!=0: return
 	if CaveInterior.contains(player.position):
-		if _near(CaveInterior.EXIT_POINT): _cross_cave(false)
+		if _near(CaveInterior.EXIT_POINT):
+			if animated_crossing: _begin_cave_loading(false)
+			else: _cross_cave(false)
 		elif not combat.collect_loot():
 			if _near_cave_chest(): _open_cave_chest()
 			elif _near_mine_cache(): _open_mine_cache()
@@ -752,6 +771,7 @@ func _interact() -> void:
 		return
 	if _near(CaveInterior.OUTSIDE_PORTAL):
 		if combat.has_loot_nearby(): combat.collect_loot()
+		elif animated_crossing: _begin_cave_loading(true)
 		else: _cross_cave(true)
 		return
 	if mount.state.mounted or (mount.state.owner == &"player" and player.position.distance_to(mount.state.position) <= Mount.REACH):
@@ -1111,7 +1131,68 @@ func _trade_fact(village: StringName, kind: StringName, resource: StringName, qu
 	news.accept_fact({"village": village, "kind": kind, "hour": clock.hours,
 		"details": {"resource": resource, "quantity": quantity, "copper": copper}})
 
-func _cross_cave(enter: bool) -> bool:
+func _begin_cave_loading(enter: bool) -> bool:
+	if _cave_loading_phase!=0 or not session_started or player.hp<=0 or _modal_open(): return false
+	var inside:=CaveInterior.contains(player.position)
+	if (enter and (inside or not _near(CaveInterior.OUTSIDE_PORTAL))) or (not enter and (not inside or not _near(CaveInterior.EXIT_POINT))): return false
+	var destination: StringName=CaveInterior.REGION_ID if enter else &"hollow"
+	if not stream.request_crossing(destination):
+		hud.notify("تعذّر بدء تحميل الطريق.")
+		return false
+	_cave_loading_enter=enter
+	_cave_loading_phase=1
+	_cave_loading_presented=false
+	_cave_loading_started_usec=Time.get_ticks_usec()
+	player.drive(Vector2.ZERO,0.0,0.0)
+	_interact_pending=false
+	_attack_pending=false
+	_attack_direction=Vector2.ZERO
+	_dodge_pending=false
+	_guard_pending=false
+	_special_pending=false
+	if _cave_fade_tween!=null and _cave_fade_tween.is_valid(): _cave_fade_tween.kill()
+	_cave_fade.modulate.a=0.0
+	_cave_loading.begin(enter)
+	RenderingServer.frame_post_draw.connect(_cave_loading_frame,CONNECT_ONE_SHOT)
+	return true
+
+func _cave_loading_frame() -> void:
+	_cave_loading_presented=true
+
+func _end_cave_loading() -> void:
+	if RenderingServer.frame_post_draw.is_connected(_cave_loading_frame):
+		RenderingServer.frame_post_draw.disconnect(_cave_loading_frame)
+	_cave_loading_phase=0
+	_cave_loading_presented=false
+	_cave_loading.hide()
+	_interact_pending=false
+	_attack_pending=false
+	_attack_direction=Vector2.ZERO
+	_dodge_pending=false
+	_guard_pending=false
+	_special_pending=false
+
+func _poll_cave_loading() -> void:
+	# A completed request still waits for one actually rendered loading
+	# frame before scene activation. No arbitrary minimum loading duration.
+	if not _cave_loading_presented: return
+	if _cave_loading_phase==2:
+		_end_cave_loading()
+		return
+	var destination: StringName=CaveInterior.REGION_ID if _cave_loading_enter else &"hollow"
+	var status: int=stream.crossing_status(destination)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		# A broken resource request must not trap the player indefinitely.
+		if Time.get_ticks_usec()-_cave_loading_started_usec<30000000: return
+	if status!=ResourceLoader.THREAD_LOAD_LOADED or not _cross_cave(_cave_loading_enter,true):
+		_end_cave_loading()
+		hud.notify("تعذّر تحميل الطريق. حاول مجددًا.")
+		return
+	_cave_loading_phase=2
+	_cave_loading_presented=false
+	RenderingServer.frame_post_draw.connect(_cave_loading_frame,CONNECT_ONE_SHOT)
+
+func _cross_cave(enter: bool, prepared:=false) -> bool:
 	if not session_started or player.hp <= 0: return false
 	var inside := CaveInterior.contains(player.position)
 	if enter:
@@ -1132,7 +1213,7 @@ func _cross_cave(enter: bool) -> bool:
 	combat.clear_boundary_attacks()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
-	stream.ensure_region(CaveInterior.REGION_ID if enter else &"hollow")
+	if not stream.ensure_region(CaveInterior.REGION_ID if enter else &"hollow",prepared): return false
 	player.position = CaveInterior.ARRIVAL if enter else CaveInterior.RETURN_POINT
 	player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
@@ -1143,7 +1224,7 @@ func _cross_cave(enter: bool) -> bool:
 	_update_context()
 	_update_environment()
 	_activate_player_camera()
-	if DisplayServer.get_name() != "headless":
+	if not prepared and DisplayServer.get_name() != "headless":
 		if _cave_fade_tween != null and _cave_fade_tween.is_valid(): _cave_fade_tween.kill()
 		_cave_fade.modulate.a = 1.0
 		_cave_fade_tween = create_tween()
@@ -1178,6 +1259,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	if _cave_loading_phase!=0: _end_cave_loading()
 	combat.sword_combo.discard_buffer()
 	mount_panel.close()
 	clock.set_process(false)

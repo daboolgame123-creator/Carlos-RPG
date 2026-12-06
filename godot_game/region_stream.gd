@@ -122,19 +122,39 @@ func _update_gates() -> void:
 			body.queue_free()
 			_gates.erase(index)
 
-func ensure_region(id: StringName) -> void:
-	if loaded.has(id):
-		return
-	for old_id in loaded.keys():
-		_unmount(old_id)
+# Crossing requests are made on the main thread; the resource loader owns
+# background IO. No scene-tree or rendering mutation on worker threads.
+func request_crossing(id: StringName) -> bool:
+	if loaded.has(id) or _requested.has(id): return true
 	for region in _all_definitions:
 		if region.id == id:
-			if _requested.has(id):
-				_mount(region, ResourceLoader.load_threaded_get(region.terrain_scene))
-				_requested.erase(id)
-			else:
-				_mount(region, load(region.terrain_scene))
-			return
+			if ResourceLoader.load_threaded_request(region.terrain_scene) != OK: return false
+			_requested[id]=region
+			return true
+	return false
+
+func crossing_status(id: StringName) -> int:
+	if loaded.has(id): return ResourceLoader.THREAD_LOAD_LOADED
+	if not _requested.has(id): return ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	return ResourceLoader.load_threaded_get_status(_requested[id].terrain_scene)
+
+func ensure_region(id: StringName, ready_only:=false) -> bool:
+	if loaded.has(id): return true
+	for region in _all_definitions:
+		if region.id != id: continue
+		var scene: PackedScene
+		if _requested.has(id):
+			if ready_only and crossing_status(id)!=ResourceLoader.THREAD_LOAD_LOADED: return false
+			scene=ResourceLoader.load_threaded_get(region.terrain_scene) as PackedScene
+			_requested.erase(id)
+		elif not ready_only:
+			scene=load(region.terrain_scene) as PackedScene
+		if scene==null: return false
+		# Keep the old scene intact if loading failed.
+		for old_id in loaded.keys(): _unmount(old_id)
+		_mount(region,scene)
+		return true
+	return false
 
 func _shared_border(a: Rect2, b: Rect2) -> Rect2:
 	var top := maxf(a.position.y, b.position.y)
