@@ -41,6 +41,8 @@ const Guard = preload("res://player_guard.gd")
 var _guard_pending := false
 const Special = preload("res://player_special.gd")
 var _special_pending := false
+const Resources = preload("res://combat_resources.gd")
+var _sprint_exhausted := false
 const Mount = preload("res://mount.gd")
 const MountPanel = preload("res://mount_panel.gd")
 var mount := Mount.new()
@@ -294,10 +296,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var direction := Vector2.ZERO
 	var speed := progression.walk_speed()
+	var wants_sprint:=Input.is_action_pressed(&"run")
+	if not wants_sprint: _sprint_exhausted=false
 	if not _modal_open():
 		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-		if Input.is_action_pressed(&"run"):
-			speed = progression.run_speed()
 	if mount.state.mounted: speed = Mount.SPEED
 	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
 	var guard_allowed: bool = dodge_allowed and combat.weapon_id==&"sword" and armory.equipped_family()==&"sword"
@@ -310,13 +312,15 @@ func _physics_process(delta: float) -> void:
 		_dodge_pending=false
 		if dodge_allowed and not combat.special.active() and not combat.guard.active() and combat._pending_weapon==&"":
 			var heading: Vector2 = player.facing if direction.is_zero_approx() else direction
-			dodge.begin(heading)
+			if dodge.state.cooldown<=0.0:
+				if not combat.resources.can_spend_stamina(Resources.DODGE_COST): combat.resource_rejected()
+				elif dodge.begin(heading): combat.resources.spend_stamina(Resources.DODGE_COST)
 	var dodging_this_frame: bool = dodge.active()
 	if _guard_pending:
 		_guard_pending=false
 		if guard_allowed and not dodging_this_frame and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
 			var heading: Vector2=player.facing if direction.is_zero_approx() else direction
-			combat.guard.begin(heading)
+			combat.begin_guard(heading)
 	var guarding_this_frame: bool=combat.guard.active()
 	if _special_pending:
 		_special_pending=false
@@ -336,10 +340,23 @@ func _physics_process(delta: float) -> void:
 	if dodging_this_frame:
 		direction=dodge.state.direction
 		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
+	var sprinting:=false
+	var run_cost:=Resources.SPRINT_PER_SECOND*delta
+	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not direction.is_zero_approx():
+		if combat.resources.can_spend_stamina(run_cost):
+			speed=progression.run_speed()
+			sprinting=true
+		else:
+			# Holding Shift after exhaustion never oscillates between walk/run.
+			# Walk freely to recover; release Shift to try sprinting again.
+			_sprint_exhausted=true
+			combat.resource_rejected()
 	var previous_position := player.position
 	player.show_dodge(dodging_this_frame)
 	combat.sync_combat_presentation(1.0-float(dodge.state.remaining)/Dodge.DURATION if dodging_this_frame else 0.0)
 	player.drive(direction, speed, delta)
+	if sprinting and player.position.distance_to(previous_position)>0.04:
+		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)
 	mount.constrain_travel(previous_position)
 	mount.sync()
@@ -838,14 +855,17 @@ func _update_context(discover := true) -> void:
 	elif not _modal_open() and hint.is_empty():
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
-	hud.show_dodge(dodge.state.cooldown,Dodge.COOLDOWN)
-	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.state.cooldown,Guard.COOLDOWN)
-	hud.show_special(Special.DATA.get(combat.weapon_id,{}).get("title",""),combat.special.active(),combat.special.state.cooldown,Special.COOLDOWN)
+	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
+	hud.show_dodge(dodge.state.cooldown,Dodge.COOLDOWN,combat.resources.can_spend_stamina(Resources.DODGE_COST))
+	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.state.cooldown,Guard.COOLDOWN,combat.resources.can_spend_stamina(Resources.GUARD_COST))
+	hud.show_special(Special.DATA.get(combat.weapon_id,{}).get("title",""),combat.special.active(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.FOCUS_COST))
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	combat.resources.reset()
+	_sprint_exhausted=false
 	combat.special.reset()
 	_special_pending=false
 	combat.guard.reset()

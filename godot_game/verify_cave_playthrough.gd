@@ -3,6 +3,7 @@ extends SceneTree
 ## Only initial surface arrival is positioned by the fixture; no teleports,
 ## health resets, direct damage calls, paused enemies or inventory grants
 ## during either adventure. Combat uses the normal queued attack path.
+const ResourceModel = preload("res://combat_resources.gd")
 const Scene = preload("res://game.tscn")
 const Cave = preload("res://cave_interior.gd")
 const Armory = preload("res://armory.gd")
@@ -65,7 +66,7 @@ func frame(n: Node, desired := Vector2.ZERO, sprint := false, aim := Vector2.ZER
 	if not aim.is_zero_approx():
 		n._attack_pending = true
 		n._attack_direction = aim.normalized()
-		if n.combat._attack_cooldown <= 0.0: metrics.attacks += 1
+		if n.combat._attack_cooldown <= 0.0 and n.combat.resources.can_spend_stamina(ResourceModel.ATTACK_COST): metrics.attacks += 1
 	if interact: n._interact_pending = true
 	n._physics_process(DT)
 	metrics.frames += 1
@@ -81,7 +82,7 @@ func walk(n: Node, local: Vector2, tolerance := 5.0) -> bool:
 		if not live(n): break
 		var offset: Vector2 = target-n.player.position
 		if offset.length() <= tolerance: return true
-		await frame(n,offset,true)
+		await frame(n,offset,false)
 	return expect(false,"walk stalled at "+str(n.player.position-Cave.ORIGIN)+" toward "+str(local))
 
 func route(n: Node, points: Array) -> bool:
@@ -94,7 +95,7 @@ func wait_safe(n: Node) -> bool:
 	# No direct writes to health, time or cooldowns.
 	for i in range(1800):
 		if not live(n): return false
-		if n.player.hp == n.player.max_hp: return true
+		if n.player.hp == n.player.max_hp and n.combat.resources.full(): return true
 		await frame(n)
 	return expect(false,"ordinary recovery did not finish at safe waypoint")
 
@@ -141,7 +142,10 @@ func fight(n: Node, id: StringName) -> bool:
 			if distance > profile.range-4.0: direction = offset
 			if distance <= profile.range-1.0 and not n.combat._blocked(n.player.position,t.actor.position):
 				aim = offset
-		await frame(n,direction,true,aim)
+		# Reserve stamina for the actual attacks; sprint for urgent boss tells
+		# and ranged pursuit, never simply hold sprint for the whole expedition.
+		var sprint: bool=not direction.is_zero_approx() and (dodging and warning or t.kind==&"archer") and n.combat.resources.state.stamina>=26.0
+		await frame(n,direction,sprint,aim)
 		min_hp = mini(min_hp,n.player.hp)
 	var result := {"enemy":str(id),"weapon":str(n.armory.state.equipped),"seconds":float(metrics.frames-started)/60.0,
 		"attacks":metrics.attacks-attacks_at_start,"damage_taken":metrics.damage_taken-damage_at_start,

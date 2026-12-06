@@ -43,6 +43,10 @@ var _place: Label
 var _clock: Label
 var _health: ProgressBar
 var _health_number: Label
+var _stamina_bar: ProgressBar
+var _mana_bar: ProgressBar
+var _stamina_number: Label
+var _mana_number: Label
 var _dodge_bar: ProgressBar
 var _dodge_label: Label
 var _guard_label: Label
@@ -108,23 +112,31 @@ func _ready() -> void:
 	_build_toast()
 
 
-func show_dodge(cooldown: float, maximum: float) -> void:
+func show_resources(stamina: float,mana: float) -> void:
+	_stamina_bar.value=stamina
+	_mana_bar.value=mana
+	var stamina_text:="%d / 100" % floori(stamina+0.000001)
+	var mana_text:="%d / 100" % floori(mana+0.000001)
+	if _stamina_number.text!=stamina_text: _stamina_number.text=stamina_text
+	if _mana_number.text!=mana_text: _mana_number.text=mana_text
+
+func show_dodge(cooldown: float, maximum: float, affordable:=true) -> void:
 	_dodge_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := "مراوغة · جاهزة" if cooldown<=0.0 else "مراوغة · استعادة"
+	var caption := ("مراوغة · جاهزة" if affordable else "تحمّل قليل · V") if cooldown<=0.0 else "مراوغة · استعادة"
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
-func show_sword_guard(sword: bool, active: bool, cooldown: float, maximum: float) -> void:
+func show_sword_guard(sword: bool, active: bool, cooldown: float, maximum: float, affordable:=true) -> void:
 	_guard_card.visible=sword
 	if not sword: return
 	_guard_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := "صد F · جاهز" if cooldown<=0.0 else ("صد · نشط" if active else "صد · استعادة")
+	var caption := ("صد F · جاهز" if affordable else "تحمّل قليل · F") if cooldown<=0.0 else ("صد · نشط" if active else "صد · استعادة")
 	if _guard_label.text!=caption: _guard_label.text=caption
 
-func show_special(title: String,active: bool,cooldown: float,maximum: float) -> void:
+func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true) -> void:
 	_special_card.visible=not title.is_empty()
 	if title.is_empty(): return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := "Q · "+title+" · "+("جاهزة" if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
+	var caption := "Q · "+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
 	if _special_label.text!=caption: _special_label.text=caption
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
@@ -294,7 +306,7 @@ func _build_status() -> void:
 	_special_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_special_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
 	_special_bar.add_theme_stylebox_override("fill",_style(GOLD,GOLD,false))
-	var player := _panel(_chrome, Rect2(454, 8, 178, 53))
+	var player := _panel(_chrome, Rect2(454, 8, 178, 91))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
 	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
 	_player_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -318,8 +330,16 @@ func _build_status() -> void:
 	_experience.size = Vector2(130, 2)
 	_experience.add_theme_stylebox_override("background", _style(INSET, INSET, false))
 	_experience.add_theme_stylebox_override("fill", _style(GOLD, GOLD, false))
-	_balance = _label(player, Rect2(73, 33, 98, 16), "", 11, GOLD)
-	_weapon = _label(player, Rect2(8, 33, 61, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	_label(player,Rect2(8,33,90,14),"التحمّل",10,Color("#a7cd83"),HORIZONTAL_ALIGNMENT_LEFT)
+	_stamina_number=_label(player,Rect2(106,33,64,14),"100 / 100",9,TEXT,HORIZONTAL_ALIGNMENT_RIGHT)
+	_stamina_number.text_direction=Control.TEXT_DIRECTION_LTR
+	_stamina_bar=_resource_bar(player,Vector2(8,47),Color("#79ac61"))
+	_label(player,Rect2(8,51,98,14),"الطاقة السحرية",10,Color("#9abbef"),HORIZONTAL_ALIGNMENT_LEFT)
+	_mana_number=_label(player,Rect2(106,51,64,14),"100 / 100",9,TEXT,HORIZONTAL_ALIGNMENT_RIGHT)
+	_mana_number.text_direction=Control.TEXT_DIRECTION_LTR
+	_mana_bar=_resource_bar(player,Vector2(8,65),Color("#638cc7"))
+	_balance = _label(player, Rect2(73, 72, 98, 16), "", 11, GOLD)
+	_weapon = _label(player, Rect2(8, 72, 61, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_goods = Label.new()
 	player.add_child(_goods)
 	_goods.hide()
@@ -328,6 +348,21 @@ func _build_status() -> void:
 	_performance = _label(_performance_card, Rect2(6, 3, 220, 22), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_performance.text_direction = Control.TEXT_DIRECTION_AUTO
 	_performance_card.hide()
+
+func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar:
+	var bar:=ProgressBar.new()
+	parent.add_child(bar)
+	bar.position=position
+	bar.size=Vector2(162,4)
+	bar.max_value=100.0
+	bar.step=0.0
+	bar.value=100.0
+	bar.fill_mode=ProgressBar.FILL_END_TO_BEGIN
+	bar.show_percentage=false
+	bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
+	bar.add_theme_stylebox_override("fill",_style(tone,tone,false))
+	return bar
 
 func _build_controls() -> void:
 	var dock := _panel(_chrome, Rect2(356, 323, 276, 29), INK, EDGE)

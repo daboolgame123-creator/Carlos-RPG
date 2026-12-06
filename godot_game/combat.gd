@@ -147,6 +147,21 @@ const Guard = preload("res://player_guard.gd")
 var guard := Guard.new()
 const Special = preload("res://player_special.gd")
 var special := Special.new()
+const Resources = preload("res://combat_resources.gd")
+var resources := Resources.new()
+
+func resource_rejected() -> void:
+	last_error=&"stamina_low"
+	rejected.emit(last_error)
+
+func begin_guard(aim: Vector2) -> bool:
+	if player.mounted or player.hp<=0 or weapon_id!=&"sword" or armory.equipped_family()!=&"sword" or not can_switch_weapon() or _attack_cooldown>0.0 or guard.state.cooldown>0.0: return false
+	if not resources.can_spend_stamina(Resources.GUARD_COST):
+		resource_rejected()
+		return false
+	if not guard.begin(aim): return false
+	resources.spend_stamina(Resources.GUARD_COST)
+	return true
 
 func can_switch_weapon() -> bool:
 	return not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
@@ -159,6 +174,9 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		rejected.emit(last_error)
 		return
 	if _attack_cooldown > 0.0 or player.hp == 0 or weapon_id == &"" or armory.equipped_family() != weapon_id:
+		return
+	if not resources.spend_stamina(Resources.ATTACK_COST):
+		resource_rejected()
 		return
 	var aim := player.facing if direction.is_zero_approx() or not direction.is_finite() else direction.normalized()
 	var weapon: Dictionary = weapon_profile(weapon_id)
@@ -187,7 +205,12 @@ func special_profile(family: StringName) -> Dictionary:
 
 func begin_special(aim: Vector2) -> bool:
 	if player.mounted or player.hp<=0 or not Special.DATA.has(weapon_id) or armory.equipped_family()!=weapon_id or not can_switch_weapon() or _attack_cooldown>0.0: return false
+	if special.state.cooldown>0.0: return false
+	if not resources.can_spend_stamina(Resources.FOCUS_COST):
+		resource_rejected()
+		return false
 	if not special.begin(weapon_id,aim): return false
+	resources.spend_stamina(Resources.FOCUS_COST)
 	player.facing=special.state.direction
 	player_attacked.emit()
 	sync_special_view()
@@ -244,6 +267,7 @@ func tick(delta: float) -> bool:
 			if on_defeat.is_valid():
 				on_defeat.call()
 			break
+	resources.advance(delta)
 	return hurt
 
 
