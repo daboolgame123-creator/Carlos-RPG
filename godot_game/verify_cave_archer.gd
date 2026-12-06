@@ -47,6 +47,8 @@ func migration() -> void:
 		var current: Dictionary = n._snapshot.capture(n)
 		expect(old.state == original,"migration mutated input")
 		var expected: Dictionary = n._snapshot._upgrade_cave_rewards(n._snapshot._expand_cave_roster(n._snapshot._relocate_cave_goblin(original)))
+		if expected.extensions.has(&"recovery"):
+			expected.extensions[&"recovery"] = preload("res://recovery.gd").upgrade_save(expected.extensions[&"recovery"])
 		# The old surface fixture includes a pose for the relocated goblin.
 		# Its actor is now in an unloaded region, so only that derived view is absent.
 		expect(not is_instance_valid(n.combat.threats[4].actor),"legacy goblin still rendered on surface")

@@ -43,6 +43,8 @@ func legacy_cases() -> void:
 		expect(g.hp == original.combat.threats[4].hp and g.loot == original.combat.threats[4].loot,"health/loot changed "+name)
 		var actual: Dictionary = n._snapshot.capture(n)
 		var expanded: Dictionary = n._snapshot._upgrade_cave_rewards(n._snapshot._expand_cave_roster(original))
+		if expanded.extensions.has(&"recovery"):
+			expanded.extensions[&"recovery"] = preload("res://recovery.gd").upgrade_save(expanded.extensions[&"recovery"])
 		for key in ["clock","player","trade","residents","economy","caravans","news","world","extensions"]:
 			expect(actual[key] == expanded[key],"migration changed "+name+":"+key)
 		for i in n.combat.threats.size():

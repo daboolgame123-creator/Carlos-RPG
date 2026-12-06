@@ -1,12 +1,20 @@
 extends RefCounted
 
 const QUIET := 5.0
-const INTERVAL := 4.0
-var state := {"version": 2, "quiet": 0.0, "elapsed": 0.0, "started": false}
+const INTERVAL := 1.25
+const LEGACY_INTERVAL := 4.0
+var state := {"version": 3, "quiet": 0.0, "elapsed": 0.0, "started": false}
 
 static func upgrade_save(data: Dictionary) -> Dictionary:
 	# An older 18/10 timer never becomes a retroactive health award.
-	return {"version": 2, "quiet": 0.0, "elapsed": 0.0, "started": false} if data.version == 1 else data.duplicate()
+	if data.version == 1:
+		return {"version": 3, "quiet": 0.0, "elapsed": 0.0, "started": false}
+	var result := data.duplicate()
+	if result.version == 2:
+		# Preserve fractional progress toward the next point, not extra HP.
+		result.version = 3
+		result.elapsed = float(result.elapsed) * INTERVAL / LEGACY_INTERVAL
+	return result
 
 func interrupt(_amount := 0) -> void:
 	state.quiet = 0.0
@@ -39,12 +47,13 @@ func advance(player, delta: float, threatened: bool) -> bool:
 	return restored
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.get("version") not in [1,2]: return false
+	if not data is Dictionary or data.get("version") not in [1,2,3]: return false
 	if data.size() != (3 if data.version == 1 else 4): return false
 	for key in ["quiet", "elapsed"]:
 		if not data.get(key) is float and not data.get(key) is int: return false
 		if not is_finite(float(data[key])) or data[key] < 0.0: return false
 	if data.version == 1: return data.quiet <= 8.0 and data.elapsed < 10.0 and (data.quiet == 8.0 or data.elapsed == 0.0)
 	if not data.get("started") is bool: return false
-	return data.quiet <= QUIET and data.elapsed < INTERVAL and (data.quiet == QUIET or not data.started) \
+	var interval := LEGACY_INTERVAL if data.version == 2 else INTERVAL
+	return data.quiet <= QUIET and data.elapsed < interval and (data.quiet == QUIET or not data.started) \
 		and (data.started or data.elapsed == 0.0)

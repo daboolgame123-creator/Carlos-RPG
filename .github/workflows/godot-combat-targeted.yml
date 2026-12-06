@@ -87,6 +87,14 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-goblin-tactics-test'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_goblin_tactics.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Measure unchanged cave rendering and initial crossing
+        if: startsWith(github.ref_name, 'feature/godot-08d5-')
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-render-profile'
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://profile_cave_render.gd -- "--output=$PWD/combat-proof/cave-render"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$PWD/combat-proof/cave-render/profile.json")) { throw 'Missing rendered diagnostic' }
       - name: Regression of existing combat, world speed, mount and save contracts
         run: |
           foreach ($test in @('combat','combat_repairs','world_speed','mount','saves','guild','guild_saves','cave_guardian','cave_complete')) {

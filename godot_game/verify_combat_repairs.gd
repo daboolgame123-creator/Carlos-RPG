@@ -2,6 +2,8 @@ extends SceneTree
 const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 const Codec = preload("res://save_codec.gd")
 const Feedback = preload("res://operation_feedback.gd")
+const HealthRecovery = preload("res://recovery.gd")
+const RecoveryStore = preload("res://save_store.gd")
 var _checks := 0
 var _errors: Array[String] = []
 
@@ -19,6 +21,7 @@ func _run() -> void:
 	await _archer()
 	await _swords_and_numbers()
 	await _recovery()
+	await _repeated_injury()
 	await _feedback()
 	await _legacy("res://../engineering/evidence/godot06e/legacy06d.carlos")
 	if "--owner-copies" in OS.get_cmdline_user_args():
@@ -158,7 +161,7 @@ func _recovery() -> void:
 		_expect(game._snapshot.validate(saved).ok, "recovery save invalid")
 		var next = _game()
 		_expect(next._snapshot.apply_validated(next, saved).ok and next.player.hp == 6 and next.recovery.state == game.recovery.state, "reload granted health or reset recovery")
-		for frame in 239: next._physics_process(1.0 / 60.0)
+		for frame in 74: next._physics_process(1.0 / 60.0)
 		_expect(next.player.hp == 6, "reload made next point early")
 		next._physics_process(1.0 / 60.0)
 		_expect(next.player.hp == 7, "reload lost partial real timer")
@@ -174,13 +177,55 @@ func _recovery() -> void:
 		for frame in 1200: next.recovery.advance(next.player, 1.0 / 60.0, true)
 		_expect(next.player.hp == 6 and next.recovery.state.quiet == 0.0, "active combat recovers hp")
 		var corrupt := saved.duplicate(true)
-		corrupt.extensions[&"recovery"].elapsed = 4.0
+		corrupt.extensions[&"recovery"].elapsed = 1.25
 		_expect(not game._snapshot.validate(corrupt).ok, "invalid recovery timer accepted")
 		samples.append(game.player.hp)
 		game.queue_free()
 		next.queue_free()
 		await process_frame
 	_expect(samples[0] == samples[1] and samples[0] == samples[2], "world acceleration accelerated recovery")
+
+func _repeated_injury() -> void:
+	var game = _game()
+	game.player.hurt(3)
+	for frame in 240: game._physics_process(1.0 / 60.0)
+	_expect(game.player.hp == 5 and is_equal_approx(game.recovery.state.quiet,4.0),"first injury quiet time")
+	game.player.hurt(1)
+	_expect(game.player.hp == 4 and game.recovery.state.quiet == 0.0,"second injury did not reset waiting")
+	for frame in 299: game._physics_process(1.0 / 60.0)
+	_expect(game.player.hp == 4,"second injury inherited prior wait")
+	game._physics_process(1.0 / 60.0)
+	_expect(game.player.hp == 5,"first heal after latest hit")
+	for frame in 60: game._physics_process(1.0 / 60.0)
+	game.player.hurt(2)
+	_expect(game.player.hp == 3 and not game.recovery.state.started and game.recovery.state.elapsed == 0.0,"damage during recovery did not restart delay")
+	for frame in 120: game._physics_process(1.0 / 60.0)
+	var saved: Dictionary = game._snapshot.capture(game)
+	var store = RecoveryStore.new(game._snapshot.validate,"user://saves/tests/recovery-08d6")
+	var written: Dictionary = store.write(saved)
+	var read: Dictionary = store.read()
+	_expect(written.ok and read.ok and read.get("state",{}) == saved,"waiting health timer disk roundtrip")
+	if not read.ok:
+		game.queue_free(); await process_frame; return
+	var restored = _game()
+	_expect(restored._snapshot.apply_validated(restored,read.state).ok and restored.player.hp == 3 and restored.recovery.state == game.recovery.state,"restore waiting without free healing")
+	for frame in 179: restored._physics_process(1.0 / 60.0)
+	_expect(restored.player.hp == 3,"resumed waiting healed early")
+	restored._physics_process(1.0 / 60.0)
+	_expect(restored.player.hp == 4,"resumed waiting lost remaining delay")
+	for frame in 300: restored._physics_process(1.0 / 60.0)
+	_expect(restored.player.hp == 8,"four further points at 1.25 seconds each")
+	var legacy: Dictionary = saved.duplicate(true)
+	legacy.extensions[&"recovery"] = {"version":2,"quiet":5.0,"elapsed":2.0,"started":true}
+	var source: Dictionary = legacy.duplicate(true)
+	_expect(game._snapshot.validate(legacy).ok,"legacy v2 recovery rejected")
+	_expect(restored._snapshot.apply_validated(restored,legacy).ok and restored.player.hp == legacy.player.hp and legacy == source,"v2 recovery migration altered health or source")
+	_expect(restored.recovery.state.version == 3 and is_equal_approx(restored.recovery.state.elapsed,0.625),"v2 fractional progress not preserved")
+	_expect(HealthRecovery.validate(restored.recovery.state),"migrated recovery timer invalid")
+	var v1: Dictionary = {"version":1,"quiet":8.0,"elapsed":9.5}
+	_expect(HealthRecovery.validate(v1) and HealthRecovery.upgrade_save(v1) == HealthRecovery.new().state,"v1 migration granted old timer credit")
+	game.queue_free(); restored.queue_free(); await process_frame
+	print("CARLOS_HEALTH_RECOVERY_08D6 delay=5 interval=1.25 repeat_reset=true disk_roundtrip=true")
 
 func _feedback() -> void:
 	var game = _game()
