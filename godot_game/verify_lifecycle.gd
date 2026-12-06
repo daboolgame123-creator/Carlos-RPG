@@ -52,8 +52,8 @@ func _cycles() -> void:
 	var game = _game()
 	var wolf: Dictionary = game.combat.threats[0]
 	game.lifecycle.advance(game.clock.hours, game.player.position)
-	_expect(game.combat.threats.size() == 8 and game.combat.extra_threats.size() == 2 and game.combat.extra_threats[0].hp == 6, "old roster/new species activation")
-	_expect(game.world_audit().valid and game.lifecycle.state.created[&"iron_ore"] == 2, "opening new monster sources not explained")
+	_expect(game.combat.threats.size() == 8 and game.combat.extra_threats.size() == 6 and game.combat.extra_threats[0].hp == 6, "old roster/new species activation")
+	_expect(game.world_audit().valid and game.lifecycle.state.created[&"iron_ore"] == 6, "opening new monster sources not explained")
 	game.combat.damage_threat(wolf, wolf.actor, 32, &"sword")
 	var death: float = game.clock.hours
 	_expect(game.progression.state.total_xp == 60 and game.lifecycle.state.lives[wolf.id].due == death + Life.RESPAWN_HOURS, "kill reward or deadline")
@@ -234,10 +234,11 @@ func _legacy(path: String, label: String) -> void:
 	_expect(result.ok, label + " apply: " + result.error)
 	if result.ok:
 		var current: Dictionary = game._snapshot.capture(game)
+		var relocated: Dictionary = game._snapshot._relocate_cave_goblin(decoded.state)
 		for key in decoded.state:
-			if key != "extensions": _expect(current[key] == decoded.state[key], label + " changed old core: " + key)
+			if key != "extensions": _expect(current[key] == relocated[key], label + " changed unrelated old core: " + key)
 		for module in [&"guild", &"armory"]:
-			if decoded.state.extensions.has(module): _expect(current.extensions[module] == decoded.state.extensions[module], label + " changed " + str(module))
+			if decoded.state.extensions.has(module): _expect(current.extensions[module] == game._snapshot._upgrade_cave_rewards(decoded.state).extensions[module], label + " changed " + str(module))
 		if decoded.state.extensions.has(&"progression"):
 			_expect(current.extensions[&"progression"] == Progression.upgrade_save(decoded.state.extensions[&"progression"], game.combat.all_threats()), label + " reset progress")
 		_expect(game.clock.rate == 1 and game.lifecycle.state.created == Life._bag(), label + " invented retroactive lives/resources or changed default speed")

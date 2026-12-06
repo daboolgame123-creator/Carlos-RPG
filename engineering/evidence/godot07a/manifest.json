@@ -1,0 +1,82 @@
+﻿[
+    {
+        "file":  "bake.log",
+        "sha256":  "6ddaefcaacfad364d0fd84537c57eb7a9b95cf83d4955732a1cbe4893537607f",
+        "bytes":  1618
+    },
+    {
+        "file":  "cave.log",
+        "sha256":  "5aaab295e1522bdd35a86399de281540998341ff6958ecc53582233fd528e337",
+        "bytes":  2124
+    },
+    {
+        "file":  "regions.log",
+        "sha256":  "13f2daa38f69c168beb67af74879ab1303d0f4eb88b55309b447c2f20122f2b8",
+        "bytes":  1322
+    },
+    {
+        "file":  "saves.log",
+        "sha256":  "17af69c3645961862f43d7b113b737ce2fb4574a8871636bb4f0c583ea522b8b",
+        "bytes":  1826
+    },
+    {
+        "file":  "headless/cave.json",
+        "sha256":  "8ec9972d095d673d3501fdc479a525b4e43cffb2c67456d3866aec1755dc005f",
+        "bytes":  571
+    },
+    {
+        "file":  "windows/cave.json",
+        "sha256":  "d89a0acf783839c891b58121848818eceefd8e062bfb54dce28b886ea227e253",
+        "bytes":  1964
+    },
+    {
+        "file":  "windows/east-chamber.png",
+        "sha256":  "5da57d3d165d4bebc04f9590f7c1772577d10ce78bc60118965691247979924c",
+        "bytes":  136113
+    },
+    {
+        "file":  "windows/entrance-day.png",
+        "sha256":  "98b943b00f35ad006667d1abd54e72b1519b77a7d891939349bc5d4ea137aa7e",
+        "bytes":  48059
+    },
+    {
+        "file":  "windows/exit-day.png",
+        "sha256":  "62297ee03fc57a83f3979f3231066b1e70f7ee45363c892892521e1fe67a52c1",
+        "bytes":  42898
+    },
+    {
+        "file":  "windows/exit-night.png",
+        "sha256":  "9afd7d63e82271b51c16f457cfc0358c100d3788848b76e7620b9339f21f2d44",
+        "bytes":  42409
+    },
+    {
+        "file":  "windows/inside-day.png",
+        "sha256":  "52ae9cad5f7d7078d37e17bb977b51d03f1332b4f55b150117486827a37a10f7",
+        "bytes":  130600
+    },
+    {
+        "file":  "windows/inside-night.png",
+        "sha256":  "8bfd8a2fc831f1acc67d2ec8376fe894e4502daea4f927dc4ed5add0fbd7826b",
+        "bytes":  130440
+    },
+    {
+        "file":  "windows/outside-day.png",
+        "sha256":  "97a123dff5531e2941408958c9cf37fdd58fade1a047974f8dd5237ea78f965e",
+        "bytes":  46381
+    },
+    {
+        "file":  "windows/stderr.log",
+        "sha256":  "b3bf41875da235baa1cedd56d757ceee2928356c049dad056e46f204036020ea",
+        "bytes":  184
+    },
+    {
+        "file":  "windows/stdout.log",
+        "sha256":  "f8e85a169e8a28c8ee05c02a6b3fe6566bb160039975811943a49f2024079717",
+        "bytes":  1924
+    },
+    {
+        "file":  "windows/threshold-day.png",
+        "sha256":  "f697dbdda84ccb01f3df74de7b1081085a646d71ade098fd18696a5e2b9ef4d6",
+        "bytes":  101870
+    }
+]

@@ -3,6 +3,8 @@ extends Node2D
 const Actor = preload("res://actor.gd")
 const Resident = preload("res://resident.gd")
 const WorldClock = preload("res://world_clock.gd")
+const CaveEnvironment = preload("res://cave_environment.gd")
+const CaveInterior = preload("res://cave_interior.gd")
 const Trade = preload("res://market.gd")
 const Hud = preload("res://hud.gd")
 const Stream = preload("res://region_stream.gd")
@@ -40,6 +42,12 @@ var mount_panel := MountPanel.new()
 const SPAWN := Vector2(306, 306)
 const REACH := 34.0
 const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
+# Optional local lore, not automatic knowledge of player actions.
+const CAVE_RUMORS := {
+	&"hazem": "شرق غدير السدر بوابة منجم مهجور.",
+	&"rashid": "يقال إن في كهف الصخر نصلًا قديمًا.",
+	&"faris": "سمعت عن حارس من حجر في وهدة الصخر.",
+}
 const RESOURCE_NAMES := {&"iron_ore": "خام الحديد", &"grain": "القمح", &"wood": "الخشب", &"gel": "هلام علاجي", &"hide": "جلود", &"bread": "الخبز", &"tools": "الأدوات", &"seed": "البذور", &"water": "الماء"}
 const WORKERS := {&"mine": &"hazem", &"farm": &"maryam", &"chop": &"suhail", &"bake": &"adel", &"smith": &"rashid"}
 const MARKET_SPOTS := {&"oak": Vector2(354, 266), &"willow": Vector2(1890, -310)}
@@ -80,6 +88,12 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _light := CanvasModulate.new()
+var _cave_canvas := CanvasLayer.new()
+var _cave_veil := CaveEnvironment.create_veil()
+var _cave_player_light: PointLight2D
+var _cave_fade_layer := CanvasLayer.new()
+var _cave_fade := ColorRect.new()
+var _cave_fade_tween: Tween
 var _camera := Camera2D.new()
 var _interact_pending := false
 var _attack_pending := false
@@ -137,6 +151,9 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	_cave_player_light = CaveInterior.make_light(Vector2(0,-8),Color("#f0c9a5"),0.55,1.2)
+	_cave_player_light.enabled = false
+	player.add_child(_cave_player_light)
 	player.damaged.connect(recovery.interrupt)
 	combat.player_attacked.connect(recovery.interrupt)
 	for id in PEOPLE:
@@ -149,6 +166,16 @@ func _ready() -> void:
 	trade.transaction.connect(_trade_fact)
 	player.add_child(_work_view)
 
+	_cave_canvas.layer = 0
+	_cave_canvas.add_child(_cave_veil)
+	add_child(_cave_canvas)
+	_cave_fade_layer.layer = 90
+	add_child(_cave_fade_layer)
+	_cave_fade_layer.add_child(_cave_fade)
+	_cave_fade.color = Color.BLACK
+	_cave_fade.modulate.a = 0.0
+	_cave_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cave_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(hud)
 	add_child(progression_panel)
 	hud.progression_requested.connect(_toggle_progression)
@@ -333,7 +360,7 @@ func _process(delta: float) -> void:
 	stream.update_position(player.position)
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
-	_light.color = clock.daylight()
+	_update_environment()
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
@@ -355,6 +382,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"interact"):
 		_interact_pending = true
+	elif event.is_action_pressed(&"talk"):
+		_talk_cave_contact()
 	elif event.is_action_pressed(&"attack"):
 		_attack_pending = true
 	elif event.is_action_pressed(&"equipment"):
@@ -424,6 +453,7 @@ func _toggle_atlas() -> void:
 	livelihood.close()
 	equipment.close()
 	hud.close_market()
+	atlas.update_player(player.position, discovered)
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
@@ -449,6 +479,7 @@ func _bind_input() -> void:
 	_add_action(&"move_down", [KEY_S, KEY_DOWN])
 	_add_action(&"run", [KEY_SHIFT])
 	_add_action(&"interact", [KEY_E])
+	_add_action(&"talk", [KEY_T])
 	_add_action(&"attack", [KEY_SPACE])
 	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
@@ -478,20 +509,146 @@ func _region_activated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.bind(_actors)
-	if id in [&"forest", &"hollow"]:
+	if id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		combat.set_region_active(id, true)
 
 func _region_deactivated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.unbind()
-	if id in [&"forest", &"hollow"]:
+	if id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		combat.set_region_active(id, false)
 
 func _near(spot: Vector2) -> bool:
 	return player.position.distance_squared_to(spot) <= REACH * REACH
 
+# Residents speak only when actually nearby, loaded and unobstructed.
+func _near_cave_contact() -> StringName:
+	if not session_started or player.hp <= 0 or mount.state.mounted or CaveInterior.contains(player.position):
+		return &""
+	var region: Resource = stream.region_at(player.position)
+	var nearest: StringName = &""
+	var best := REACH * REACH
+	for id in CAVE_RUMORS:
+		var resident: Node = residents[id]
+		if resident.definition.region != region.id or not is_instance_valid(resident.actor): continue
+		var distance: float = player.position.distance_squared_to(resident.actor.position)
+		if distance > best or (nearest != &"" and distance >= best): continue
+		if combat._blocked(player.position,resident.actor.position): continue
+		nearest = id
+		best = distance
+	return nearest
+
+func _talk_cave_contact() -> bool:
+	if _modal_open(): return false
+	var id := _near_cave_contact()
+	if id == &"": return false
+	hud.notify("%s: %s" % [residents[id].definition.title,CAVE_RUMORS[id]])
+	return true
+
+func _can_read_cave_inscription() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.INSCRIPTION_POINT) \
+		and not combat._blocked(player.position,CaveInterior.INSCRIPTION_POINT)
+
+func _read_cave_inscription() -> bool:
+	if not session_started or not _can_read_cave_inscription(): return false
+	if CaveInterior.INSCRIPTION_ID not in discovered:
+		discovered.append(CaveInterior.INSCRIPTION_ID)
+		hud.notify("اكتشفت نقش الرحّال. سُجّل في الأطلس.")
+	else:
+		hud.notify(CaveInterior.INSCRIPTION_TEXT)
+	atlas.update_player(player.position, discovered)
+	return true
+
+func _near_cave_chest() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.CHEST_POINT) \
+		and not combat._blocked(player.position,CaveInterior.CHEST_POINT)
+
+func _cave_chest_guard_defeated() -> bool:
+	for threat in combat.extra_threats:
+		if threat.id == CaveInterior.ARCHER_ID:
+			return threat.hp == 0 and lifecycle.spawned(threat.id)
+	return false
+
+func _sync_cave_chest() -> void:
+	var cave: Variant = stream.loaded.get(CaveInterior.REGION_ID)
+	if is_instance_valid(cave):
+		cave.set_chest_opened(armory.cave_chest_opened())
+		cave.set_mine_cache_opened(armory.mine_cache_opened())
+		cave.set_secret_state(CaveInterior.SECRET_ID in discovered,armory.secret_chest_opened())
+
+func _open_cave_chest() -> bool:
+	if not session_started or not _near_cave_chest(): return false
+	if armory.cave_chest_opened():
+		hud.notify("الصندوق فارغ؛ أخذت كنزه سابقًا.")
+		return false
+	if not _cave_chest_guard_defeated():
+		hud.notify("اهزم رامِي الكهف أولًا لفتح الصندوق.")
+		return false
+	if not armory.claim_cave_blade(): return false
+	_sync_cave_chest()
+	hud.notify("وجدت نصل الرحّال! جهّزه من حقيبتك عبر I.")
+	return true
+
+func _near_mine_cache() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.MINE_CACHE_POINT) \
+		and not combat._blocked(player.position,CaveInterior.MINE_CACHE_POINT)
+
+func _open_mine_cache() -> bool:
+	if not session_started or not _near_mine_cache(): return false
+	if armory.mine_cache_opened():
+		hud.notify("صندوق المنجم فارغ.")
+		return false
+	for threat in combat.extra_threats:
+		if threat.id != CaveInterior.MINE_GOBLIN_ID: continue
+		if threat.hp != 0 or not lifecycle.spawned(threat.id):
+			hud.notify("تخلص من حارس المنجم أولًا.")
+			return false
+		if not armory.claim_mine_axe(): return false
+		_sync_cave_chest()
+		hud.notify("وجدت فأس المنجمي! يمكنك تجهيزها من حقيبتك.")
+		return true
+	return false
+
+func _near_secret_switch() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and CaveInterior.SECRET_ID not in discovered \
+		and _near(CaveInterior.SECRET_SWITCH) and not combat._blocked(player.position,CaveInterior.SECRET_SWITCH)
+
+func _reveal_secret() -> bool:
+	if not session_started or not _near_secret_switch(): return false
+	discovered.append(CaveInterior.SECRET_ID)
+	_sync_cave_chest()
+	atlas.update_player(player.position,discovered)
+	hud.notify("تحرك الحجر المتشقق... اكتشفت مخبأً قديمًا!")
+	return true
+
+func _near_secret_chest() -> bool:
+	return player.hp > 0 and CaveInterior.SECRET_ID in discovered and CaveInterior.secret_position(player.position) \
+		and _near(CaveInterior.SECRET_CHEST) and not combat._blocked(player.position,CaveInterior.SECRET_CHEST)
+
+func _open_secret_chest() -> bool:
+	if not session_started or not _near_secret_chest(): return false
+	if not armory.claim_secret_dagger():
+		hud.notify("صندوق المخبأ فارغ.")
+		return false
+	_sync_cave_chest()
+	hud.notify("وجدت ناب الظل، خنجرًا نادرًا!")
+	return true
+
 func _interact() -> void:
+	if CaveInterior.contains(player.position):
+		if _near(CaveInterior.EXIT_POINT): _cross_cave(false)
+		elif not combat.collect_loot():
+			if _near_cave_chest(): _open_cave_chest()
+			elif _near_mine_cache(): _open_mine_cache()
+			elif _near_secret_switch(): _reveal_secret()
+			elif _near_secret_chest(): _open_secret_chest()
+			else: _read_cave_inscription()
+		return
+	if _near(CaveInterior.OUTSIDE_PORTAL):
+		if combat.has_loot_nearby(): combat.collect_loot()
+		else: _cross_cave(true)
+		return
 	if mount.state.mounted or (mount.state.owner == &"player" and player.position.distance_to(mount.state.position) <= Mount.REACH):
 		mount.toggle()
 		return
@@ -605,11 +762,28 @@ func _update_context(discover := true) -> void:
 		hint = "E · نزول    H · الحصان    انزل قبل القتال"
 	elif player.position.distance_to(mount.state.position) <= Mount.REACH:
 		hint = "E أو H · حصانك" if mount.state.owner == &"player" else "H · حصان سلمى للبيع قرب السوق"
+	if CaveInterior.contains(player.position):
+		_sync_cave_chest()
+		if _near(CaveInterior.EXIT_POINT): hint = "E · الخروج من كهف الصخر"
+		elif not combat.has_loot_nearby():
+			if _near_cave_chest(): hint = "E · تفقد الصندوق" if armory.cave_chest_opened() else "E · فتح صندوق الرحّال"
+			elif _near_mine_cache(): hint = "E · تفقد صندوق المنجم" if armory.mine_cache_opened() else "E · فتح صندوق المنجم"
+			elif _near_secret_switch(): hint = "E · تفحص الشق في الصخر"
+			elif _near_secret_chest(): hint = "E · تفقد الصندوق" if armory.secret_chest_opened() else "E · فتح صندوق المخبأ"
+			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
+	elif _near(CaveInterior.OUTSIDE_PORTAL):
+		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"
+	elif not _modal_open() and hint.is_empty():
+		var contact := _near_cave_contact()
+		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	combat.clear_boundary_attacks()
+	_attack_pending = false
+	_attack_direction = Vector2.ZERO
 	mount.on_defeat()
 	mount_panel.close()
 	progression_panel.close()
@@ -627,6 +801,8 @@ func _return_to_village() -> void:
 	player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
 	player.hp = player.max_hp
+	_update_environment()
+	_activate_player_camera()
 	hud.notify("أعادتك الإصابة إلى عين السنديان.")
 
 func _open_work(profession: StringName) -> void:
@@ -816,14 +992,60 @@ func _trade_fact(village: StringName, kind: StringName, resource: StringName, qu
 	news.accept_fact({"village": village, "kind": kind, "hour": clock.hours,
 		"details": {"resource": resource, "quantity": quantity, "copper": copper}})
 
+func _cross_cave(enter: bool) -> bool:
+	if not session_started or player.hp <= 0: return false
+	var inside := CaveInterior.contains(player.position)
+	if enter:
+		if inside or not _near(CaveInterior.OUTSIDE_PORTAL): return false
+		# Dismount at the actual surface location, never teleport the horse.
+		if mount.state.mounted and not mount.toggle(): return false
+		if mount.state.owner == &"player" and mount.state.mode == &"follow":
+			mount.set_following(false)
+	else:
+		if not inside or not _near(CaveInterior.EXIT_POINT): return false
+	combat.clear_boundary_attacks()
+	_attack_pending = false
+	_attack_direction = Vector2.ZERO
+	stream.ensure_region(CaveInterior.REGION_ID if enter else &"hollow")
+	player.position = CaveInterior.ARRIVAL if enter else CaveInterior.RETURN_POINT
+	player.velocity = Vector2.ZERO
+	player.reset_physics_interpolation()
+	stream.update_position(player.position)
+	mount.sync()
+	_sync_caravan_views(0.0)
+	guild_views.sync(0.0)
+	_update_context()
+	_update_environment()
+	_activate_player_camera()
+	if DisplayServer.get_name() != "headless":
+		if _cave_fade_tween != null and _cave_fade_tween.is_valid(): _cave_fade_tween.kill()
+		_cave_fade.modulate.a = 1.0
+		_cave_fade_tween = create_tween()
+		_cave_fade_tween.tween_property(_cave_fade,"modulate:a",0.0,0.22)
+	return true
+
+func _update_environment() -> void:
+	var inside := CaveInterior.contains(player.position)
+	_light.color = CaveInterior.AMBIENT if inside else clock.daylight()
+	_cave_veil.visible = inside
+	_cave_veil.modulate.a = 0.6 if inside else 0.0
+	_cave_player_light.enabled = inside
+
 func _start_session() -> void:
 	session_started = true
 	session_menu.close()
 	clock.set_process(true)
-	_light.color = clock.daylight()
+	_update_environment()
 	_activate_player_camera()
 
 func _activate_player_camera() -> void:
+	var bounds: Rect2 = stream.definitions[0].bounds
+	for region in stream.definitions: bounds = bounds.merge(region.bounds)
+	if CaveInterior.contains(player.position): bounds = CaveInterior.BOUNDS
+	_camera.limit_left = int(bounds.position.x)
+	_camera.limit_top = int(bounds.position.y)
+	_camera.limit_right = int(bounds.end.x)
+	_camera.limit_bottom = int(bounds.end.y)
 	# A replacement session can enter the tree while the old camera is current.
 	_camera.make_current()
 	_camera.reset_smoothing()

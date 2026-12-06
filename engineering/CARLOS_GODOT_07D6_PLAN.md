@@ -1,0 +1,9 @@
+# GODOT-07D6 — optional village lore
+
+Verified base 1dc0118323cd7eb3b660622596864f6f21c6fc48, [CI 47649547854](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/47649547854) success: guardian 56/56, both normal-input routes 45/45, secret 32/32. Starter sword run observed modes [1,3,2], 5.38 simulated seconds, no boss damage to scripted controller. Earned blade [1,3], 4.07 seconds. These are not human difficulty measurements; balance remains for owner playtest.
+
+Hazem (miner) knows the approach east of Sidr pool; Rashid (craftsman) has heard of the old blade; Faris (buyer in the other village) has heard of the guardian. Short authored lore, not omniscience about player actions. Optional T within normal 34px reach of a real loaded contact in the same surface region, unobstructed; no remote/modal/mounted talk. Context hint appears when no established interaction competes. Help documents T. No forced quest, map pin, secret spoiler, reward, persistent dialog state, economy/news injection, path/schedule or E behavior change. No NPC created.
+
+Design basis: [GDC roundtable: Level Design in a Day](https://www.gamedeveloper.com/design/level-design-in-a-day-your-questions-answered) discusses optional exploration and content that makes worlds feel less centered on the player. [Expert roundtable](https://www.gamedeveloper.com/design/level-design-in-a-day-an-expert-roundtable-q-a) discusses clear/subtle cues and reusing existing systems. These authored lines and T binding are design choices, not measured preference.
+
+Test cumulative cave suites; T key event against each existing loaded NPC in both villages, nearest speaker/proximity, full snapshot and audit unchanged after repeated talk, no automatic discovery, refusal in modal, remotely and inside cave. Retain existing E behavior. No intermediate install or merge. Final phase: full adventure playthrough, Windows/export/economy regression and owner acceptance.

@@ -1,0 +1,357 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot_v4.7.2-stable_win64_console.exe : ERROR: Failed to read the root certificate store.
+At line:2 char:55
++ ... b1-export'; & "$env:TEMP/Carlos07B1-build-tool/Godot_v4.7.2-stable_wi ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Failed t...tificate store.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+WARNING: Missing .uid file for path "res://cave_interior.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://economic_recovery.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://guild.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://guild_combat_adapter.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://guild_panel.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://guild_views.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://preview_cave_combat.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://preview_cave_style.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://verify_commons_exports.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://verify_economic_endurance.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://verify_economic_recovery.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://verify_guild.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://verify_guild_saves.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+WARNING: Missing .uid file for path "res://verify_village_livelihood.gd". The file was re-created from cache.
+   at: _process_file_system (editor/file_system/editor_file_system.cpp:1391)
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (2 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (17 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | axe.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | bow.png[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | sword.png[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | avatar.png[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | bread.svg[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | gel.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | hide.png[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | iron.png[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | salma.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | shop.png[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | tools.svg[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | wheat.png[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | wood.png[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | forest.png[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | hollow.png[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | oak.png[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | willow.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (17 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  16% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  27% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  72% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  83% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | willow.png[39m[0m
+[   5% ] [90m[1mreimport[22m | oak.png[39m[0m
+[  11% ] [90m[1mreimport[22m | hollow.png[39m[0m
+[  16% ] [90m[1mreimport[22m | forest.png[39m[0m
+[  22% ] [90m[1mreimport[22m | wood.png[39m[0m
+[  27% ] [90m[1mreimport[22m | wheat.png[39m[0m
+[  33% ] [90m[1mreimport[22m | tools.svg[39m[0m
+[  38% ] [90m[1mreimport[22m | shop.png[39m[0m
+[  44% ] [90m[1mreimport[22m | salma.png[39m[0m
+[  50% ] [90m[1mreimport[22m | iron.png[39m[0m
+[  55% ] [90m[1mreimport[22m | hide.png[39m[0m
+[  61% ] [90m[1mreimport[22m | gel.png[39m[0m
+[  66% ] [90m[1mreimport[22m | bread.svg[39m[0m
+[  72% ] [90m[1mreimport[22m | avatar.png[39m[0m
+[  77% ] [90m[1mreimport[22m | sword.png[39m[0m
+[  83% ] [90m[1mreimport[22m | bow.png[39m[0m
+[  88% ] [90m[1mreimport[22m | axe.png[39m[0m
+[  94% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (17 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1msavepack[22m | Started Packing (102 steps)[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/axe.png-00e41145131e5b8a1f2dbcb0518b822f.ctex[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://assets/equipment/axe.png.import[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/bow.png-58aeb929c490c06fd55c37c25939104a.ctex[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://assets/equipment/bow.png.import[39m[0m
+[   2% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/sword.png-5355aa0dba1accfd9ed35eef774acd45.ctex[39m[0m
+[   2% ] [90m[1msavepack[22m | Storing File: res://assets/equipment/sword.png.import[39m[0m
+[   3% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/avatar.png-ec84ec5d89d9a9cd09e52a1ab227a284.ctex[39m[0m
+[   3% ] [90m[1msavepack[22m | Storing File: res://assets/hud/avatar.png.import[39m[0m
+[   4% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/bread.svg-725bca6228fba902a6302de42012d401.ctex[39m[0m
+[   4% ] [90m[1msavepack[22m | Storing File: res://assets/hud/bread.svg.import[39m[0m
+[   5% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/gel.png-b06ff4a492cc7732caff419ee9783f5e.ctex[39m[0m
+[   5% ] [90m[1msavepack[22m | Storing File: res://assets/hud/gel.png.import[39m[0m
+[   6% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/hide.png-99835e06a40b0a354ef189bbaf3903a9.ctex[39m[0m
+[   6% ] [90m[1msavepack[22m | Storing File: res://assets/hud/hide.png.import[39m[0m
+[   6% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/iron.png-89361a7f624b8bda959087b168df133a.ctex[39m[0m
+[   6% ] [90m[1msavepack[22m | Storing File: res://assets/hud/iron.png.import[39m[0m
+[   7% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/salma.png-dee747ea6d6b01cbaa031d759735dc2b.ctex[39m[0m
+[   7% ] [90m[1msavepack[22m | Storing File: res://assets/hud/salma.png.import[39m[0m
+[   8% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/shop.png-79830af9fd27bc9d24f95b1df42634e9.ctex[39m[0m
+[   8% ] [90m[1msavepack[22m | Storing File: res://assets/hud/shop.png.import[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/tools.svg-2afe26c2b8d06070d9bc7d6dc975d453.ctex[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://assets/hud/tools.svg.import[39m[0m
+[  10% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/wheat.png-9823bc16b33e27027992f115a8948da6.ctex[39m[0m
+[  10% ] [90m[1msavepack[22m | Storing File: res://assets/hud/wheat.png.import[39m[0m
+[  11% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/wood.png-f97cc178991debb501c816dec94ab462.ctex[39m[0m
+[  11% ] [90m[1msavepack[22m | Storing File: res://assets/hud/wood.png.import[39m[0m
+[  12% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/forest.png-99a719160954373189c65411ad8d1afd.ctex[39m[0m
+[  12% ] [90m[1msavepack[22m | Storing File: res://assets/regions/forest.png.import[39m[0m
+[  12% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/hollow.png-c2c57f444aff5067d680b2d2e6c77482.ctex[39m[0m
+[  12% ] [90m[1msavepack[22m | Storing File: res://assets/regions/hollow.png.import[39m[0m
+[  13% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/oak.png-0f6ced30242ccfa1ad93bef23f247d02.ctex[39m[0m
+[  13% ] [90m[1msavepack[22m | Storing File: res://assets/regions/oak.png.import[39m[0m
+[  14% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/willow.png-234bf0bfcccebb83fed15453a4cbea85.ctex[39m[0m
+[  14% ] [90m[1msavepack[22m | Storing File: res://assets/regions/willow.png.import[39m[0m
+[  15% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-e5bac9dd7ddd39fce5b0c9a577ca6d56-cave_interior.res[39m[0m
+[  16% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-a6a3ba251a86c1187a625b250c804837-forest.res[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-41124578eb6f2dc9f84ec5deaa74a3e4-hollow.res[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-de8949fe8205e816dc7ec6a59484882b-oak.res[39m[0m
+[  18% ] [90m[1msavepack[22m | Storing File: res://regions/region_definition.gdc[39m[0m
+[  19% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-e88ce729e5570cf54d443531e2b42bb4-willow.res[39m[0m
+[  20% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-c763e6cbc07c3a519bec6c3b2448cb91-adel.res[39m[0m
+[  21% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-14d28c9215cf5562971f4519d609026c-faris.res[39m[0m
+[  22% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-63e48ee490c11d596d3ab7482577165c-hazem.res[39m[0m
+[  23% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-a287c80df0f69dc2bc7da205f2e498f5-layla.res[39m[0m
+[  23% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6ca6ac65a4e5508cde703721c5e2a482-maryam.res[39m[0m
+[  24% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b94ff250f0801a4f9a8a6f7717328b4e-rashid.res[39m[0m
+[  25% ] [90m[1msavepack[22m | Storing File: res://residents/resident_definition.gdc[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-e846c555e85683a478299719b654591a-salma.res[39m[0m
+[  27% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b89ccef2ad68e3a67160293b174cebf5-suhail.res[39m[0m
+[  28% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-42ae13b09bdc1f8baf762e94ace02aad-cave_interior.scn[39m[0m
+[  28% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-d6b603bb9d513ae08ee9c6234913f958-forest.scn[39m[0m
+[  29% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-516f9dddbfefd021542876b49194ef71-hollow.scn[39m[0m
+[  30% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-77e9fa640b084c989caace0bd5260949-oak.scn[39m[0m
+[  31% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ed8fe7720548259f061e484573432105-willow.scn[39m[0m
+[  32% ] [90m[1msavepack[22m | Storing File: res://world/bake_regions.gdc[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://world/pixel_painter.gdc[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://world/region_design.gdc[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://world/verify_regions.gdc[39m[0m
+[  34% ] [90m[1msavepack[22m | Storing File: res://actor.gdc[39m[0m
+[  35% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6d8421c6aef7425d4042763a0b872d17-actor.scn[39m[0m
+[  36% ] [90m[1msavepack[22m | Storing File: res://armory.gdc[39m[0m
+[  37% ] [90m[1msavepack[22m | Storing File: res://atlas.gdc[39m[0m
+[  38% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-51fd8ec985ba0cb61c0d6d84f938bb8d-atlas.scn[39m[0m
+[  38% ] [90m[1msavepack[22m | Storing File: res://atlas_canvas.gdc[39m[0m
+[  39% ] [90m[1msavepack[22m | Storing File: res://caravan.gdc[39m[0m
+[  40% ] [90m[1msavepack[22m | Storing File: res://cave_environment.gdc[39m[0m
+[  41% ] [90m[1msavepack[22m | Storing File: res://cave_interior.gdc[39m[0m
+[  42% ] [90m[1msavepack[22m | Storing File: res://combat.gdc[39m[0m
+[  43% ] [90m[1msavepack[22m | Storing File: res://damage_numbers.gdc[39m[0m
+[  44% ] [90m[1msavepack[22m | Storing File: res://economic_recovery.gdc[39m[0m
+[  44% ] [90m[1msavepack[22m | Storing File: res://economy.gdc[39m[0m
+[  45% ] [90m[1msavepack[22m | Storing File: res://equipment.gdc[39m[0m
+[  46% ] [90m[1msavepack[22m | Storing File: res://game.gdc[39m[0m
+[  47% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-609f762188a68253d349ec58c4f3a8d3-game.scn[39m[0m
+[  48% ] [90m[1msavepack[22m | Storing File: res://guild.gdc[39m[0m
+[  49% ] [90m[1msavepack[22m | Storing File: res://guild_combat_adapter.gdc[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://guild_panel.gdc[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://guild_views.gdc[39m[0m
+[  51% ] [90m[1msavepack[22m | Storing File: res://horse_routes.gdc[39m[0m
+[  52% ] [90m[1msavepack[22m | Storing File: res://horse_view.gdc[39m[0m
+[  53% ] [90m[1msavepack[22m | Storing File: res://hud.gdc[39m[0m
+[  54% ] [90m[1msavepack[22m | Storing File: res://livelihood.gdc[39m[0m
+[  55% ] [90m[1msavepack[22m | Storing File: res://local_news.gdc[39m[0m
+[  55% ] [90m[1msavepack[22m | Storing File: res://market.gdc[39m[0m
+[  56% ] [90m[1msavepack[22m | Storing File: res://monster_actor.gdc[39m[0m
+[  57% ] [90m[1msavepack[22m | Storing File: res://monster_lifecycle.gdc[39m[0m
+[  58% ] [90m[1msavepack[22m | Storing File: res://mount.gdc[39m[0m
+[  59% ] [90m[1msavepack[22m | Storing File: res://mount_panel.gdc[39m[0m
+[  60% ] [90m[1msavepack[22m | Storing File: res://news_panel.gdc[39m[0m
+[  61% ] [90m[1msavepack[22m | Storing File: res://operation_feedback.gdc[39m[0m
+[  61% ] [90m[1msavepack[22m | Storing File: res://preview_cave_combat.gdc[39m[0m
+[  62% ] [90m[1msavepack[22m | Storing File: res://preview_cave_style.gdc[39m[0m
+[  63% ] [90m[1msavepack[22m | Storing File: res://probe.gdc[39m[0m
+[  64% ] [90m[1msavepack[22m | Storing File: res://progression.gdc[39m[0m
+[  65% ] [90m[1msavepack[22m | Storing File: res://progression_panel.gdc[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://projectile.gdc[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://recovery.gdc[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://region_stream.gdc[39m[0m
+[  67% ] [90m[1msavepack[22m | Storing File: res://resident.gdc[39m[0m
+[  68% ] [90m[1msavepack[22m | Storing File: res://save_codec.gdc[39m[0m
+[  69% ] [90m[1msavepack[22m | Storing File: res://save_store.gdc[39m[0m
+[  70% ] [90m[1msavepack[22m | Storing File: res://session_exit_probe.gdc[39m[0m
+[  71% ] [90m[1msavepack[22m | Storing File: res://session_menu.gdc[39m[0m
+[  71% ] [90m[1msavepack[22m | Storing File: res://snapshot.gdc[39m[0m
+[  72% ] [90m[1msavepack[22m | Storing File: res://verification.gdc[39m[0m
+[  73% ] [90m[1msavepack[22m | Storing File: res://verify_activity.gdc[39m[0m
+[  74% ] [90m[1msavepack[22m | Storing File: res://verify_armory.gdc[39m[0m
+[  75% ] [90m[1msavepack[22m | Storing File: res://verify_caravans.gdc[39m[0m
+[  76% ] [90m[1msavepack[22m | Storing File: res://verify_caravan_paths.gdc[39m[0m
+[  76% ] [90m[1msavepack[22m | Storing File: res://verify_cave.gdc[39m[0m
+[  77% ] [90m[1msavepack[22m | Storing File: res://verify_cave_combat.gdc[39m[0m
+[  78% ] [90m[1msavepack[22m | Storing File: res://verify_combat.gdc[39m[0m
+[  79% ] [90m[1msavepack[22m | Storing File: res://verify_combat_repairs.gdc[39m[0m
+[  80% ] [90m[1msavepack[22m | Storing File: res://verify_commons_exports.gdc[39m[0m
+[  81% ] [90m[1msavepack[22m | Storing File: res://verify_economic_endurance.gdc[39m[0m
+[  82% ] [90m[1msavepack[22m | Storing File: res://verify_economic_recovery.gdc[39m[0m
+[  82% ] [90m[1msavepack[22m | Storing File: res://verify_economy.gdc[39m[0m
+[  83% ] [90m[1msavepack[22m | Storing File: res://verify_feedback.gdc[39m[0m
+[  84% ] [90m[1msavepack[22m | Storing File: res://verify_follow.gdc[39m[0m
+[  85% ] [90m[1msavepack[22m | Storing File: res://verify_guild.gdc[39m[0m
+[  86% ] [90m[1msavepack[22m | Storing File: res://verify_guild_saves.gdc[39m[0m
+[  87% ] [90m[1msavepack[22m | Storing File: res://verify_lifecycle.gdc[39m[0m
+[  87% ] [90m[1msavepack[22m | Storing File: res://verify_mount.gdc[39m[0m
+[  88% ] [90m[1msavepack[22m | Storing File: res://verify_progression.gdc[39m[0m
+[  89% ] [90m[1msavepack[22m | Storing File: res://verify_recovery.gdc[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://verify_review_fixes.gdc[39m[0m
+[  91% ] [90m[1msavepack[22m | Storing File: res://verify_saves.gdc[39m[0m
+[  92% ] [90m[1msavepack[22m | Storing File: res://verify_sessions.gdc[39m[0m
+[  93% ] [90m[1msavepack[22m | Storing File: res://verify_village_livelihood.gdc[39m[0m
+[  93% ] [90m[1msavepack[22m | Storing File: res://verify_world_speed.gdc[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://village_livelihood.gdc[39m[0m
+[  95% ] [90m[1msavepack[22m | Storing File: res://weapons.gdc[39m[0m
+[  96% ] [90m[1msavepack[22m | Storing File: res://weapon_effect.gdc[39m[0m
+[  97% ] [90m[1msavepack[22m | Storing File: res://work_activity.gdc[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world_clock.gdc[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://regions/cave_interior.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://regions/forest.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://regions/hollow.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://regions/oak.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://regions/region_definition.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://regions/willow.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/adel.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/faris.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/hazem.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/layla.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/maryam.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/rashid.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/resident_definition.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/salma.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://residents/suhail.tres.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/regions/cave_interior.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/regions/forest.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/regions/hollow.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/regions/oak.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/regions/willow.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/bake_regions.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/pixel_painter.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/region_design.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world/verify_regions.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://actor.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://actor.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://armory.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://atlas.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://atlas.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://atlas_canvas.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://caravan.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://cave_environment.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://cave_interior.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://combat.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://damage_numbers.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://economic_recovery.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://economy.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://equipment.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://game.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://game.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://guild.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://guild_combat_adapter.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://guild_panel.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://guild_views.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://horse_routes.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://horse_view.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://hud.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://livelihood.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://local_news.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://market.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://monster_actor.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://monster_lifecycle.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://mount.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://mount_panel.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://news_panel.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://operation_feedback.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://preview_cave_combat.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://preview_cave_style.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://progression.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://progression_panel.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://projectile.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://recovery.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://region_stream.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://resident.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://save_codec.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://save_store.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://session_exit_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://session_menu.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://snapshot.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verification.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_activity.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_armory.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_caravans.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_caravan_paths.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_cave.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_cave_combat.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_combat.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_combat_repairs.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_commons_exports.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_economic_endurance.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_economic_recovery.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_economy.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_feedback.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_follow.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_guild.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_guild_saves.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_lifecycle.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_mount.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_progression.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_recovery.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_review_fixes.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_saves.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_sessions.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_village_livelihood.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://verify_world_speed.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://village_livelihood.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://weapons.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://weapon_effect.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://work_activity.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://world_clock.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://.godot/uid_cache.bin[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://project.binary[39m[0m
+[92m[ DONE ][39m [1msavepack[22m
+[0m

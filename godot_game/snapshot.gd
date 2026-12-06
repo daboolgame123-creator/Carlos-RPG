@@ -14,6 +14,7 @@ const Armory = preload("res://armory.gd")
 const Lifecycle = preload("res://monster_lifecycle.gd")
 const Recovery = preload("res://recovery.gd")
 const Mount = preload("res://mount.gd")
+const CaveInterior = preload("res://cave_interior.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
 const ACTIVITY := [&"idle", &"mine", &"farm", &"chop", &"bake", &"smith", &"trade", &"hungry"]
@@ -73,6 +74,9 @@ func _init() -> void:
 		_places.append(id)
 		for place in region.places:
 			_places.append(place.id)
+	_places.append(CaveInterior.REGION_ID)
+	_places.append(CaveInterior.INSCRIPTION_ID)
+	_places.append(CaveInterior.SECRET_ID)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
@@ -150,11 +154,19 @@ func validate(state: Dictionary) -> Dictionary:
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
 	var all_threats: Array = state.combat.threats.duplicate()
 	if has_lifecycle:
-		if not lifecycle is Dictionary or not _threats_valid(lifecycle.get("extra"), _extra_templates) \
+		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
+			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		# Only previously released exact ordered rosters (2, 3, 4 extras)
+		# and the current roster are accepted. Validate before appending.
+		if lifecycle.extra.size() not in [2,3,4,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		var templates := _extra_templates.slice(0,lifecycle.extra.size())
+		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour):
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		for shot in lifecycle.enemy_shots:
-			if not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
+			if shot.owner in [CaveInterior.ARCHER_ID,CaveInterior.DEEP_ARCHER_ID]:
+				if not CaveInterior.contains(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
+			elif not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
 		all_threats.append_array(lifecycle.extra)
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
 		or not Progression.validate(growth, all_threats)):
@@ -182,8 +194,13 @@ func validate(state: Dictionary) -> Dictionary:
 	for shot in state.combat.shots:
 		if shot.damage > arrow_damage:
 			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
-	if not _pose(state.player, health) or not _inside(state.player.position):
+	if not _pose(state.player, health) or not _player_area(state.player.position):
 		return _bad("SNAPSHOT_PLAYER_INVALID")
+	for shot in state.combat.shots:
+		if not Combat.same_space(state.player.position,shot.position): return _bad("SNAPSHOT_SHOT_SPACE_INVALID")
+	if has_lifecycle:
+		for shot in lifecycle.enemy_shots:
+			if not Combat.same_space(state.player.position,shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_SPACE_INVALID")
 	if state.extensions.has(&"mount"):
 		var mount: Variant = state.extensions[&"mount"]
 		if not Mount.validate(mount, state.player.position, state.player.hp) or not _inside(mount.position):
@@ -209,13 +226,21 @@ func validate(state: Dictionary) -> Dictionary:
 	if not _shape(state.world, ["genesis", "discovered", "selected_resource", "market_village", "current_region"]) \
 		or state.world.genesis != _world_initial or not state.world.discovered is Array \
 		or state.world.discovered.size() > _places.size() or state.world.selected_resource not in Trade.RESOURCES \
-		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow"]:
+		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow", CaveInterior.REGION_ID]:
 		return _bad("SNAPSHOT_WORLD_INVALID")
 	var seen := {}
 	for place in state.world.discovered:
 		if place not in _places or seen.has(place):
 			return _bad("SNAPSHOT_DISCOVERY_INVALID")
 		seen[place] = true
+	var secret_known := seen.has(CaveInterior.SECRET_ID)
+	if CaveInterior.secret_position(state.player.position) and not secret_known:
+		return _bad("SNAPSHOT_SECRET_POSITION_INVALID")
+	if secret_known and (not state.extensions.has(&"armory") or state.extensions[&"armory"].version < 4):
+		return _bad("SNAPSHOT_SECRET_DISCOVERY_INVALID")
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version == 4 \
+		and state.extensions[&"armory"].owners[Armory.SECRET_DAGGER] != Armory.CAVE_OWNER and not secret_known:
+		return _bad("SNAPSHOT_SECRET_CUSTODY_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
@@ -248,6 +273,22 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	var checked := validate(state)
 	if not checked.ok:
 		return checked
+	# The exact legacy signature is the migration discriminator. Validate before
+	# copying; never mutate the caller's save or create a new encounter/reward.
+	for threat in state.combat.threats:
+		if CaveInterior.legacy_goblin(threat):
+			state = _relocate_cave_goblin(state)
+			checked = validate(state)
+			if not checked.ok: return checked
+			break
+	if state.extensions.has(&"lifecycle") and state.extensions[&"lifecycle"].extra.size() < _extra_templates.size():
+		state = _expand_cave_roster(state)
+		checked = validate(state)
+		if not checked.ok: return checked
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version in [1,2,3]:
+		state = _upgrade_cave_rewards(state)
+		checked = validate(state)
+		if not checked.ok: return checked
 	var target_modules: Variant = game.get("persistence_modules")
 	if not target_modules is Dictionary:
 		target_modules = {}
@@ -267,7 +308,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		actor.get_parent().remove_child(actor)
 		actor.queue_free()
 	game._caravan_views.clear()
-	for id in [&"forest", &"hollow"]:
+	for id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		game.combat.set_region_active(id, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
@@ -345,7 +386,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for resident in game.residents.values():
 		if game.stream.loaded.has(resident.definition.region):
 			resident.bind(game._actors)
-	for id in [&"forest", &"hollow"]:
+	for id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
 	for data in state.combat.shots:
@@ -437,7 +478,7 @@ func _economy_valid(data: Dictionary, resident_data: Variant, hour: float, funde
 		or not _num(data.player_hunger, 0, 100) or not _num(data._last_player_need, 0, data.now) \
 		or not _num(data._next_think, data.now - 0.1, data.now + 0.1) \
 		or not _num(data._next_prices, data.now - 0.1, data.now + 1.01) \
-		or not data._player_position is Vector2 or not _inside(data._player_position) \
+		or not data._player_position is Vector2 or not _player_area(data._player_position) \
 		or not _job_valid(data.player_job, data.now, true):
 		return false
 	for profession in Economy.RECIPES:
@@ -661,7 +702,7 @@ func _combat_valid(data: Variant) -> bool:
 		if not _num(effect[key], 0, 300.0):
 			return false
 	for shot in data.shots:
-		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not _inside(shot.position) \
+		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
 			or not _direction(shot.direction) or not _num(shot.range_left, 0, 282.0) or shot.speed != 340.0 \
 			or not _integer(shot.damage, 5) or shot.damage < 2 or shot.finished != false:
 			return false
@@ -672,15 +713,25 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 	for index in threats.size():
 		var threat: Variant = threats[index]
 		var template: Dictionary = templates[index]
+		var legacy := threat is Dictionary and CaveInterior.legacy_goblin(threat)
+		if legacy:
+			template = template.duplicate()
+			template.region = &"hollow"; template.home = CaveInterior.LEGACY_GOBLIN_HOME
 		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
 			or threat.kind != template.kind or threat.home != template.home or not threat.position is Vector2 \
 			or not Combat.TERRITORIES[threat.region].has_point(threat.position) \
 			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
 			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:
 			return false
+		if threat.region == CaveInterior.REGION_ID and not CaveInterior.contains_floor(threat.position): return false
 		for key in ["cooldown", "windup", "lunge", "step_clock"]:
 			if not _num(threat[key], 0, 1000000000.0):
 				return false
+		if threat.kind == &"guardian":
+			if threat.step_clock not in [0.0,1.0,2.0,3.0] or threat.lunge != 0.0: return false
+			if threat.step_clock == 3.0 and threat.hp > Combat.GUARDIAN_ESCALATION_HP: return false
+			var attack := Combat.guardian_profile(threat.step_clock)
+			if threat.windup > attack.tell or threat.cooldown > attack.cooldown or (threat.windup > 0.0 and threat.step_clock == 0.0): return false
 		if not threat.pose.is_empty():
 			if not _pose(threat.pose, Combat.SPECIES[threat.kind].hp, true) or threat.pose.position != threat.position \
 				or threat.pose.hp != threat.hp or not _shape(threat.pose.warning, ["time", "duration", "aim", "loot_visible"]) \
@@ -688,6 +739,41 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 				or not _direction(threat.pose.warning.aim) or not threat.pose.warning.loot_visible is bool:
 				return false
 	return true
+
+# Prior canonical saves are validated as-is, then receive missing dormant
+# lives in the trusted roster order. No loot, XP or generation on loading.
+func _expand_cave_roster(source: Dictionary) -> Dictionary:
+	var result := source.duplicate(true)
+	if not result.extensions.has(&"lifecycle"): return result
+	var recurrent: Dictionary = result.extensions[&"lifecycle"]
+	for index in range(recurrent.extra.size(),_extra_templates.size()):
+		var record: Dictionary = _extra_templates[index].duplicate(true)
+		record.pose = {}
+		recurrent.extra.append(record)
+		recurrent.lives[record.id] = {"generation":-1,"died_at":-1.0,"due":result.clock.hours}
+		result.extensions[&"progression"].encounters[record.id] = Progression._encounter(0,-1)
+	return result
+
+func _upgrade_cave_rewards(source: Dictionary) -> Dictionary:
+	var result := source.duplicate(true)
+	if result.extensions.has(&"armory"):
+		result.extensions[&"armory"] = Armory.upgrade_save(result.extensions[&"armory"])
+	return result
+
+func _relocate_cave_goblin(source: Dictionary) -> Dictionary:
+	var result := source.duplicate(true)
+	for threat in result.combat.threats:
+		if not CaveInterior.legacy_goblin(threat): continue
+		threat.region = CaveInterior.REGION_ID
+		threat.home = CaveInterior.GOBLIN_HOME
+		threat.position = CaveInterior.GOBLIN_HOME
+		threat.windup = 0.0; threat.lunge = 0.0; threat.engaged = false
+		if not threat.pose.is_empty():
+			threat.pose.position = threat.position; threat.pose.home = threat.home
+			threat.pose.velocity = Vector2.ZERO; threat.pose.moving = false
+			threat.pose.stride = 0.0; threat.pose.swing = 0.0
+			threat.pose.warning.time = 0.0
+	return result
 
 func _news_valid(data: Variant, sequence: int, hour: float) -> bool:
 	if not _shape(data, ["entries", "seen"]) or not _shape(data.entries, VILLAGES) or not data.seen is Dictionary:
@@ -752,6 +838,9 @@ func _pose(value: Variant, max_hp: int, warning := false) -> bool:
 		or not value.moving is bool or not value.running is bool:
 		return false
 	return _num(value.stride, 0, 24) and _num(value.swing, 0, 1) and _num(value.flash, 0, 1) and value.velocity.length() <= 500.0
+
+func _player_area(position: Vector2) -> bool:
+	return _inside(position) or CaveInterior.contains_floor(position)
 
 func _inside(position: Vector2) -> bool:
 	for bounds in _bounds:

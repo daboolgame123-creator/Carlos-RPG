@@ -19,10 +19,13 @@ const DATA := {
 const CATALOG := {
 	&"sword_basic": {"family": &"sword", "title": "سيف أساسي", "buy": 6, "sell": 3, "overrides": {}},
 	&"sword_long": {"family": &"sword", "title": "سيف طويل", "buy": 12, "sell": 6, "overrides": {"damage": 3, "range": 46.0, "cooldown": 0.44}},
+	&"sword_wayfarer": {"family": &"sword", "title": "نصل الرحّال", "buy": 14, "sell": 7, "overrides": {"damage": 3, "range": 42.0, "cooldown": 0.40}},
 	&"axe_basic": {"family": &"axe", "title": "فأس حديدي", "buy": 6, "sell": 3, "overrides": {}},
+	&"axe_miner": {"family": &"axe", "title": "فأس المنجمي", "buy": 6, "sell": 3, "overrides": {}},
 	&"bow_basic": {"family": &"bow", "title": "قوس صيد", "buy": 8, "sell": 4, "overrides": {}},
 	&"spear_basic": {"family": &"spear", "title": "رمح حديدي", "buy": 7, "sell": 3, "overrides": {}},
 	&"dagger_basic": {"family": &"dagger", "title": "خنجر حديدي", "buy": 4, "sell": 2, "overrides": {}},
+	&"dagger_hidden": {"family": &"dagger", "title": "ناب الظل", "buy": 8, "sell": 4, "overrides": {"range": 29.0}},
 }
 
 static func definition_profile(id: StringName) -> Dictionary:

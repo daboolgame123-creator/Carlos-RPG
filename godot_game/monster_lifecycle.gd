@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Combat = preload("res://combat.gd")
+const Cave = preload("res://cave_interior.gd")
 const RESPAWN_HOURS := 12.0
 const PLAYER_CLEARANCE := 400.0
 const CORPSE_CLEARANCE := 80.0
@@ -31,7 +32,7 @@ func on_death(threat: Dictionary, hour: float) -> void:
 	var life: Dictionary = state.lives[threat.id]
 	if life.generation >= 0 and life.died_at < 0.0:
 		life.died_at = hour
-		life.due = hour + RESPAWN_HOURS
+		life.due = -1.0 if threat.id == Cave.GUARDIAN_ID else hour + RESPAWN_HOURS
 
 func advance(hour: float, player_position: Vector2) -> void:
 	for threat in combat.all_threats():
@@ -40,6 +41,9 @@ func advance(hour: float, player_position: Vector2) -> void:
 			continue
 		if life.generation >= 0 and life.died_at < 0.0:
 			on_death(threat, hour)
+		# A guardian is a finite encounter: first life uses the ordinary
+		# accounted spawn, but death permanently retains its corpse/custody.
+		if threat.id == Cave.GUARDIAN_ID and life.generation >= 0: continue
 		if hour < life.due or life.generation >= MAX_GENERATION \
 			or player_position.distance_to(threat.home) < PLAYER_CLEARANCE \
 			or player_position.distance_to(threat.position) < CORPSE_CLEARANCE \
@@ -74,14 +78,16 @@ static func validate(data: Variant, core: Array, extra: Array, hour: float) -> b
 	for threat in core + extra:
 		var life: Variant = data.lives.get(threat.id)
 		var is_extra: bool = threat in extra
-		if not life is Dictionary or life.size() != 3 or not _int(life.get("generation"), -1 if is_extra else 0, MAX_GENERATION): return false
+		var max_generation := 0 if threat.id == Cave.GUARDIAN_ID else MAX_GENERATION
+		if not life is Dictionary or life.size() != 3 or not _int(life.get("generation"), -1 if is_extra else 0, max_generation): return false
 		var generation: int = life.generation
 		for field in ["died_at", "due"]:
 			if typeof(life.get(field)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(life[field])): return false
 		if generation < 0:
 			if threat.hp != 0 or threat.loot or life.died_at != -1.0 or life.due < 7.7 or life.due > hour + 0.001: return false
 		elif threat.hp == 0:
-			if life.died_at < 7.7 or life.died_at > hour + 0.001 or not is_equal_approx(life.due, life.died_at + RESPAWN_HOURS): return false
+			var expected_due: float = -1.0 if threat.id == Cave.GUARDIAN_ID else life.died_at + RESPAWN_HOURS
+			if life.died_at < 7.7 or life.died_at > hour + 0.001 or not is_equal_approx(life.due, expected_due): return false
 		elif life.died_at != -1.0 or life.due != -1.0:
 			return false
 		var item: StringName = Combat.SPECIES[threat.kind].loot
@@ -91,7 +97,7 @@ static func validate(data: Variant, core: Array, extra: Array, hour: float) -> b
 		if data.created[item] != created[item] or data.discarded[item] > expired_limit[item]: return false
 	for shot in data.enemy_shots:
 		if not shot is Dictionary or shot.size() != 6 or not data.lives.has(shot.get("owner")) \
-			or shot.owner != &"archer_ridge" or not _int(shot.get("generation"), 0, data.lives[shot.owner].generation) \
+			or shot.owner not in [&"archer_ridge", Cave.ARCHER_ID, Cave.DEEP_ARCHER_ID] or not _int(shot.get("generation"), 0, data.lives[shot.owner].generation) \
 			or not shot.get("position") is Vector2 or not shot.position.is_finite() \
 			or not shot.get("direction") is Vector2 or not shot.direction.is_finite() or absf(shot.direction.length() - 1.0) > 0.001 \
 			or typeof(shot.get("range_left")) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(shot.range_left)) \

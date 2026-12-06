@@ -1,4 +1,5 @@
 extends SceneTree
+const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 
 const Scene = preload("res://game.tscn")
 const Codec = preload("res://save_codec.gd")
@@ -55,8 +56,9 @@ func _run() -> void:
 	var world = game(legacy)
 	expect(world.load_result.ok and world.world_audit().valid,"old collapse not restored intact")
 	var current: Dictionary = world._snapshot.capture(world)
+	var expected: Dictionary = CaveMigrationContract.expected(legacy,world._snapshot)
 	for section in legacy:
-		if section != "extensions": expect(current[section] == legacy[section],"legacy core reset: "+section)
+		if section != "extensions": expect(current[section] == expected[section],"legacy core reset beyond cave migration: "+section)
 	var positions := {}
 	for id in Recovery.IDS: positions[id] = world.economy.caravans[id].position
 	var tools: int = world.economy.consumed[&"tools"]

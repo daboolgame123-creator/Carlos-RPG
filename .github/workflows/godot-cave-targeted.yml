@@ -1,0 +1,154 @@
+name: GODOT cave targeted checks
+on:
+  push:
+    branches: [feature/godot-07a3-cave-style, feature/godot-07a4-rock-facade, feature/godot-07b1-cave-combat, feature/godot-07b2-cave-discovery, feature/godot-07b3-cave-archer, feature/godot-07b4-cave-treasure, feature/godot-07b5-rock-guardian, feature/godot-07b6-cave-playtest, feature/godot-07d1-cave-expansion, feature/godot-07d2-cave-encounters, feature/godot-07d3-cave-wing-identity, feature/godot-07d4-cave-secret, feature/godot-07d5-guardian-escalation, feature/godot-07d6-cave-rumors, feature/godot-07d7-cave-complete-playthrough]
+    paths: ['godot_game/**', '.github/workflows/godot-cave-targeted.yml', 'engineering/evidence/godot07a3/**', 'engineering/evidence/godot07a4/**', 'engineering/evidence/godot07b1/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cave:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Godot
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+      - name: Import and run only targeted cave, terrain and save checks
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-user'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave.gd -- "--output=$PWD/cave-proof"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/verify_regions.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify only cave combat, original combat and generation contracts
+        if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery' || github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian' || github.ref_name == 'feature/godot-07b6-cave-playtest' || github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B1-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_combat.gd -- "--output=$PWD/cave-proof/combat"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_lifecycle.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify optional cave landmark and discovery persistence
+        if: github.ref_name == 'feature/godot-07b2-cave-discovery' || github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian' || github.ref_name == 'feature/godot-07b6-cave-playtest' || github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B2-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_discovery.gd -- "--output=$PWD/cave-proof/discovery"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify eastern archer, lifecycle migration and projectile isolation
+        if: github.ref_name == 'feature/godot-07b3-cave-archer' || github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian' || github.ref_name == 'feature/godot-07b6-cave-playtest' || github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B3-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_archer.gd -- "--output=$PWD/cave-proof/archer"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify finite cave treasure and original ownership contracts
+        if: github.ref_name == 'feature/godot-07b4-cave-treasure' || github.ref_name == 'feature/godot-07b5-rock-guardian' || github.ref_name == 'feature/godot-07b6-cave-playtest' || github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B4-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_treasure.gd -- "--output=$PWD/cave-proof/treasure"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_armory.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify finite rock guardian, attack telegraphs and recovery
+        if: github.ref_name == 'feature/godot-07b5-rock-guardian' || github.ref_name == 'feature/godot-07b6-cave-playtest' || github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B5-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_guardian.gd -- "--output=$PWD/cave-proof/guardian"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Play both cave routes using normal movement and combat
+        if: github.ref_name == 'feature/godot-07b6-cave-playtest' || github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B6-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_playthrough.gd -- "--output=$PWD/cave-proof/playthrough"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify expanded physical map, atlas and save compatibility
+        if: github.ref_name == 'feature/godot-07d1-cave-expansion' || github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07D1-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_expansion.gd -- "--output=$PWD/cave-proof/expansion"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify expanded wing encounters, migration and normal combat
+        if: github.ref_name == 'feature/godot-07d2-cave-encounters' || github.ref_name == 'feature/godot-07d3-cave-wing-identity' || github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07D2-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_wing_encounters.gd -- "--output=$PWD/cave-proof/wings"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify secret discovery, collision, custody and resume
+        if: github.ref_name == 'feature/godot-07d4-cave-secret' || github.ref_name == 'feature/godot-07d5-guardian-escalation' || github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07D4-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_secret.gd -- "--output=$PWD/cave-proof/secret"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify optional resident rumors and interaction isolation
+        if: github.ref_name == 'feature/godot-07d6-cave-rumors' || github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07D6-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_rumors.gd -- "--output=$PWD/cave-proof/rumors"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify one complete expanded cave adventure with disk resume
+        if: github.ref_name == 'feature/godot-07d7-cave-complete-playthrough'
+        timeout-minutes: 4
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07D7-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_complete.gd -- "--output=$PWD/cave-proof/complete"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Export exact cave Windows candidate
+        if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B1-build-user'
+          $template = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
+          $staging = Join-Path $env:RUNNER_TEMP 'templates'
+          $package = Join-Path $PWD 'cave-windows'
+          New-Item -ItemType Directory -Force -Path $template,$staging,$package | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'templates.tpz'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar.exe -xf $zip -C $staging templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$staging/templates/windows_release_x86_64.exe" $template
+          & $env:GODOT_EDITOR --headless --path godot_game --export-release 'Windows Desktop' "$package/Carlos-RPG.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $boot = Start-Process -FilePath "$package/Carlos-RPG.exe" -ArgumentList @('--headless','--quit-after','3') -WindowStyle Hidden -PassThru -RedirectStandardOutput "$PWD/cave-proof/export-boot.log" -RedirectStandardError "$PWD/cave-proof/export-boot-errors.log"
+          $null = $boot.Handle
+          if (-not $boot.WaitForExit(30000)) { Stop-Process -Id $boot.Id; throw 'Exported game startup timed out' }
+          if ($boot.ExitCode -ne 0) { throw "Exported startup failed: $($boot.ExitCode)" }
+          if (Select-String "$PWD/cave-proof/export-boot-errors.log" -Pattern 'SCRIPT ERROR|Parse Error|Failed to load|Corrupted header|Couldn.t load' -Quiet) { throw 'Exported game startup diagnostics failed' }
+          foreach ($name in @('LICENSE.txt','COPYRIGHT.txt')) {
+            curl.exe -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/$name" -o "$package/GODOT_$name"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Copy-Item godot_game/README.md $package
+          @{ commit=$env:GITHUB_SHA; godot='4.7.2-stable'; run=$env:GITHUB_RUN_ID; executable='Carlos-RPG.exe'; sha256=(Get-FileHash "$package/Carlos-RPG.exe" -Algorithm SHA256).Hash } | ConvertTo-Json | Set-Content "$package/BUILD.json" -Encoding utf8
+      - uses: actions/upload-artifact@v6
+        if: success() && (github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery')
+        with:
+          name: ${{ github.ref_name == 'feature/godot-07b2-cave-discovery' && 'Carlos-07B2-Windows' || 'Carlos-07B1-Windows' }}
+          path: cave-windows/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-cave-targeted-proof
+          path: cave-proof/
+          if-no-files-found: warn

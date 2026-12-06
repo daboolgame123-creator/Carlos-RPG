@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rock_cave"
+title = "كهف الصخر — الداخل"
+bounds = Rect2(7936, 3712, 1536, 1152)
+terrain_scene = "res://world/regions/cave_interior.tscn"

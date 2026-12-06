@@ -1,0 +1,28 @@
+{
+	"checks": 779,
+	"environment_max_usec": 23,
+	"errors": [],
+	"godot": "4.7.2-stable (official)",
+	"performance": {},
+	"saves": [
+		{
+			"disk_parity": true,
+			"first_frame_color": "(0.62, 0.73, 0.88, 1.0)",
+			"position": "(2696.0, 711.0)",
+			"restored": true
+		},
+		{
+			"disk_parity": true,
+			"first_frame_color": "(0.8571, 0.8984, 0.9549, 1.0)",
+			"position": "(2656.0, 845.0)",
+			"restored": true
+		},
+		{
+			"disk_parity": true,
+			"first_frame_color": "(1.0, 1.0, 1.0, 1.0)",
+			"position": "(2656.0, 882.0)",
+			"restored": true
+		}
+	],
+	"screenshots": []
+}

@@ -1,6 +1,7 @@
 extends Control
 
 signal place_chosen(id: StringName)
+const Cave = preload("res://cave_interior.gd")
 
 const PAD := Vector2(12, 23)
 const LAND_COLORS: Array[Color] = [Color("#49634b"), Color("#365848"), Color("#606647")]
@@ -21,6 +22,8 @@ var _grass: Array[PackedVector2Array] = []
 var _player := Vector2.ZERO
 var _selected: StringName = &""
 var _world := Rect2(0, 0, 1, 1)
+var _surface_world := Rect2(0, 0, 1, 1)
+var _interior := false
 var _origin := PAD
 var _zoom := 1.0
 var _dragging := false
@@ -51,6 +54,7 @@ func configure(regions: Array, places: Array, font: Font) -> void:
 			dots.append(Vector2(random.randf_range(bounds.position.x + 25, bounds.end.x - 25),
 				random.randf_range(bounds.position.y + 15, bounds.end.y - 15)))
 		_grass.append(dots)
+	_surface_world = _world
 	fit_world()
 
 
@@ -60,6 +64,11 @@ func show_known(discovered: Dictionary[StringName, bool]) -> void:
 
 
 func show_player(position_in_world: Vector2) -> void:
+	var inside := Cave.contains(position_in_world)
+	if _interior != inside:
+		_interior = inside
+		_world = Cave.BOUNDS if inside else _surface_world
+		fit_world()
 	if not _player.is_equal_approx(position_in_world):
 		_player = position_in_world
 		if is_visible_in_tree():
@@ -123,6 +132,10 @@ func _choose_near(point: Vector2) -> void:
 
 
 func _near_place(point: Vector2) -> StringName:
+	if _interior:
+		if _known.has(Cave.SECRET_ID) and point.distance_squared_to(_from_world(Cave.SECRET_CHEST)) < 121: return Cave.SECRET_ID
+		if _known.has(Cave.INSCRIPTION_ID) and point.distance_squared_to(_from_world(Cave.INSCRIPTION_POINT)) < 121: return Cave.INSCRIPTION_ID
+		return Cave.REGION_ID if point.distance_squared_to(_from_world(Cave.EXIT_POINT)) < 121 else &""
 	var nearest: StringName = &""
 	var best := 121.0
 	for place: Dictionary in _places:
@@ -153,6 +166,9 @@ func _from_world(point: Vector2) -> Vector2:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
+	if _interior:
+		_draw_cave()
+		return
 	if _regions.is_empty():
 		return
 
@@ -202,6 +218,27 @@ func _draw_place(point: Vector2, selected: bool) -> void:
 	_diamond(point, 8.0, INK)
 	_diamond(point, 6.0, GOLD)
 	draw_rect(Rect2(point - Vector2(1.5, 1.5), Vector2(3, 3)), INK)
+
+func _draw_cave() -> void:
+	# Same canonical cells as the expanded terrain.
+	var rooms: Array = Cave.FLOORS.duplicate()
+	if _known.has(Cave.SECRET_ID): rooms.append_array(Cave.SECRET_FLOORS)
+	for room in rooms:
+		var start := _from_world(Cave.ORIGIN+Vector2(room.position*Cave.TILE))
+		var end := _from_world(Cave.ORIGIN+Vector2(room.end*Cave.TILE))
+		draw_rect(Rect2(start,end-start),Color("#85856c"))
+	for rock in Cave.ROCKS:
+		var start := _from_world(Cave.ORIGIN+Vector2(rock*Cave.TILE))
+		draw_rect(Rect2(start,Vector2.ONE*Cave.TILE*_scale()),Color("#3b4b42"))
+	_diamond(_from_world(Cave.ORIGIN+Cave.CENTRAL_CRYSTAL),3.0,Color("#82b8a5"))
+	_draw_place(_from_world(Cave.EXIT_POINT),_selected == Cave.REGION_ID)
+	if _known.has(Cave.INSCRIPTION_ID):
+		_draw_place(_from_world(Cave.INSCRIPTION_POINT),_selected == Cave.INSCRIPTION_ID)
+	if _known.has(Cave.SECRET_ID):
+		_draw_place(_from_world(Cave.SECRET_CHEST),_selected == Cave.SECRET_ID)
+	_diamond(_from_world(_player),5.0,INK)
+	_diamond(_from_world(_player),3.0,PLAYER)
+	draw_rect(Rect2(Vector2(0.5,0.5),size-Vector2.ONE),FRAME,false,1)
 
 
 func _diamond(point: Vector2, radius: float, color: Color) -> void:

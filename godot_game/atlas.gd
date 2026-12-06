@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const Map = preload("res://atlas_canvas.gd")
+const Cave = preload("res://cave_interior.gd")
 const PANEL := Color("#172d24")
 const INSET := Color("#0d211a")
 const BORDER := Color("#748366")
@@ -21,6 +22,7 @@ var _map: Map
 var _picker: ItemList
 var _detail_title: Label
 var _detail: Label
+var _heading: Label
 
 
 func _ready() -> void:
@@ -34,7 +36,7 @@ func _ready() -> void:
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var panel := _panel(_overlay, Rect2(48, 41, 544, 278), PANEL, BRASS)
-	_label(panel, Rect2(284, 4, 248, 23), "أطلس الطريق", 15, GOLD)
+	_heading = _label(panel, Rect2(284, 4, 248, 23), "أطلس الطريق", 15, GOLD)
 	_label(panel, Rect2(284, 27, 248, 14), "المواقع المكتشفة", 10, MUTED)
 	_button(panel, Rect2(10, 9, 82, 24), "إغلاق · Esc", close)
 	_button(panel, Rect2(102, 9, 32, 24), "−", func() -> void: _map.zoom_by(0.8))
@@ -90,12 +92,13 @@ func configure(regions: Array, places: Array) -> void:
 
 
 func update_player(world_position: Vector2, discovered: Array[StringName]) -> void:
+	var context_changed := Cave.contains(_player_position) != Cave.contains(world_position)
 	_player_position = world_position
 	if not is_node_ready():
 		_discovered = discovered.duplicate()
 		return
 	_map.show_player(_player_position)
-	if _discovered != discovered:
+	if _discovered != discovered or context_changed:
 		_discovered = discovered.duplicate()
 		_apply_discovery()
 
@@ -124,7 +127,13 @@ func _apply_discovery() -> void:
 	var known: Dictionary[StringName, bool] = {}
 	for id: StringName in _discovered:
 		known[id] = true
-	for place: Dictionary in _places:
+	var inside := Cave.contains(_player_position)
+	_heading.text = "أطلس كهف الصخر" if inside else "أطلس الطريق"
+	var places: Array = [{"id":Cave.REGION_ID,"name":"مخرج كهف الصخر",
+		"description":"الأخضر موقعك الحالي، والذهبي بوابة الخروج عبر E.","position":Cave.EXIT_POINT},
+		{"id":Cave.INSCRIPTION_ID,"name":Cave.INSCRIPTION_TITLE,"description":Cave.INSCRIPTION_TEXT,"position":Cave.INSCRIPTION_POINT},
+		{"id":Cave.SECRET_ID,"name":"مخبأ الصخر","description":"غرفة مخفية اكتشفتها خلف حجر متشقق.","position":Cave.SECRET_CHEST}] if inside else _places
+	for place: Dictionary in places:
 		if known.has(place["id"]):
 			_listed.append(place)
 			_picker.add_item(place["name"])
@@ -134,7 +143,9 @@ func _apply_discovery() -> void:
 		_picker.set_item_disabled(0, true)
 	_map.show_known(known)
 	_map.show_player(_player_position)
-	_choose_place(_selected)
+	var selected := _selected
+	if inside and selected not in [Cave.REGION_ID,Cave.INSCRIPTION_ID,Cave.SECRET_ID]: selected = Cave.REGION_ID
+	_choose_place(selected)
 
 
 func _pick_from_list(index: int) -> void:
