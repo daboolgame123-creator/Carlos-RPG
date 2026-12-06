@@ -46,7 +46,7 @@ func _draw() -> void:
 	for i in range(11):
 		var x:=band.position.x+12.0+i*32.0-scroll
 		if x>band.position.x+6 and x<band.end.x-8:
-			draw_rect(Rect2(x,center.y+31.0,8,3),Color("#62705b"))
+			draw_rect(Rect2(Vector2(x,center.y+31.0),Vector2(8,3)),Color("#62705b"))
 	var phase:=int(floor(_elapsed*9.0))%4
 	var bounce:=float(phase%2)*2.0
 	# Two pixel silhouettes in the existing muted palette. Running limbs
@@ -55,7 +55,7 @@ func _draw() -> void:
 	_runner(center+Vector2(76+sin(_elapsed*3.0)*8.0,27-bounce),(phase+2)%4,true)
 	for i in 3:
 		var color:=Color("#c2ad73") if i==int(floor(_elapsed*4.0))%3 else Color("#4e604d")
-		draw_rect(Rect2(center+Vector2(-15+12*i,106),6,3),color)
+		draw_rect(Rect2(center+Vector2(-15+12*i,106),Vector2(6,3)),color)
 
 func _runner(point: Vector2, phase: int, goblin: bool) -> void:
 	var cloth:=Color("#71896a") if goblin else Color("#516d8b")

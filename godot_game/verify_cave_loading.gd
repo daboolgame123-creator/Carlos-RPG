@@ -20,7 +20,7 @@ func press_e() -> void:
 	world._physics_process(1.0/60.0)
 
 func crossing(enter: bool) -> void:
-	var source: Vector2=Cave.OUTSIDE_PORTAL if enter else Cave.EXIT_POINT
+	var source: Vector2=Cave.RETURN_POINT if enter else Cave.EXIT_POINT+Vector2(0,-24)
 	var target: Vector2=Cave.ARRIVAL if enter else Cave.RETURN_POINT
 	world.player.position=source
 	world.player.velocity=Vector2.ZERO
