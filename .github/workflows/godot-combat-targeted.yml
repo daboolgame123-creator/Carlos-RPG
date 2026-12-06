@@ -61,7 +61,7 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-pose-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat_poses.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT_EDITOR --path godot_game --rendering-method gl_compatibility --resolution 960x540 --script res://preview_combat_poses.gd -- "--output=$PWD/combat-proof/poses"
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 960x540 --script res://preview_combat_poses.gd -- "--output=$PWD/combat-proof/poses"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify stamina and mana, actual action costs, exhaustion and disk resume
         if: startsWith(github.ref_name, 'feature/godot-08d2-') || startsWith(github.ref_name, 'feature/godot-08d3-') || startsWith(github.ref_name, 'feature/godot-08d4-') || startsWith(github.ref_name, 'feature/godot-08d5-')

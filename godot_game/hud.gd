@@ -264,13 +264,11 @@ func _build_status() -> void:
 	_speed_button.text_direction = Control.TEXT_DIRECTION_LTR
 	_speed_button.tooltip_text = "زمن العالم ×1 / ×2 / ×4؛ حركة اللاعب والقتال والسهام تبقى طبيعية."
 
-	_guard_card=_panel(_chrome,Rect2(222,8,110,20))
+	_guard_card=_panel(_chrome,Rect2(222,8,110,28))
 	_guard_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_guard_label=_label(_guard_card,Rect2(5,1,100,14),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_guard_label=_label(_guard_card,Rect2(5,2,100,15),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_guard_bar=ProgressBar.new()
 	_guard_card.add_child(_guard_bar)
-	_guard_bar.position=Vector2(6,16)
-	_guard_bar.size=Vector2(98,3)
 	_guard_bar.max_value=1.0
 	_guard_bar.step=0.0
 	_guard_bar.value=1.0
@@ -278,13 +276,14 @@ func _build_status() -> void:
 	_guard_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_guard_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
 	_guard_bar.add_theme_stylebox_override("fill",_style(GOLD,GOLD,false))
-	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 20))
+	# Set geometry after removing the default percent label/minimum size.
+	_guard_bar.position=Vector2(6,19)
+	_guard_bar.size=Vector2(98,4)
+	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 28))
 	dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_dodge_label=_label(dodge_card,Rect2(5,1,100,14),"مراوغة · جاهزة",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_dodge_label=_label(dodge_card,Rect2(5,2,100,15),"مراوغة · جاهزة",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_dodge_bar=ProgressBar.new()
 	dodge_card.add_child(_dodge_bar)
-	_dodge_bar.position=Vector2(6,16)
-	_dodge_bar.size=Vector2(98,3)
 	_dodge_bar.max_value=1.0
 	_dodge_bar.step=0.0
 	_dodge_bar.value=1.0
@@ -292,13 +291,14 @@ func _build_status() -> void:
 	_dodge_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_dodge_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
 	_dodge_bar.add_theme_stylebox_override("fill",_style(Color("#81b5a2"),Color("#81b5a2"),false))
-	_special_card=_panel(_chrome,Rect2(244,32,204,20))
+	# Set geometry after removing the default percent label/minimum size.
+	_dodge_bar.position=Vector2(6,19)
+	_dodge_bar.size=Vector2(98,4)
+	_special_card=_panel(_chrome,Rect2(244,41,204,28))
 	_special_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_special_label=_label(_special_card,Rect2(5,1,194,14),"",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_special_label=_label(_special_card,Rect2(5,2,194,15),"",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_special_bar=ProgressBar.new()
 	_special_card.add_child(_special_bar)
-	_special_bar.position=Vector2(6,16)
-	_special_bar.size=Vector2(192,3)
 	_special_bar.max_value=1.0
 	_special_bar.step=0.0
 	_special_bar.value=1.0
@@ -306,7 +306,10 @@ func _build_status() -> void:
 	_special_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_special_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
 	_special_bar.add_theme_stylebox_override("fill",_style(GOLD,GOLD,false))
-	var player := _panel(_chrome, Rect2(454, 8, 178, 80))
+	# Set geometry after removing the default percent label/minimum size.
+	_special_bar.position=Vector2(6,19)
+	_special_bar.size=Vector2(192,4)
+	var player := _panel(_chrome, Rect2(454, 8, 178, 91))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
 	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
 	_player_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -326,20 +329,21 @@ func _build_status() -> void:
 	player.add_child(_experience)
 	_experience.show_percentage = false
 	_experience.fill_mode = ProgressBar.FILL_END_TO_BEGIN
-	_experience.position = Vector2(8, 30)
-	_experience.size = Vector2(130, 2)
 	_experience.add_theme_stylebox_override("background", _style(INSET, INSET, false))
 	_experience.add_theme_stylebox_override("fill", _style(GOLD, GOLD, false))
-	_label(player,Rect2(8,33,90,13),"التحمّل",10,Color("#a7cd83"),HORIZONTAL_ALIGNMENT_LEFT)
-	_stamina_number=_label(player,Rect2(106,33,64,13),"100 / 100",9,TEXT,HORIZONTAL_ALIGNMENT_RIGHT)
+	_experience.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_experience.position = Vector2(8, 30)
+	_experience.size = Vector2(130, 2)
+	_label(player,Rect2(8,33,90,14),"التحمّل",10,Color("#a7cd83"),HORIZONTAL_ALIGNMENT_LEFT)
+	_stamina_number=_label(player,Rect2(106,33,64,14),"100 / 100",9,TEXT,HORIZONTAL_ALIGNMENT_RIGHT)
 	_stamina_number.text_direction=Control.TEXT_DIRECTION_LTR
-	_stamina_bar=_resource_bar(player,Vector2(8,46),Color("#79ac61"))
-	_label(player,Rect2(8,49,98,13),"الطاقة السحرية",10,Color("#9abbef"),HORIZONTAL_ALIGNMENT_LEFT)
-	_mana_number=_label(player,Rect2(106,49,64,13),"100 / 100",9,TEXT,HORIZONTAL_ALIGNMENT_RIGHT)
+	_stamina_bar=_resource_bar(player,Vector2(8,47),Color("#79ac61"))
+	_label(player,Rect2(8,51,98,14),"الطاقة السحرية",10,Color("#9abbef"),HORIZONTAL_ALIGNMENT_LEFT)
+	_mana_number=_label(player,Rect2(106,51,64,14),"100 / 100",9,TEXT,HORIZONTAL_ALIGNMENT_RIGHT)
 	_mana_number.text_direction=Control.TEXT_DIRECTION_LTR
-	_mana_bar=_resource_bar(player,Vector2(8,62),Color("#638cc7"))
-	_balance = _label(player, Rect2(73, 65, 98, 14), "", 11, GOLD)
-	_weapon = _label(player, Rect2(8, 65, 61, 14), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	_mana_bar=_resource_bar(player,Vector2(8,65),Color("#638cc7"))
+	_balance = _label(player, Rect2(73, 72, 98, 16), "", 11, GOLD)
+	_weapon = _label(player, Rect2(8, 72, 61, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_goods = Label.new()
 	player.add_child(_goods)
 	_goods.hide()
@@ -352,8 +356,6 @@ func _build_status() -> void:
 func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar:
 	var bar:=ProgressBar.new()
 	parent.add_child(bar)
-	bar.position=position
-	bar.size=Vector2(162,3)
 	bar.max_value=100.0
 	bar.step=0.0
 	bar.value=100.0
@@ -362,6 +364,8 @@ func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar
 	bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
 	bar.add_theme_stylebox_override("fill",_style(tone,tone,false))
+	bar.position=position
+	bar.size=Vector2(162,4)
 	return bar
 
 func _build_controls() -> void:
@@ -378,7 +382,7 @@ func _build_controls() -> void:
 	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
-	_help_card = _panel(_chrome, Rect2(420, 138, 212, 180), PANEL, BRASS)
+	_help_card = _panel(_chrome, Rect2(420, 122, 212, 196), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
 	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
@@ -389,6 +393,7 @@ func _build_controls() -> void:
 	_label(_help_card, Rect2(8,119,196,15),"F · صد أمامي بالسيف",10,TEXT)
 	_label(_help_card, Rect2(8,135,196,15),"Q · قدرة السلاح المجهز",10,TEXT)
 	_label(_help_card, Rect2(8, 151, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
+	_label(_help_card, Rect2(8, 169, 196, 18), "F11 · ملء الشاشة / نافذة", 10, TEXT)
 	_help_card.hide()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)

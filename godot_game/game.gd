@@ -509,6 +509,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.notify("حُفظ العالم." if result.ok else _save_error_text(result.error))
 
 func _input(event: InputEvent) -> void:
+	# Available from the main menu, in play and from modal panels.
+	if event.is_action_pressed(&"toggle_fullscreen") and not event.is_echo():
+		if DisplayServer.get_name()!="headless":
+			var window:=get_window()
+			window.mode=Window.MODE_WINDOWED if window.mode==Window.MODE_FULLSCREEN or window.mode==Window.MODE_EXCLUSIVE_FULLSCREEN else Window.MODE_FULLSCREEN
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"dismiss"):
 		if session_menu.is_open():
 			if session_started:
@@ -580,6 +587,7 @@ func _bind_input() -> void:
 	if not InputMap.action_has_event(&"dodge",right): InputMap.action_add_event(&"dodge",right)
 	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
+	_add_action(&"toggle_fullscreen", [KEY_F11])
 	_add_action(&"dismiss", [KEY_ESCAPE])
 	_add_action(&"equipment", [KEY_I])
 	_add_action(&"news", [KEY_N])

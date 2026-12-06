@@ -54,13 +54,18 @@ func _compact_interface() -> void:
 			for other in panels:
 				_expect(not rect.intersects(other), "persistent HUD panels overlap")
 			panels.append(rect)
-	# The old 10% budget predated stamina, mana and all three combat cards.
-	# New compact layout is 36,089 px (15.66%); keep a hard 16% ceiling,
-	# require every resource/action indicator, and check child bounds.
+	# Owner chose readable HUD at the original 08D5 sizes, not shrinking
+	# it to meet a pre-resource 10% budget. Keep actual layout checks.
+	# 41,439px / 230,400px = 17.99%; 20% is a provisional regression ceiling.
 	print("CARLOS_VERIFY_HUD occupied=",occupied," ratio=",occupied/(640.0*360.0))
-	_expect(occupied < 0.16 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
-	for control in [hud._health,hud._experience,hud._stamina_bar,hud._mana_bar,hud._stamina_number,hud._mana_number,hud._guard_label,hud._guard_bar,hud._dodge_label,hud._dodge_bar,hud._special_label,hud._special_bar]:
-		_expect(control.is_visible_in_tree() and control.get_parent().get_global_rect().encloses(control.get_global_rect()), "combat HUD indicator missing or clipped: "+str(control.name))
+	_expect(occupied < 0.20 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
+	var indicators: Dictionary={"health":hud._health,"xp":hud._experience,"stamina":hud._stamina_bar,"mana":hud._mana_bar,"stamina_text":hud._stamina_number,"mana_text":hud._mana_number,"guard_text":hud._guard_label,"guard":hud._guard_bar,"dodge_text":hud._dodge_label,"dodge":hud._dodge_bar,"focus_text":hud._special_label,"focus":hud._special_bar}
+	for id in indicators:
+		var control: Control=indicators[id]
+		_expect(control.is_visible_in_tree() and control.get_parent().get_global_rect().encloses(control.get_global_rect()), "combat HUD indicator missing or clipped: %s %s parent=%s" %[id,control.get_global_rect(),control.get_parent().get_global_rect()])
+	for pair in [[hud._health,hud._experience],[hud._stamina_number,hud._stamina_bar],[hud._mana_number,hud._mana_bar],[hud._guard_label,hud._guard_bar],[hud._dodge_label,hud._dodge_bar],[hud._special_label,hud._special_bar]]:
+		_expect(not pair[0].get_global_rect().intersects(pair[1].get_global_rect()), "HUD indicator overlaps its neighboring bar/label")
+	_expect(ProjectSettings.get_setting("display/window/size/mode")==3 and InputMap.has_action(&"toggle_fullscreen"),"fullscreen preference or toggle missing")
 	_expect(hud._stamina_bar.size.x>=150.0 and hud._mana_bar.size.x>=150.0,"resource bars too narrow")
 	_expect(hud._stamina_bar.value==_game.combat.resources.state.stamina and hud._mana_bar.value==_game.combat.resources.state.mana,"resource HUD does not match model")
 	hud._dock_buttons[&"mount"].pressed.emit()
@@ -498,6 +503,11 @@ func _go(point: Vector2, running := false) -> void:
 		Input.action_press(&"run")
 	await _axis(point.x, true)
 	await _axis(point.y, false)
+	# A moving actor or collision slide can shift the perpendicular axis.
+	# Re-align via real movement, never teleport or relax the arrival bound.
+	if _game.player.position.distance_to(point)>5.0:
+		await _axis(point.x,true)
+		await _axis(point.y,false)
 	Input.action_release(&"run")
 	_expect(_game.player.position.distance_to(point) <= 5.0, "blocked route to %s at %s" % [point, _game.player.position])
 
