@@ -69,7 +69,17 @@ const TORCHES := [
 const CRYSTALS := [Vector2(850, 270), Vector2(837, 375), Vector2(608, 198)]
 # Reuse a solid rock for the prominent landmark; no saved-position change.
 const CENTRAL_CRYSTAL := Vector2(432, 278)
+const TerrainBatch = preload("res://cave_terrain_batch.gd")
 static var _glow_texture: GradientTexture2D
+var _terrain_batch: RefCounted
+var _terrain_batched := true
+
+# Diagnostic A/B switch only; production always starts with batching.
+# This does not change terrain, collision, light objects or save state.
+func set_terrain_batched(value: bool) -> void:
+	if _terrain_batched==value: return
+	_terrain_batched=value
+	queue_redraw()
 var chest_opened := false
 var mine_cache_opened := false
 var secret_revealed := false
@@ -193,36 +203,7 @@ func _draw() -> void:
 	# Match the exterior's muted earth/stone palette and small pixel clusters.
 	# The same canonical tile coordinates serve rendering and collision.
 	draw_rect(Rect2(BOUNDS.position-ORIGIN, BOUNDS.size), Color("#151d1d"))
-	var random := RandomNumberGenerator.new()
-	random.seed = 71303
-	for y in range(CELL_MIN.y, CELL_END.y):
-		for x in range(CELL_MIN.x, CELL_END.x):
-			var cell := Vector2i(x,y)
-			var p := Vector2(cell*TILE)
-			if walkable_cell(cell):
-				var floor_color := Color("#56594e")
-				if x < 2 and y >= 6 and y < 12: floor_color = Color("#645c4b")
-				elif x >= 31 and y >= 3 and y < 13: floor_color = Color("#535c54")
-				draw_rect(Rect2(p,Vector2(TILE,TILE)),floor_color)
-				if not walkable_cell(cell+Vector2i(0,-1)):
-					draw_rect(Rect2(p,Vector2(TILE,3)),Color("#303d37"))
-				continue
-			var edge := false
-			for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
-				if walkable_cell(cell+offset): edge = true
-			if edge:
-				draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#343f3b"))
-				var cut := random.randi_range(3,8)
-				draw_colored_polygon(PackedVector2Array([p+Vector2(0,8),p+Vector2(cut,2),
-					p+Vector2(27,4),p+Vector2(32,11),p+Vector2(28,28),p+Vector2(6,30),p+Vector2(0,23)]),Color("#696b5d"))
-				draw_colored_polygon(PackedVector2Array([p+Vector2(1,9),p+Vector2(cut+1,4),
-					p+Vector2(25,6),p+Vector2(28,11),p+Vector2(19,14),p+Vector2(5,16)]),Color("#81816b"))
-				draw_line(p+Vector2(4,23),p+Vector2(22,20),Color("#4e5850"),2)
-	# Fixed texture density per map area.
-	for i in 6480:
-		var p := Vector2(random.randi_range(CELL_MIN.x*TILE,CELL_END.x*TILE-7),random.randi_range(CELL_MIN.y*TILE,CELL_END.y*TILE-3))
-		if contains_floor(ORIGIN+p) and contains_floor(ORIGIN+p+Vector2(6,2)):
-			draw_rect(Rect2(p,Vector2(random.randi_range(2,6),1)),Color("#686b59") if i%3 == 0 else Color("#4c5349"))
+	_draw_terrain()
 	for cell in ROCKS: _stone(Vector2(cell*TILE)+Vector2(16,23))
 	_draw_wing_details()
 	# Same wood post and compact gold lamp used along the exterior roads.
@@ -289,6 +270,57 @@ func _draw() -> void:
 	draw_rect(Rect2(door-Vector2(25,15),Vector2(50,5)),Color("#a18b70"))
 	draw_rect(Rect2(door-Vector2(20,-10),Vector2(40,3)),Color("#c3a875"))
 	_draw_secret()
+
+# One canonical geometry generator for both the original and batched render.
+# Preserve seeded random order, colors, coordinates and primitive dimensions.
+func _draw_terrain() -> void:
+	if _terrain_batched:
+		if _terrain_batch==null:
+			var random:=RandomNumberGenerator.new()
+			random.seed=71303
+			_terrain_batch=TerrainBatch.new()
+			_paint_tiles(_terrain_batch,random)
+			_terrain_batch.finish_tiles()
+			_paint_flecks(_terrain_batch,random)
+		if _terrain_batch.valid:
+			_terrain_batch.paint(self)
+			return
+	var random:=RandomNumberGenerator.new()
+	random.seed=71303
+	_paint_tiles(self,random)
+	_paint_flecks(self,random)
+
+func _paint_tiles(painter,random: RandomNumberGenerator) -> void:
+	for y in range(CELL_MIN.y, CELL_END.y):
+		for x in range(CELL_MIN.x, CELL_END.x):
+			var cell := Vector2i(x,y)
+			var p := Vector2(cell*TILE)
+			if walkable_cell(cell):
+				var floor_color := Color("#56594e")
+				if x < 2 and y >= 6 and y < 12: floor_color = Color("#645c4b")
+				elif x >= 31 and y >= 3 and y < 13: floor_color = Color("#535c54")
+				painter.draw_rect(Rect2(p,Vector2(TILE,TILE)),floor_color)
+				if not walkable_cell(cell+Vector2i(0,-1)):
+					painter.draw_rect(Rect2(p,Vector2(TILE,3)),Color("#303d37"))
+				continue
+			var edge := false
+			for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+				if walkable_cell(cell+offset): edge = true
+			if edge:
+				painter.draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#343f3b"))
+				var cut := random.randi_range(3,8)
+				painter.draw_colored_polygon(PackedVector2Array([p+Vector2(0,8),p+Vector2(cut,2),
+					p+Vector2(27,4),p+Vector2(32,11),p+Vector2(28,28),p+Vector2(6,30),p+Vector2(0,23)]),Color("#696b5d"))
+				painter.draw_colored_polygon(PackedVector2Array([p+Vector2(1,9),p+Vector2(cut+1,4),
+					p+Vector2(25,6),p+Vector2(28,11),p+Vector2(19,14),p+Vector2(5,16)]),Color("#81816b"))
+				painter.draw_line(p+Vector2(4,23),p+Vector2(22,20),Color("#4e5850"),2)
+
+func _paint_flecks(painter,random: RandomNumberGenerator) -> void:
+	# Fixed texture density per map area.
+	for i in 6480:
+		var p := Vector2(random.randi_range(CELL_MIN.x*TILE,CELL_END.x*TILE-7),random.randi_range(CELL_MIN.y*TILE,CELL_END.y*TILE-3))
+		if contains_floor(ORIGIN+p) and contains_floor(ORIGIN+p+Vector2(6,2)):
+			painter.draw_rect(Rect2(p,Vector2(random.randi_range(2,6),1)),Color("#686b59") if i%3 == 0 else Color("#4c5349"))
 
 # Floor-level props retain the muted pixel palette and do not block combat.
 # Ore chips are visual traces, not renewable sources.
