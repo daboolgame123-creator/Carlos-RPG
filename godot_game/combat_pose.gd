@@ -39,8 +39,10 @@ static func sample(action: StringName, aim: Vector2, progress: float) -> Diction
 			# does not rotate or shrink the physics body or create immunity.
 			result.roll=true
 			result.angle=(TAU*t)*(1.0 if d.x>=0.0 else -1.0)
-			result.body=Vector2(0,-8)
-			result.scale=Vector2(0.90,0.72)
+			# Compress through the tumble, then unfold as the feet return.
+			var tuck:=sin(PI*t)
+			result.body=Vector2(0,-8.0-2.0*tuck)
+			result.scale=Vector2(lerpf(1.0,0.90,tuck),lerpf(0.88,0.68,tuck))
 			result.hand=Vector2(0,-8)
 		GOBLIN:
 			# Preparation pulls the club and shoulder back; contact and

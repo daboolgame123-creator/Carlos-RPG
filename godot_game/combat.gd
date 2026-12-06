@@ -9,6 +9,9 @@ const Actor = preload("res://actor.gd")
 const MonsterActor = preload("res://monster_actor.gd")
 const Projectile = preload("res://projectile.gd")
 const WeaponEffect = preload("res://weapon_effect.gd")
+const HitFeedback = preload("res://hit_feedback.gd")
+const CombatAudio = preload("res://combat_audio.gd")
+var hit_audio := CombatAudio.new()
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
@@ -102,6 +105,7 @@ func weapon_profile(id: StringName) -> Dictionary:
 
 
 func _ready() -> void:
+	add_child(hit_audio)
 	_effect = WeaponEffect.new()
 	player.add_child(_effect)
 	player.combat_pose_changed.connect(_effect.queue_redraw)
@@ -228,7 +232,7 @@ func _advance_sword_combo(delta: float) -> void:
 				player.strike(profile.range)
 				# The authoritative combo pose replaces the old independent swing animation.
 				player.swing=0.0
-				_resolve_melee(&"sword",event.aim,profile)
+				_resolve_melee(&"sword",event.aim,profile,false,event.move>=3)
 	_attack_cooldown=sword_combo.remaining()
 
 func sword_movement_factor() -> float:
@@ -302,9 +306,15 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 	var profile := special_profile(family)
 	player.facing=aim
 	player.strike(profile.range)
-	_resolve_melee(family,aim,profile,Special.DATA[family].pierce_guard)
+	_resolve_melee(family,aim,profile,Special.DATA[family].pierce_guard,true)
 
 func tick(delta: float) -> bool:
+	# Age visual reactions once per combat tick, even for stationary/claimed
+	# targets. Never advance them with the multiplied world simulation.
+	hit_audio.advance(delta)
+	player.advance_hit_feedback(delta)
+	for target in all_threats():
+		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
 	if lifecycle != null:
 		lifecycle.advance(current_hour(), player.global_position)
 	if sword_combo.active(): _advance_sword_combo(delta)
@@ -620,7 +630,7 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		return
 	_resolve_melee(id,aim,weapon)
 
-func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false) -> void:
+func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false) -> void:
 	var nearest: Dictionary = {}
 	var nearest_distance := INF
 	for threat in all_threats():
@@ -637,9 +647,9 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 					nearest_distance = offset.length_squared()
 					nearest = threat
 			else:
-				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard)
+				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe")
 	if not nearest.is_empty():
-		_damage(nearest, nearest.actor, weapon.damage, id, player.global_position,pierce_guard)
+		_damage(nearest, nearest.actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe")
 
 
 func _step_projectiles(delta: float) -> void:
@@ -658,23 +668,30 @@ func _step_projectiles(delta: float) -> void:
 			shot.queue_free()
 
 
-func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false) -> void:
-	damage_threat(threat, actor, amount, weapon, source,pierce_guard)
+func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false, heavy := false) -> void:
+	damage_threat(threat, actor, amount, weapon, source,pierce_guard,heavy)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false) -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false) -> bool:
 	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
 	if before <= 0 or amount <= 0:
 		return false
+	var armor_contact:=false
 	if not pierce_guard and threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
 		var position: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 		var facing: Vector2 = actor.facing if is_instance_valid(actor) else threat.aim
 		if (source - position).normalized().dot(facing) > 0.5:
 			amount = maxi(1, ceili(amount * 0.5))
+			armor_contact=true
 	var after := maxi(0, before - amount)
 	if is_instance_valid(actor):
-		actor.hurt(before - after)
+		var style: StringName=HitFeedback.ARMOR if armor_contact else (HitFeedback.HEAVY if heavy else HitFeedback.NORMAL)
+		var away: Vector2=target-source if source.is_finite() else Vector2.ZERO
+		var mass:=0.35 if threat.kind==&"guardian" else (0.55 if threat.kind in [&"bear",&"armored"] else 1.0)
+		actor.hurt(before-after,away,style,mass)
+		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
+			hit_audio.trigger(style)
 	threat.hp = after
 	if threat.kind == &"guardian" and before > GUARDIAN_ESCALATION_HP and after > 0 and after <= GUARDIAN_ESCALATION_HP:
 		_notify("تصدع حارس الصخر! انتبه إلى الضربات الطويلة وتحرك جانبًا.")
@@ -709,6 +726,7 @@ func _clear_attacks() -> void:
 
 func clear_boundary_attacks() -> void:
 	_clear_attacks()
+	player.clear_hit_feedback()
 	_pending_time = 0.0
 	_pending_direction = Vector2.DOWN
 	player.swing = 0.0
@@ -791,11 +809,15 @@ func receive_player_hit(amount: int, toward_source: Vector2, unblockable := fals
 	var before: int=player.hp
 	if amount<=0 or before<=0: return 0
 	var actual := amount
+	var deflected:=false
 	if not unblockable and weapon_id==&"sword" and armory.equipped_family()==&"sword" and not player.mounted and guard.deflect(toward_source):
 		actual=maxi(0,amount-1)
+		deflected=true
 		player.show_sword_guard(false,Vector2.ZERO)
 		_notify("صد بالسيف — خُفّض الضرر بمقدار 1.")
-	player.hurt(actual)
+	var style: StringName=HitFeedback.ARMOR if deflected else (HitFeedback.HEAVY if actual>=2 else HitFeedback.NORMAL)
+	player.hurt(actual,-toward_source,style)
+	if deflected or before>player.hp: hit_audio.trigger(style)
 	return before-player.hp
 
 func _step_enemy_shots(delta: float) -> bool:

@@ -1,0 +1,66 @@
+extends RefCounted
+## Transient render-only response to confirmed damage. No collision, HP, AI,
+## hit timers, global time scale or persistence changes.
+const NORMAL:=&"normal"
+const HEAVY:=&"heavy"
+const ARMOR:=&"armor"
+const PROFILES:={
+	NORMAL:{"duration":0.14,"recoil":3.0,"tint":Color("#ffe2c9"),"particles":3},
+	HEAVY:{"duration":0.20,"recoil":6.0,"tint":Color("#fff0c8"),"particles":5},
+	ARMOR:{"duration":0.12,"recoil":1.5,"tint":Color("#d8e8eb"),"particles":4},
+}
+var kind: StringName=&""
+var direction:=Vector2.ZERO
+var elapsed:=0.0
+var mass_factor:=1.0
+var seen:=false
+
+func active() -> bool: return kind!=&""
+
+func begin(away: Vector2, style: StringName, mass:=1.0) -> void:
+	seen=true
+	kind=style if PROFILES.has(style) else NORMAL
+	direction=away.normalized() if away.is_finite() and not away.is_zero_approx() else Vector2.ZERO
+	mass_factor=clampf(mass,0.0,1.0) if is_finite(mass) else 1.0
+	elapsed=0.0
+
+func clear() -> void:
+	kind=&""
+	direction=Vector2.ZERO
+	elapsed=0.0
+
+func advance(delta: float) -> bool:
+	if not active() or not is_finite(delta) or delta<=0.0: return false
+	elapsed+=delta
+	if elapsed>=float(PROFILES[kind].duration): clear()
+	return true
+
+func progress() -> float:
+	return clampf(elapsed/float(PROFILES[kind].duration),0.0,1.0) if active() else 1.0
+
+func offset() -> Vector2:
+	if not active(): return Vector2.ZERO
+	# Fast recoil, smooth return; purely a drawing translation.
+	var t:=progress()
+	var weight:=lerpf(1.0,0.0,smoothstep(0.06,1.0,t))
+	return direction*float(PROFILES[kind].recoil)*mass_factor*weight
+
+func color(base: Color, legacy_flash:=0.0) -> Color:
+	if not active():
+		return base.lerp(Color("#ffe2c9"),clampf(legacy_flash/0.20,0.0,1.0)*0.7) if not seen else base
+	var weight:=0.85*(1.0-smoothstep(0.0,0.55,progress()))
+	return base.lerp(PROFILES[kind].tint,weight)
+
+func sparks() -> Array[Dictionary]:
+	var result: Array[Dictionary]=[]
+	if not active() or direction.is_zero_approx(): return result
+	var t:=progress()
+	var count: int=PROFILES[kind].particles
+	var side:=direction.orthogonal()
+	for i in count:
+		var spread:=float(i)-float(count-1)*0.5
+		var point:=Vector2(0,-12)+direction*(3.0+t*(8.0+float(i%2)*5.0))+side*spread*(2.0+4.0*t)
+		var tint: Color=PROFILES[kind].tint
+		tint.a=1.0-t
+		result.append({"position":point.round(),"color":tint,"size":2 if kind==HEAVY and i%2==0 else 1})
+	return result

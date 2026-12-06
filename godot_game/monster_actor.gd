@@ -79,11 +79,13 @@ func _draw() -> void:
 	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 	if hp == 0:
 		_draw_corpse()
+		draw_hit_sparks()
 		return
 	if kind!=&"goblin" and (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
 	if kind == &"wolf":
 		_draw_wolf()
+		draw_hit_sparks()
 		return
 	_pix(-13, -3, 26, 6, Color("#13192389"))
 	match kind:
@@ -95,7 +97,9 @@ func _draw() -> void:
 			_draw_bear()
 		&"guardian":
 			_draw_guardian()
+	draw_set_transform(Vector2.ZERO)
 	_draw_health()
+	draw_hit_sparks()
 
 
 func _draw_warning(canvas: Node2D = null) -> void:
@@ -130,6 +134,7 @@ func _draw_warning(canvas: Node2D = null) -> void:
 
 
 func _draw_slime() -> void:
+	body_transform()
 	var lift := 2 if moving and stride < 12.0 else 0
 	var green := _flash_color(Color("#63ad82"))
 	_pix(-11, -12 - lift, 22, 12, OUTLINE)
@@ -150,7 +155,8 @@ func goblin_pose() -> Dictionary:
 
 func _draw_goblin() -> void:
 	var pose:=goblin_pose()
-	if kind==&"goblin": draw_set_transform(pose.body,pose.angle,pose.scale)
+	if kind==&"goblin": body_transform(pose.body,pose.angle,pose.scale)
+	else: body_transform()
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var green := _flash_color(Color("#91aa62"))
 	var coat := _flash_color(Color("#75588a"))
@@ -177,7 +183,7 @@ func _draw_goblin() -> void:
 	draw_line(Vector2(4*side,-15),arm,OUTLINE,6.0)
 	draw_line(Vector2(4*side,-15),arm,coat,4.0)
 	draw_rect(Rect2(arm-Vector2(2,2),Vector2(4,4)),green)
-	draw_set_transform(pose.hand.round(),pose.weapon_angle)
+	body_transform(pose.hand.round(),pose.weapon_angle)
 	draw_rect(Rect2(-3,-2,17,4),OUTLINE)
 	draw_rect(Rect2(-2,-1,14,2),Color("#be8a56"))
 	draw_rect(Rect2(9,-3,8,6),Color("#e5dcce"))
@@ -188,6 +194,7 @@ func _draw_goblin() -> void:
 
 
 func _draw_guardian() -> void:
+	body_transform()
 	var stone := _flash_color(Color("#818c86"))
 	var bronze := _flash_color(Color("#b8a376"))
 	var phase := 0 if not moving else (2 if stride < 12.0 else -2)
@@ -216,7 +223,7 @@ func _draw_guardian() -> void:
 	_pix(-17,-20+raised,5,10,bronze)
 	_pix(12,-20+raised,5,10,bronze)
 	var side := -1.0 if facing.x < 0.0 else 1.0
-	draw_set_transform(Vector2.ZERO,0.0,Vector2(side,1))
+	body_transform(Vector2.ZERO,0.0,Vector2(side,1))
 	draw_line(Vector2(13,-9+raised),Vector2(22,-29+raised),Color("#4e453a"),5)
 	draw_line(Vector2(19,-22+raised),Vector2(23,-36+raised),stone.lightened(0.18),6)
 	draw_set_transform(Vector2.ZERO)
@@ -225,7 +232,7 @@ func _draw_bear() -> void:
 	var bob := 2 if moving and stride < 12.0 else 0
 	var brown := _flash_color(Color("#98694e"))
 	var side := -1.0 if facing.x < 0.0 else 1.0
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
+	body_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
 	_pix(-19, -21 - bob, 32, 19, OUTLINE)
 	_pix(-16, -24 - bob, 27, 17, brown.darkened(0.12))
 	_pix(-14, -22 - bob, 23, 9, brown)
@@ -271,4 +278,4 @@ func _draw_health() -> void:
 
 
 func _flash_color(color: Color) -> Color:
-	return Color("#ffe2c9") if flash > 0.0 else color
+	return hit_color(color)

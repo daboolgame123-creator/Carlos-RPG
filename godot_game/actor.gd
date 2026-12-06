@@ -8,6 +8,8 @@ const DamageNumbers = preload("res://damage_numbers.gd")
 const HorseView = preload("res://horse_view.gd")
 const Pose = preload("res://combat_pose.gd")
 const SwordCombo = preload("res://sword_combo.gd")
+const HitFeedback = preload("res://hit_feedback.gd")
+var hit_feedback := HitFeedback.new()
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
@@ -73,6 +75,35 @@ func combat_pose() -> Dictionary:
 	if equipped_view==&"sword" and sword_time>0.0: return Pose.sample(Pose.SWORD,sword_aim,1.0-sword_time/maxf(0.001,sword_duration))
 	if swing>0.0 and equipped_view in [&"sword",&"axe",&"spear",&"dagger"]: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
 	return Pose.sample(Pose.IDLE,facing,0.0)
+
+# Add visual recoil without changing the authoritative combat pose or actor position.
+func render_combat_pose() -> Dictionary:
+	var pose:=combat_pose()
+	var recoil:=hit_feedback.offset()
+	pose.body+=recoil
+	pose.hand+=recoil
+	return pose
+
+func hit_color(base: Color) -> Color:
+	return hit_feedback.color(base,flash)
+
+func advance_hit_feedback(delta: float) -> void:
+	if hit_feedback.advance(delta):
+		queue_redraw()
+		if role==ROLE_PLAYER: combat_pose_changed.emit()
+
+func clear_hit_feedback() -> void:
+	hit_feedback.clear()
+	queue_redraw()
+	if role==ROLE_PLAYER: combat_pose_changed.emit()
+
+func body_transform(origin:=Vector2.ZERO,angle:=0.0,scale_value:=Vector2.ONE) -> void:
+	draw_set_transform(origin+hit_feedback.offset(),angle,scale_value)
+
+func draw_hit_sparks() -> void:
+	draw_set_transform(Vector2.ZERO)
+	for spark in hit_feedback.sparks():
+		draw_rect(Rect2(spark.position,Vector2.ONE*float(spark.size)),spark.color)
 
 func show_special(family: StringName,direction: Vector2,reach: float,cone: float) -> void:
 	if family==special_family and direction==special_direction and reach==special_reach and cone==special_cone: return
@@ -161,14 +192,16 @@ func strike(reach := 26.0) -> void:
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
-func hurt(amount: int) -> void:
+func hurt(amount: int, away:=Vector2.ZERO, style: StringName=HitFeedback.NORMAL, mass:=1.0) -> void:
 	var actual := mini(hp, maxi(0, amount))
 	if actual <= 0: return
 	hp -= actual
 	show_damage(actual)
 	damaged.emit(actual)
 	flash = 0.20
+	hit_feedback.begin(away,style,mass)
 	queue_redraw()
+	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
 func show_damage(actual: int) -> void:
 	if actual <= 0: return
@@ -182,28 +215,30 @@ func _draw() -> void:
 	draw_rect(Rect2(-10,-2,20,5),Color(0.05,0.09,0.1,0.38))
 	if role==ROLE_WOLF:
 		_draw_wolf()
+		draw_hit_sparks()
 		return
 	if mounted:
 		HorseView.paint(self,facing,stride)
-		draw_set_transform(Vector2(0,-12))
+		body_transform(Vector2(0,-12))
 		_draw_person()
 	elif role==ROLE_PLAYER:
-		var pose:=combat_pose()
+		var pose:=render_combat_pose()
 		if pose.roll:
 			_draw_roll(pose)
 		else:
 			draw_set_transform(pose.body,pose.angle,pose.scale)
 			_draw_person(pose)
 	else:
+		body_transform()
 		_draw_person()
-	draw_set_transform(Vector2.ZERO)
+	draw_hit_sparks()
 
 func _draw_roll(pose: Dictionary) -> void:
 	# Tucked head, knees and cloak, not a geometric motion trail.
 	draw_set_transform(pose.body,pose.angle,pose.scale)
 	_pix(-9,-8,18,16,Color("#222933"))
-	_pix(-7,-6,14,12,tint)
-	_pix(-8,-7,8,8,Color("#efbc89"))
+	_pix(-7,-6,14,12,hit_color(tint))
+	_pix(-8,-7,8,8,hit_color(Color("#efbc89")))
 	_pix(-8,-9,9,4,Color("#5c3042"))
 	_pix(3,1,6,6,Color("#3c474f"))
 	_pix(2,4,7,4,Color("#222933"))
@@ -213,8 +248,8 @@ func _draw_roll(pose: Dictionary) -> void:
 func _draw_person(pose: Dictionary = {}) -> void:
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var lift := absi(phase)
-	var cloth := Color("#ffd7bb") if flash > 0.0 else tint
-	var face := Color("#efbc89")
+	var cloth := hit_color(tint)
+	var face := hit_color(Color("#efbc89"))
 	var outline := Color("#222933")
 	_pix(-7, -24 - lift, 14, 20, outline)
 	_pix(-8, -16 - lift, 16, 7, outline)
@@ -261,13 +296,14 @@ func _draw_wolf() -> void:
 		return
 	var side := -1 if facing.x < 0.0 else 1
 	var step := 0 if not moving else (2 if stride < 12.0 else -2)
-	var fur := Color("#b7aeb6") if flash <= 0.0 else Color("#ffe3d4")
+	var fur := hit_color(Color("#b7aeb6"))
+	body_transform()
 	_pix(-15, -13, 27, 11, Color("#383141"))
 	_pix(-13, -16, 23, 11, fur.darkened(0.22))
 	_pix(-11, -15, 20, 5, fur)
 	_pix(-10, -6, 4, 6 + step, Color("#736879"))
 	_pix(5, -6, 4, 6 - step, Color("#736879"))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
+	body_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
 	_pix(-19, -16, 7, 4, fur.darkened(0.25))
 	_pix(7, -18, 10, 11, Color("#4a414f"))
 	_pix(8, -21, 3, 5, fur)

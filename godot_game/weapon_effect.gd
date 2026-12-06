@@ -49,17 +49,17 @@ func _draw() -> void:
 	var angle := direction.angle()
 	var actor:=get_parent()
 	if actor!=null and actor.has_method("combat_pose"):
-		var pose: Dictionary=actor.combat_pose()
+		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
-		if pose.action!=&"idle":
-			hand=pose.hand
-			angle=pose.weapon_angle
+		hand=pose.hand
+		angle=pose.weapon_angle
 	elif time_left>0.0 and _attack==&"sword":
 		angle+=1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
 	if time_left>0.0 and _attack==&"axe" and (actor==null or not actor.has_method("combat_pose") or actor.special_family==&""):
 		var progress:=1.0-time_left/maxf(0.001,_duration)
 		angle+=lerpf(-1.3,1.1,progress)*(1.0-progress)
 		hand=Vector2(0,-11)+Vector2.from_angle(angle)*9.0
+		if actor!=null and actor.has_method("render_combat_pose"): hand+=actor.hit_feedback.offset()
 	draw_set_transform(hand.round(), angle)
 	match _weapon:
 		&"spear":
