@@ -7,6 +7,8 @@ const ROLL := &"roll"
 const GUARD := &"guard"
 const SPECIAL := &"special"
 const GOBLIN := &"goblin"
+const GOBLIN_HEAVY := &"goblin_heavy"
+const GOBLIN_HEAVY_IMPACT := &"goblin_heavy_impact"
 
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
@@ -53,4 +55,20 @@ static func sample(action: StringName, aim: Vector2, progress: float) -> Diction
 			result.scale=Vector2(1.0,1.0-0.08*load_weight)
 			result.hand=Vector2(0,-12)+d*4.0-side*(5.0+5.0*load_weight)
 			result.weapon_angle=d.angle()-1.65*load_weight
+		GOBLIN_HEAVY:
+			# Raise the club above the shoulder and shift body weight back.
+			var load_weight:=smoothstep(0.0,0.75,t)
+			result.body=-d*(4.0*load_weight)+Vector2(0,1.5*load_weight)
+			result.scale=Vector2(1.0,1.0+0.06*load_weight)
+			result.angle=-0.16*load_weight
+			result.hand=Vector2(0,-12)-d*(3.0*load_weight)+Vector2(0,-9.0*load_weight)
+			result.weapon_angle=d.angle()-2.15*load_weight
+		GOBLIN_HEAVY_IMPACT:
+			# Contact is forward; unwind without a second impact clock.
+			var weight:=1.0-smoothstep(0.0,1.0,t)
+			var sweep:=0.9*sin(PI*t)
+			result.body=d*4.0*weight+side*sweep*2.0
+			result.angle=sweep*0.16
+			result.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+sweep)*(9.0+6.0*weight)
+			result.weapon_angle=d.angle()+sweep
 	return result

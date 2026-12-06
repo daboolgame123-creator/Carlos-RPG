@@ -5,6 +5,7 @@ const AMBER := Color("#f6c36c")
 const DANGER := Color("#d76d50")
 const PICKUP := Color("#ffde8c")
 const DAMAGE_LAYER := 8
+const GoblinTactics = preload("res://goblin_tactics.gd")
 
 var kind: StringName = &"wolf"
 var body_radius := 8.0
@@ -149,8 +150,9 @@ func _draw_slime() -> void:
 
 func goblin_pose() -> Dictionary:
 	if kind!=&"goblin": return Pose.sample(Pose.IDLE,facing,0.0)
-	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
-	if swing>0.0: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
+	var heavy:=is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL)
+	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
+	if swing>0.0: return Pose.sample(Pose.GOBLIN_HEAVY_IMPACT if heavy else Pose.SWORD,attack_facing,1.0-swing/0.24)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
 func _draw_goblin() -> void:
@@ -190,6 +192,9 @@ func _draw_goblin() -> void:
 	if _warn_time>0.0 and _warn_time<=0.11:
 		# A brief red glint on the club itself, no floor warning.
 		draw_rect(Rect2(14,-3,3,3),DANGER)
+	elif _warn_time>0.0 and is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL):
+		# A small warm pixel on the raised weapon distinguishes the heavy tell.
+		draw_rect(Rect2(14,-3,2,2),AMBER)
 	draw_set_transform(Vector2.ZERO)
 
 

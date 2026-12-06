@@ -121,8 +121,11 @@ func battle() -> void:
 		await step(n,1)
 		if g.windup > 0: break
 	expect(g.windup > 0,"second warning missing")
-	await step(n,28)
-	expect(n.player.hp == hp-1,"standing in goblin swing did not deal1")
+	var attack: Dictionary=n.combat.goblin_profile(g.step_clock)
+	# Hold the committed attack's actual direction and range for its impact.
+	n.player.position=g.actor.position+g.aim*30.0
+	await step(n,ceili(attack.tell*60.0)+2)
+	expect(n.player.hp == hp-attack.damage,"standing in goblin swing did not deal announced damage")
 	n.player.position = g.actor.position+Vector2(0,26)
 	n.combat.attack(Vector2.UP)
 	expect(g.hp==7,"native sword damaged before contact")

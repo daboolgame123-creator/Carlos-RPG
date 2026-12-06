@@ -78,6 +78,9 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 	for key in ["position", "cooldown", "windup", "aim", "engaged"]:
 		if state.has(key):
 			threat[key] = state[key]
+	# Road combat owns this threat while claimed and continues using its
+	# original quick profile. Do not leak a player-facing heavy mode into it.
+	if threat.kind==&"goblin": threat.step_clock=0.0
 	var actor: Variant = threat.actor
 	if not is_instance_valid(actor):
 		return
@@ -95,6 +98,8 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 	actor.flash = maxf(0, actor.flash - 1.0 / 60.0)
 	actor.swing = maxf(0, actor.swing - 1.0 / 60.0)
 	var profile: Dictionary = Combat.SPECIES[threat.kind]
+	actor.warning_range=profile.reach
+	actor.warning_cone=profile.cone
 	actor.show_warning(threat.windup, profile.tell, threat.aim)
 	if actor.moving or was_moving or actor.flash > 0 or threat.windup > 0:
 		actor.queue_redraw()

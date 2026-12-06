@@ -15,6 +15,7 @@ var hit_audio := CombatAudio.new()
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
+const GoblinTactics = preload("res://goblin_tactics.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
@@ -478,8 +479,82 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 	threat.position = actor.global_position
 	return false
 
+static func goblin_profile(mode: float) -> Dictionary:
+	return GoblinTactics.profile(SPECIES[&"goblin"],mode)
+
+func _nearby_goblin_committed(threat: Dictionary) -> bool:
+	for other in all_threats():
+		if other.id==threat.id or other.kind!=&"goblin" or other.hp<=0 or road_claims.has(other.id): continue
+		var actor: MonsterActor=other.actor
+		if not is_instance_valid(actor) or not same_space(player.global_position,actor.global_position): continue
+		if actor.global_position.distance_to(player.global_position)>GoblinTactics.GROUP_DISTANCE: continue
+		# Never revoke an existing attack, only gate a new one.
+		if other.windup>0.0 or actor.swing>0.0: return true
+	return false
+
+func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, distance: float, intent: StringName, delta: float) -> void:
+	var base: Dictionary=SPECIES[&"goblin"]
+	var speed:=GoblinTactics.speed(intent,distance,base.speed)
+	var heading:=Vector2.ZERO
+	for candidate in GoblinTactics.directions(intent,facing,threat.step_clock):
+		var motion:=candidate*speed*delta
+		var destination:=actor.global_position+motion
+		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_squared_to(threat.home)>base.leash*base.leash: continue
+		if actor.test_move(actor.global_transform,motion): continue
+		heading=candidate
+		break
+	actor.drive(heading,speed,delta)
+	actor.facing=facing
+	actor.queue_redraw()
+	threat.position=actor.global_position
+
+func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
+	var base: Dictionary=SPECIES[&"goblin"]
+	var target:=player.global_position
+	var offset:=target-actor.global_position
+	var distance:=offset.length()
+	var facing:=offset.normalized() if not offset.is_zero_approx() else actor.facing
+	threat.cooldown=maxf(0.0,threat.cooldown-delta)
+	var eligible: bool=same_space(target,actor.global_position) and TERRITORIES[threat.region].has_point(target) and target.distance_to(threat.home)<=base.leash
+	if not eligible:
+		_return_home(threat,actor,base.speed,delta)
+		return false
+	var attack:=goblin_profile(threat.step_clock)
+	if threat.windup>0.0:
+		# Both modes commit their aim, timing and reach when announced.
+		threat.windup=maxf(0.0,threat.windup-delta)
+		actor.show_warning(threat.windup,attack.tell,threat.aim)
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position=actor.global_position
+		if threat.windup>0.0: return false
+		# Legacy in-flight saves finish their exact old quick attack.
+		if threat.step_clock==GoblinTactics.LEGACY: threat.step_clock=GoblinTactics.QUICK
+		return _impact(threat,actor,attack)
+	var detection: float=base.leash if threat.engaged else base.detect
+	if distance>detection or _blocked(actor.global_position,target):
+		_return_home(threat,actor,base.speed,delta)
+		return false
+	threat.engaged=true
+	var group_busy:=_nearby_goblin_committed(threat)
+	if threat.cooldown<=0.0 and not group_busy and distance<=base.reach:
+		threat.step_clock=GoblinTactics.next_mode(threat.step_clock,distance)
+		attack=goblin_profile(threat.step_clock)
+		threat.windup=attack.tell
+		threat.aim=facing
+		actor.warning_range=attack.reach
+		actor.warning_cone=attack.cone
+		actor.facing=facing
+		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.show_warning(threat.windup,attack.tell,facing)
+		threat.position=actor.global_position
+		return false
+	var intent:=GoblinTactics.motion(threat.step_clock,threat.cooldown,distance,group_busy,attack)
+	_move_goblin(threat,actor,facing,distance,intent,delta)
+	return false
+
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
+	if threat.kind == &"goblin": return _tick_goblin(threat,actor,delta)
 	var profile: Dictionary = SPECIES[threat.kind]
 	var territory: Rect2 = TERRITORIES[threat.region]
 	var target := player.global_position
@@ -571,12 +646,6 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 		&"slime":
 			threat.step_clock = fposmod(threat.step_clock + delta, 0.62)
 			speed = 90.0 if threat.step_clock < 0.21 else 0.0
-		&"goblin":
-			if threat.cooldown > 0.0 and distance < 34.0:
-				heading = -facing
-			elif threat.cooldown > 0.0 and distance < 51.0:
-				heading = facing.orthogonal()
-				speed = 39.0
 		&"bear":
 			if threat.cooldown > 0.71:
 				heading = Vector2.ZERO
@@ -587,7 +656,7 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 	if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 		heading = Vector2.ZERO
 	actor.drive(heading, speed, delta)
-	if threat.kind == &"archer" or (threat.kind == &"goblin" and threat.cooldown > 0.0):
+	if threat.kind == &"archer":
 		actor.facing = facing
 		actor.queue_redraw()
 
@@ -761,7 +830,7 @@ func _find_loot() -> Dictionary:
 
 
 func _spawn(threat: Dictionary) -> void:
-	var profile: Dictionary = guardian_profile(threat.step_clock) if threat.kind == &"guardian" else SPECIES[threat.kind]
+	var profile: Dictionary = guardian_profile(threat.step_clock) if threat.kind == &"guardian" else (goblin_profile(threat.step_clock) if threat.kind==&"goblin" else SPECIES[threat.kind])
 	var actor := MonsterActor.new()
 	actor.kind = threat.kind
 	actor.body_radius = profile.radius
