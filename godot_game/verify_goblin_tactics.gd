@@ -97,9 +97,14 @@ func evade_encounter() -> void:
 	expect(n._snapshot.capture(n)==save and g.actor.goblin_pose()==expected_pose,"dodge save lost pose or moved actor")
 	var before: int=g.hp
 	expect(n.combat.damage_threat(g,g.actor,1,&"sword",g.actor.position+locked*20.0) and g.hp==before-1,"dodging goblin gained damage immunity")
-	while g.actor.evade_progress>=0.0:
+	# Measure only the committed evade: the first frame after it expires
+	# may resume ordinary orbit/retreat, which is not dodge displacement.
+	var end_of_evade: Vector2=g.actor.position
+	for i in range(40):
+		if g.actor.evade_progress<0.0: break
+		end_of_evade=g.actor.position
 		await step(n,1)
-	expect(g.actor.position.distance_to(origin)<=24.0 and g.windup==0.0 and n.player.hp==hp and not g.actor.guarding,"evasion exceeded travel, attacked, or overlapped guard")
+	expect(g.actor.evade_progress<0.0 and end_of_evade.distance_to(origin)<=24.0 and g.windup==0.0 and n.player.hp==hp and not g.actor.guarding,"evasion exceeded travel, attacked, or overlapped guard")
 	expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"dodge affected save or economy")
 	n.free(); await process_frame
 

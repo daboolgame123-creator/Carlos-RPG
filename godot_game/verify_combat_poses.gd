@@ -8,7 +8,7 @@ func press(n: Node,keycode: int) -> void:
 	n._unhandled_input(key)
 
 func sampling() -> void:
-	for action in [Pose.IDLE,Pose.SWORD,Pose.ROLL,Pose.GUARD,Pose.SPECIAL,Pose.GOBLIN]:
+	for action in [Pose.IDLE,Pose.SWORD,Pose.ROLL,Pose.GUARD,Pose.SPECIAL,Pose.GOBLIN,Pose.GOBLIN_HEAVY,Pose.GOBLIN_HEAVY_IMPACT,Pose.GOBLIN_EVADE]:
 		for aim in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN,Vector2(1,1).normalized()]:
 			for progress in [0.0,0.25,0.5,0.75,1.0]:
 				var pose:=Pose.sample(action,aim,progress)
@@ -91,8 +91,16 @@ func goblin_actions() -> void:
 	expect(enemy.actor.goblin_pose()==loaded and n._snapshot.capture(n)==saved,"goblin pose lost on restore")
 	await step(n,13)
 	expect(n.player.hp==hp-1 and enemy.actor.goblin_pose().action==Pose.SWORD,"impact pose/damage mismatch")
-	await step(n,18)
-	expect(enemy.actor.goblin_pose().action==Pose.IDLE,"goblin recovery pose stuck")
+	# After the quick impact there must still be a stationary opening.
+	# The new committed evade starts at 0.68s remaining, not during the
+	# original recovery. Assert both sides of that transition and exit.
+	await step(n,14)
+	expect(enemy.actor.goblin_pose().action==Pose.IDLE and enemy.actor.evade_progress<0.0,"quick recovery lost its punishable idle pose")
+	var rested: Vector2=enemy.actor.position
+	await step(n,4)
+	expect(enemy.actor.goblin_pose().action==Pose.GOBLIN_EVADE and enemy.actor.position==rested,"evade did not begin with a stationary crouch")
+	await step(n,26)
+	expect(enemy.actor.goblin_pose().action==Pose.IDLE and enemy.actor.evade_progress<0.0,"goblin evade pose stuck")
 	expect(n.world_audit().valid,"goblin presentation altered ledger")
 	n.free(); await process_frame
 

@@ -2,6 +2,7 @@ extends SceneTree
 ## Render actual in-game poses; fixture positioning only.
 const Scene=preload("res://game.tscn")
 const Cave=preload("res://cave_interior.gd")
+const Pose=preload("res://combat_pose.gd")
 var world: Node
 var folder:=""
 var shots:=[]
@@ -32,6 +33,49 @@ func shot(label: String) -> void:
 	var enemy_pose: Dictionary=goblin.actor.goblin_pose() if is_instance_valid(goblin.actor) else {}
 	var player_pose: Dictionary=world.player.combat_pose()
 	shots.append({"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
+
+# Separate real encounter for the new enemy phases. Positioning the
+# player is a fixture; do not set enemy timers, damage, pose or state.
+func preview_enemy_defense() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var g: Dictionary=world.combat.threats[4]
+	world.player.position=g.actor.position+Vector2(0,36)
+	await step(1)
+	world.player.position=g.actor.position+Vector2(38,0)
+	await step(28)
+	for i in range(50):
+		if g.actor.evade_progress>=0.0: break
+		await step(1)
+	if g.actor.goblin_pose().action!=Pose.GOBLIN_EVADE:
+		errors.append("actual enemy evade preparation not reached")
+		return
+	var origin: Vector2=g.actor.position
+	await step(4)
+	await shot("13-goblin-evade-preparation")
+	if g.actor.goblin_pose().action!=Pose.GOBLIN_EVADE or g.actor.position.distance_to(origin)>0.1:
+		errors.append("evade preparation did not stay stationary")
+	await step(10)
+	await shot("14-goblin-evade-motion")
+	if g.actor.goblin_pose().action!=Pose.GOBLIN_EVADE or g.actor.position.distance_to(origin)<=0.1:
+		errors.append("evade motion not rendered")
+	# Follow at a fixture distance, without setting the attack clock,
+	# until the heavy attack and its visibly raised club brace occur.
+	for i in range(200):
+		world.player.position=g.actor.position+Vector2(0,30)
+		await step(1)
+		if g.actor.guarding: break
+	if g.actor.goblin_pose().action!=Pose.GUARD:
+		errors.append("actual enemy guard not reached")
+		return
+	await shot("15-goblin-club-brace")
 
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -91,6 +135,7 @@ func run() -> void:
 	await shot("11-focus-contact")
 	await step(9)
 	await shot("12-focus-recovery")
+	await preview_enemy_defense()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")
