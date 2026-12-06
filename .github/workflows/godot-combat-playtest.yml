@@ -53,3 +53,24 @@ jobs:
           if (-not (Test-Path -LiteralPath $exe)) { throw 'Verified updater did not install executable' }
           $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "CARLOS_LOCAL_UPDATE PASS source=$env:GITHUB_SHA sha256=$hash"
+      - name: Package the verified installation for optional owner download
+        run: |
+          $package = Join-Path $PWD 'combat-windows'
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          $exe = Join-Path $env:RUNNER_TEMP 'Carlos-08D5-install/Game/Carlos-RPG.exe'
+          Copy-Item -LiteralPath $exe "$package/Carlos-RPG.exe"
+          Copy-Item docs/GODOT-08D5-owner-playtest.md "$package/PLAYTEST.md"
+          Copy-Item engineering/Launch-Godot08D5.ps1 "$package/Launch-Playtest.ps1"
+          curl.exe -fsSL --retry 3 'https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/LICENSE.txt' -o "$package/GODOT_LICENSE.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 3 'https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/COPYRIGHT.txt' -o "$package/GODOT_COPYRIGHT.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{ commit=$env:GITHUB_SHA; game_tree=$env:SOURCE_TREE; godot='4.7.2-stable'; run=$env:GITHUB_RUN_ID; executable='Carlos-RPG.exe'; sha256=$hash; local_verify='PASS' } | ConvertTo-Json | Set-Content "$package/BUILD.json" -Encoding utf8
+          "$hash  Carlos-RPG.exe" | Set-Content "$package/SHA256SUMS.txt" -Encoding ascii
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Carlos-08D5-Windows-Verified
+          path: combat-windows/
+          retention-days: 30
+          if-no-files-found: error

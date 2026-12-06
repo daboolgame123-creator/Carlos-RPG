@@ -31,6 +31,7 @@ try {
         throw "Export verification timed out. See $log"
     }
     if ($test.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'CARLOS_VERIFY PASS' -Quiet)) {
+        if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Write-Host }
         throw "Export verification failed. See $log"
     }
 

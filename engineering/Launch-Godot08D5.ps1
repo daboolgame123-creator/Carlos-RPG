@@ -1,11 +1,10 @@
 [CmdletBinding()]
-param()
+param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedCommit)
 $ErrorActionPreference = 'Stop'
-$expectedSource = 'dca966d4a2da83d09e6ffc881d2596d36079d917'
-$expectedTree = 'fe1b382491661ecd1492cd7bd8c4e3f8e5012220'
+$expectedSource = $ExpectedCommit
 $directory = $PSScriptRoot
 $manifest = Get-Content -LiteralPath (Join-Path $directory 'BUILD.json') -Raw | ConvertFrom-Json
-if ($manifest.verified_source -cne $expectedSource -or $manifest.game_tree -cne $expectedTree -or $manifest.executable -cne 'Carlos-RPG.exe') {
+if ($manifest.commit -cne $expectedSource -or $manifest.local_verify -cne 'PASS' -or $manifest.executable -cne 'Carlos-RPG.exe') {
     throw 'Playtest package does not match the verified combat source.'
 }
 $exe = Join-Path $directory 'Carlos-RPG.exe'
