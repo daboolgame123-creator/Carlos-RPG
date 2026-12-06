@@ -72,7 +72,9 @@ func disable_collisions() -> void:
 
 
 func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
-	if is_equal_approx(_warn_time, remaining) and _warn_aim == aim and _warn_duration == duration:
+	# Zero is a semantic transition, not an approximate visual update.
+	# A microscopic positive last tick must not suppress the clear.
+	if (_warn_time>0.0)==(remaining>0.0) and is_equal_approx(_warn_time, remaining) and _warn_aim == aim and _warn_duration == duration:
 		return
 	_warn_time = remaining
 	_warn_duration = duration

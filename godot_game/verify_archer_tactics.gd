@@ -2,9 +2,20 @@ extends "res://verify_cave_guardian.gd"
 const Tactics=preload("res://archer_tactics.gd")
 const Pose=preload("res://combat_pose.gd")
 const Actor=preload("res://actor.gd")
+const Monster=preload("res://monster_actor.gd")
 var observations: Array[Dictionary]=[]
 
 func model() -> void:
+	# Exercise the actual presentation setter at the exact float boundary.
+	var view:=Monster.new()
+	view.kind=&"archer"
+	view.physical_archer=true
+	view.show_warning(0.00000001,0.55,Vector2.RIGHT)
+	expect(view._warn_time>0.0 and view.archer_pose().action==Pose.ARCHER_DRAW,"positive final tell lost")
+	view.show_warning(0.0,0.55,Vector2.RIGHT)
+	view.strike()
+	expect(view._warn_time==0.0 and view.archer_pose().action==Pose.ARCHER_RELEASE and not view.archer_pose().nocked,"sub-epsilon warning masked release")
+	view.free()
 	var p: Dictionary=Combat.SPECIES[&"archer"]
 	expect(Tactics.intent(1.0,30.0,p)==&"rest","release not punishable")
 	expect(Tactics.intent(0.7,60.0,p)==&"retreat","close range retreat")
@@ -54,7 +65,7 @@ func real_encounter() -> void:
 	for i in range(45):
 		if not n.combat.enemy_shots.is_empty(): break
 		await step(n,1)
-	expect(n.combat.enemy_shots.size()==1 and g.actor.archer_pose().action==Pose.ARCHER_RELEASE and g.windup==0.0 and g.actor.position==origin,"missing single physical release")
+	expect(n.combat.enemy_shots.size()==1 and g.actor.archer_pose().action==Pose.ARCHER_RELEASE and g.windup==0.0 and g.actor._warn_time==0.0 and g.actor.position==origin,"missing single physical release or warning failed to clear")
 	if n.combat.enemy_shots.is_empty():
 		n.free(); await process_frame; return
 	var shot: Dictionary=n.combat.enemy_shots[0]

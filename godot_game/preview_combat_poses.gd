@@ -139,11 +139,13 @@ func preview_cave_archer() -> void:
 		errors.append("physical bow preview draw missing")
 		return
 	await shot("19-archer-draw-string")
+	var released:=false
 	for i in range(45):
-		if not world.combat.enemy_shots.is_empty(): break
+		released=world.combat.enemy_shots.any(func(arrow: Dictionary) -> bool: return arrow.owner==a.id)
+		if released: break
 		await step(1)
-	if world.combat.enemy_shots.is_empty() or a.actor.archer_pose().action!=Pose.ARCHER_RELEASE:
-		errors.append("physical bow preview release missing")
+	if not released or a.actor.archer_pose().action!=Pose.ARCHER_RELEASE or a.actor._warn_time!=0.0:
+		errors.append("physical bow preview release missing: "+str({"owned_arrow":released,"windup":a.windup,"warning":a.actor._warn_time,"swing":a.actor.swing,"pose":a.actor.archer_pose().action}))
 		return
 	await shot("20-archer-release")
 

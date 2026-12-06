@@ -637,6 +637,9 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 		# No tracking, retreat or cancellation on a player action once the
 		# bow is drawn. A wall still intercepts the actual projectile.
 		threat.windup=maxf(0.0,threat.windup-delta)
+		# 0.55s is exactly 33 nominal 60Hz ticks. A sub-epsilon
+		# floating remainder must not hold the draw pose or delay release.
+		if threat.windup<=ArcherTactics.EPS: threat.windup=0.0
 		actor.facing=threat.aim
 		actor.show_warning(threat.windup,profile.tell,threat.aim)
 		actor.drive(Vector2.ZERO,0.0,delta)
