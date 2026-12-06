@@ -23,6 +23,7 @@ const GUARDIAN_HOME := ORIGIN + Vector2(128,128)
 # New optional encounters in the 07D1 wings; original homes are immutable.
 const MINE_GOBLIN_ID := &"cave_mine_goblin"
 const MINE_GOBLIN_HOME := ORIGIN + Vector2(-176,272)
+const MINE_CACHE_POINT := ORIGIN + Vector2(-192,224)
 const DEEP_ARCHER_ID := &"cave_deep_archer"
 const DEEP_ARCHER_HOME := ORIGIN + Vector2(1200,368)
 # A single optional landmark in the existing west alcove, not new terrain.
@@ -62,10 +63,16 @@ const CRYSTALS := [Vector2(850, 270), Vector2(837, 375), Vector2(608, 198)]
 const CENTRAL_CRYSTAL := Vector2(432, 278)
 static var _glow_texture: GradientTexture2D
 var chest_opened := false
+var mine_cache_opened := false
 
 func set_chest_opened(value: bool) -> void:
 	if chest_opened == value: return
 	chest_opened = value
+	queue_redraw()
+
+func set_mine_cache_opened(value: bool) -> void:
+	if mine_cache_opened == value: return
+	mine_cache_opened = value
 	queue_redraw()
 
 static func contains(point: Vector2) -> bool:
@@ -153,7 +160,10 @@ func _draw() -> void:
 			var cell := Vector2i(x,y)
 			var p := Vector2(cell*TILE)
 			if walkable_cell(cell):
-				draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#56594e"))
+				var floor_color := Color("#56594e")
+				if x < 2 and y >= 6 and y < 12: floor_color = Color("#645c4b")
+				elif x >= 31 and y >= 3 and y < 13: floor_color = Color("#535c54")
+				draw_rect(Rect2(p,Vector2(TILE,TILE)),floor_color)
 				if not walkable_cell(cell+Vector2i(0,-1)):
 					draw_rect(Rect2(p,Vector2(TILE,3)),Color("#303d37"))
 				continue
@@ -174,6 +184,7 @@ func _draw() -> void:
 		if contains_floor(ORIGIN+p) and contains_floor(ORIGIN+p+Vector2(6,2)):
 			draw_rect(Rect2(p,Vector2(random.randi_range(2,6),1)),Color("#686b59") if i%3 == 0 else Color("#4c5349"))
 	for cell in ROCKS: _stone(Vector2(cell*TILE)+Vector2(16,23))
+	_draw_wing_details()
 	# Same wood post and compact gold lamp used along the exterior roads.
 	for point in TORCHES:
 		draw_rect(Rect2(point+Vector2(-1,-24),Vector2(3,28)),Color("#3e3430"))
@@ -237,6 +248,40 @@ func _draw() -> void:
 	draw_rect(Rect2(door+Vector2(23,-15),Vector2(6,26)),Color("#8d7862"))
 	draw_rect(Rect2(door-Vector2(25,15),Vector2(50,5)),Color("#a18b70"))
 	draw_rect(Rect2(door-Vector2(20,-10),Vector2(40,3)),Color("#c3a875"))
+
+# Floor-level props retain the muted pixel palette and do not block combat.
+# Ore chips are visual traces, not renewable sources.
+func _draw_wing_details() -> void:
+	for x in range(-204, 33, 16):
+		draw_rect(Rect2(Vector2(x,310),Vector2(5,25)),Color("#483d34"))
+		draw_rect(Rect2(Vector2(x,311),Vector2(3,20)),Color("#83684d"))
+	for y in [316,329]:
+		draw_line(Vector2(-205,y),Vector2(-62,y),Color("#929080"),3)
+		draw_line(Vector2(-44,y),Vector2(38,y+2),Color("#777a70"),3)
+	for p in [Vector2(-202,365),Vector2(-122,212),Vector2(32,365)]:
+		for offset in [Vector2(-6,2),Vector2(0,-3),Vector2(5,3)]:
+			draw_rect(Rect2(p+offset,Vector2(5,4)),Color("#888477"))
+			draw_rect(Rect2(p+offset,Vector2(2,1)),Color("#b6af97"))
+	var cache := MINE_CACHE_POINT-ORIGIN
+	draw_rect(Rect2(cache+Vector2(-14,-9),Vector2(28,14)),Color("#3f352b"))
+	draw_rect(Rect2(cache+Vector2(-12,-7),Vector2(24,10)),Color("#8e6d4e"))
+	for x in [-9,6]:
+		draw_rect(Rect2(cache+Vector2(x,-8),Vector2(3,12)),Color("#b2a17e"))
+	if mine_cache_opened:
+		draw_rect(Rect2(cache+Vector2(-11,-6),Vector2(22,6)),Color("#302c27"))
+		draw_rect(Rect2(cache+Vector2(-14,-15),Vector2(28,7)),Color("#62513e"))
+	else:
+		draw_rect(Rect2(cache+Vector2(-14,-12),Vector2(28,5)),Color("#aa926e"))
+		draw_rect(Rect2(cache+Vector2(-2,-8),Vector2(4,4)),Color("#c1b28a"))
+	# Low, flat target boards suggest an old shooting practice area.
+	for p in [Vector2(1208,152),Vector2(1208,248)]:
+		draw_rect(Rect2(p+Vector2(-15,-12),Vector2(30,24)),Color("#3f3b31"))
+		draw_rect(Rect2(p+Vector2(-12,-9),Vector2(24,18)),Color("#8c7958"))
+		draw_circle(p,7,Color("#a16c50"))
+		draw_circle(p,3,Color("#e0c491"))
+		draw_line(p+Vector2(-20,8),p+Vector2(-9,1),Color("#a39170"),2)
+	for y in [176,272,304]:
+		draw_line(Vector2(1184,y),Vector2(1194,y-4),Color("#8e8872"),2)
 
 func _stone(p: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([p+Vector2(-15,3),p+Vector2(-12,-6),p+Vector2(-4,-12),

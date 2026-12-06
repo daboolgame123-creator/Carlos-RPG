@@ -276,7 +276,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		state = _expand_cave_roster(state)
 		checked = validate(state)
 		if not checked.ok: return checked
-	if state.extensions.has(&"armory") and state.extensions[&"armory"].version == 1:
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version in [1,2]:
 		state = _upgrade_cave_rewards(state)
 		checked = validate(state)
 		if not checked.ok: return checked

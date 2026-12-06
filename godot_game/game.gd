@@ -539,7 +539,9 @@ func _cave_chest_guard_defeated() -> bool:
 
 func _sync_cave_chest() -> void:
 	var cave: Variant = stream.loaded.get(CaveInterior.REGION_ID)
-	if is_instance_valid(cave): cave.set_chest_opened(armory.cave_chest_opened())
+	if is_instance_valid(cave):
+		cave.set_chest_opened(armory.cave_chest_opened())
+		cave.set_mine_cache_opened(armory.mine_cache_opened())
 
 func _open_cave_chest() -> bool:
 	if not session_started or not _near_cave_chest(): return false
@@ -554,11 +556,32 @@ func _open_cave_chest() -> bool:
 	hud.notify("وجدت نصل الرحّال! جهّزه من حقيبتك عبر I.")
 	return true
 
+func _near_mine_cache() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.MINE_CACHE_POINT) \
+		and not combat._blocked(player.position,CaveInterior.MINE_CACHE_POINT)
+
+func _open_mine_cache() -> bool:
+	if not session_started or not _near_mine_cache(): return false
+	if armory.mine_cache_opened():
+		hud.notify("صندوق المنجم فارغ.")
+		return false
+	for threat in combat.extra_threats:
+		if threat.id != CaveInterior.MINE_GOBLIN_ID: continue
+		if threat.hp != 0 or not lifecycle.spawned(threat.id):
+			hud.notify("تخلص من حارس المنجم أولًا.")
+			return false
+		if not armory.claim_mine_axe(): return false
+		_sync_cave_chest()
+		hud.notify("وجدت فأس المنجمي! يمكنك تجهيزها من حقيبتك.")
+		return true
+	return false
+
 func _interact() -> void:
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT): _cross_cave(false)
 		elif not combat.collect_loot():
 			if _near_cave_chest(): _open_cave_chest()
+			elif _near_mine_cache(): _open_mine_cache()
 			else: _read_cave_inscription()
 		return
 	if _near(CaveInterior.OUTSIDE_PORTAL):
@@ -683,6 +706,7 @@ func _update_context(discover := true) -> void:
 		if _near(CaveInterior.EXIT_POINT): hint = "E · الخروج من كهف الصخر"
 		elif not combat.has_loot_nearby():
 			if _near_cave_chest(): hint = "E · تفقد الصندوق" if armory.cave_chest_opened() else "E · فتح صندوق الرحّال"
+			elif _near_mine_cache(): hint = "E · تفقد صندوق المنجم" if armory.mine_cache_opened() else "E · فتح صندوق المنجم"
 			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
 		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"

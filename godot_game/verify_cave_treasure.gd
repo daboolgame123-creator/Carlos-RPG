@@ -33,13 +33,14 @@ func run() -> void:
 	var n = game()
 	var original: Dictionary = n._snapshot.capture(n)
 	expect(Cave.contains_floor(Cave.CHEST_POINT),"chest is outside floor")
-	expect(n.armory.state.version == 2 and n.armory.state.owners[Armory.CAVE_BLADE] == Armory.CAVE_OWNER,"missing finite chest")
+	expect(n.armory.state.version == 3 and n.armory.state.owners[Armory.CAVE_BLADE] == Armory.CAVE_OWNER,"missing finite chest")
 	expect(n.armory.owned_items() == [&"starter_sword"] and not n.combat.equip(Armory.CAVE_BLADE),"free equipment at birth")
 	expect(not n._open_cave_chest() and n._snapshot.capture(n)==original,"remote open mutated world")
 	# Exact v1 contract, with every other field unchanged.
 	var prior: Dictionary = original.duplicate(true)
 	prior.extensions.armory.version = 1
 	prior.extensions.armory.owners.erase(Armory.CAVE_BLADE)
+	prior.extensions.armory.owners.erase(Armory.MINE_AXE)
 	expect(n._snapshot.validate(prior).ok,"old armory format rejected")
 	var migrated = game(prior)
 	expect(migrated.load_result.ok and migrated._snapshot.capture(migrated)==original,"old armory migration changed prior progress or granted loot")
@@ -47,7 +48,7 @@ func run() -> void:
 	migrated.free(); await process_frame
 	var malformed: Dictionary = original.duplicate(true)
 	malformed.extensions.armory.owners.erase(Armory.CAVE_BLADE)
-	expect(not n._snapshot.validate(malformed).ok,"missing v2 item accepted")
+	expect(not n._snapshot.validate(malformed).ok,"missing v3 item accepted")
 	malformed = original.duplicate(true)
 	malformed.extensions.armory.owners[&"oak_sword"] = Armory.CAVE_OWNER
 	expect(not n._snapshot.validate(malformed).ok,"unrelated item assigned to chest")
