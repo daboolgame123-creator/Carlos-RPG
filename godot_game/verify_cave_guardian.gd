@@ -127,7 +127,13 @@ func run() -> void:
 	forged.extensions.lifecycle.lives[Cave.GUARDIAN_ID].generation = 1
 	expect(not n._snapshot.validate(forged).ok,"forged second guardian life accepted")
 	forged = dead.duplicate(true)
-	forged.extensions.lifecycle.extra[-1].step_clock = 3.0
+	var found_guardian := false
+	for record in forged.extensions.lifecycle.extra:
+		if record.id == Cave.GUARDIAN_ID:
+			record.step_clock = 3.0
+			found_guardian = true
+			break
+	expect(found_guardian,"guardian absent from forged fixture")
 	expect(not n._snapshot.validate(forged).ok,"invalid guardian move accepted")
 	n = await roundtrip(n,"defeated")
 	threat = guardian(n)
