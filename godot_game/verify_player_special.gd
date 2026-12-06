@@ -1,10 +1,12 @@
 extends "res://verify_cave_guardian.gd"
 const Special = preload("res://player_special.gd")
 const Actor = preload("res://actor.gd")
+const Combo = preload("res://sword_combo.gd")
+const Resources = preload("res://combat_resources.gd")
 
 func release_movement() -> void:
 	for action in [&"move_left",&"move_right",&"move_up",&"move_down",&"run"]:
-		Input.action_release(action)
+		if InputMap.has_action(action): Input.action_release(action)
 
 func press(n: Node,keycode:=KEY_Q) -> void:
 	var key:=InputEventKey.new()
@@ -19,24 +21,31 @@ func timing(rate: int) -> void:
 	await physics_frame; await physics_frame
 	expect(not n._snapshot.capture(n).extensions.has(&"special"),"idle changed legacy save")
 	var origin: Vector2=n.player.position
+	var energy: float=n.combat.resources.state.stamina
 	Input.action_press(&"move_right")
+	Input.action_press(&"run")
 	press(n)
 	await step(n,1)
 	release_movement()
-	expect(n.combat.special.active() and n.player.special_family==&"sword" and n.hud._special_card.visible,"Q not committed x"+str(rate))
-	expect(n.combat.special.state.direction==Vector2.RIGHT,"Q direction not locked")
+	expect(n.combat.sword_focus_active() and not n.combat.special.active() and n.player.special_family==&"" and n.hud._special_card.visible and n.hud._special_label.text.contains("ضربة مركزة"),"Q not committed x"+str(rate))
+	expect(n.combat.sword_combo.state.aim==Vector2.RIGHT,"Q direction not locked")
+	expect(absf(n.player.position.x-origin.x-n.progression.walk_speed()*0.42/60.0)<0.1 and not n.player.running,"focused first-frame movement")
+	expect(is_equal_approx(n.combat.resources.state.stamina,energy-22.0),"Q cost or sprint overlapped")
+	var after_start: Vector2=n.player.position
 	Input.action_press(&"move_left")
 	press(n,KEY_V); press(n,KEY_F); press(n)
 	n._attack_pending=true
 	n._attack_direction=Vector2.LEFT
 	n._interact_pending=true
 	await step(n,19)
-	expect(n.player.position==origin and n.player.facing==Vector2.RIGHT and n.combat.special.active(),"windup moved or turned")
-	expect(not n.dodge.active() and not n.combat.guard.active() and n.combat._attack_cooldown==0.0,"defence or regular attack overlapped")
+	expect(absf(n.player.position.x-after_start.x+19.0*n.progression.walk_speed()*0.42/60.0)<0.3 and n.player.facing==Vector2.RIGHT and n.combat.sword_focus_active(),"focused windup froze or turned")
+	expect(not n.dodge.active() and not n.combat.guard.active() and is_equal_approx(n.combat.resources.state.stamina,energy-22.0),"defence or regular attack overlapped")
 	expect(not n.combat.can_switch_weapon(),"switch permitted during windup")
-	await step(n,1)
+	await step(n,2)
 	release_movement()
-	expect(not n.combat.special.active() and n.player.special_family==&"" and absf(n.combat.special.state.cooldown-2.65)<0.00001,"wrong impact time x"+str(rate))
+	expect(n.combat.sword_focus_active() and not n.combat.focus_preparing() and absf(n.combat.special.state.cooldown-(3.0-22.0/60.0))<0.00001,"wrong contact/recovery time")
+	await step(n,17)
+	expect(not n.combat.sword_focus_active() and n.player.combat_pose().action==&"idle","focus recovery did not finish")
 	var cooldown: float=n.combat.special.state.cooldown
 	# Legacy armory fixture supplies conserved existing pieces only to this test.
 	n.armory.attach_legacy(&"sword")
@@ -50,13 +59,13 @@ func timing(rate: int) -> void:
 	await step(n,5)
 	expect(n._snapshot.capture(n)==paused,"pause advanced special")
 	n._resume_session()
-	await step(n,158)
+	await step(n,140)
 	expect(n.combat.special.state==Special.idle() and not n._snapshot.capture(n).extensions.has(&"special") and n.hud._special_bar.value==1.0,"shared cooldown not canonical")
 	expect(n.world_audit().valid,"special changed world ledger")
-	print("CARLOS_SPECIAL_RATE ",JSON.stringify({"rate":rate,"sword_windup":0.35,"shared_cooldown":3.0}))
+	print("CARLOS_SPECIAL_RATE ",JSON.stringify({"rate":rate,"sword_contact":Combo.contact_time(Combo.FOCUS,0.32),"shared_cooldown":3.0}))
 	n.free(); await process_frame
 
-func boss_disk() -> void:
+func legacy_boss_disk() -> void:
 	var n=game()
 	n.stream.ensure_region(&"hollow")
 	n.player.position=Cave.OUTSIDE_PORTAL
@@ -66,9 +75,13 @@ func boss_disk() -> void:
 	await step(n,1)
 	var t: Dictionary=guardian(n)
 	var hp: int=t.hp
-	# Face the other way: the sword's full circle still reaches the boss.
+	# Construct the exact previously supported in-flight Q representation.
+	# This is a migration fixture, not a path for new Q inputs.
 	n.player.facing=Vector2.RIGHT
-	press(n)
+	expect(n.combat.special.begin(&"sword",Vector2.RIGHT),"legacy special fixture")
+	expect(n.combat.resources.spend_stamina(Resources.FOCUS_COST),"legacy special cost fixture")
+	n.combat.player_attacked.emit()
+	n.combat.sync_special_view()
 	await step(n,5)
 	expect(t.hp==hp and n.combat.special.active(),"damage applied before preparation")
 	var active: Dictionary=n._snapshot.capture(n)
@@ -97,7 +110,55 @@ func boss_disk() -> void:
 	press(n)
 	await step(n,1)
 	expect(t.hp==hp-2 and not n.combat.special.active(),"reload bypassed cooldown")
-	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"special damaged ownership or save")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"legacy special damaged ownership or save")
+	n.free(); await process_frame
+
+func focus_disk() -> void:
+	var n=game()
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact()
+	await step(n,2)
+	n.player.position=Cave.GUARDIAN_HOME+Vector2(32,0)
+	await step(n,1)
+	var t: Dictionary=guardian(n)
+	var hp: int=t.hp
+	n.combat.road_claims[t.id]=1
+	n.player.facing=Vector2.LEFT
+	press(n)
+	await step(n,5)
+	expect(t.hp==hp and n.combat.sword_focus_active(),"focus damaged before preparation")
+	var active: Dictionary=n._snapshot.capture(n)
+	expect(n._snapshot.validate(active).ok and active.extensions.sword_combo.move==Combo.FOCUS,"focused snapshot invalid")
+	for variant in range(6):
+		var bad: Dictionary=active.duplicate(true)
+		match variant:
+			0: bad.extensions.erase(&"special")
+			1: bad.extensions.special.cooldown=2.0
+			2: bad.extensions.sword_combo.aim=Vector2(2,0)
+			3: bad.extensions.sword_combo.elapsed=0.9
+			4: bad.combat.attack_cooldown=0.0
+			5: bad.extensions.dodge={"version":1,"remaining":0.2,"cooldown":0.9,"direction":Vector2.RIGHT}
+		expect(not n._snapshot.validate(bad).ok,"forged focus accepted "+str(variant))
+	n=await roundtrip(n,"focused-pre-contact")
+	t=guardian(n)
+	n.combat.road_claims[t.id]=1
+	expect(n.combat.sword_focus_active() and t.hp==hp and n.player.combat_pose().action==&"sword_combo_4","focus state/pose lost")
+	await step(n,16)
+	expect(t.hp==hp and n.combat.focus_preparing(),"focused contact early")
+	await step(n,1)
+	expect(t.hp==hp-4 and not n.combat.focus_preparing() and n.combat.sword_focus_active(),"focused contact failed")
+	expect(n.progression.state.encounters[t.id].player_damage==4,"focused damage bypassed progression")
+	var after: Dictionary=n._snapshot.capture(n)
+	n=await roundtrip(n,"focused-post-contact")
+	t=guardian(n)
+	n.combat.road_claims[t.id]=1
+	expect(n._snapshot.capture(n)==after,"focused post-contact restore")
+	press(n); await step(n,17)
+	expect(t.hp==hp-4 and not n.combat.sword_focus_active(),"focused impact replayed or Q bypassed recovery")
+	press(n); await step(n,1)
+	expect(t.hp==hp-4 and not n.combat.sword_focus_active(),"Q bypassed shared cooldown")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"focus violated save or conservation")
 	n.free(); await process_frame
 
 func place(t: Dictionary,where: Vector2,heading:=Vector2.LEFT) -> void:
@@ -130,13 +191,14 @@ func arena() -> void:
 	var rear: Dictionary=c.threats[1]
 	var blocked: Dictionary=c.threats[2]
 	var distant: Dictionary=c.threats[3]
-	place(front,p.position+Vector2(44,0))
-	place(rear,p.position+Vector2(-44,0))
-	place(blocked,p.position+Vector2(0,40))
-	place(distant,p.position+Vector2(0,-65))
+	place(front,p.position+Vector2(30,0))
+	place(rear,p.position+Vector2(-30,0))
+	place(blocked,p.position+Vector2(30,20))
+	place(distant,p.position+Vector2(65,0))
+	for target in [front,rear,blocked,distant]: c.road_claims[target.id]=1
 	var wall:=StaticBody2D.new()
 	wall.collision_layer=1; wall.collision_mask=0
-	wall.position=p.position+Vector2(0,20)
+	wall.position=p.position+Vector2(15,10)
 	var hitbox:=CollisionShape2D.new()
 	var rect:=RectangleShape2D.new()
 	rect.size=Vector2(24,4)
@@ -146,11 +208,15 @@ func arena() -> void:
 	expect(c._blocked(p.position,blocked.actor.position),"fixture wall not solid")
 	var hp: Array=[front.hp,rear.hp,blocked.hp,distant.hp]
 	expect(c.begin_special(Vector2.RIGHT),"arena sword special start")
-	# Resolve at the committed tick before ordinary enemy movement.
+	# Contact occurs at 0.352s, with no widened physical range or rear hit.
 	c.tick(0.35)
-	expect(front.hp==hp[0]-2 and rear.hp==hp[1]-2,"circle missed front or rear")
-	expect(blocked.hp==hp[2] and distant.hp==hp[3],"circle reached through wall or beyond radius")
-	expect(not c.special.active(),"circle did not settle")
+	expect(front.hp==hp[0] and rear.hp==hp[1],"focus damage before contact")
+	c.tick(0.01)
+	expect(front.hp==hp[0]-4 and rear.hp==hp[1],"focused hit missed front or hit rear")
+	expect(blocked.hp==hp[2] and distant.hp==hp[3],"focus reached through wall or beyond blade reach")
+	expect(c.sword_focus_active() and not c.can_switch_weapon(),"focus recovery not enforced")
+	c.tick(0.30)
+	expect(not c.sword_focus_active(),"focus did not settle")
 	# Move existing arena actors out of the way; compare normal axe and
 	# special against the same actual armored enemy facing its attacker.
 	wall.free()
@@ -175,7 +241,7 @@ func arena() -> void:
 	expect(c.begin_special(Vector2.RIGHT),"axe special start")
 	c.tick(0.40)
 	expect(armor.hp==6 and front.hp==front_hp,"breaker failed full 4 damage or nearest-only hit: "+str(armor.hp))
-	print("CARLOS_SPECIAL_ARENA ",JSON.stringify({"circle_targets":2,"wall_blocked":blocked.hp==hp[2],"normal_axe_damage":2,"breaker_damage":10-armor.hp}))
+	print("CARLOS_SPECIAL_ARENA ",JSON.stringify({"focused_damage":4,"rear_untouched":rear.hp==hp[1],"wall_blocked":blocked.hp==hp[2],"normal_axe_damage":2,"breaker_damage":10-armor.hp}))
 	scene.free(); await process_frame
 
 func restrictions() -> void:
@@ -184,7 +250,7 @@ func restrictions() -> void:
 	n._toggle_atlas()
 	press(n)
 	await step(n,1)
-	expect(not n.combat.special.active(),"modal special")
+	expect(not n.combat.special.active() and not n.combat.sword_focus_active(),"modal special")
 	n.atlas.close()
 	n.armory.attach_legacy(&"sword")
 	expect(n.combat.equip(&"bow"),"bow fixture")
@@ -196,7 +262,8 @@ func restrictions() -> void:
 func run() -> void:
 	release_movement()
 	for rate in [1,2,4]: await timing(rate)
-	await boss_disk()
+	await legacy_boss_disk()
+	await focus_disk()
 	await arena()
 	await restrictions()
 	release_movement()

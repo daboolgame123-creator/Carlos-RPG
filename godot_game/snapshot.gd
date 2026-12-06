@@ -170,10 +170,14 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_COMBAT_RESOURCES_INVALID")
 	if state.extensions.has(&"sword_combo"):
 		var combo: Variant=state.extensions[&"sword_combo"]
-		if not SwordCombo.validate(combo) or combo.move not in [1,2,3]:
+		if not SwordCombo.validate(combo) or combo.move not in [1,2,3,SwordCombo.FOCUS]:
 			return _bad("SNAPSHOT_SWORD_COMBO_INVALID")
 		if state.combat.weapon_id!=&"sword" or state.combat.pending_weapon!=&"" or state.combat.effect.time_left>0.0 or absf(state.combat.attack_cooldown-(SwordCombo.duration(combo.move,combo.period)-combo.elapsed))>0.00001:
 			return _bad("SNAPSHOT_SWORD_COMBO_CLOCK_INVALID")
+		if combo.move==SwordCombo.FOCUS:
+			var shared: Dictionary=state.extensions.get(&"special",{})
+			if shared.is_empty() or shared.remaining!=0.0 or absf(shared.cooldown-(Special.COOLDOWN-combo.elapsed))>0.00001:
+				return _bad("SNAPSHOT_SWORD_FOCUS_CLOCK_INVALID")
 	var growth: Variant = state.extensions.get(&"progression", {})
 	var has_lifecycle: bool = state.extensions.has(&"lifecycle")
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
@@ -249,6 +253,8 @@ func validate(state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"sword_combo"):
 		if state.player.hp<=0 or state.extensions.get(&"mount",{}).get("mounted",false) or state.extensions.get(&"dodge",{}).get("remaining",0.0)>0.0 or state.extensions.get(&"guard",{}).get("remaining",0.0)>0.0 or state.extensions.get(&"special",{}).get("remaining",0.0)>0.0:
 			return _bad("SNAPSHOT_SWORD_COMBO_CONTEXT_INVALID")
+		if state.extensions[&"sword_combo"].move==SwordCombo.FOCUS and not state.economy.player_job.is_empty():
+			return _bad("SNAPSHOT_SWORD_FOCUS_CONTEXT_INVALID")
 	if state.extensions.has(&"mount") and state.extensions[&"mount"].mounted and not state.economy.player_job.is_empty():
 		return _bad("SNAPSHOT_MOUNT_WORK_INVALID")
 	if state.extensions.has(&"economic_recovery"):

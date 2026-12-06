@@ -15,3 +15,5 @@ Status: pending human acceptance; do not block development on computer availabil
 | D5-H01 | Fight the redesigned goblin using stamina, normal/focus strikes and defenses | Fair anticipation, meaningful attack opportunities, readable recovery, no input-reading or unfair simultaneous attacks | Pending |
 
 Owner feedback on 2026-12-06: vary enemy hit color/flash and reaction opposite the strike; investigate stronger alternatives if appropriate. Effects are design goals, not instructions to copy every effect literally. Keep 08D4 separate from combo timing. Physical knockback/stagger changes must be distinguished from purely visual feedback and must preserve collision, world time and save rules.
+
+Owner clarification on 2026-12-06: world time acceleration ×1/×2/×4 was primarily built to test the independent simulation. Do not expand combat testing at accelerated rates. New owner-facing combat playtests use ×1. Retain existing regression safeguards without designing around accelerated combat. Future use as a waiting/travel feature, possible player movement lock at higher rates and forced return to normal on danger are proposals, not approved changes.

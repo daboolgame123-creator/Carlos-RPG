@@ -63,7 +63,7 @@ func player_actions() -> void:
 	expect(guarded.action==Pose.GUARD and is_equal_approx(guarded.weapon_angle,PI*0.5),"guard blade pose missing")
 	await step(n,73)
 	press(n,KEY_Q); await step(n,9)
-	expect(n.player.combat_pose().action==Pose.SPECIAL and n.player.combat_pose().body.length()>0.1,"special pose did not prepare")
+	expect(n.player.combat_pose().action==&"sword_combo_4" and n.player.combat_pose().body.length()>0.1,"focused sword pose did not prepare")
 	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"presentation changed model validity")
 	n.free(); await process_frame
 

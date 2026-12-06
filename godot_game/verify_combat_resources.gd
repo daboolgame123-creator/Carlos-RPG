@@ -51,7 +51,7 @@ func actions() -> void:
 	await step(n,19)
 	press(n,KEY_Q)
 	await step(n,1)
-	expect(equal(r.state.stamina,70.0) and n.combat.special.active(),"committed Q cost")
+	expect(equal(r.state.stamina,70.0) and n.combat.sword_focus_active(),"committed Q cost")
 	press(n,KEY_Q); press(n,KEY_F); press(n,KEY_V)
 	await step(n,1)
 	expect(equal(r.state.stamina,70.0) and not n.combat.guard.active() and not n.dodge.active(),"simultaneous denial charged cost")
@@ -157,17 +157,19 @@ func persistence() -> void:
 			7: bad.extensions.combat_resources.stamina=100.0
 			8: bad.extensions.combat_resources=ResourceModel.initial()
 		expect(not n._snapshot.validate(bad).ok,"invalid resource snapshot accepted "+str(mode))
-	# Genuine old contract shape: no new extension and all other fields
-	# preserved, including the pre-resource committed action.
+	# Legacy committed sword Q shape from before resources and the combo.
 	var prior: Dictionary=saved.duplicate(true)
 	prior.extensions.erase(&"combat_resources")
+	prior.extensions.erase(&"sword_combo")
+	prior.combat.attack_cooldown=0.0
+	prior.extensions.special={"version":1,"family":&"sword","remaining":0.35-1.0/60.0,"cooldown":3.0-1.0/60.0,"direction":prior.player.facing}
 	var old=game(prior)
-	expect(old.load_result.ok and old.combat.resources.full() and old._snapshot.capture(old)==prior,"legacy snapshot migration")
+	expect(old.load_result.ok and old.combat.resources.full() and old.combat.special.active() and old._snapshot.capture(old)==prior,"legacy snapshot migration")
 	old.free(); await process_frame
 	n=await roundtrip(n,"combat-resources-active")
-	expect(n._snapshot.capture(n)==saved and n.combat.special.active(),"disk lost active resource timing")
+	expect(n._snapshot.capture(n)==saved and n.combat.sword_focus_active(),"disk lost active resource timing")
 	await step(n,20)
-	expect(not n.combat.special.active() and equal(n.combat.resources.state.stamina,78.0) and equal(n.combat.resources.state.mana,75.0),"resume charged twice or regenerated early")
+	expect(n.combat.sword_focus_active() and n.combat.focus_preparing() and equal(n.combat.resources.state.stamina,78.0) and equal(n.combat.resources.state.mana,75.0),"resume charged twice or regenerated early")
 	expect(equal(n.hud._stamina_bar.value,78.0) and equal(n.hud._mana_bar.value,75.0),"restored HUD values")
 	var pool: Dictionary=n.combat.resources.state.duplicate()
 	n.stream.ensure_region(&"hollow")

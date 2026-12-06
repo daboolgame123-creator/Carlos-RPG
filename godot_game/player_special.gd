@@ -15,6 +15,14 @@ static func idle() -> Dictionary:
 func active() -> bool:
 	return state.remaining>0.0
 
+# Sword focus uses the combo timeline; this model retains only its shared Q
+# recovery clock. The legacy active sword shape remains readable from disk.
+func start_cooldown() -> bool:
+	if state.cooldown>0.0: return false
+	state=idle()
+	state.cooldown=COOLDOWN
+	return true
+
 func begin(family: StringName, direction: Vector2) -> bool:
 	if state.cooldown>0.0 or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
 	state={"version":1,"remaining":DATA[family].windup,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}

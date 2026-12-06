@@ -221,6 +221,9 @@ func _advance_sword_combo(delta: float) -> void:
 				if player.hp<=0 or player.mounted or weapon_id!=&"sword" or armory.equipped_family()!=&"sword": continue
 				var profile:=weapon_profile(&"sword")
 				profile.damage=maxi(1,roundi(float(profile.damage)*SwordCombo.damage_factor(event.move)))
+				# Focus is a narrower forward strike, not the old all-around attack.
+				# Keep the equipped sword's physical reach and ordinary armor rules.
+				if event.move==SwordCombo.FOCUS: profile.cone=maxf(0.65,profile.cone)
 				player.facing=event.aim
 				player.strike(profile.range)
 				# The authoritative combo pose replaces the old independent swing animation.
@@ -230,6 +233,23 @@ func _advance_sword_combo(delta: float) -> void:
 
 func sword_movement_factor() -> float:
 	return SwordCombo.movement_factor(sword_combo.state.move)
+
+func sword_focus_active() -> bool:
+	return sword_combo.state.move==SwordCombo.FOCUS
+
+func focus_preparing() -> bool:
+	return sword_focus_active() and sword_combo.state.elapsed<SwordCombo.contact_time(SwordCombo.FOCUS,sword_combo.state.period)
+
+func special_title() -> String:
+	if weapon_id==&"sword" and not special.active(): return "ضربة مركزة"
+	return Special.DATA.get(weapon_id,{}).get("title","")
+
+func cancel_sword_focus() -> void:
+	if not sword_focus_active(): return
+	sword_combo.reset()
+	_attack_cooldown=0.0
+	player.swing=0.0
+	sync_combat_presentation()
 
 func special_profile(family: StringName) -> Dictionary:
 	var definition: Dictionary=Special.DATA[family]
@@ -243,6 +263,15 @@ func special_profile(family: StringName) -> Dictionary:
 func begin_special(aim: Vector2) -> bool:
 	if player.mounted or player.hp<=0 or not Special.DATA.has(weapon_id) or armory.equipped_family()!=weapon_id or not can_switch_weapon() or _attack_cooldown>0.0: return false
 	if special.state.cooldown>0.0: return false
+	if weapon_id==&"sword":
+		var outcome:=sword_combo.request_focus(aim,weapon_profile(weapon_id).cooldown,resources)
+		if outcome==&"stamina_low": resource_rejected()
+		if outcome!=&"started": return false
+		special.start_cooldown()
+		_start_sword_stroke(sword_combo.state.aim)
+		_attack_cooldown=sword_combo.remaining()
+		sync_combat_presentation()
+		return true
 	if not resources.can_spend_stamina(Resources.FOCUS_COST):
 		resource_rejected()
 		return false

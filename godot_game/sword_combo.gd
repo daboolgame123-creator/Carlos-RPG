@@ -1,5 +1,5 @@
 extends RefCounted
-## GODOT-08D3 timing prototype. No gameplay callers yet.
+## GODOT-08D3 authoritative sword timeline for normal and focused strokes.
 ## The existing resource pool is the only authority for spending stamina.
 ## One elapsed clock drives contact, recovery and the sampled visual pose.
 const Resources = preload("res://combat_resources.gd")

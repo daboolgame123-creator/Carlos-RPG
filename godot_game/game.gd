@@ -306,6 +306,8 @@ func _physics_process(delta: float) -> void:
 	if combat.special.active() and (not dodge_allowed or combat.special.state.family!=combat.weapon_id):
 		combat.special.cancel()
 		combat.sync_special_view()
+	if combat.sword_focus_active() and (not dodge_allowed or combat.weapon_id!=&"sword"):
+		combat.cancel_sword_focus()
 	if combat.guard.active() and not guard_allowed: combat.guard.cancel()
 	if dodge.active() and not dodge_allowed: dodge.cancel()
 	if _dodge_pending:
@@ -327,8 +329,9 @@ func _physics_process(delta: float) -> void:
 		if dodge_allowed and not guarding_this_frame and not dodging_this_frame:
 			var heading: Vector2=player.facing if direction.is_zero_approx() else direction
 			combat.begin_special(heading)
-	var special_this_frame: bool=combat.special.active()
-	if special_this_frame:
+	var legacy_special_this_frame: bool=combat.special.active()
+	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active()
+	if legacy_special_this_frame:
 		player.facing=combat.special.state.direction
 		direction=Vector2.ZERO
 		speed=0.0
@@ -632,7 +635,7 @@ func _near_cave_contact() -> StringName:
 	return nearest
 
 func _talk_cave_contact() -> bool:
-	if _modal_open() or dodge.active() or combat.guard.active() or combat.special.active(): return false
+	if _modal_open() or dodge.active() or combat.guard.active() or combat.special.active() or combat.sword_focus_active(): return false
 	var id := _near_cave_contact()
 	if id == &"": return false
 	hud.notify("%s: %s" % [residents[id].definition.title,CAVE_RUMORS[id]])
@@ -871,7 +874,7 @@ func _update_context(discover := true) -> void:
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
 	hud.show_dodge(dodge.state.cooldown,Dodge.COOLDOWN,combat.resources.can_spend_stamina(Resources.DODGE_COST))
 	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.state.cooldown,Guard.COOLDOWN,combat.resources.can_spend_stamina(Resources.GUARD_COST))
-	hud.show_special(Special.DATA.get(combat.weapon_id,{}).get("title",""),combat.special.active(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.FOCUS_COST))
+	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.FOCUS_COST))
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)

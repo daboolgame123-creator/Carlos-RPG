@@ -79,6 +79,15 @@ func run() -> void:
 	await shot("07-ground-roll")
 	await step(7)
 	await shot("08-roll-recovery")
+	world.player.facing=Vector2.UP
+	press(KEY_Q); await step(1)
+	await shot("09-focus-preparation")
+	await step(10)
+	await shot("10-focus-loaded")
+	await step(11)
+	await shot("11-focus-contact")
+	await step(9)
+	await shot("12-focus-recovery")
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")
