@@ -34,7 +34,9 @@ func shot(label: String) -> void:
 	var player_pose: Dictionary=world.player.combat_pose()
 	var archer_data: Dictionary=world.combat.extra_threats[2]
 	var archer_pose: Dictionary=archer_data.actor.archer_pose() if is_instance_valid(archer_data.actor) else {}
-	shots.append({"archer_action":str(archer_pose.get("action","")),"archer_windup":archer_data.windup,"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
+	var deep: Dictionary=world.combat.extra_threats[5]
+	var deep_pose: Dictionary=deep.actor.archer_pose() if is_instance_valid(deep.actor) else {}
+	shots.append({"deep_archer_action":str(deep_pose.get("action","")),"deep_archer_red":deep_pose.get("red",false),"deep_archer_windup":deep.windup,"archer_action":str(archer_pose.get("action","")),"archer_windup":archer_data.windup,"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
 
 # Separate real encounter for the new enemy phases. Positioning the
 # player is a fixture; do not set enemy timers, damage, pose or state.
@@ -134,7 +136,7 @@ func preview_cave_archer() -> void:
 		errors.append("physical bow preview tell missing")
 		return
 	await shot("18-archer-raise-bow")
-	await step(24)
+	await step(16)
 	if a.actor.archer_pose().action!=Pose.ARCHER_DRAW:
 		errors.append("physical bow preview draw missing")
 		return
@@ -148,6 +150,46 @@ func preview_cave_archer() -> void:
 		errors.append("physical bow preview release missing: "+str({"owned_arrow":released,"windup":a.windup,"warning":a.actor._warn_time,"swing":a.actor.swing,"pose":a.actor.archer_pose().action}))
 		return
 	await shot("20-archer-release")
+	var deep: Dictionary=world.combat.extra_threats[5]
+	world.player.position=Cave.DEEP_ARCHER_HOME-Vector2(165,0)
+	await step(1)
+	if deep.actor.archer_pose().action!=Pose.ARCHER_RED_DRAW:
+		errors.append("red bow tell preview missing")
+		return
+	await step(25)
+	await shot("21-archer-red-draw")
+	var red:=false
+	for i in range(60):
+		red=world.combat.enemy_shots.any(func(arrow: Dictionary) -> bool: return arrow.owner==deep.id and arrow.damage==2)
+		if red: break
+		await step(1)
+	if not red or deep.actor.archer_pose().action!=Pose.ARCHER_RED_RELEASE:
+		errors.append("red arrow release preview missing")
+		return
+	await shot("22-archer-red-release")
+	# Keep the fixture at close range after the release to capture actual
+	# evasion and then the actual committed kick (no forced enemy state).
+	var captured_evade:=false
+	for i in range(100):
+		world.player.position=deep.actor.position-Vector2(24,0)
+		await step(1)
+		if deep.actor.evade_progress>0.40 and not captured_evade:
+			await shot("23-archer-evade")
+			captured_evade=true
+		if deep.actor.archer_pose().action==Pose.ARCHER_KICK: break
+	if not captured_evade: errors.append("archer evade preview missing")
+	if deep.actor.archer_pose().action!=Pose.ARCHER_KICK:
+		errors.append("kick preparation preview missing")
+		return
+	await step(12)
+	await shot("24-archer-kick-prepare")
+	for i in range(30):
+		if deep.actor.archer_pose().action==Pose.ARCHER_KICK_IMPACT: break
+		await step(1)
+	if deep.actor.archer_pose().action!=Pose.ARCHER_KICK_IMPACT:
+		errors.append("kick contact preview missing")
+		return
+	await shot("25-archer-kick-impact")
 
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():

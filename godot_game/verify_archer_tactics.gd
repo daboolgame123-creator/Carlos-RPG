@@ -117,7 +117,7 @@ func arena(walled: bool) -> void:
 		scene.add_child(wall)
 	await physics_frame; await physics_frame
 	await advance(c,1)
-	expect(a.windup==Combat.SPECIES[&"archer"].tell,"close archer never commits a shot")
+	expect(a.windup==Tactics.NORMAL_TELL and a.step_clock==Tactics.NORMAL,"close archer never commits a normal shot")
 	for i in range(40):
 		if a.cooldown>0.0: break
 		await advance(c,1)
@@ -127,7 +127,7 @@ func arena(walled: bool) -> void:
 	expect(a.actor.position==origin,"close archer skipped punishable recovery")
 	await advance(c,24)
 	var moved: Vector2=a.actor.position-origin
-	expect(absf(moved.y)>4.0 and moved.length()<=26.0,"physical diagonal/lateral reposition absent or too large")
+	expect(absf(moved.y)>4.0 and moved.length()<=34.0,"physical diagonal/lateral reposition absent or too large")
 	if walled: expect(moved.x<2.5,"archer crossed back wall")
 	else: expect(moved.x>6.0 and a.actor.position.distance_to(player.position)>60.0,"retreat did not create distance")
 	# Player closes during the cooldown; next shot still starts even at
@@ -140,10 +140,160 @@ func arena(walled: bool) -> void:
 	observations.append({"scenario":"blocked retreat" if walled else "clear retreat","displacement":str(moved),"next_shot":a.windup>0.0})
 	scene.free(); await process_frame
 
+func fresh_cave() -> Node:
+	var n=game()
+	n.lifecycle.advance(n.clock.hours,n.player.position)
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact()
+	await step(n,2)
+	return n
+
+func deep(n: Node) -> Dictionary:
+	for enemy in n.combat.extra_threats:
+		if enemy.id==Cave.DEEP_ARCHER_ID: return enemy
+	return {}
+
+func charged_encounter() -> void:
+	var n=await fresh_cave()
+	var a:=deep(n)
+	n.player.position=Cave.DEEP_ARCHER_HOME-Vector2(165,0)
+	await step(n,1)
+	expect(a.windup==Tactics.RED_TELL and a.step_clock==Tactics.RED and a.actor.archer_pose().red and a.actor.archer_pose().action==Pose.ARCHER_RED_DRAW,"long range red tell")
+	if a.windup<=0.0:
+		n.free(); await process_frame; return
+	var aim: Vector2=a.aim
+	var hp: int=n.player.hp
+	expect(n.combat.hit_audio.last_kind==&"archer_charge","charge audio")
+	n.player.position=Cave.DEEP_ARCHER_HOME-Vector2(110,-25)
+	await step(n,12)
+	expect(a.step_clock==Tactics.RED and a.aim==aim and a.actor.archer_pose().red,"closing canceled committed charged shot")
+	n=await roundtrip(n,"red-draw")
+	a=deep(n)
+	var red_shot: Dictionary={}
+	for i in range(60):
+		for projectile in n.combat.enemy_shots:
+			if projectile.owner==a.id: red_shot=projectile
+		if not red_shot.is_empty(): break
+		await step(n,1)
+	expect(not red_shot.is_empty() and red_shot.get("damage")==2 and red_shot.get("direction")==aim and a.actor.archer_pose().action==Pose.ARCHER_RED_RELEASE,"charged arrow release")
+	if red_shot.is_empty():
+		n.free(); await process_frame; return
+	var saved: Dictionary=n._snapshot.capture(n)
+	var forged: Dictionary=saved.duplicate(true)
+	for projectile in forged.extensions.lifecycle.enemy_shots:
+		if projectile.owner==a.id: projectile.damage=3
+	expect(not n._snapshot.validate(forged).ok,"forged charged damage accepted")
+	forged=saved.duplicate(true)
+	for projectile in forged.extensions.lifecycle.enemy_shots:
+		if projectile.owner==a.id: projectile.owner=&"archer_ridge"
+	expect(not n._snapshot.validate(forged).ok,"surface archer charged shot accepted")
+	n=await roundtrip(n,"red-airborne")
+	a=deep(n)
+	var before: Dictionary={}
+	for projectile in n.combat.enemy_shots:
+		if projectile.owner==a.id: before=projectile.duplicate()
+	await step(n,1)
+	var after: Dictionary={}
+	for projectile in n.combat.enemy_shots:
+		if projectile.owner==a.id: after=projectile
+	expect(not before.is_empty() and not after.is_empty() and absf(before.position.distance_to(after.position)-Tactics.RED_ARROW_SPEED/60.0)<0.01,"red flight speed")
+	await step(n,42)
+	expect(n.player.hp==hp,"charged shot tracked sidestep")
+	for i in range(90):
+		if a.windup>0.0: break
+		await step(n,1)
+	expect(a.windup>0.0 and not Tactics.red_mode(a.step_clock) and a.actor.archer_pose().action==Pose.ARCHER_DRAW,"red not returned to ordinary at medium range")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"charged encounter invalid")
+	observations.append({"scenario":"red arrow","damage":2,"speed":Tactics.RED_ARROW_SPEED,"avoided":n.player.hp==hp,"normal_again":not Tactics.red_mode(a.step_clock)})
+	n.free(); await process_frame
+
+# The deep chamber offers clear floor for a physical kick and dodge.
+# Position fixtures select the range; no enemy mode or clock is forced.
+func kick_encounter(block: bool,side: bool) -> void:
+	var n=await fresh_cave()
+	var a:=deep(n)
+	n.player.position=Cave.DEEP_ARCHER_HOME-Vector2(22,0)
+	await step(n,1)
+	expect(a.windup==Tactics.KICK_TELL and a.step_clock==Tactics.KICK and a.actor.archer_pose().action==Pose.ARCHER_KICK,"close kick tell")
+	if a.windup<=0.0:
+		n.free(); await process_frame; return
+	var hp: int=n.player.hp
+	if side: n.player.position=Cave.DEEP_ARCHER_HOME+Vector2(0,-22)
+	if block:
+		n.player.facing=Vector2.RIGHT
+		Input.action_press(&"guard")
+	var pos: Vector2=n.player.position
+	var stamina: float=n.combat.resources.state.stamina
+	for i in range(30):
+		if a.windup<=0.0: break
+		await step(n,1)
+	Input.action_release(&"guard")
+	var displacement: float=n.player.position.distance_to(pos)
+	expect(a.windup==0.0 and a.actor.archer_pose().action==Pose.ARCHER_KICK_IMPACT and n.player.hp==hp,"kick contact pose or damage")
+	if block:
+		expect(displacement<0.5 and n.combat.resources.state.stamina<stamina,"guard did not stop kick")
+	elif side: expect(displacement<0.5,"kick tracked sidestep")
+	else:
+		expect(absf(displacement-Tactics.PUSH_DISTANCE)<0.5 and n.player.position.x<pos.x and Cave.contains_floor(n.player.position),"kick did not push on clear floor")
+		n=await roundtrip(n,"kick-release")
+		a=deep(n)
+		expect(a.actor.archer_pose().action==Pose.ARCHER_KICK_IMPACT,"kick pose resume")
+	# The next ready action must be a shot even if still very close.
+	for i in range(100):
+		n.player.position=a.actor.position-Vector2(22,0)
+		await step(n,1)
+		if a.windup>0.0: break
+	expect(a.step_clock==Tactics.NORMAL_OPEN and a.windup>0.0 and a.actor.archer_pose().action==Pose.ARCHER_DRAW,"kick chained without a bow shot")
+	observations.append({"scenario":"kick blocked" if block else ("kick sidestepped" if side else "kick shove"),"push":displacement,"hp":hp-n.player.hp})
+	n.free(); await process_frame
+
+func evade_encounter() -> void:
+	var n=await fresh_cave()
+	var a:=deep(n)
+	n.player.position=Cave.DEEP_ARCHER_HOME-Vector2(60,0)
+	await step(n,1)
+	expect(a.step_clock==Tactics.NORMAL and a.windup==Tactics.NORMAL_TELL,"evade lead-in")
+	for i in range(40):
+		if a.cooldown>0.0: break
+		await step(n,1)
+	n.player.position=a.actor.position-Vector2(25,0)
+	for i in range(32):
+		if a.lunge>0.0: break
+		await step(n,1)
+	expect(Tactics.evade_mode(a.step_clock) and a.lunge>0.0 and a.actor.archer_pose().action==Pose.ARCHER_EVADE,"close pressure did not trigger a visible evade")
+	if a.lunge<=0.0:
+		n.free(); await process_frame; return
+	var from: Vector2=a.actor.position
+	var aim: Vector2=a.aim
+	var before: int=a.hp
+	# An actual nonlethal contact still damages the evading foe: there
+	# are no hidden invulnerability frames or reward exceptions.
+	expect(n.combat.damage_threat(a,a.actor,1,&"sword",n.player.position) and a.hp==before-1,"evade granted immunity")
+	n=await roundtrip(n,"archer-evade")
+	a=deep(n)
+	expect(a.actor.evade_progress>=0.0 and a.aim==aim,"evade resume lost pose/direction")
+	for i in range(24):
+		if a.lunge<=0.0: break
+		await step(n,1)
+	var moved: float=a.actor.position.distance_to(from)
+	expect(moved>8.0 and moved<=28.0 and a.lunge==0.0,"evade displacement/duration")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"evade ledger/save")
+	observations.append({"scenario":"physical evade","distance":moved,"damage_received":before-a.hp})
+	n.free(); await process_frame
+
 func run() -> void:
 	model()
+	expect(Tactics.choose(Tactics.NORMAL,160.0)==Tactics.RED and Tactics.choose(Tactics.RED,100.0)==Tactics.NORMAL,"range selection")
+	expect(Tactics.choose(Tactics.RED,22.0)==Tactics.KICK and Tactics.choose(Tactics.KICK,22.0)==Tactics.NORMAL_OPEN,"no kick chaining")
+	expect(Tactics.choose(Tactics.NORMAL_EVADE,50.0)==Tactics.NORMAL_OPEN and not Tactics.can_evade(Tactics.NORMAL_OPEN,0.5,22.0,true,Combat.SPECIES[&"archer"]),"evade open cycle")
 	await real_encounter()
 	await arena(false)
 	await arena(true)
-	print("CARLOS_ARCHER_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"observations":observations,"scope":"x1 cave archers; physical bow tell, locked arrow, recovery and bounded obstacle-aware spacing; disk parity"}))
+	await charged_encounter()
+	await kick_encounter(false,false)
+	await kick_encounter(true,false)
+	await kick_encounter(false,true)
+	await evade_encounter()
+	print("CARLOS_ARCHER_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"observations":observations,"scope":"x1 cave archers; faster normal shot, red committed projectile, collision-tested kick/guard/miss, physical evade/open cycle and disk parity"}))
 	quit(0 if errors.is_empty() else 1)

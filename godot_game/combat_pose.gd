@@ -13,6 +13,11 @@ const GOBLIN_EVADE := &"goblin_evade"
 const ARCHER_IDLE:=&"archer_idle"
 const ARCHER_DRAW:=&"archer_draw"
 const ARCHER_RELEASE:=&"archer_release"
+const ARCHER_RED_DRAW:=&"archer_red_draw"
+const ARCHER_RED_RELEASE:=&"archer_red_release"
+const ARCHER_KICK:=&"archer_kick"
+const ARCHER_KICK_IMPACT:=&"archer_kick_impact"
+const ARCHER_EVADE:=&"archer_evade"
 
 # Bow limbs, string, both hands and the nocked arrow share one aim.
 # Visual sampling uses the existing tell/swing, not an extra shot clock.
@@ -21,13 +26,21 @@ static func archer(action: StringName,aim: Vector2,progress: float) -> Dictionar
 	var t:=clampf(progress,0.0,1.0)
 	var side:=d.orthogonal()
 	var center:=Vector2(0,-12)
-	var pull:=0.0
-	if action==ARCHER_DRAW: pull=smoothstep(0.0,0.84,t)
-	var bow:=center+d*(10.0 if action!=ARCHER_IDLE else 7.0)
+	var red:=action in [ARCHER_RED_DRAW,ARCHER_RED_RELEASE]
+	var drawing:=action in [ARCHER_DRAW,ARCHER_RED_DRAW]
+	var release:=action in [ARCHER_RELEASE,ARCHER_RED_RELEASE]
+	var kicking:=action in [ARCHER_KICK,ARCHER_KICK_IMPACT]
+	var evading:=action==ARCHER_EVADE
+	var pull:=smoothstep(0.0,0.84,t) if drawing else 0.0
+	var bow:=center+d*(10.0 if drawing or release else 7.0)
+	if kicking or evading: bow=center-d*4.0+side*8.0
 	var string:=bow-d*(3.0+11.0*pull)
-	if action==ARCHER_RELEASE: string=bow-d*3.0
-	var hand:=string if action!=ARCHER_RELEASE else center-d*lerpf(7.0,2.0,t)
-	return {"action":action,"aim":d,"bow":bow,"string":string,"hand":hand,"tip_a":bow-d*4.0+side*10.0,"tip_b":bow-d*4.0-side*10.0,"arrow_tip":bow+d*6.0,"progress":t,"nocked":action==ARCHER_DRAW}
+	var hand:=center-d*lerpf(7.0,2.0,t) if release else string
+	var foot:=Vector2(2,-1)
+	if action==ARCHER_KICK: foot=Vector2(2,-5)+d*lerpf(3.0,7.0,smoothstep(0.0,1.0,t))
+	elif action==ARCHER_KICK_IMPACT: foot=Vector2(2,-4)+d*lerpf(19.0,4.0,smoothstep(0.0,1.0,t))
+	var crouch:=sin(PI*t) if evading else 0.0
+	return {"action":action,"aim":d,"bow":bow,"string":string,"hand":hand,"tip_a":bow-d*4.0+side*10.0,"tip_b":bow-d*4.0-side*10.0,"arrow_tip":bow+d*(10.0 if red else 6.0),"progress":t,"nocked":drawing,"red":red,"kick":kicking,"foot":foot,"body":Vector2(0,3.0*crouch),"angle":-d.x*0.20*crouch,"scale":Vector2(1.0,1.0-0.13*crouch)}
 
 
 # Species-specific two-handed club silhouette; the player sword guard

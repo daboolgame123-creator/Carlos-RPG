@@ -486,6 +486,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor.show_guard((data.kind == &"armored" and data.windup <= 0.0 and data.cooldown <= 0.35) or (not game.combat.road_claims.has(data.id) and preload("res://goblin_tactics.gd").guard_window(data)))
 			if data.kind==&"goblin":
 				actor.show_evade(-1.0 if game.combat.road_claims.has(data.id) else preload("res://goblin_tactics.gd").evade_progress(data))
+			elif actor.physical_archer:
+				actor.show_evade(preload("res://archer_tactics.gd").evade_progress(data))
 			# Restoring an older save during this interval must preserve its
 			# saved position/facing; the next tick will take the new stance.
 			actor.show_loot(data.pose.warning.loot_visible)
@@ -812,6 +814,8 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 				var attack:=Combat.goblin_profile(threat.step_clock)
 				if threat.windup>attack.tell or threat.cooldown>attack.cooldown: return false
 				if threat.step_clock>=5.0 and (threat.windup>0.0 or threat.cooldown>float(attack.cooldown)-tactics.RECOVERY_REST+tactics.EPS): return false
+		if threat.kind==&"archer" and threat.region==CaveInterior.REGION_ID:
+			if not preload("res://archer_tactics.gd").valid(threat,Combat.SPECIES[&"archer"]): return false
 		if not threat.pose.is_empty():
 			if not _pose(threat.pose, Combat.SPECIES[threat.kind].hp, true) or threat.pose.position != threat.position \
 				or threat.pose.hp != threat.hp or not _shape(threat.pose.warning, ["time", "duration", "aim", "loot_visible"]) \

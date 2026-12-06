@@ -4,6 +4,8 @@ extends Node
 const Hit=preload("res://hit_feedback.gd")
 const RATE:=22050
 const MIN_INTERVAL:=0.035
+const ARCHER_CHARGE:=&"archer_charge"
+const ARCHER_RELEASE:=&"archer_release"
 var last_kind: StringName=&""
 var events:=0
 var _voices: Dictionary={}
@@ -11,6 +13,8 @@ var _remaining: Dictionary={}
 
 static func make_sample(kind: StringName) -> AudioStreamWAV:
 	var duration:=0.12 if kind==Hit.HEAVY else (0.085 if kind==Hit.ARMOR else 0.07)
+	if kind==ARCHER_CHARGE: duration=0.30
+	elif kind==ARCHER_RELEASE: duration=0.14
 	var count:=roundi(duration*RATE)
 	var bytes:=PackedByteArray()
 	bytes.resize(count*2)
@@ -22,6 +26,11 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 		var noise:=float((i*7919+104729)%2047)/1023.0-1.0
 		var wave:=0.0
 		match kind:
+			ARCHER_CHARGE:
+				envelope=sin(PI*u)*minf(1.0,float(i)/12.0)
+				wave=0.45*sin(TAU*(340.0*t+720.0*t*t))+0.10*sin(TAU*620.0*t)
+			ARCHER_RELEASE:
+				wave=0.45*sin(TAU*(570.0*t-1350.0*t*t))+0.30*noise
 			Hit.ARMOR:
 				wave=0.50*sin(TAU*1180.0*t)+0.24*sin(TAU*1733.0*t)+0.12*noise
 			Hit.HEAVY:
@@ -37,7 +46,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	return stream
 
 func _ready() -> void:
-	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR]:
+	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE]:
 		_remaining[kind]=0.0
 		if DisplayServer.get_name()=="headless": continue
 		var voice:=AudioStreamPlayer.new()

@@ -120,7 +120,7 @@ static func validate(data: Variant, core: Array, extra: Array, hour: float, cave
 			or not shot.get("position") is Vector2 or not shot.position.is_finite() \
 			or not shot.get("direction") is Vector2 or not shot.direction.is_finite() or absf(shot.direction.length() - 1.0) > 0.001 \
 			or typeof(shot.get("range_left")) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(shot.range_left)) \
-			or shot.range_left <= 0 or shot.range_left > 230.001 or not _int(shot.get("damage"), 1, 1): return false
+			or shot.range_left <= 0 or shot.range_left > 230.001 or not _int(shot.get("damage"), 1, 2 if shot.owner in [Cave.ARCHER_ID,Cave.DEEP_ARCHER_ID] else 1): return false
 	return true
 
 static func _int(value: Variant, minimum: int, maximum: int) -> bool:

@@ -6,6 +6,7 @@ const DANGER := Color("#d76d50")
 const PICKUP := Color("#ffde8c")
 const DAMAGE_LAYER := 8
 const GoblinTactics = preload("res://goblin_tactics.gd")
+const ArcherTactics = preload("res://archer_tactics.gd")
 
 var kind: StringName = &"wolf"
 # Derived from region/species on spawn, not saved presentation state.
@@ -41,7 +42,12 @@ func enable_warning_contrast() -> void:
 	_warning_overlay.material = ink
 	add_child(_warning_overlay)
 	_warning_overlay.draw.connect(func() -> void:
-		if uses_ground_warning() and hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
+		if uses_ground_warning() and hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay)
+		elif physical_archer and hp>0 and archer_pose().red:
+			# A small unshaded accent on the bow itself, not a ground tell
+			# or another expensive dynamic cave light.
+			var pose:=archer_pose()
+			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
 	return kind!=&"goblin" and not physical_archer
@@ -173,6 +179,9 @@ func goblin_pose() -> Dictionary:
 func _draw_goblin() -> void:
 	var pose:=goblin_pose()
 	if kind==&"goblin": body_transform(pose.body,pose.angle,pose.scale)
+	elif physical_archer:
+		var bow_pose:=archer_pose()
+		body_transform(bow_pose.body,bow_pose.angle,bow_pose.scale)
 	else: body_transform()
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var green := _flash_color(Color("#91aa62"))
@@ -185,7 +194,13 @@ func _draw_goblin() -> void:
 	_pix(-4, -17, 9, 9, coat)
 	_pix(-4, -9, 9, 2, Color("#cb9d63"))
 	_pix(-5, -7, 4, 7 + phase, OUTLINE)
-	_pix(2, -7, 4, 7 - phase, OUTLINE)
+	if physical_archer and archer_pose().kick:
+		var foot: Vector2=archer_pose().foot
+		draw_line(Vector2(3,-8),foot.round(),OUTLINE,6.0)
+		draw_line(Vector2(3,-8),foot.round(),coat.darkened(0.30),3.0)
+		draw_rect(Rect2(foot.round()-Vector2(2,2),Vector2(5,4)),Color("#715645"))
+	else:
+		_pix(2, -7, 4, 7 - phase, OUTLINE)
 	_pix(-2, -22, 2, 2, OUTLINE)
 	_pix(3, -22, 2, 2, OUTLINE)
 	if kind == &"armored":
@@ -228,8 +243,13 @@ func _draw_goblin() -> void:
 
 
 func archer_pose() -> Dictionary:
-	if _warn_time>0.0: return Pose.archer(Pose.ARCHER_DRAW,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
-	if swing>0.0: return Pose.archer(Pose.ARCHER_RELEASE,attack_facing,1.0-swing/0.24)
+	var red:=is_equal_approx(_warn_duration,ArcherTactics.RED_TELL)
+	var kick:=is_equal_approx(_warn_duration,ArcherTactics.KICK_TELL)
+	if _warn_time>0.0:
+		return Pose.archer(Pose.ARCHER_KICK if kick else (Pose.ARCHER_RED_DRAW if red else Pose.ARCHER_DRAW),_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
+	if swing>0.0:
+		return Pose.archer(Pose.ARCHER_KICK_IMPACT if kick else (Pose.ARCHER_RED_RELEASE if red else Pose.ARCHER_RELEASE),attack_facing,1.0-swing/0.24)
+	if evade_progress>=0.0: return Pose.archer(Pose.ARCHER_EVADE,facing,evade_progress)
 	return Pose.archer(Pose.ARCHER_IDLE,facing,0.0)
 
 func _draw_physical_bow(green: Color,coat: Color) -> void:
@@ -246,15 +266,17 @@ func _draw_physical_bow(green: Color,coat: Color) -> void:
 	draw_line(Vector2(-4,-15),bow.round(),coat,4.0)
 	draw_line(Vector2(4,-15),hand.round(),OUTLINE,6.0)
 	draw_line(Vector2(4,-15),hand.round(),coat,4.0)
+	if pose.red: draw_polyline(limbs,Color(0.8,0.10,0.05,0.45),7.0)
 	draw_polyline(limbs,OUTLINE,4.0)
-	draw_polyline(limbs,Color("#be8a56"),2.0)
+	draw_polyline(limbs,Color("#ff6556") if pose.red else Color("#be8a56"),2.0)
 	draw_line(a,string,Color("#eee0c7"),1.0)
 	draw_line(b,string,Color("#eee0c7"),1.0)
 	draw_rect(Rect2(bow.round()-Vector2(2,2),Vector2(4,4)),green)
 	draw_rect(Rect2(hand.round()-Vector2(2,2),Vector2(4,4)),green)
 	if pose.nocked:
 		var tip: Vector2=pose.arrow_tip
-		draw_line(string,tip,Color("#d9bc82"),2.0)
+		var arrow_color:=Color("#ff907c") if pose.red else Color("#d9bc82")
+		draw_line(string,tip,arrow_color,3.0 if pose.red else 2.0)
 		draw_line(tip-d*4.0+side*2.0,tip,Color("#eee0c7"),1.0)
 		draw_line(tip-d*4.0-side*2.0,tip,Color("#eee0c7"),1.0)
 		# Brief highlight on the actual arrowhead, never on the floor.

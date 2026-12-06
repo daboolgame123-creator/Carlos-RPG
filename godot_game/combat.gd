@@ -623,52 +623,84 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 
 # First ranged slice is deliberately limited to the two cave archers.
 # Keep the existing surface/road profile and all projectile custody.
+func _cave_archer_motion_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2,target: Vector2) -> bool:
+	var destination:=actor.global_position+motion
+	return Cave.contains_floor(destination) and destination.distance_to(threat.home)<=SPECIES[&"archer"].leash and not actor.test_move(actor.global_transform,motion) and not _blocked(destination,target)
+
 func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> bool:
-	var profile: Dictionary=SPECIES[&"archer"]
+	var base: Dictionary=SPECIES[&"archer"]
 	var target:=player.global_position
 	var offset:=target-actor.global_position
 	var distance:=offset.length()
 	var facing:=offset.normalized() if not offset.is_zero_approx() else actor.facing
 	threat.cooldown=maxf(0.0,threat.cooldown-delta)
-	if not same_space(target,actor.global_position) or not TERRITORIES[threat.region].has_point(target) or target.distance_to(threat.home)>profile.leash:
-		_return_home(threat,actor,profile.speed,delta)
+	if threat.cooldown<=ArcherTactics.EPS: threat.cooldown=0.0
+	if not same_space(target,actor.global_position) or not TERRITORIES[threat.region].has_point(target) or target.distance_to(threat.home)>base.leash:
+		_return_home(threat,actor,ArcherTactics.MOVE_SPEED,delta)
 		return false
+	var profile:=ArcherTactics.profile(threat.step_clock,base)
 	if threat.windup>0.0:
-		# No tracking, retreat or cancellation on a player action once the
-		# bow is drawn. A wall still intercepts the actual projectile.
+		# Committed draw/kick: no tracking or switching to another attack.
 		threat.windup=maxf(0.0,threat.windup-delta)
-		# 0.55s is exactly 33 nominal 60Hz ticks. A sub-epsilon
-		# floating remainder must not hold the draw pose or delay release.
 		if threat.windup<=ArcherTactics.EPS: threat.windup=0.0
 		actor.facing=threat.aim
+		actor.warning_range=profile.reach
+		actor.warning_cone=profile.cone
 		actor.show_warning(threat.windup,profile.tell,threat.aim)
 		actor.drive(Vector2.ZERO,0.0,delta)
 		threat.position=actor.global_position
 		if threat.windup>0.0: return false
+		if threat.step_clock==ArcherTactics.KICK: return _archer_kick(threat,actor,profile)
 		return _impact(threat,actor,profile)
-	var detection: float=profile.leash if threat.engaged else profile.detect
+	if threat.lunge>0.0 and ArcherTactics.evade_mode(threat.step_clock):
+		var previous: float=threat.lunge
+		threat.lunge=maxf(0.0,previous-delta)
+		if threat.lunge<=ArcherTactics.EPS: threat.lunge=0.0
+		var travel:=ArcherTactics.evade_motion(previous,threat.lunge)
+		var heading: Vector2=threat.aim if travel>0.0 and _cave_archer_motion_clear(threat,actor,threat.aim*travel,target) else Vector2.ZERO
+		actor.drive(heading,travel/maxf(delta,ArcherTactics.EPS),delta)
+		actor.facing=facing
+		actor.show_evade(ArcherTactics.evade_progress(threat))
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return false
+	actor.show_evade(-1.0)
+	var detection: float=base.leash if threat.engaged else base.detect
 	if distance>detection or _blocked(actor.global_position,target):
-		_return_home(threat,actor,profile.speed,delta)
+		_return_home(threat,actor,ArcherTactics.MOVE_SPEED,delta)
 		return false
 	threat.engaged=true
-	if threat.cooldown<=0.0 and distance<=profile.reach:
+	if threat.cooldown<=0.0 and distance<=base.reach:
+		threat.step_clock=ArcherTactics.choose(threat.step_clock,distance)
+		profile=ArcherTactics.profile(threat.step_clock,base)
 		threat.windup=profile.tell
 		threat.aim=facing
 		actor.facing=facing
+		actor.warning_range=profile.reach
+		actor.warning_cone=profile.cone
 		actor.drive(Vector2.ZERO,0.0,delta)
 		actor.show_warning(threat.windup,profile.tell,facing)
+		if ArcherTactics.red_mode(threat.step_clock): hit_audio.trigger(CombatAudio.ARCHER_CHARGE)
 		threat.position=actor.global_position
 		return false
+	var closing:=player.velocity.dot(-facing)>18.0
+	if ArcherTactics.can_evade(threat.step_clock,threat.cooldown,distance,closing,base):
+		var travel: float=(ArcherTactics.EVADE_MOVE_START-ArcherTactics.EVADE_MOVE_END)*ArcherTactics.EVADE_SPEED
+		for candidate in ArcherTactics.directions(&"retreat",facing):
+			if not _cave_archer_motion_clear(threat,actor,candidate*travel,target): continue
+			threat.step_clock=ArcherTactics.RED_EVADE if ArcherTactics.red_mode(threat.step_clock) else ArcherTactics.NORMAL_EVADE
+			threat.aim=candidate
+			threat.lunge=ArcherTactics.EVADE_TIME
+			actor.drive(Vector2.ZERO,0.0,delta)
+			actor.show_evade(0.0)
+			threat.position=actor.global_position
+			return false
+	# The kick's reach is not the ranged movement band.
 	var intent:=ArcherTactics.intent(threat.cooldown,distance,profile)
-	var speed:=ArcherTactics.speed(intent,profile.speed)
+	var speed:=ArcherTactics.speed(intent,ArcherTactics.MOVE_SPEED)
 	var heading:=Vector2.ZERO
 	for candidate in ArcherTactics.directions(intent,facing):
-		var motion:=candidate*speed*delta
-		var destination:=actor.global_position+motion
-		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>profile.leash: continue
-		if actor.test_move(actor.global_transform,motion): continue
-		# A retreat or sidestep should not abandon a viable firing lane.
-		if _blocked(destination,target): continue
+		if not _cave_archer_motion_clear(threat,actor,candidate*speed*delta,target): continue
 		heading=candidate
 		break
 	actor.drive(heading,speed,delta)
@@ -676,6 +708,32 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 	actor.queue_redraw()
 	threat.position=actor.global_position
 	return false
+
+func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) -> bool:
+	threat.cooldown=profile.cooldown
+	actor.strike()
+	var offset:=player.global_position-actor.global_position
+	var distance:=offset.length()
+	if distance>profile.reach or not same_space(player.global_position,actor.global_position) or _blocked(actor.global_position,player.global_position): return false
+	var away:=offset.normalized() if distance>0.01 else Vector2(threat.aim)
+	if away.dot(threat.aim)<profile.cone: return false
+	# The same held directional sword guard can stop the shove, at one
+	# ordinary block cost; a physical sidestep/roll leaves the locked cone.
+	if weapon_id==&"sword" and armory.equipped_family()==&"sword" and not player.mounted and guard.deflect(-away):
+		if resources.spend_block(1):
+			hit_audio.trigger(HitFeedback.ARMOR)
+			return true
+		guard.break_guard()
+		player.show_sword_guard(false,Vector2.ZERO)
+	# Small swept collision-tested displacement, no damage, teleport,
+	# extra stun or wall crossing. Retain the original world position if
+	# the next step would leave valid cave floor.
+	var unit:=away*4.0
+	for i in range(int(ArcherTactics.PUSH_DISTANCE/4.0)):
+		if not Cave.contains_floor(player.global_position+unit) or player.test_move(player.global_transform,unit): break
+		player.move_and_collide(unit)
+	hit_audio.trigger(HitFeedback.NORMAL)
+	return true
 
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
@@ -747,8 +805,10 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 	actor.strike()
 	if threat.kind == &"archer":
 		if enemy_shots.size() < 32:
+			var charged: bool=threat.region==Cave.REGION_ID and ArcherTactics.red_mode(threat.step_clock)
 			enemy_shots.append({"owner": threat.id, "generation": lifecycle.state.lives[threat.id].generation if lifecycle != null else 0,
-				"position": actor.global_position + AIM_OFFSET, "direction": threat.aim, "range_left": 230.0, "damage": 1})
+				"position": actor.global_position + AIM_OFFSET, "direction": threat.aim, "range_left": ArcherTactics.ARROW_RANGE, "damage": 2 if charged else 1})
+			if charged: hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
 		return false
 	var offset := player.global_position - actor.global_position
 	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
@@ -811,12 +871,13 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 	if threat.kind==&"goblin":
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
+	if actor.physical_archer: actor.show_evade(-1.0)
 	if threat.windup > 0.0:
 		actor.show_warning(0.0, 1.0, threat.aim)
 		threat.windup = 0.0
 	threat.engaged = false
 	threat.lunge = 0.0
-	if threat.kind != &"guardian": threat.step_clock = 0.0
+	if threat.kind != &"guardian" and not actor.physical_archer: threat.step_clock = 0.0
 	var to_home: Vector2 = threat.home - actor.global_position
 	if to_home.length_squared() > 0.2:
 		actor.drive(to_home.normalized(), minf(speed, to_home.length() / delta), delta)
@@ -917,6 +978,9 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 			threat.lunge=0.0
 		elif not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in [&"sword",&"dagger",&"spear",&"axe"] and source.is_finite() and source.distance_to(player.global_position)<=0.1 and GoblinTactics.can_remember_hit(threat.step_clock):
 			threat.lunge=GoblinTactics.HIT_MEMORY
+	if after==0 and threat.kind==&"archer" and threat.region==Cave.REGION_ID:
+		threat.lunge=0.0
+		if is_instance_valid(actor): actor.show_evade(-1.0)
 	if threat.kind == &"guardian" and before > GUARDIAN_ESCALATION_HP and after > 0 and after <= GUARDIAN_ESCALATION_HP:
 		_notify("تصدع حارس الصخر! انتبه إلى الضربات الطويلة وتحرك جانبًا.")
 	if progression != null:
@@ -977,6 +1041,9 @@ func _spawn(threat: Dictionary) -> void:
 	var actor := MonsterActor.new()
 	actor.kind = threat.kind
 	actor.physical_archer=threat.kind==&"archer" and threat.region==Cave.REGION_ID
+	if actor.physical_archer:
+		profile=ArcherTactics.profile(threat.step_clock,SPECIES[&"archer"])
+		actor.show_evade(ArcherTactics.evade_progress(threat))
 	actor.body_radius = profile.radius
 	actor.warning_range = profile.reach
 	actor.warning_cone = profile.cone
@@ -1059,7 +1126,8 @@ func _step_enemy_shots(delta: float) -> bool:
 	var redraw := not enemy_shots.is_empty()
 	for index in range(enemy_shots.size() - 1, -1, -1):
 		var shot: Dictionary = enemy_shots[index]
-		var step: float = minf(shot.range_left, 210.0 * delta)
+		var speed:=ArcherTactics.RED_ARROW_SPEED if shot.damage==2 else ArcherTactics.NORMAL_ARROW_SPEED
+		var step: float = minf(shot.range_left, speed * delta)
 		var next: Vector2 = shot.position + shot.direction * step
 		var query := PhysicsRayQueryParameters2D.create(shot.position, next, 1)
 		query.hit_from_inside = true
@@ -1080,4 +1148,13 @@ func _step_enemy_shots(delta: float) -> bool:
 
 func _draw_enemy_shots() -> void:
 	for shot in enemy_shots:
-		_enemy_view.draw_line(shot.position - shot.direction * 10.0, shot.position, Color("#d9bc82"), 2.0)
+		if shot.damage==2:
+			var tip: Vector2=shot.position
+			var direction: Vector2=shot.direction
+			var side:=direction.orthogonal()
+			_enemy_view.draw_line(tip-direction*18.0,tip,Color("#972d36"),5.0)
+			_enemy_view.draw_line(tip-direction*18.0,tip,Color("#ff6454"),3.0)
+			_enemy_view.draw_line(tip-direction*5.0+side*3.0,tip,Color("#ffb19b"),2.0)
+			_enemy_view.draw_line(tip-direction*5.0-side*3.0,tip,Color("#ffb19b"),2.0)
+		else:
+			_enemy_view.draw_line(shot.position - shot.direction * 10.0, shot.position, Color("#d9bc82"), 2.0)
