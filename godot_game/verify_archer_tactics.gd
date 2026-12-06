@@ -17,6 +17,19 @@ func model() -> void:
 	expect(view._warn_time==0.0 and view.archer_pose().action==Pose.ARCHER_RELEASE and not view.archer_pose().nocked,"sub-epsilon warning masked release")
 	view.free()
 	var p: Dictionary=Combat.SPECIES[&"archer"]
+	var legacy: Dictionary={"step_clock":0.0,"windup":0.55,"cooldown":0.0,"lunge":0.0,"engaged":true,"hp":6}
+	expect(Tactics.valid(legacy,p),"legacy float zero rejected")
+	legacy.step_clock=0
+	expect(Tactics.valid(legacy,p),"legacy numeric zero rejected")
+	legacy.step_clock=0.5
+	expect(not Tactics.valid(legacy,p),"fractional mode accepted")
+	legacy.step_clock=99.0
+	expect(not Tactics.valid(legacy,p),"unknown mode accepted")
+	legacy.step_clock=Tactics.NORMAL
+	legacy.windup=Tactics.NORMAL_TELL
+	expect(Tactics.valid(legacy,p),"normal mode rejected")
+	legacy.windup=0.55
+	expect(not Tactics.valid(legacy,p),"new mode accepted old excess tell")
 	expect(Tactics.intent(1.0,30.0,p)==&"rest","release not punishable")
 	expect(Tactics.intent(0.7,60.0,p)==&"retreat","close range retreat")
 	expect(Tactics.intent(0.7,110.0,p)==&"side","middle range side-step")

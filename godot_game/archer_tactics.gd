@@ -2,14 +2,14 @@ extends RefCounted
 ## Cave-only ranged combat. Existing step_clock carries a bounded mode,
 ## existing lunge carries the physical evade. No extra save fields or
 ## invulnerability. Legacy zero finishes the old committed shot unchanged.
-const LEGACY:=0
-const NORMAL:=1
-const RED:=2
-const KICK:=3
-const NORMAL_EVADE:=4
-const RED_EVADE:=5
-const NORMAL_OPEN:=6
-const RED_OPEN:=7
+const LEGACY:=0.0
+const NORMAL:=1.0
+const RED:=2.0
+const KICK:=3.0
+const NORMAL_EVADE:=4.0
+const RED_EVADE:=5.0
+const NORMAL_OPEN:=6.0
+const RED_OPEN:=7.0
 const MODES:=[LEGACY,NORMAL,RED,KICK,NORMAL_EVADE,RED_EVADE,NORMAL_OPEN,RED_OPEN]
 const NORMAL_TELL:=0.40
 const NORMAL_COOLDOWN:=0.85
@@ -57,7 +57,7 @@ static func profile(mode: float,base: Dictionary) -> Dictionary:
 		p.reach=KICK_REACH; p.cone=KICK_CONE; p.damage=0
 	return p
 
-static func choose(previous: float,distance: float) -> int:
+static func choose(previous: float,distance: float) -> float:
 	# Kicks cannot chain. After an evade, a shot has a full open cycle.
 	if distance<=KICK_TRIGGER and previous!=KICK: return KICK
 	var red:=distance>=RED_DISTANCE
@@ -77,7 +77,10 @@ static func evade_motion(previous: float,remaining: float) -> float:
 	return maxf(0.0,minf(previous,EVADE_MOVE_START)-maxf(remaining,EVADE_MOVE_END))*EVADE_SPEED
 
 static func valid(threat: Dictionary,base: Dictionary) -> bool:
-	if threat.step_clock not in MODES: return false
+	# Older snapshots use float 0.0; the snapshot validator has already
+	# checked numeric type and finiteness. Normalize only for membership,
+	# not integer truncation, so fractional/unknown modes stay invalid.
+	if float(threat.step_clock) not in MODES: return false
 	var p:=profile(threat.step_clock,base)
 	if threat.windup>p.tell+EPS or threat.cooldown>p.cooldown+EPS: return false
 	if threat.lunge>0.0:
