@@ -1,4 +1,5 @@
 extends SceneTree
+const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 
 const Codec = preload("res://save_codec.gd")
 const Store = preload("res://save_store.gd")
@@ -54,9 +55,10 @@ func _genuine_b_compatibility() -> void:
 	_expect(applied.ok, "genuine B snapshot did not apply to current guild-enabled scene")
 	if applied.ok:
 		var current: Dictionary = game._snapshot.capture(game)
+		var expected: Dictionary = CaveMigrationContract.expected(legacy,game._snapshot)
 		for section in legacy:
 			if section != "extensions":
-				_expect(current[section] == legacy[section], "adding the optional guild reset B core section: %s" % section)
+				_expect(current[section] == expected[section], "adding the optional guild reset B core beyond cave migration: %s" % section)
 		var module: Dictionary = game.persistence_modules[&"guild"].validate_save(current.extensions[&"guild"])
 		_expect(module.ok and module.totals.get(&"copper", 0) == 0,
 			"missing B extension created guild money or invalid module state")

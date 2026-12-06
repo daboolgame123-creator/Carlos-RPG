@@ -1,4 +1,5 @@
 extends SceneTree
+const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 const Scene = preload("res://game.tscn")
 const Codec = preload("res://save_codec.gd")
 const Store = preload("res://save_store.gd")
@@ -43,10 +44,11 @@ func directed() -> void:
 	var legacy = game(old.state)
 	expect(legacy.load_result.ok,"authentic old save migration")
 	var current: Dictionary = legacy._snapshot.capture(legacy)
+	var expected: Dictionary = CaveMigrationContract.expected(old.state,legacy._snapshot)
 	for section in old.state:
-		if section != "extensions": expect(current[section] == old.state[section],"legacy core changed: "+section)
+		if section != "extensions": expect(current[section] == expected[section],"legacy core changed beyond cave migration: "+section)
 	for key in old.state.extensions:
-		expect(current.extensions[key] == old.state.extensions[key],"legacy extension changed: "+str(key))
+		expect(current.extensions[key] == expected.extensions[key],"legacy extension changed beyond cave migration: "+str(key))
 	var stock: Dictionary = legacy.village_livelihood.live_totals()
 	expect(stock.values().all(func(n): return n == 0),"migration invented communal assets")
 	expect(legacy.world_audit().valid,"migration ledger")

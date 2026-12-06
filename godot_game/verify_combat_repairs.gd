@@ -1,4 +1,5 @@
 extends SceneTree
+const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 const Codec = preload("res://save_codec.gd")
 const Feedback = preload("res://operation_feedback.gd")
 var _checks := 0
@@ -212,7 +213,7 @@ func _legacy(path: String) -> void:
 		var current: Dictionary = game._snapshot.capture(game)
 		# Region cache membership is presentation only. Owner saves may contain
 		# poses from a formerly loaded neighbor which the new stream now unloads.
-		var expected: Dictionary = decoded.state.duplicate(true)
+		var expected: Dictionary = CaveMigrationContract.expected(decoded.state,game._snapshot)
 		if expected.extensions.has(&"recovery"): expected.extensions[&"recovery"] = preload("res://recovery.gd").upgrade_save(expected.extensions[&"recovery"])
 		if expected.extensions.has(&"mount"): expected.extensions[&"mount"] = preload("res://mount.gd").upgrade_save(expected.extensions[&"mount"])
 		for state in [current, expected]:
