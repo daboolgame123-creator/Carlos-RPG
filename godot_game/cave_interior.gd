@@ -35,7 +35,9 @@ const INSCRIPTION_TEXT := "من ضل الطريق فليتبع المصابيح 
 const SECRET_ID := &"rock_cave_hidden_vault"
 const SECRET_SWITCH := ORIGIN + Vector2(-128,-80)
 const SECRET_CHEST := ORIGIN + Vector2(-144,-272)
-const SECRET_GATE := Rect2(-160,-118,64,12)
+# The bottom edge matches the old wall boundary, so a blocked player
+# cannot enter even the first hidden tile or save an undiscovered position.
+const SECRET_GATE := Rect2(-160,-112,64,16)
 # Entirely new tiles; never close a previously walkable position.
 const SECRET_FLOORS := [Rect2i(-7,-10,6,6),Rect2i(-5,-4,2,1)]
 const GATE := Rect2(384, 682, 192, 12)
