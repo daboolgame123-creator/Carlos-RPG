@@ -109,15 +109,27 @@ func _check_patterns() -> void:
 	await _advance(37)
 	_expect(_player.hp == hp - 1, "slime radial attack did not hit across its facing")
 
+	# 08D7C intentionally removes the old automatic retreat to spear
+	# distance. Check three separate spatial contexts with the same
+	# uncommitted legacy cooldown fixture; do not relax attack/leash checks.
+	_place(goblin, Vector2(1750, 200))
+	goblin.cooldown = 1.0
+	_player.position = Vector2(1767, 200)
+	var goblin_body: Monster = goblin.actor
+	hp = _player.hp
+	await _advance(1)
+	_expect(goblin_body.position.x < 1749.5 and goblin_body.position.distance_to(_player.position) > 17.5, "goblin did not create clearance at contact")
 	_place(goblin, Vector2(1750, 200))
 	goblin.cooldown = 1.0
 	_player.position = Vector2(1774, 200)
-	var goblin_body: Monster = goblin.actor
 	await _advance(10)
-	_expect(goblin_body.position.x <= 1743.0, "goblin did not back off to spear distance")
-	_player.position = goblin_body.position + Vector2(43, 0)
+	_expect(absf(goblin_body.position.y - 200.0) > 4.0 and goblin_body.position.distance_to(_player.position) < 28.0, "goblin did not orbit under close pressure or retreated automatically")
+	_place(goblin, Vector2(1750, 200))
+	goblin.cooldown = 1.0
+	_player.position = Vector2(1793, 200)
 	await _advance(10)
-	_expect(goblin_body.position.y != 200.0, "goblin did not strafe at medium distance")
+	_expect(goblin_body.position.x > 1754.0 and goblin_body.position.distance_to(_player.position) < 39.0, "goblin did not close the gap instead of retreating")
+	_expect(_player.hp == hp and goblin.windup == 0.0, "goblin ignored its attack cooldown during pressure movement")
 
 	_place(bear, Vector2(1910, 430))
 	var bear_body: Monster = bear.actor
