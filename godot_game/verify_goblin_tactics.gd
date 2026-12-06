@@ -41,6 +41,68 @@ func guard_model() -> void:
 	g.step_clock=Tactics.QUICK
 	expect(not Tactics.guard_window(g),"guard every attack")
 
+func evade_model() -> void:
+	var g: Dictionary={"kind":&"goblin","hp":7,"engaged":true,"step_clock":Tactics.QUICK,"windup":0.0,"cooldown":0.65,"aim":Vector2.RIGHT}
+	expect(Tactics.evade_progress(g)>=0.0 and not Tactics.guard_window(g),"quick dodge phase")
+	expect(Tactics.evade_motion_time(0.67,0.60)==0.0 and Tactics.evade_motion_time(0.37,0.30)==0.0,"motion during preparation or settling")
+	expect(is_equal_approx(Tactics.evade_motion_time(0.68,0.26)*Tactics.EVADE_SPEED,23.76),"bounded dodge displacement")
+	var heading:=Tactics.evade_direction(g.aim)
+	expect(is_equal_approx(heading.length(),1.0) and heading.dot(g.aim)<0.0 and absf(heading.y)>0.4,"diagonal away from committed aim")
+	for time in [0.96,0.72,0.69,0.26,0.0]:
+		g.cooldown=time
+		expect(Tactics.evade_progress(g)<0.0,"evasion during ordinary recovery/attack "+str(time))
+	g.cooldown=0.50
+	g.step_clock=Tactics.HEAVY
+	expect(Tactics.evade_progress(g)<0.0 and Tactics.guard_window(g),"heavy guard and dodge overlapped")
+	g.step_clock=Tactics.QUICK
+	g.windup=0.1
+	expect(Tactics.evade_progress(g)<0.0,"evasion during announced attack")
+	for aim in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+		var start:=Pose.sample(Pose.GOBLIN_EVADE,aim,0.0)
+		var middle:=Pose.sample(Pose.GOBLIN_EVADE,aim,0.5)
+		var finish:=Pose.sample(Pose.GOBLIN_EVADE,aim,1.0)
+		expect(middle.scale.y<1.0 and middle.body!=start.body and middle.hand!=start.hand and finish.body.length()<0.001,"readable crouch and recovery")
+
+func evade_encounter() -> void:
+	var n=game()
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact()
+	await step(n,2)
+	var g: Dictionary=n.combat.threats[4]
+	n.player.position=g.actor.position+Vector2(0,36)
+	await step(n,1)
+	var locked: Vector2=g.aim
+	# Move off the announced attack line, then do not issue any attack.
+	n.player.position=g.actor.position+Vector2(38,0)
+	await step(n,28)
+	var hp: int=n.player.hp
+	for i in range(40):
+		if g.actor.evade_progress>=0.0: break
+		await step(n,1)
+	expect(g.actor.evade_progress>=0.0 and g.actor.goblin_pose().action==Pose.GOBLIN_EVADE and g.aim==locked and g.windup==0.0,"dodge did not appear without player attack input")
+	if g.actor.evade_progress<0.0:
+		n.free(); await process_frame; return
+	var origin: Vector2=g.actor.position
+	await step(n,5)
+	expect(g.actor.position.distance_to(origin)<0.1,"dodged before crouch")
+	for i in range(30):
+		if g.cooldown<0.51: break
+		await step(n,1)
+	expect(g.actor.position.distance_to(origin)>0.1 and g.actor.position.distance_to(origin)<=23.77,"physical dodge motion missing or excessive")
+	var expected_pose: Dictionary=g.actor.goblin_pose()
+	var save: Dictionary=n._snapshot.capture(n)
+	n=await roundtrip(n,"goblin-evade")
+	g=n.combat.threats[4]
+	expect(n._snapshot.capture(n)==save and g.actor.goblin_pose()==expected_pose,"dodge save lost pose or moved actor")
+	var before: int=g.hp
+	expect(n.combat.damage_threat(g,g.actor,1,&"sword",g.actor.position+locked*20.0) and g.hp==before-1,"dodging goblin gained damage immunity")
+	while g.actor.evade_progress>=0.0:
+		await step(n,1)
+	expect(g.actor.position.distance_to(origin)<=24.0 and g.windup==0.0 and n.player.hp==hp and not g.actor.guarding,"evasion exceeded travel, attacked, or overlapped guard")
+	expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"dodge affected save or economy")
+	n.free(); await process_frame
+
 func encounter() -> void:
 	var n=game()
 	n.stream.ensure_region(&"hollow")
@@ -168,7 +230,9 @@ func coordinated_arena() -> void:
 func run() -> void:
 	model()
 	guard_model()
+	evade_model()
+	await evade_encounter()
 	await encounter()
 	await coordinated_arena()
-	print("CARLOS_GOBLIN_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"scope":"x1; two attacks, readable preparation, locked aim, punishable recovery, retreat, group spacing, legacy/new disk saves"}))
+	print("CARLOS_GOBLIN_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"scope":"x1; two attacks, committed guard and dodge, no input prediction or immunity, bounded motion, group spacing and disk saves"}))
 	quit(0 if errors.is_empty() else 1)

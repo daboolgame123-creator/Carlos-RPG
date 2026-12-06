@@ -84,6 +84,9 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 	var actor: Variant = threat.actor
 	if not is_instance_valid(actor):
 		return
+	if threat.kind==&"goblin":
+		actor.show_guard(false)
+		actor.show_evade(-1.0)
 	var movement: Vector2 = threat.position - actor.position
 	var was_moving: bool = actor.moving
 	actor.position = threat.position
@@ -112,6 +115,9 @@ func release_threat(id: StringName) -> void:
 		threat.lunge = 0.0
 		threat.engaged = false
 		if is_instance_valid(threat.actor):
+			if threat.kind==&"goblin":
+				threat.actor.show_guard(false)
+				threat.actor.show_evade(-1.0)
 			threat.actor.show_warning(0, 1, threat.aim)
 
 func _find(id: StringName) -> Dictionary:

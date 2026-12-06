@@ -13,6 +13,12 @@ var warning_range := 26.0
 var warning_cone := 0.45
 var loot_visible := false
 var guarding := false
+var evade_progress:=-1.0
+
+func show_evade(progress: float) -> void:
+	if evade_progress==progress: return
+	evade_progress=progress
+	queue_redraw()
 
 func show_guard(value: bool) -> void:
 	if guarding != value:
@@ -154,6 +160,7 @@ func goblin_pose() -> Dictionary:
 	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
 	if swing>0.0: return Pose.sample(Pose.GOBLIN_HEAVY_IMPACT if heavy else Pose.SWORD,attack_facing,1.0-swing/0.24)
 	if guarding: return Pose.sample(Pose.GUARD,facing,0.0)
+	if evade_progress>=0.0: return Pose.sample(Pose.GOBLIN_EVADE,facing,evade_progress)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
 func _draw_goblin() -> void:

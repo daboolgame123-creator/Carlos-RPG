@@ -52,12 +52,15 @@ func crossing(enter: bool) -> void:
 	var transitions:=0
 	var changed:=0
 	var max_frame_ms:=0.0
+	var stage_timings: Array[Dictionary]=[]
 	var prior_usec:=Time.get_ticks_usec()
 	for i in 1800:
 		var before_phase: int=world._cave_loading_phase
 		var before_pose: int=world._cave_loading.drawn_pose
 		var before_pixels:=runner_image() if world._cave_loading_presented and before_phase in [1,2] else PackedByteArray()
+		var cpu_start:=Time.get_ticks_usec()
 		world._process(1.0/60.0)
+		var cpu_end:=Time.get_ticks_usec()
 		if world._cave_loading_phase==0: break
 		await RenderingServer.frame_post_draw
 		var now:=Time.get_ticks_usec()
@@ -65,12 +68,13 @@ func crossing(enter: bool) -> void:
 		prior_usec=now
 		if world._cave_loading_phase!=before_phase:
 			transitions+=1
+			stage_timings.append({"phase":world._cave_loading_phase,"main_thread_ms":float(cpu_end-cpu_start)/1000.0,"until_presented_ms":float(now-cpu_end)/1000.0})
 			if not before_pixels.is_empty() and before_pose!=world._cave_loading.drawn_pose and before_pixels!=runner_image():
 				changed+=1
 			expect(root.get_texture().get_image().save_png(folder.path_join(("entry" if enter else "exit")+"-stage-"+str(world._cave_loading_phase)+".png"))==OK,"animated stage screenshot")
 	expect(transitions==2 and changed==2,"loading stages did not present distinct runner poses")
 	expect(world.stream.visible and world._actors.visible,"world remained hidden after crossing")
-	animation_records.append({"enter":enter,"stage_transitions":transitions,"distinct_rendered_poses":changed,"max_observed_frame_ms":max_frame_ms})
+	animation_records.append({"enter":enter,"stage_transitions":transitions,"distinct_rendered_poses":changed,"max_observed_frame_ms":max_frame_ms,"stages":stage_timings})
 	expect(world._cave_loading_phase==0 and not world._cave_loading.visible,"loading did not finish")
 	expect(world.player.position.distance_to(target)<0.1 and world.current_region==(Cave.REGION_ID if enter else &"hollow"),"wrong destination")
 	expect(world.stream.loaded.has(Cave.REGION_ID if enter else &"hollow"),"destination terrain not mounted")

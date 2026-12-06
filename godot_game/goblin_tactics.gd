@@ -19,6 +19,26 @@ const ORBIT_SPEED:=42.0
 const GUARD_START:=0.68
 const GUARD_END:=0.38
 const GUARD_CONE:=0.65
+# After the quick strike's original 240ms punishable recovery, one
+# preannounced diagonal retreat. Fixed clock windows: no attack prediction.
+const EVADE_START:=0.68
+const EVADE_MOVE_START:=0.56
+const EVADE_MOVE_END:=0.38
+const EVADE_END:=0.26
+const EVADE_SPEED:=132.0
+
+static func evade_progress(threat: Dictionary) -> float:
+	if threat.kind!=&"goblin" or threat.hp<=0 or not threat.engaged or threat.step_clock!=QUICK or threat.windup>0.0: return -1.0
+	if threat.cooldown>EVADE_START or threat.cooldown<=EVADE_END: return -1.0
+	return clampf((EVADE_START-float(threat.cooldown))/(EVADE_START-EVADE_END),0.0,1.0)
+
+static func evade_direction(aim: Vector2) -> Vector2:
+	return (-aim+aim.orthogonal()*0.8).normalized()
+
+static func evade_motion_time(previous: float,current: float) -> float:
+	# Integrate only the overlap with the committed motion interval. This
+	# keeps max travel at 23.76px, including ticks across the phase boundary.
+	return maxf(0.0,minf(previous,EVADE_MOVE_START)-maxf(current,EVADE_MOVE_END))
 
 static func guard_window(threat: Dictionary) -> bool:
 	return threat.kind==&"goblin" and threat.hp>0 and threat.engaged and threat.step_clock==HEAVY and threat.windup<=0.0 and threat.cooldown<=GUARD_START and threat.cooldown>GUARD_END

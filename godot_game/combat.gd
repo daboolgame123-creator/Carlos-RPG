@@ -347,6 +347,9 @@ func tick(delta: float) -> bool:
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
 		if road_claims.has(threat.id):
+			if threat.kind==&"goblin":
+				actor.show_guard(false)
+				actor.show_evade(-1.0)
 			continue
 		hurt = _tick_threat(threat, actor, delta) or hurt
 		if player.hp == 0:
@@ -407,8 +410,28 @@ func warm_up() -> void:
 		viewport.add_child(monster)
 		monster.hurt(1)
 		monster.show_warning(0.1, 0.2, Vector2.RIGHT)
+	# Warm the Compatibility 2D light + batched-triangle shader path
+	# in a tiny independent viewport at existing startup warm-up time.
+	# No real cave instance, monsters, world clock, or lower game quality.
+	var lit:=SubViewport.new()
+	lit.size=Vector2i(96,64)
+	lit.world_2d=World2D.new()
+	lit.render_target_update_mode=SubViewport.UPDATE_ONCE
+	add_child(lit)
+	var ambient:=CanvasModulate.new()
+	ambient.color=Cave.AMBIENT
+	lit.add_child(ambient)
+	var surface:=Node2D.new()
+	lit.add_child(surface)
+	surface.draw.connect(func() -> void:
+		surface.draw_rect(Rect2(0,0,96,64),Color("#151d1d"))
+		RenderingServer.canvas_item_add_triangle_array(surface.get_canvas_item(),PackedInt32Array([0,1,2,0,2,3]),PackedVector2Array([Vector2(8,8),Vector2(88,8),Vector2(88,56),Vector2(8,56)]),PackedColorArray([Color("#535d51"),Color("#535d51"),Color("#535d51"),Color("#535d51")]))
+		surface.draw_multiline(PackedVector2Array([Vector2(12,22),Vector2(80,22),Vector2(12,38),Vector2(80,38)]),Color("#4e5850"),2.0))
+	lit.add_child(Cave.make_light(Vector2(35,32),Color("#f0c9a5"),0.55,1.2))
+	lit.add_child(Cave.make_light(Vector2(65,32),Color("#e9b46e"),0.95,2.2))
 	await RenderingServer.frame_post_draw
 	viewport.queue_free()
+	lit.queue_free()
 
 
 # For the guardian, the existing saved species-specific step_clock is a
@@ -510,6 +533,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var offset:=target-actor.global_position
 	var distance:=offset.length()
 	var facing:=offset.normalized() if not offset.is_zero_approx() else actor.facing
+	var previous_cooldown: float=threat.cooldown
 	threat.cooldown=maxf(0.0,threat.cooldown-delta)
 	var eligible: bool=same_space(target,actor.global_position) and TERRITORIES[threat.region].has_point(target) and target.distance_to(threat.home)<=base.leash
 	if not eligible:
@@ -518,6 +542,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var attack:=goblin_profile(threat.step_clock)
 	if threat.windup>0.0:
 		actor.show_guard(false)
+		actor.show_evade(-1.0)
 		# Both modes commit their aim, timing and reach when announced.
 		threat.windup=maxf(0.0,threat.windup-delta)
 		actor.show_warning(threat.windup,attack.tell,threat.aim)
@@ -537,6 +562,22 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	# overlap this stance. No instant reaction to a player button or hit.
 	var bracing:=GoblinTactics.guard_window(threat)
 	actor.show_guard(bracing)
+	var evade:=GoblinTactics.evade_progress(threat)
+	actor.show_evade(evade)
+	if evade>=0.0:
+		# A real, bounded collision-aware step, away from the OLD aim.
+		# A wall or leash blocks travel rather than granting invulnerability.
+		var heading:=GoblinTactics.evade_direction(threat.aim)
+		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(previous_cooldown,threat.cooldown)
+		var movement:=heading*travel
+		var destination:=actor.global_position+movement
+		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>base.leash or actor.test_move(actor.global_transform,movement):
+			travel=0.0
+		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
+		actor.facing=threat.aim
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return false
 	if bracing:
 		actor.drive(Vector2.ZERO,0.0,delta)
 		actor.facing=threat.aim
@@ -690,7 +731,9 @@ func player_threatened() -> bool:
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
-	if threat.kind==&"goblin": actor.show_guard(false)
+	if threat.kind==&"goblin":
+		actor.show_guard(false)
+		actor.show_evade(-1.0)
 	if threat.windup > 0.0:
 		actor.show_warning(0.0, 1.0, threat.aim)
 		threat.windup = 0.0
@@ -854,7 +897,9 @@ func _spawn(threat: Dictionary) -> void:
 	actor.max_hp = profile.hp
 	actor.hp = threat.hp
 	actor.guarding = (threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35) or (not road_claims.has(threat.id) and GoblinTactics.guard_window(threat))
-	if actor.guarding and threat.kind==&"goblin": actor.facing=threat.aim
+	if threat.kind==&"goblin" and not road_claims.has(threat.id):
+		actor.show_evade(GoblinTactics.evade_progress(threat))
+		if actor.guarding or actor.evade_progress>=0.0: actor.facing=threat.aim
 	actors.add_child(actor)
 	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
 	actor.global_position = threat.position

@@ -9,6 +9,7 @@ const SPECIAL := &"special"
 const GOBLIN := &"goblin"
 const GOBLIN_HEAVY := &"goblin_heavy"
 const GOBLIN_HEAVY_IMPACT := &"goblin_heavy_impact"
+const GOBLIN_EVADE := &"goblin_evade"
 
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
@@ -65,6 +66,15 @@ static func sample(action: StringName, aim: Vector2, progress: float) -> Diction
 			result.angle=-0.16*load_weight
 			result.hand=Vector2(0,-12)-d*(3.0*load_weight)+Vector2(0,-9.0*load_weight)
 			result.weapon_angle=d.angle()-2.15*load_weight
+		GOBLIN_EVADE:
+			# Bend the knees before the committed diagonal step; rise in
+			# recovery. Club stays tucked rather than drawing a floor cue.
+			var crouch:=sin(PI*t)
+			result.body=-d*(2.0*crouch)+Vector2(0,3.0*crouch)
+			result.scale=Vector2(1.0+0.07*crouch,1.0-0.18*crouch)
+			result.angle=-0.18*crouch
+			result.hand=Vector2(0,-10)-d*(4.0*crouch)+side*3.0
+			result.weapon_angle=d.angle()-1.10*crouch
 		GOBLIN_HEAVY_IMPACT:
 			# Contact is forward; unwind without a second impact clock.
 			var weight:=1.0-smoothstep(0.0,1.0,t)
