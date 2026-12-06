@@ -1,4 +1,5 @@
 extends SceneTree
+const CaveMigrationContract = preload("res://test_cave_migration_contract.gd")
 
 const Progression = preload("res://progression.gd")
 const Codec = preload("res://save_codec.gd")
@@ -222,9 +223,10 @@ func _legacy() -> void:
 	_expect(not decoded.state.extensions.has(&"progression"), "05 fixture already contains06")
 	_expect(game._snapshot.apply_validated(game, decoded.state).ok, "authentic05 restore refused")
 	var current: Dictionary = game._snapshot.capture(game)
+	var expected: Dictionary = CaveMigrationContract.expected(decoded.state,game._snapshot)
 	for section in decoded.state:
 		if section != "extensions":
-			_expect(current[section] == decoded.state[section], "06 reset05 core: " + section)
+			_expect(current[section] == expected[section], "05 core changed beyond cave migration: " + section)
 	_expect(current.extensions[&"guild"] == decoded.state.extensions[&"guild"] and game.guild.player_member, "06 reset guild membership/state")
 	_expect(game.progression.state.total_xp == 0 and game.combat.threats[0].hp == 4, "legacy damage earned retroactive XP or healed enemy")
 	_hit(game, 0, 32, &"sword")

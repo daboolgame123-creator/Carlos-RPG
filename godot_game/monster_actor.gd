@@ -21,6 +21,18 @@ var _warn_time := 0.0
 var _warn_duration := 1.0
 var _warn_aim := Vector2.RIGHT
 var _hurtbox := Area2D.new()
+var _warning_overlay: Node2D
+
+func enable_warning_contrast() -> void:
+	if is_instance_valid(_warning_overlay): return
+	_warning_overlay = Node2D.new()
+	_warning_overlay.show_behind_parent = true
+	var ink := CanvasItemMaterial.new()
+	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_warning_overlay.material = ink
+	add_child(_warning_overlay)
+	_warning_overlay.draw.connect(func() -> void:
+		if hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay))
 
 
 func _ready() -> void:
@@ -35,7 +47,8 @@ func _ready() -> void:
 	var hurtbox_shape := CollisionShape2D.new()
 	var hit_region := RectangleShape2D.new()
 	hit_region.size = Vector2(22, 24) if kind != &"bear" else Vector2(32, 29)
-	hurtbox_shape.position = Vector2(0, -12)
+	if kind == &"guardian": hit_region.size = Vector2(30, 36)
+	hurtbox_shape.position = Vector2(0, -17 if kind == &"guardian" else -12)
 	hurtbox_shape.shape = hit_region
 	_hurtbox.add_child(hurtbox_shape)
 	add_child(_hurtbox)
@@ -53,6 +66,7 @@ func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
 	_warn_duration = duration
 	_warn_aim = aim
 	queue_redraw()
+	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 
 
 func show_loot(visible_pickup: bool) -> void:
@@ -62,10 +76,11 @@ func show_loot(visible_pickup: bool) -> void:
 
 
 func _draw() -> void:
+	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 	if hp == 0:
 		_draw_corpse()
 		return
-	if _warn_time > 0.0 or swing > 0.0:
+	if (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
 	if kind == &"wolf":
 		_draw_wolf()
@@ -78,26 +93,40 @@ func _draw() -> void:
 			_draw_goblin()
 		&"bear":
 			_draw_bear()
+		&"guardian":
+			_draw_guardian()
 	_draw_health()
 
 
-func _draw_warning() -> void:
+func _draw_warning(canvas: Node2D = null) -> void:
+	var painter := self if canvas == null else canvas
 	var angle := _warn_aim.angle()
 	var half := acos(warning_cone)
 	var progress := clampf(1.0 - _warn_time / _warn_duration, 0.0, 1.0)
 	var glow := AMBER.lerp(DANGER, progress)
 	var color := Color(glow, 0.63 if swing <= 0.0 else 0.95)
-	draw_arc(Vector2.ZERO, warning_range, angle - half, angle + half, 24, color, 2.0)
+	if kind == &"guardian" and warning_cone == -1.0:
+		# A full double ring is distinct from the directed sweep wedge.
+		painter.draw_arc(Vector2.ZERO,warning_range,0.0,TAU,48,Color("#172124"),5)
+		painter.draw_arc(Vector2.ZERO,warning_range,0.0,TAU,48,color,2)
+		painter.draw_arc(Vector2.ZERO,warning_range*lerpf(0.35,0.88,progress),0.0,TAU,36,color,2)
+		return
+	if canvas != null:
+		painter.draw_arc(Vector2.ZERO,warning_range,angle-half,angle+half,24,Color("#172124"),4)
+		painter.draw_line(Vector2.ZERO,Vector2.from_angle(angle-half)*warning_range,Color("#172124"),3)
+		painter.draw_line(Vector2.ZERO,Vector2.from_angle(angle+half)*warning_range,Color("#172124"),3)
+		painter.draw_dashed_line(Vector2.ZERO,_warn_aim*warning_range,Color("#172124"),4,5)
+	painter.draw_arc(Vector2.ZERO, warning_range, angle - half, angle + half, 24, color, 2.0)
 	if kind != &"slime":
 		var edge := Vector2.from_angle(angle - half) * warning_range
 		var other := Vector2.from_angle(angle + half) * warning_range
-		draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
-		draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
+		painter.draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
+		painter.draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
 	if kind == &"goblin":
-		draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
+		painter.draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
 	elif kind == &"slime":
 		var inner := warning_range * lerpf(0.45, 0.88, progress)
-		draw_arc(Vector2.ZERO, inner, 0.0, TAU, 20, Color(glow, 0.8), 1.0)
+		painter.draw_arc(Vector2.ZERO, inner, 0.0, TAU, 20, Color(glow, 0.8), 1.0)
 
 
 func _draw_slime() -> void:
@@ -141,6 +170,35 @@ func _draw_goblin() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+func _draw_guardian() -> void:
+	var stone := _flash_color(Color("#818c86"))
+	var bronze := _flash_color(Color("#b8a376"))
+	var phase := 0 if not moving else (2 if stride < 12.0 else -2)
+	_pix(-17,-5,34,6,Color("#18201d99"))
+	_pix(-14,-32,28,27,OUTLINE)
+	_pix(-11,-31,22,24,stone.darkened(0.22))
+	_pix(-8,-34,16,13,OUTLINE)
+	_pix(-6,-32,12,9,stone)
+	_pix(-7,-38,4,7,bronze)
+	_pix(3,-38,4,7,bronze)
+	_pix(-5,-28,3,2,Color("#f7d28c"))
+	_pix(2,-28,3,2,Color("#f7d28c"))
+	_pix(-10,-22,20,14,stone)
+	_pix(-8,-21,16,3,bronze)
+	_pix(-3,-18,6,7,Color("#484f4b"))
+	_pix(-9,-7,6,7+phase,OUTLINE)
+	_pix(3,-7,6,7-phase,OUTLINE)
+	var raised := -10 if _warn_time > 0.0 and warning_cone == -1.0 else 0
+	_pix(-18,-21+raised,7,16,OUTLINE)
+	_pix(11,-21+raised,7,16,OUTLINE)
+	_pix(-17,-20+raised,5,10,bronze)
+	_pix(12,-20+raised,5,10,bronze)
+	var side := -1.0 if facing.x < 0.0 else 1.0
+	draw_set_transform(Vector2.ZERO,0.0,Vector2(side,1))
+	draw_line(Vector2(13,-9+raised),Vector2(22,-29+raised),Color("#4e453a"),5)
+	draw_line(Vector2(19,-22+raised),Vector2(23,-36+raised),stone.lightened(0.18),6)
+	draw_set_transform(Vector2.ZERO)
+
 func _draw_bear() -> void:
 	var bob := 2 if moving and stride < 12.0 else 0
 	var brown := _flash_color(Color("#98694e"))
@@ -179,6 +237,10 @@ func _draw_corpse() -> void:
 
 
 func _draw_health() -> void:
+	if kind == &"guardian":
+		_pix(-20,-47,40,5,OUTLINE)
+		_pix(-19,-46,38.0*hp/max_hp,3,DANGER)
+		return
 	if hp == max_hp:
 		return
 	var height := -36.0 if kind != &"slime" else -24.0

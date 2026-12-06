@@ -1,0 +1,201 @@
+{
+	"audit": {
+		"expired_loot": {
+			"gel": 0,
+			"hide": 0,
+			"iron_ore": 0
+		},
+		"explained": {
+			"bread": 36,
+			"copper": 624,
+			"gel": 2,
+			"grain": 24,
+			"hide": 4,
+			"iron_ore": 131,
+			"seed": 5,
+			"tools": 0,
+			"water": 84,
+			"wood": 130
+		},
+		"horse": {
+			"count": 1,
+			"owner": "oak",
+			"source": "finite_oak_horse"
+		},
+		"initial": {
+			"bread": 36,
+			"copper": 624,
+			"gel": 2,
+			"grain": 24,
+			"hide": 4,
+			"iron_ore": 131,
+			"seed": 5,
+			"tools": 0,
+			"water": 84,
+			"wood": 130
+		},
+		"renewable_sources": {
+			"gel": 0,
+			"hide": 0,
+			"iron_ore": 2
+		},
+		"valid": true
+	},
+	"errors": [],
+	"godot": "4.7.2-stable (official)",
+	"locked_aim": "(0.0, 1.0)",
+	"screenshots": [
+		"outside-empty-gate",
+		"safe-entry",
+		"attack-warning",
+		"retreat",
+		"wounded",
+		"corpse-uncollected",
+		"collected",
+		"resume",
+		"outside-return",
+		"reentry-no-duplicate"
+	],
+	"trace": [
+		{
+			"aim": "(1.0, 0.0)",
+			"goblin_hp": 7,
+			"goblin_position": "(8672.0, 4396.0)",
+			"hour": 7.7,
+			"iron": 0,
+			"loot": true,
+			"phase": "outside-empty-gate",
+			"player_hp": 8,
+			"player_position": "(2656.0, 910.0)",
+			"sword_xp": 0,
+			"windup": 0.0,
+			"xp": 0
+		},
+		{
+			"aim": "(1.0, 0.0)",
+			"goblin_hp": 7,
+			"goblin_position": "(8672.0, 4396.0)",
+			"hour": 7.80083333333335,
+			"iron": 0,
+			"loot": true,
+			"phase": "safe-entry",
+			"player_hp": 8,
+			"player_position": "(8672.0, 4740.0)",
+			"sword_xp": 0,
+			"windup": 0.0,
+			"xp": 0
+		},
+		{
+			"aim": "(0.0, 1.0)",
+			"goblin_hp": 7,
+			"goblin_position": "(8672.0, 4429.588)",
+			"hour": 7.92333333333337,
+			"iron": 0,
+			"loot": true,
+			"phase": "attack-warning",
+			"player_hp": 8,
+			"player_position": "(8672.0, 4475.429)",
+			"sword_xp": 0,
+			"windup": 0.44,
+			"xp": 0
+		},
+		{
+			"aim": "(0.0, 1.0)",
+			"goblin_hp": 7,
+			"goblin_position": "(8672.0, 4436.089)",
+			"hour": 7.95083333333337,
+			"iron": 0,
+			"loot": true,
+			"phase": "retreat",
+			"player_hp": 8,
+			"player_position": "(8672.0, 4534.822)",
+			"sword_xp": 0,
+			"windup": 0.0,
+			"xp": 0
+		},
+		{
+			"aim": "(0.0, 1.0)",
+			"goblin_hp": 5,
+			"goblin_position": "(8679.173, 4430.742)",
+			"hour": 7.99083333333338,
+			"iron": 0,
+			"loot": true,
+			"phase": "wounded",
+			"player_hp": 8,
+			"player_position": "(8679.635, 4458.792)",
+			"sword_xp": 20,
+			"windup": 0.0,
+			"xp": 0
+		},
+		{
+			"aim": "(0.018823, 0.999823)",
+			"goblin_hp": 0,
+			"goblin_position": "(8678.973, 4385.254)",
+			"hour": 8.05,
+			"iron": 0,
+			"loot": true,
+			"phase": "corpse-uncollected",
+			"player_hp": 7,
+			"player_position": "(8678.362, 4412.524)",
+			"sword_xp": 70,
+			"windup": 0.0,
+			"xp": 70
+		},
+		{
+			"aim": "(0.018823, 0.999823)",
+			"goblin_hp": 0,
+			"goblin_position": "(8678.973, 4385.254)",
+			"hour": 8.0525,
+			"iron": 1,
+			"loot": false,
+			"phase": "collected",
+			"player_hp": 7,
+			"player_position": "(8678.362, 4412.524)",
+			"sword_xp": 70,
+			"windup": 0.0,
+			"xp": 70
+		},
+		{
+			"aim": "(0.018823, 0.999823)",
+			"goblin_hp": 0,
+			"goblin_position": "(8678.973, 4385.254)",
+			"hour": 8.0525,
+			"iron": 1,
+			"loot": false,
+			"phase": "resume",
+			"player_hp": 7,
+			"player_position": "(8678.362, 4412.524)",
+			"sword_xp": 70,
+			"windup": 0.0,
+			"xp": 70
+		},
+		{
+			"aim": "(0.018823, 0.999823)",
+			"goblin_hp": 0,
+			"goblin_position": "(8678.973, 4385.254)",
+			"hour": 8.21749999999985,
+			"iron": 1,
+			"loot": false,
+			"phase": "outside-return",
+			"player_hp": 7,
+			"player_position": "(2656.0, 910.0)",
+			"sword_xp": 70,
+			"windup": 0.0,
+			"xp": 70
+		},
+		{
+			"aim": "(0.018823, 0.999823)",
+			"goblin_hp": 0,
+			"goblin_position": "(8678.973, 4385.254)",
+			"hour": 8.21833333333318,
+			"iron": 1,
+			"loot": false,
+			"phase": "reentry-no-duplicate",
+			"player_hp": 7,
+			"player_position": "(8672.0, 4740.0)",
+			"sword_xp": 70,
+			"windup": 0.0,
+			"xp": 70
+		}
+	]
+}

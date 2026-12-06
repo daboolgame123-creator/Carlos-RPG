@@ -12,6 +12,8 @@ func _deny(code: StringName) -> bool:
 signal transaction(village: StringName, kind: StringName, item: StringName, copper: int)
 
 const Weapons = preload("res://weapons.gd")
+const CAVE_BLADE := &"wayfarer_blade"
+const CAVE_OWNER := &"rock_cave"
 # Explicit finite opening stock, not a production/refill rule. These identities
 # never change definition, and every identity has exactly one current custodian.
 const GENESIS := {
@@ -25,6 +27,7 @@ const GENESIS := {
 	&"willow_dagger": {"definition": &"dagger_basic", "owner": &"willow"},
 	&"legacy_axe": {"definition": &"axe_basic", "owner": &"player"},
 	&"legacy_bow": {"definition": &"bow_basic", "owner": &"player"},
+	CAVE_BLADE: {"definition": &"sword_wayfarer", "owner": CAVE_OWNER},
 }
 var state: Dictionary = initial_state()
 var _trade: RefCounted
@@ -43,7 +46,27 @@ static func initial_state(legacy := false, equipped_family: StringName = &"sword
 			continue
 		owners[id] = GENESIS[id].owner
 	var equipped: StringName = {&"sword": &"starter_sword", &"axe": &"legacy_axe", &"bow": &"legacy_bow"}.get(equipped_family, &"starter_sword")
-	return {"version": 1, "legacy": legacy, "owners": owners, "equipped": equipped}
+	return {"version": 2, "legacy": legacy, "owners": owners, "equipped": equipped}
+
+# Called only after the previous exact roster has passed validation.
+# An old save gains a sealed finite chest, never an item in the player's bag.
+static func upgrade_save(data: Dictionary) -> Dictionary:
+	var result := data.duplicate(true)
+	if result.version == 1:
+		result.version = 2
+		result.owners[CAVE_BLADE] = CAVE_OWNER
+	return result
+
+func cave_chest_opened() -> bool:
+	return state.owners.get(CAVE_BLADE) != CAVE_OWNER
+
+# World interaction checks reach, line of sight and the archer first.
+# Custody itself is an atomic one-way transfer, not a renewable drop.
+func claim_cave_blade() -> bool:
+	if state.owners.get(CAVE_BLADE) != CAVE_OWNER: return false
+	state.owners[CAVE_BLADE] = &"player"
+	changed.emit()
+	return true
 
 func attach_legacy(family: StringName) -> void:
 	state = initial_state(true, family)
@@ -159,13 +182,15 @@ func sell(id: StringName, village: StringName) -> bool:
 	return true
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size() != 4 or data.get("version") != 1 or not data.get("legacy") is bool \
+	if not data is Dictionary or data.size() != 4 or data.get("version") not in [1,2] or not data.get("legacy") is bool \
 		or not data.get("owners") is Dictionary or not data.get("equipped") is StringName:
 		return false
 	var initial := initial_state(data.legacy)
+	if data.version == 1: initial.owners.erase(CAVE_BLADE)
 	if data.owners.size() != initial.owners.size():
 		return false
 	for id in initial.owners:
-		if data.owners.get(id) not in [&"player", &"oak", &"willow"]:
-			return false
+		var allowed := [&"player", &"oak", &"willow"]
+		if id == CAVE_BLADE: allowed.append(CAVE_OWNER)
+		if data.owners.get(id) not in allowed: return false
 	return data.equipped == &"" or data.owners.get(data.equipped) == &"player"

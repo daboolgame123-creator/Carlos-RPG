@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Armory = preload("res://armory.gd")
+const Cave = preload("res://cave_interior.gd")
 const Progression = preload("res://progression.gd")
 const Codec = preload("res://save_codec.gd")
 const Store = preload("res://save_store.gd")
@@ -48,7 +49,7 @@ func _run() -> void:
 func _ownership_and_trade() -> void:
 	var game = _game()
 	var armory = game.armory
-	_expect(armory.owned_items() == [&"starter_sword"] and armory.state.owners.size() == 8, "fresh world does not start with exactly one sword and finite stock")
+	_expect(armory.owned_items() == [&"starter_sword"] and armory.state.owners.size() == 9 and armory.state.owners[Armory.CAVE_BLADE] == Armory.CAVE_OWNER, "fresh world does not start with exactly one sword and finite stock including sealed chest")
 	_expect(not game.combat.equip(&"axe") and not game.combat.equip(&"oak_spear") and not game.combat.equip(&"staff"), "unowned/unknown weapon equipped")
 	var unchanged: Dictionary = game._snapshot.capture(game)
 	_expect(not armory.buy(&"oak_spear", &"oak") and game._snapshot.capture(game) == unchanged, "remote purchase changed state")
@@ -232,8 +233,20 @@ func _legacy(path: String, label: String) -> void:
 	_expect(applied.ok, label + " restore: " + applied.error)
 	if applied.ok:
 		var current: Dictionary = game._snapshot.capture(game)
+		# Pre-07A saves legitimately relocate exactly the old cave goblin.
+		# Keep the complete core comparison, including every other monster,
+		# combat timers and projectiles. Only its unloaded derived pose is absent.
+		var expected: Dictionary = game._snapshot._relocate_cave_goblin(decoded.state)
+		for index in decoded.state.combat.threats.size():
+			var prior: Dictionary = decoded.state.combat.threats[index]
+			if not Cave.legacy_goblin(prior): continue
+			var moved: Dictionary = current.combat.threats[index]
+			_expect(moved.id == prior.id and moved.region == Cave.REGION_ID and moved.home == Cave.GOBLIN_HOME and moved.position == Cave.GOBLIN_HOME, label + " wrong cave migration identity/location")
+			_expect(moved.hp == prior.hp and moved.loot == prior.loot, label + " cave migration altered health/loot")
+			_expect(not is_instance_valid(game.combat.threats[index].actor) and moved.pose.is_empty(), label + " relocated goblin still rendered in old exterior")
+			expected.combat.threats[index].pose = {}
 		for section in decoded.state:
-			if section != "extensions": _expect(current[section] == decoded.state[section], label + " reset core: " + section)
+			if section != "extensions": _expect(current[section] == expected[section], label + " reset core: " + _diff(expected[section],current[section],section))
 		_expect(current.extensions[&"guild"] == decoded.state.extensions[&"guild"], label + " changed guild")
 		if decoded.state.extensions.has(&"progression"):
 			_expect(current.extensions[&"progression"] == Progression.upgrade_save(decoded.state.extensions[&"progression"], game.combat.all_threats()), label + " changed old XP/attributes/weapon progress")

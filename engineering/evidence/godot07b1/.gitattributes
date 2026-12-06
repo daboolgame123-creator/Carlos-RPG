@@ -1,0 +1,5 @@
+*.carlos -text
+*.png -text
+*.json -text
+*.log -text
+*.txt -text

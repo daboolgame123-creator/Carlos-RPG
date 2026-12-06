@@ -1,0 +1,112 @@
+{
+	"battle": {
+		"audit": {
+			"expired_loot": {
+				"gel": 0,
+				"hide": 0,
+				"iron_ore": 0
+			},
+			"explained": {
+				"bread": 36,
+				"copper": 624,
+				"gel": 2,
+				"grain": 24,
+				"hide": 4,
+				"iron_ore": 131,
+				"seed": 5,
+				"tools": 0,
+				"water": 84,
+				"wood": 130
+			},
+			"horse": {
+				"count": 1,
+				"owner": "oak",
+				"source": "finite_oak_horse"
+			},
+			"initial": {
+				"bread": 36,
+				"copper": 624,
+				"gel": 2,
+				"grain": 24,
+				"hide": 4,
+				"iron_ore": 131,
+				"seed": 5,
+				"tools": 0,
+				"water": 84,
+				"wood": 130
+			},
+			"renewable_sources": {
+				"gel": 0,
+				"hide": 0,
+				"iron_ore": 3
+			},
+			"valid": true
+		},
+		"collected_iron": 2,
+		"created": {
+			"gel": 0,
+			"hide": 0,
+			"iron_ore": 3
+		},
+		"discarded": {
+			"gel": 0,
+			"hide": 0,
+			"iron_ore": 0
+		},
+		"generation": 1,
+		"kills": 2,
+		"xp": 140
+	},
+	"checks": 196,
+	"errors": [],
+	"godot": "4.7.2-stable (official)",
+	"legacy": [
+		{
+			"case": "alive",
+			"generation": 0,
+			"old_hp": 7,
+			"old_loot": true,
+			"validated": true,
+			"xp": 0
+		},
+		{
+			"case": "wounded",
+			"generation": 0,
+			"old_hp": 4,
+			"old_loot": true,
+			"validated": true,
+			"xp": 0
+		},
+		{
+			"case": "dead-uncollected",
+			"generation": 0,
+			"old_hp": 0,
+			"old_loot": true,
+			"validated": true,
+			"xp": 70
+		},
+		{
+			"case": "collected",
+			"generation": 0,
+			"old_hp": 0,
+			"old_loot": false,
+			"validated": true,
+			"xp": 70
+		},
+		{
+			"case": "generation-one",
+			"generation": 1,
+			"old_hp": 7,
+			"old_loot": true,
+			"validated": true,
+			"xp": 70
+		}
+	],
+	"roundtrips": [
+		"windup",
+		"wounded",
+		"dead-uncollected",
+		"collected",
+		"generation-one"
+	]
+}

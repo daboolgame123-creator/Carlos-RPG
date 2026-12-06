@@ -1,0 +1,8 @@
+{
+	"checks": 70,
+	"errors": [
+		"legacy exterior save changed",
+		"authentic07A2 interior changed"
+	],
+	"godot": "4.7.2-stable (official)"
+}

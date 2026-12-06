@@ -294,6 +294,49 @@ func _cave() -> void:
 	_rect(1142, 264, 5, 17, Color("#908779"))
 	_lantern(1090, 288)
 	_lantern(1150, 288)
+	_rock_facade(rock)
+
+
+func _rock_facade(outline: Array[Vector2i]) -> void:
+	# Replace the old exposed recess visually. Keeping its original generation
+	# above preserves collider/resource positions and the RNG stream of the grove.
+	_poly(outline, STONE_DARK)
+	_poly([Vector2i(885,181),Vector2i(917,112),Vector2i(953,80),Vector2i(1018,53),
+		Vector2i(1156,48),Vector2i(1125,138),Vector2i(1095,256),Vector2i(1090,285),
+		Vector2i(974,284),Vector2i(917,249)],STONE)
+	_poly([Vector2i(1156,48),Vector2i(1240,68),Vector2i(1390,54),Vector2i(1449,73),
+		Vector2i(1485,119),Vector2i(1470,232),Vector2i(1427,278),Vector2i(1196,287),
+		Vector2i(1090,285),Vector2i(1095,256),Vector2i(1125,138)],Color("#62695f"))
+	_poly([Vector2i(953,80),Vector2i(1018,53),Vector2i(1156,48),Vector2i(1240,68),
+		Vector2i(1390,54),Vector2i(1449,73),Vector2i(1455,89),Vector2i(1395,80),
+		Vector2i(1240,90),Vector2i(1155,76),Vector2i(1025,75),Vector2i(970,100)],STONE_LIGHT)
+	_poly([Vector2i(1125,138),Vector2i(1155,76),Vector2i(1240,90),Vector2i(1285,220),
+		Vector2i(1196,287),Vector2i(1095,285)],Color("#727766"))
+	_poly([Vector2i(1240,90),Vector2i(1395,80),Vector2i(1455,100),Vector2i(1458,211),
+		Vector2i(1410,260),Vector2i(1285,270),Vector2i(1285,220)],Color("#555f56"))
+	# Broad strata and chips rather than another opening or a walkable trail.
+	for seam in [[Vector2i(931,164),Vector2i(1014,141),Vector2i(1076,153)],
+		[Vector2i(951,224),Vector2i(1028,235),Vector2i(1082,223)],
+		[Vector2i(1182,161),Vector2i(1229,181),Vector2i(1255,173)],
+		[Vector2i(1317,147),Vector2i(1384,132),Vector2i(1430,143)],
+		[Vector2i(1312,229),Vector2i(1382,238),Vector2i(1444,214)]]:
+		_poly([seam[0],seam[1],seam[2],seam[2]+Vector2i(-3,3),
+			seam[1]+Vector2i(0,3),seam[0]+Vector2i(2,3)],STONE_DARK)
+	# Use an isolated seed so these familiar small stone flecks cannot shift
+	# the placement/appearance of the grove painted after this formation.
+	var chips := RandomNumberGenerator.new()
+	chips.seed = 71404
+	for i in 700:
+		var point := Vector2i(chips.randi_range(904,1468),chips.randi_range(72,266))
+		if Geometry2D.is_point_in_polygon(Vector2(point),PackedVector2Array(outline)):
+			var color := _paint.get_pixelv(point)
+			_rect(point.x,point.y,chips.randi_range(2,5),1,color.lightened(0.06) if i%3 == 0 else color.darkened(0.06))
+	# Only the current gate has a shallow dark inset in the otherwise solid face.
+	_rect(1098,257,44,32,Color("#62695f"))
+	_poly([Vector2i(1098,289),Vector2i(1098,263),Vector2i(1106,254),
+		Vector2i(1134,254),Vector2i(1142,263),Vector2i(1142,289)],Color("#252b30"))
+	_lantern(1090,288)
+	_lantern(1150,288)
 
 
 func _cave_crystal(point: Vector2i) -> void:

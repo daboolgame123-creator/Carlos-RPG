@@ -143,10 +143,11 @@ func _check_portals() -> void:
 	_clear("forest to willow road", PackedVector2Array([Vector2(2436, 58), Vector2(2436, -100)]))
 	_clear("forest to hollow road", PackedVector2Array([Vector2(2036, 510), Vector2(2036, 665)]))
 	_clear("willow footbridge to south bank", PackedVector2Array([Vector2(2861, -270), Vector2(2861, -51)]))
-	_clear("walk-in cave from mouth to east chamber", PackedVector2Array([
-		Vector2(2656, 882), Vector2(2656, 845), Vector2(2656, 796), Vector2(2696, 711),
+	_clear("old surface recess north of the closed gate", PackedVector2Array([
+		Vector2(2656, 845), Vector2(2656, 796), Vector2(2696, 711),
 		Vector2(2766, 737), Vector2(2835, 752), Vector2(2884, 748),
 	]))
+	_expect_blocked("cave gate",Vector2(2656,864))
 
 
 func _check_obstacles() -> void:
