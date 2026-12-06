@@ -35,14 +35,29 @@ func secret_test() -> void:
 	expect(not n.atlas._map._known.has(Cave.SECRET_ID) and n.atlas._map._near_place(n.atlas._map._from_world(Cave.SECRET_CHEST))==&"","undiscovered marker visible")
 	n.atlas.close()
 	expect(not n.stream.loaded[Cave.REGION_ID]._secret_gate.disabled,"gate already open")
-	for i in 45: await frame(n,Vector2.UP,true)
-	expect(not Cave.secret_position(n.player.position) and n.player.position.y>=Cave.ORIGIN.y-96.0,"closed gate bypassed")
+	expect(n._near_secret_switch(),"switch unreachable on approach: "+str(n.player.position-Cave.ORIGIN))
+	expect(n.combat._blocked(Cave.SECRET_SWITCH,Cave.SECRET_SWITCH+Vector2(0,-96)),"closed gate does not block ray")
+	# The generic route driver intentionally steers around obstacles.
+	# Press only up to test the actual solid barrier, not steering.
+	release_controls()
+	Input.action_press(&"move_up")
+	Input.action_press(&"run")
+	for i in 45:
+		n._physics_process(DT)
+		metrics.frames += 1
+		await physics_frame
+	release_controls()
+	var stopped: Vector2 = n.player.position-Cave.ORIGIN
+	print("CARLOS_SECRET_APPROACH ",JSON.stringify({"local":[stopped.x,stopped.y],"switch_distance":n.player.position.distance_to(Cave.SECRET_SWITCH),"blocked":n.combat._blocked(n.player.position,Cave.SECRET_SWITCH),"near":n._near_secret_switch(),"modal":n._modal_open()}))
+	expect(not Cave.secret_position(n.player.position) and stopped.y>=-96.0 and stopped.y<=-84.0 and absf(stopped.x+128.0)<6.0,"closed gate failed to stop straight movement: "+str(stopped))
+	expect(n._near_secret_switch(),"switch unreachable after collision: "+str(stopped))
 	var blocked: Dictionary = n._snapshot.capture(n)
 	blocked.player.position=Cave.SECRET_CHEST
 	expect(not n._snapshot.validate(blocked).ok,"undiscovered interior position accepted")
 	await frame(n,Vector2.ZERO,false,Vector2.ZERO,true)
 	await frame(n)
 	expect(Cave.SECRET_ID in n.discovered and n.stream.loaded[Cave.REGION_ID]._secret_gate.disabled,"ordinary E did not reveal gate")
+	expect(not n.combat._blocked(Cave.SECRET_SWITCH,Cave.SECRET_SWITCH+Vector2(0,-96)),"open gate still blocks ray")
 	n._toggle_atlas()
 	expect(n.atlas._map._known.has(Cave.SECRET_ID),"secret absent from atlas")
 	n.atlas._map._choose_near(n.atlas._map._from_world(Cave.SECRET_CHEST))
