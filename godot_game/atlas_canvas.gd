@@ -133,6 +133,7 @@ func _choose_near(point: Vector2) -> void:
 
 func _near_place(point: Vector2) -> StringName:
 	if _interior:
+		if _known.has(Cave.INSCRIPTION_ID) and point.distance_squared_to(_from_world(Cave.INSCRIPTION_POINT)) < 121: return Cave.INSCRIPTION_ID
 		return Cave.REGION_ID if point.distance_squared_to(_from_world(Cave.EXIT_POINT)) < 121 else &""
 	var nearest: StringName = &""
 	var best := 121.0
@@ -227,6 +228,8 @@ func _draw_cave() -> void:
 		var start := _from_world(Cave.ORIGIN+Vector2(rock*Cave.TILE))
 		draw_rect(Rect2(start,Vector2.ONE*Cave.TILE*_scale()),Color("#3b4b42"))
 	_draw_place(_from_world(Cave.EXIT_POINT),_selected == Cave.REGION_ID)
+	if _known.has(Cave.INSCRIPTION_ID):
+		_draw_place(_from_world(Cave.INSCRIPTION_POINT),_selected == Cave.INSCRIPTION_ID)
 	_diamond(_from_world(_player),5.0,INK)
 	_diamond(_from_world(_player),3.0,PLAYER)
 	draw_rect(Rect2(Vector2(0.5,0.5),size-Vector2.ONE),FRAME,false,1)

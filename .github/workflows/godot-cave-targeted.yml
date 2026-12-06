@@ -1,7 +1,7 @@
 name: GODOT cave targeted checks
 on:
   push:
-    branches: [feature/godot-07a3-cave-style, feature/godot-07a4-rock-facade, feature/godot-07b1-cave-combat]
+    branches: [feature/godot-07a3-cave-style, feature/godot-07a4-rock-facade, feature/godot-07b1-cave-combat, feature/godot-07b2-cave-discovery]
     paths: ['godot_game/**', '.github/workflows/godot-cave-targeted.yml', 'engineering/evidence/godot07a3/**', 'engineering/evidence/godot07a4/**', 'engineering/evidence/godot07b1/**']
   workflow_dispatch:
 permissions:
@@ -36,7 +36,7 @@ jobs:
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify only cave combat, original combat and generation contracts
-        if: github.ref_name == 'feature/godot-07b1-cave-combat'
+        if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery'
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B1-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_combat.gd -- "--output=$PWD/cave-proof/combat"
@@ -45,13 +45,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_lifecycle.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Export exact 07B1 Windows candidate
-        if: github.ref_name == 'feature/godot-07b1-cave-combat'
+      - name: Verify optional cave landmark and discovery persistence
+        if: github.ref_name == 'feature/godot-07b2-cave-discovery'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B2-test-user'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_discovery.gd -- "--output=$PWD/cave-proof/discovery"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Export exact cave Windows candidate
+        if: github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery'
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-07B1-build-user'
           $template = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
           $staging = Join-Path $env:RUNNER_TEMP 'templates'
-          $package = Join-Path $PWD '07b1-windows'
+          $package = Join-Path $PWD 'cave-windows'
           New-Item -ItemType Directory -Force -Path $template,$staging,$package | Out-Null
           $zip = Join-Path $env:RUNNER_TEMP 'templates.tpz'
           curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $zip
@@ -73,10 +79,10 @@ jobs:
           Copy-Item godot_game/README.md $package
           @{ commit=$env:GITHUB_SHA; godot='4.7.2-stable'; run=$env:GITHUB_RUN_ID; executable='Carlos-RPG.exe'; sha256=(Get-FileHash "$package/Carlos-RPG.exe" -Algorithm SHA256).Hash } | ConvertTo-Json | Set-Content "$package/BUILD.json" -Encoding utf8
       - uses: actions/upload-artifact@v6
-        if: success() && github.ref_name == 'feature/godot-07b1-cave-combat'
+        if: success() && (github.ref_name == 'feature/godot-07b1-cave-combat' || github.ref_name == 'feature/godot-07b2-cave-discovery')
         with:
-          name: Carlos-07B1-Windows
-          path: 07b1-windows/
+          name: ${{ github.ref_name == 'feature/godot-07b2-cave-discovery' && 'Carlos-07B2-Windows' || 'Carlos-07B1-Windows' }}
+          path: cave-windows/
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: always()

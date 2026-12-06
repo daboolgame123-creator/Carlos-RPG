@@ -513,10 +513,24 @@ func _region_deactivated(id: StringName) -> void:
 func _near(spot: Vector2) -> bool:
 	return player.position.distance_squared_to(spot) <= REACH * REACH
 
+func _can_read_cave_inscription() -> bool:
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.INSCRIPTION_POINT) \
+		and not combat._blocked(player.position,CaveInterior.INSCRIPTION_POINT)
+
+func _read_cave_inscription() -> bool:
+	if not session_started or not _can_read_cave_inscription(): return false
+	if CaveInterior.INSCRIPTION_ID not in discovered:
+		discovered.append(CaveInterior.INSCRIPTION_ID)
+		hud.notify("اكتشفت نقش الرحّال. سُجّل في الأطلس.")
+	else:
+		hud.notify(CaveInterior.INSCRIPTION_TEXT)
+	atlas.update_player(player.position, discovered)
+	return true
+
 func _interact() -> void:
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT): _cross_cave(false)
-		else: combat.collect_loot()
+		elif not combat.collect_loot(): _read_cave_inscription()
 		return
 	if _near(CaveInterior.OUTSIDE_PORTAL):
 		if combat.has_loot_nearby(): combat.collect_loot()
@@ -637,6 +651,7 @@ func _update_context(discover := true) -> void:
 		hint = "E أو H · حصانك" if mount.state.owner == &"player" else "H · حصان سلمى للبيع قرب السوق"
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT): hint = "E · الخروج من كهف الصخر"
+		elif not combat.has_loot_nearby() and _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
 		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"
 	if hint != _hint:

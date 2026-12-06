@@ -13,6 +13,11 @@ const RETURN_POINT := Vector2(2656, 910)
 const ARRIVAL := ORIGIN + Vector2(480, 644)
 const EXIT_POINT := ORIGIN + Vector2(480, 688)
 const GOBLIN_HOME := ORIGIN + Vector2(480,300)
+# A single optional landmark in the existing west alcove, not new terrain.
+const INSCRIPTION_ID := &"rock_cave_wayfarer"
+const INSCRIPTION_POINT := ORIGIN + Vector2(160,350)
+const INSCRIPTION_TITLE := "نقش الرحّال"
+const INSCRIPTION_TEXT := "من ضل الطريق فليتبع المصابيح جنوبًا؛ عندها بوابة العودة."
 const GATE := Rect2(384, 682, 192, 12)
 const AMBIENT := Color(0.54, 0.58, 0.69)
 const FLOORS := [
@@ -145,6 +150,17 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([point+Vector2(5,0),point+Vector2(7,-8),
 			point+Vector2(11,-10),point+Vector2(12,-5),point+Vector2(10,1)]),Color("#a9beb0"))
 		draw_rect(Rect2(point+Vector2(3,-8),Vector2(2,5)),Color("#a3c3ac"))
+	# Flat weathered stone and a few faded marks draw attention to the west
+	# alcove. This is a floor decoration, not a new blocking object.
+	var inscription := INSCRIPTION_POINT-ORIGIN
+	var rim := PackedVector2Array([inscription+Vector2(-17,-8),inscription+Vector2(-12,-14),inscription+Vector2(12,-14),inscription+Vector2(17,-8),inscription+Vector2(13,6),inscription+Vector2(-15,6)])
+	draw_colored_polygon(rim,Color("#4e5250"))
+	draw_rect(Rect2(inscription+Vector2(-12,-10),Vector2(24,12)),Color("#797b69"))
+	draw_line(inscription+Vector2(-9,-8),inscription+Vector2(9,-8),Color("#b6b397"),1)
+	for i in range(3):
+		draw_line(inscription+Vector2(-8,-5+i*3),inscription+Vector2(6-i*2,-5+i*3),Color("#414b43"),1)
+	for p in [Vector2(236,340),Vector2(231,344),Vector2(226,339)]:
+		draw_rect(Rect2(p,Vector2(2,3)),Color("#a09d80"))
 	# The gate and stone shoulders span the whole passage: no walking around it.
 	var door := EXIT_POINT-ORIGIN
 	draw_rect(GATE,Color("#4e5250"))

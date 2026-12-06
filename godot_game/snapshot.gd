@@ -75,6 +75,7 @@ func _init() -> void:
 		for place in region.places:
 			_places.append(place.id)
 	_places.append(CaveInterior.REGION_ID)
+	_places.append(CaveInterior.INSCRIPTION_ID)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
