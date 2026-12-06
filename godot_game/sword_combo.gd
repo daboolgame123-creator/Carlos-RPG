@@ -1,0 +1,164 @@
+extends RefCounted
+## GODOT-08D3 timing prototype. No gameplay callers yet.
+## The existing resource pool is the only authority for spending stamina.
+## One elapsed clock drives contact, recovery and the sampled visual pose.
+const Resources = preload("res://combat_resources.gd")
+const BUFFER_SECONDS := 0.16
+const FOCUS := 4
+const MOVES := [
+	{"duration":1.0,"contact":0.25,"speed":0.78,"damage":1.0,"sweep":-1.0,"extension":4.0},
+	{"duration":1.10,"contact":0.30,"speed":0.74,"damage":1.0,"sweep":1.0,"extension":4.8},
+	{"duration":1.30,"contact":0.38,"speed":0.68,"damage":1.25,"sweep":-0.45,"extension":7.0},
+	{"duration":2.0,"contact":0.55,"speed":0.42,"damage":1.75,"sweep":-1.55,"extension":9.0},
+]
+var state := idle()
+var _buffered := false
+var _next_aim := Vector2.ZERO
+
+static func idle() -> Dictionary:
+	return {"version":1,"move":0,"elapsed":0.0,"period":0.0,"aim":Vector2.ZERO}
+
+static func duration(move: int, period: float) -> float:
+	if move<1 or move>FOCUS: return 0.0
+	return float(MOVES[move-1].duration)*period
+
+static func contact_time(move: int, period: float) -> float:
+	if move<1 or move>FOCUS: return 0.0
+	return duration(move,period)*float(MOVES[move-1].contact)
+
+static func cost(move: int) -> float:
+	return Resources.FOCUS_COST if move==FOCUS else Resources.ATTACK_COST
+
+static func movement_factor(move: int) -> float:
+	return float(MOVES[move-1].speed) if move>=1 and move<=FOCUS else 1.0
+
+static func damage_factor(move: int) -> float:
+	return float(MOVES[move-1].damage) if move>=1 and move<=FOCUS else 1.0
+
+func active() -> bool:
+	return state.move!=0
+
+func progress() -> float:
+	return float(state.elapsed)/duration(state.move,state.period) if active() else 0.0
+
+func reset() -> void:
+	state=idle()
+	_buffered=false
+	_next_aim=Vector2.ZERO
+
+static func _aim_ok(aim: Vector2) -> bool:
+	return aim.is_finite() and not aim.is_zero_approx()
+
+static func _period_ok(period: float) -> bool:
+	return is_finite(period) and period>0.0 and period<=1.0
+
+func _begin(move: int, aim: Vector2, period: float) -> void:
+	state={"version":1,"move":move,"elapsed":0.0,"period":period,"aim":aim.normalized()}
+	_buffered=false
+	_next_aim=Vector2.ZERO
+
+func buffer_open() -> bool:
+	if not active() or state.move>=3 or _buffered: return false
+	var total:=duration(state.move,state.period)
+	var opening:=maxf(contact_time(state.move,state.period),total-BUFFER_SECONDS)
+	return state.elapsed>=opening and state.elapsed<total
+
+func request_normal(aim: Vector2, period: float, pool: Resources) -> StringName:
+	if not _aim_ok(aim) or not _period_ok(period): return &"invalid"
+	if active():
+		if not buffer_open(): return &"busy"
+		# An intent is not a committed attack; no spend until the next starts.
+		_buffered=true
+		_next_aim=aim.normalized()
+		return &"buffered"
+	if not pool.spend_stamina(cost(1)): return &"stamina_low"
+	_begin(1,aim,period)
+	return &"started"
+
+func request_focus(aim: Vector2, period: float, pool: Resources) -> StringName:
+	# The game-level Q cooldown and action exclusions remain outside this model.
+	if not _aim_ok(aim) or not _period_ok(period): return &"invalid"
+	if active(): return &"busy"
+	if not pool.spend_stamina(cost(FOCUS)): return &"stamina_low"
+	_begin(FOCUS,aim,period)
+	return &"started"
+
+func advance(delta: float, pool: Resources) -> Array[Dictionary]:
+	var events: Array[Dictionary]=[]
+	if not is_finite(delta) or delta<=0.0: return events
+	var left:=delta
+	while active() and left>0.0:
+		var move: int=state.move
+		var period: float=state.period
+		var total:=duration(move,period)
+		var contact:=contact_time(move,period)
+		var before: float=state.elapsed
+		var consumed:=minf(left,total-before)
+		var after:=minf(total,before+consumed)
+		# Snap the end to the exact boundary when the remaining duration is used.
+		if consumed>=total-before: after=total
+		state.elapsed=after
+		left=maxf(0.0,left-consumed)
+		if before<contact and after>=contact:
+			events.append({"type":&"impact","move":move,"aim":state.aim})
+		if after<total: break
+		var queued:=_buffered
+		var aim:=_next_aim
+		reset()
+		if queued and move<3:
+			var next:=move+1
+			if pool.spend_stamina(cost(next)):
+				_begin(next,aim,period)
+				events.append({"type":&"started","move":next,"aim":aim})
+			else:
+				events.append({"type":&"rejected","reason":&"stamina_low"})
+	return events
+
+func capture() -> Dictionary:
+	# Uncommitted input is deliberately not restored across sessions.
+	return state.duplicate()
+
+func restore(data: Variant) -> bool:
+	if not validate(data): return false
+	state=data.duplicate()
+	_buffered=false
+	_next_aim=Vector2.ZERO
+	return true
+
+static func validate(data: Variant) -> bool:
+	if not data is Dictionary or data.size()!=5 or data.get("version")!=1: return false
+	if typeof(data.get("move"))!=TYPE_INT or data.move<0 or data.move>FOCUS: return false
+	for key in ["period","elapsed"]:
+		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
+	if not data.get("aim") is Vector2 or not data.aim.is_finite(): return false
+	if data.move==0: return data==idle()
+	return _period_ok(float(data.period)) and data.elapsed>=0.0 and data.elapsed<duration(data.move,data.period) and absf(data.aim.length()-1.0)<0.001
+
+static func sample_pose(move: int, aim: Vector2, progress_value: float) -> Dictionary:
+	# Same contact fraction as advance(). Draw actual body/hand/weapon offsets;
+	# no circles, ground telegraphs, extra hit clock or collision transform.
+	var d:=aim.normalized() if _aim_ok(aim) else Vector2.DOWN
+	var result: Dictionary={"action":&"idle","body":Vector2.ZERO,"scale":Vector2.ONE,"angle":0.0,"hand":Vector2(0,-11)+d*9.0,"weapon_angle":d.angle(),"roll":false}
+	if move<1 or move>FOCUS: return result
+	var definition: Dictionary=MOVES[move-1]
+	var t:=clampf(progress_value,0.0,1.0)
+	var contact: float=definition.contact
+	var sweep: float=definition.sweep
+	var extension: float=definition.extension
+	var angle_offset:=0.0
+	var reach:=0.0
+	if t<=contact:
+		var u:=t/contact
+		angle_offset=sweep*sin(PI*u)
+		reach=extension*smoothstep(0.35,1.0,u)-extension*0.25*sin(PI*u)
+	else:
+		var u: float=(t-contact)/(1.0-contact)
+		angle_offset=-sweep*0.85*sin(PI*u)
+		reach=extension*(1.0-smoothstep(0.0,1.0,u))
+	var side:=d.orthogonal()
+	result.action=StringName("sword_combo_%d"%move)
+	result.body=d*(reach*0.38)+side*(angle_offset*1.6)
+	result.angle=angle_offset*0.12
+	result.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+angle_offset)*(9.0+reach)
+	result.weapon_angle=d.angle()+angle_offset
+	return result

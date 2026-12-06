@@ -1,0 +1,17 @@
+# GODOT-08D3 — sword combo timing prototype
+
+Baseline: `0cca40cdbfcfffa0ce69eb995dcc29f8943999eb` (08D2, successful targeted CI). This is a draft, deliberately not yet connected to live combat. No changes to the cave, economics, existing weapon damage or save schema.
+
+## Provisional design
+- Three physical sword strokes: first fast swing, reverse swing, heavier short-angle thrust/sweep. Q is a stronger prepared strike. Values are experiments, not release balance.
+- The existing weapon profile cooldown is the base period, preserving the distinction between owned sword variants and handling upgrades. For a basic 0.32-second period, regular action durations are 0.32 / 0.352 / 0.416 seconds, contact at 0.080 / 0.1056 / 0.15808 seconds. Focus duration 0.64 seconds, contact at 0.352 seconds.
+- Movement factors: 0.78 / 0.74 / 0.68 / 0.42. Damage factors: 1 / 1 / 1.25 / 1.75; final integer rounding and the actual damage path still need integration. Existing stamina costs: 8 per committed normal stroke, 22 focus.
+- One buffered press, accepted only after contact and during the last 0.16 seconds of strokes 1 or 2. Spending occurs when a stroke starts, not on buffering. No automatically queued fourth strike; no focus/normal overlap. A gameplay caller must reject key echo, modal input and incompatible actions.
+- One elapsed timer drives contact and the body/hand/weapon pose. The persisted timeline stores only committed action, aim, elapsed and period. An uncommitted input is not restored. A completed contact is inferred from elapsed so it is never repeated on restore. Actual snapshot integration and historical in-flight save migration are still required.
+- Keep the existing melee range, cone, obstacle, progression, loot, guard, dodge and resource rules when connecting this. The old Q circle behavior must be replaced deliberately, with compatibility for old saves and an explicit shared-cooldown decision. Do not silently bypass old tests by keeping a different gameplay path for direct API calls.
+- Next: wire the model into `combat.gd`, `game.gd`, `actor.gd`/weapon view, `snapshot.gd` and input. Update only assertions whose intended combat contract actually changes; preserve safety/ownership/collision regression assertions. Add real-game hit, wall, save, input, movement and 1/2/4 speed verification plus actual rendered frames before considering 08D3 complete.
+
+## Research
+- https://doi.org/10.1109/TG.2021.3072241 — game feel: physicality, feedback and support for intent.
+- https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i- — prioritize animation and fast timing iteration.
+- https://www.jacobfernandez.dev/projects/combat-system — timing-driven contact and bounded buffering as a concrete developer implementation. Values above are not copied from these games.
