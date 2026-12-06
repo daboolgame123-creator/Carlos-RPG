@@ -51,8 +51,12 @@ func _draw() -> void:
 	if actor!=null and actor.has_method("combat_pose"):
 		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
-		hand=pose.hand
-		angle=pose.weapon_angle
+		if pose.action!=&"idle":
+			hand=pose.hand
+			angle=pose.weapon_angle
+		else:
+			# Preserve the locked legacy projectile/windup direction. Only add recoil.
+			hand+=actor.hit_feedback.offset()
 	elif time_left>0.0 and _attack==&"sword":
 		angle+=1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
 	if time_left>0.0 and _attack==&"axe" and (actor==null or not actor.has_method("combat_pose") or actor.special_family==&""):
