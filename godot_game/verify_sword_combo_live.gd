@@ -10,7 +10,7 @@ func press(n: Node, code: int, echo:=false) -> void:
 
 func release_controls() -> void:
 	for action in [&"move_left",&"move_right",&"move_up",&"move_down",&"run"]:
-		Input.action_release(action)
+		if InputMap.has_action(action): Input.action_release(action)
 
 func input_and_motion(rate: int) -> void:
 	var n=game()
@@ -54,6 +54,9 @@ func actual_hit_and_save() -> void:
 	await physics_frame; await physics_frame
 	var wolf: Dictionary=n.combat.threats[0]
 	n.player.position=wolf.actor.position-Vector2(30,0)
+	# The fixture bypasses travel and automatic context updates; settle the same
+	# region/discovery fields a normal gameplay frame would set before capture.
+	n._update_context()
 	n.combat.road_claims[wolf.id]=1
 	await physics_frame
 	n.combat.attack(Vector2.RIGHT)
