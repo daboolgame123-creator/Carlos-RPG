@@ -65,7 +65,7 @@ func normal_roll_and_save() -> void:
 	expect(n.world_audit().valid,"roll changed ledger")
 	n.free(); await process_frame
 
-func unfunded_and_cooling() -> void:
+func unfunded_and_repeat() -> void:
 	var n=game()
 	n.player.position=Vector2(1000,306)
 	await physics_frame; await physics_frame
@@ -83,10 +83,10 @@ func unfunded_and_cooling() -> void:
 	await physics_frame; await physics_frame
 	press(n,KEY_V); await step(n,13)
 	press(n,KEY_SPACE); await step(n,16)
-	expect(n.combat.sword_combo.can_roll_cancel() and n.dodge.state.cooldown>0.0,"cooldown fixture")
+	expect(n.combat.sword_combo.can_roll_cancel() and n.dodge.state.cooldown==0.0,"old long cooldown still present")
 	var energy: float=n.combat.resources.state.stamina
 	press(n,KEY_V); await step(n,1)
-	expect(not n.dodge.active() and n.combat.sword_combo.active() and n.combat.resources.state.stamina==energy,"cooling roll cancelled attack or spent")
+	expect(n.dodge.active() and not n.combat.sword_combo.active() and is_equal_approx(n.combat.resources.state.stamina,energy-Resources.DODGE_COST),"funded repeat recovery roll failed")
 	n.free(); await process_frame
 
 func focused_impact() -> void:
@@ -125,7 +125,7 @@ func run() -> void:
 	release_controls()
 	windows()
 	await normal_roll_and_save()
-	await unfunded_and_cooling()
+	await unfunded_and_repeat()
 	await focused_impact()
 	release_controls()
 	print("CARLOS_ROLL_CANCEL ",JSON.stringify({"checks":checks,"errors":errors,"scope":"x1, recovery windows, costs, buffered input, actual contact, collision distance and disk resume"}))

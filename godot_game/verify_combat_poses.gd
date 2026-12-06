@@ -23,6 +23,11 @@ func sampling() -> void:
 	expect(load_pose.body.x<0.0 and load_pose.weapon_angle<0.0 and load_pose.hand!=start.hand,"goblin windup fails to load club")
 	var roll:=Pose.sample(Pose.ROLL,Vector2.RIGHT,0.5)
 	expect(roll.roll and is_equal_approx(roll.angle,PI) and roll.scale.y<1.0,"roll lacks tucked silhouette")
+	var roll_start:=Pose.sample(Pose.ROLL,Vector2.RIGHT,0.0)
+	var roll_end:=Pose.sample(Pose.ROLL,Vector2.RIGHT,1.0)
+	expect(roll_start.joints.head!=roll.joints.head and roll_start.joints.front_knee!=roll.joints.front_knee and roll_start.joints.front_hand!=roll.joints.front_hand,"roll rotates a rigid body without articulated joints")
+	expect(roll_start.joints==roll_end.joints and is_equal_approx(roll_end.angle,TAU),"roll does not unfold into standing pose")
+	expect(roll.joints.front_knee!=roll.joints.back_knee and roll.joints.front_foot!=roll.joints.back_foot,"roll legs collapsed into a single shape")
 
 func player_actions() -> void:
 	var n=game()

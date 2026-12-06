@@ -37,15 +37,17 @@ static func sample(action: StringName, aim: Vector2, progress: float) -> Diction
 			result.hand=Vector2(0,-12)-d*(4.0+6.0*load_weight)
 			result.weapon_angle=d.angle()-1.85*load_weight
 		ROLL:
-			# A compact tucked silhouette rotates through one tumble. It
-			# does not rotate or shrink the physics body or create immunity.
+			# Crouch, shoulder-led tumble, then extend the legs to stand.
+			# Articulated limbs replace the old single rotating square body.
 			result.roll=true
-			result.angle=(TAU*t)*(1.0 if d.x>=0.0 else -1.0)
-			# Compress through the tumble, then unfold as the feet return.
+			var sign_x:=1.0 if d.x>=0.0 else -1.0
+			result.angle=TAU*smoothstep(0.10,0.90,t)*sign_x
 			var tuck:=sin(PI*t)
-			result.body=Vector2(0,-8.0-2.0*tuck)
-			result.scale=Vector2(lerpf(1.0,0.90,tuck),lerpf(0.88,0.68,tuck))
+			result.body=Vector2(0,-10.0+2.0*tuck)
+			result.scale=Vector2(1.0,lerpf(1.0,0.90,tuck))
 			result.hand=Vector2(0,-8)
+			result.roll_side=sign_x
+			result.joints=roll_joints(t)
 		GOBLIN:
 			# Preparation pulls the club and shoulder back; contact and
 			# follow-through are sampled separately from the actual swing.
@@ -72,3 +74,22 @@ static func sample(action: StringName, aim: Vector2, progress: float) -> Diction
 			result.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+sweep)*(9.0+6.0*weight)
 			result.weapon_angle=d.angle()+sweep
 	return result
+
+# Side-view joints around the waist in the same pixel proportions as
+# the ordinary standing character; geometry is visual-only.
+static func roll_joints(progress: float) -> Dictionary:
+	var t:=clampf(progress,0.0,1.0)
+	var tuck:=smoothstep(0.0,0.30,t)*(1.0-smoothstep(0.70,1.0,t))
+	return {
+		"head":Vector2(0,-15).lerp(Vector2(6,-9),tuck),
+		"shoulder":Vector2(0,-8).lerp(Vector2(3,-5),tuck),
+		"hip":Vector2(0,1).lerp(Vector2(-3,1),tuck),
+		"back_elbow":Vector2(-5,-4).lerp(Vector2(-1,-1),tuck),
+		"back_hand":Vector2(-5,1).lerp(Vector2(5,1),tuck),
+		"front_elbow":Vector2(5,-4).lerp(Vector2(8,-2),tuck),
+		"front_hand":Vector2(5,1).lerp(Vector2(8,3),tuck),
+		"back_knee":Vector2(-3,5).lerp(Vector2(3,7),tuck),
+		"back_foot":Vector2(-3,10).lerp(Vector2(-2,8),tuck),
+		"front_knee":Vector2(3,5).lerp(Vector2(8,6),tuck),
+		"front_foot":Vector2(3,10).lerp(Vector2(4,10),tuck)
+	}

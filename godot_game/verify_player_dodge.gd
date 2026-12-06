@@ -40,9 +40,9 @@ func speed_test(rate: int) -> void:
 	release_movement()
 	var distance: float=n.player.position.x-origin.x
 	expect(absf(distance-68.0)<0.6 and absf(n.player.position.y-origin.y)<0.5,"distance/direction x"+str(rate)+": "+str(distance))
-	expect(not n.dodge.active() and absf(n.dodge.state.cooldown-0.70)<0.00001,"real cooldown x"+str(rate))
+	expect(not n.dodge.active() and absf(n.dodge.state.cooldown-Dodge.GAP)<0.00001,"real hidden separation x"+str(rate))
 	expect(n.combat._attack_cooldown==0.0 and n.combat._pending_weapon==&"" and n.progression.state.total_xp==0,"attack during dodge")
-	expect(n.hud._dodge_bar.value<1.0 and n.hud._dodge_label.text.contains("استعادة"),"cooldown not displayed")
+	expect(not n.hud._dodge_label.text.contains("استعادة") and not n.hud._dodge_label.get_parent().get_children().any(func(child): return child is ProgressBar),"hidden gap displayed as timer")
 	var stopped: Vector2=n.player.position
 	press(n,true)
 	await step(n,1)
@@ -53,10 +53,10 @@ func speed_test(rate: int) -> void:
 	await step(n,4)
 	expect(n._snapshot.capture(n)==paused,"pause advanced dodge/world")
 	n._resume_session()
-	await step(n,42)
-	expect(n.dodge.state==Dodge.idle() and n.hud._dodge_bar.value==1.0 and not n._snapshot.capture(n).extensions.has(&"dodge"),"cooldown did not expire canonically")
+	await step(n,4)
+	expect(n.dodge.state==Dodge.idle() and not n._snapshot.capture(n).extensions.has(&"dodge"),"hidden gap did not expire canonically")
 	expect(n.world_audit().valid,"dodge changed economic ledger")
-	print("CARLOS_DODGE_RATE ",JSON.stringify({"rate":rate,"distance":distance,"cooldown_after_motion":0.7}))
+	print("CARLOS_DODGE_RATE ",JSON.stringify({"rate":rate,"distance":distance,"hidden_gap_after_motion":Dodge.GAP}))
 	n.free(); await process_frame
 
 func save_test() -> void:
@@ -77,8 +77,15 @@ func save_test() -> void:
 			2: bad.extensions.dodge.remaining=0.21
 			3: bad.extensions.dodge.direction=Vector2.ZERO
 			4: bad.extensions.dodge.cooldown=0.1
-			5: bad.extensions.dodge.version=2
+			5: bad.extensions.dodge.version=99
 		expect(not n._snapshot.validate(bad).ok,"forged dodge accepted "+str(mode))
+	var legacy: Dictionary=state.duplicate(true)
+	legacy.extensions.dodge.version=1
+	legacy.extensions.dodge.cooldown=legacy.extensions.dodge.remaining+0.70
+	expect(n._snapshot.validate(legacy).ok,"old active roll rejected")
+	var migrated=game(legacy)
+	expect(migrated.load_result.ok and migrated.dodge.active() and is_equal_approx(migrated.dodge.state.remaining,state.extensions.dodge.remaining) and is_equal_approx(migrated.dodge.state.cooldown,state.extensions.dodge.cooldown) and migrated.combat.resources.state==n.combat.resources.state,"legacy roll migration changed motion or stamina")
+	migrated.free(); await process_frame
 	var origin: Vector2=n.player.position
 	n=await roundtrip(n,"active-dodge")
 	await physics_frame; await physics_frame
@@ -95,11 +102,42 @@ func save_test() -> void:
 	press(n)
 	await step(n,1)
 	expect(not n.dodge.active(),"reload bypassed cooldown")
-	await step(n,42)
+	await step(n,4)
 	expect(not n._snapshot.capture(n).extensions.has(&"dodge"),"idle extension not omitted")
 	var old: Dictionary=n._snapshot.capture(n)
 	n=await roundtrip(n,"no-dodge-extension")
 	expect(n._snapshot.capture(n)==old and n.dodge.state==Dodge.idle(),"prior save acquired action state")
+	n.free(); await process_frame
+
+func rapid_rolls() -> void:
+	var n=game()
+	n.player.position=Vector2(1000,306)
+	await physics_frame; await physics_frame
+	var resources=n.combat.resources
+	for attempt in 5:
+		var origin: Vector2=n.player.position
+		var action: StringName=&"move_right" if attempt%2==0 else &"move_left"
+		Input.action_press(action)
+		press(n,attempt%2==1)
+		await step(n,1)
+		Input.action_release(action)
+		expect(n.dodge.active() and is_equal_approx(resources.state.stamina,100.0-18.0*(attempt+1)),"rapid roll failed or double charged "+str(attempt))
+		press(n,true)
+		await step(n,11)
+		expect(not n.dodge.active() and absf(n.player.position.distance_to(origin)-68.0)<0.6,"overlapping input extended or shortened roll")
+		press(n)
+		await step(n,1)
+		expect(not n.dodge.active() and is_equal_approx(resources.state.stamina,100.0-18.0*(attempt+1)),"gap accepted duplicate charge")
+		await step(n,4)
+		expect(n.dodge.state==Dodge.idle(),"gap longer than five 60Hz frames")
+	var before: Vector2=n.player.position
+	press(n); await step(n,1)
+	expect(not n.dodge.active() and n.player.position==before and is_equal_approx(resources.state.stamina,10.0),"sixth unfunded roll accepted")
+	await step(n,100)
+	expect(resources.state.stamina>18.0,"stamina failed to recover")
+	press(n); await step(n,1)
+	expect(n.dodge.active(),"funded roll not available after recovery")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"rapid roll save or ledger")
 	n.free(); await process_frame
 
 func gate_and_guardian() -> void:
@@ -172,6 +210,7 @@ func run() -> void:
 	release_movement()
 	for rate in [1,2,4]: await speed_test(rate)
 	await save_test()
+	await rapid_rolls()
 	await gate_and_guardian()
 	await restrictions()
 	release_movement()

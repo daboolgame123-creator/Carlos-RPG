@@ -480,7 +480,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"interact"):
 		_interact_pending = true
-	elif event.is_action_pressed(&"dodge"):
+	elif event.is_action_pressed(&"dodge") and not event.is_echo():
 		if not _modal_open(): _dodge_pending=true
 	elif event.is_action_pressed(&"guard") and not event.is_echo():
 		if not _modal_open(): _guard_pending=true
@@ -907,7 +907,7 @@ func _update_context(discover := true) -> void:
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
-	hud.show_dodge(dodge.state.cooldown,Dodge.COOLDOWN,combat.resources.can_spend_stamina(Resources.DODGE_COST))
+	hud.show_dodge(dodge.active(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
 	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.FOCUS_COST))
 	if hint != _hint:

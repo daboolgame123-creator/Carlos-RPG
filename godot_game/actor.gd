@@ -233,16 +233,37 @@ func _draw() -> void:
 		_draw_person()
 	draw_hit_sparks()
 
+func _roll_limb(a: Vector2,b: Vector2,c: Vector2,shade: Color,width: float) -> void:
+	var outline:=Color("#222933")
+	draw_line(a,b,outline,width+2.0)
+	draw_line(b,c,outline,width+2.0)
+	draw_line(a,b,shade,width)
+	draw_line(b,c,shade,width)
+
 func _draw_roll(pose: Dictionary) -> void:
-	# Tucked head, knees and cloak, not a geometric motion trail.
-	draw_set_transform(pose.body,pose.angle,pose.scale)
-	_pix(-9,-8,18,16,Color("#222933"))
-	_pix(-7,-6,14,12,hit_color(tint))
-	_pix(-8,-7,8,8,hit_color(Color("#efbc89")))
-	_pix(-8,-9,9,4,Color("#5c3042"))
-	_pix(3,1,6,6,Color("#3c474f"))
-	_pix(2,4,7,4,Color("#222933"))
-	_pix(-2,-1,7,4,tint.darkened(0.2))
+	var j: Dictionary=pose.joints
+	var outline:=Color("#222933")
+	var cloth:=hit_color(tint)
+	var face:=hit_color(Color("#efbc89"))
+	var trousers:=hit_color(Color("#3c474f"))
+	draw_set_transform(pose.body,pose.angle,Vector2(pose.scale.x*pose.roll_side,pose.scale.y))
+	# Separate silhouette of boots, bent knees, torso, arms and head.
+	_roll_limb(j.hip,j.back_knee,j.back_foot,trousers.darkened(0.15),3.0)
+	draw_rect(Rect2(j.back_foot+Vector2(-3,-1),Vector2(5,3)),outline)
+	_roll_limb(j.shoulder,j.back_elbow,j.back_hand,cloth.darkened(0.22),3.0)
+	draw_line(j.shoulder,j.hip,outline,12.0)
+	draw_line(j.shoulder,j.hip,cloth,9.0)
+	draw_line(j.shoulder+Vector2(-3,1),j.shoulder+Vector2(3,1),light,2.0)
+	draw_line(j.hip+Vector2(-4,-1),j.hip+Vector2(4,-1),Color("#805a41"),2.0)
+	_roll_limb(j.hip,j.front_knee,j.front_foot,trousers,4.0)
+	draw_rect(Rect2(j.front_foot+Vector2(-2,-1),Vector2(6,3)),outline)
+	_roll_limb(j.shoulder,j.front_elbow,j.front_hand,cloth.darkened(0.08),3.0)
+	draw_rect(Rect2(j.front_hand-Vector2(2,2),Vector2(4,4)),face)
+	draw_rect(Rect2(j.head-Vector2(5,5),Vector2(11,11)),outline)
+	draw_rect(Rect2(j.head-Vector2(4,4),Vector2(9,8)),face)
+	draw_rect(Rect2(j.head-Vector2(6,6),Vector2(12,3)),Color("#5c3042"))
+	draw_rect(Rect2(j.head-Vector2(4,8),Vector2(8,2)),Color("#904a51"))
+	draw_rect(Rect2(j.head+Vector2(2,0),Vector2(1,2)),Color("#513540"))
 	draw_set_transform(Vector2.ZERO)
 
 func _draw_person(pose: Dictionary = {}) -> void:

@@ -75,9 +75,12 @@ func run() -> void:
 	await step(24)
 	Input.action_press(&"move_down"); press(KEY_V); await step(1)
 	Input.action_release(&"move_down")
+	await shot("07a-roll-crouch")
 	await step(5)
 	await shot("07-ground-roll")
-	await step(7)
+	await step(4)
+	await shot("07b-roll-unfold")
+	await step(3)
 	await shot("08-roll-recovery")
 	world.player.facing=Vector2.UP
 	press(KEY_Q); await step(1)

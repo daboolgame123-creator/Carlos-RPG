@@ -47,7 +47,6 @@ var _stamina_bar: ProgressBar
 var _mana_bar: ProgressBar
 var _stamina_number: Label
 var _mana_number: Label
-var _dodge_bar: ProgressBar
 var _dodge_label: Label
 var _guard_label: Label
 var _guard_card: Panel
@@ -119,9 +118,10 @@ func show_resources(stamina: float,mana: float) -> void:
 	if _stamina_number.text!=stamina_text: _stamina_number.text=stamina_text
 	if _mana_number.text!=mana_text: _mana_number.text=mana_text
 
-func show_dodge(cooldown: float, maximum: float, affordable:=true) -> void:
-	_dodge_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := ("مراوغة · جاهزة" if affordable else "تحمّل قليل · V") if cooldown<=0.0 else "مراوغة · استعادة"
+func show_dodge(active: bool, affordable:=true) -> void:
+	# No timer or countdown: only the action and whether stamina can fund it.
+	var caption := "مراوغة · V" if affordable else "تحمّل قليل · V"
+	if active: caption="مراوغة · حركة"
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
 func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
@@ -269,19 +269,7 @@ func _build_status() -> void:
 	_guard_label=_label(_guard_card,Rect2(5,6,100,16),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 28))
 	dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_dodge_label=_label(dodge_card,Rect2(5,2,100,15),"مراوغة · جاهزة",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	_dodge_bar=ProgressBar.new()
-	dodge_card.add_child(_dodge_bar)
-	_dodge_bar.max_value=1.0
-	_dodge_bar.step=0.0
-	_dodge_bar.value=1.0
-	_dodge_bar.show_percentage=false
-	_dodge_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_dodge_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
-	_dodge_bar.add_theme_stylebox_override("fill",_style(Color("#81b5a2"),Color("#81b5a2"),false))
-	# Set geometry after removing the default percent label/minimum size.
-	_dodge_bar.position=Vector2(6,19)
-	_dodge_bar.size=Vector2(98,4)
+	_dodge_label=_label(dodge_card,Rect2(5,6,100,16),"مراوغة · V",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_special_card=_panel(_chrome,Rect2(244,41,204,28))
 	_special_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_special_label=_label(_special_card,Rect2(5,2,194,15),"",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)

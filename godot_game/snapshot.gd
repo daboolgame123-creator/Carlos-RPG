@@ -366,7 +366,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._economy_elapsed = state.clock.economy_elapsed
 	_restore(game.player, state.player)
 	game.recovery.state = Recovery.upgrade_save(state.extensions.get(&"recovery", Recovery.new().state))
-	game.dodge.state = state.extensions.get(&"dodge",Dodge.idle()).duplicate()
+	game.dodge.state = Dodge.upgrade_save(state.extensions.get(&"dodge",Dodge.idle()))
 	game._dodge_pending=false
 	game.player.show_dodge(game.dodge.active())
 	game.combat.guard.reset()
