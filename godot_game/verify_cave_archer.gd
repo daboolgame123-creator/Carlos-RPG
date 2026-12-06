@@ -3,6 +3,7 @@ const Scene = preload("res://game.tscn")
 const Cave = preload("res://cave_interior.gd")
 const Codec = preload("res://save_codec.gd")
 const Store = preload("res://save_store.gd")
+const Combat = preload("res://combat.gd")
 var checks := 0
 var errors: Array[String] = []
 func _initialize() -> void: call_deferred("run")
@@ -23,6 +24,18 @@ func step(n: Node, frames: int) -> void:
 	for i in frames:
 		n._physics_process(1.0/60.0)
 		await physics_frame
+func diff(a: Variant, b: Variant, path := "") -> String:
+	if a is Dictionary and b is Dictionary:
+		if a.size() != b.size(): return path + "/size"
+		for key in a:
+			if not b.has(key): return path + "/missing:" + str(key)
+			if a[key] != b[key]: return diff(a[key],b[key],path+"/"+str(key))
+	elif a is Array and b is Array:
+		if a.size() != b.size(): return path + "/size"
+		for i in a.size():
+			if a[i] != b[i]: return diff(a[i],b[i],path+"/"+str(i))
+	return "" if a == b else "%s [%s => %s]" % [path,str(a),str(b)]
+
 func migration() -> void:
 	var old := Codec.decode(FileAccess.get_file_as_bytes("res://../engineering/evidence/godot07b1/legacy/alive.carlos"))
 	expect(old.ok,"authentic legacy decode")
@@ -33,14 +46,31 @@ func migration() -> void:
 	if n.load_result.ok:
 		var current: Dictionary = n._snapshot.capture(n)
 		expect(old.state == original,"migration mutated input")
-		expect(current == n._snapshot._expand_cave_roster(n._snapshot._relocate_cave_goblin(original)),"migration changed unrelated state")
+		var expected: Dictionary = n._snapshot._expand_cave_roster(n._snapshot._relocate_cave_goblin(original))
+		# The old surface fixture includes a pose for the relocated goblin.
+		# Its actor is now in an unloaded region, so only that derived view is absent.
+		expect(not is_instance_valid(n.combat.threats[4].actor),"legacy goblin still rendered on surface")
+		expected.combat.threats[4].pose = {}
+		expect(current == expected,"migration changed unrelated state: "+diff(expected,current))
 		var threat := archer(n)
 		expect(threat.hp == 0 and not threat.loot and n.lifecycle.state.lives[threat.id].generation == -1,"migration created an active life")
 		expect(n.progression.state.total_xp == original.extensions.progression.total_xp and n.lifecycle.state.created == original.extensions.lifecycle.created,"migration minted XP or loot")
 		expect(n.world_audit().valid and n._snapshot.validate(current).ok,"migration audit/validation")
 		n.lifecycle.advance(n.clock.hours,n.player.position)
 		expect(threat.hp == 6 and threat.loot and n.lifecycle.state.lives[threat.id].generation == 0,"ordinary first life missing")
-		expect(n.lifecycle.state.created[&"iron_ore"] == original.extensions.lifecycle.created[&"iron_ore"]+1 and n.world_audit().valid,"new source not conserved")
+		# The same normal tick can activate older dormant surface enemies.
+		# Derive all created sources from generation transitions, never assume
+		# the archer is the only eligible life in this authentic fixture.
+		var expected_created: Dictionary = current.extensions.lifecycle.created.duplicate(true)
+		for other in n.combat.all_threats():
+			var delta: int = n.lifecycle.state.lives[other.id].generation-current.extensions.lifecycle.lives[other.id].generation
+			expect(delta in [0,1],"unexpected generation transition: "+str(other.id))
+			var item: StringName = Combat.SPECIES[other.kind].loot
+			expected_created[item] += delta
+		expect(n.lifecycle.state.created == expected_created and n.world_audit().valid,"new sources not conserved: "+diff(expected_created,n.lifecycle.state.created))
+		var once: Dictionary = n.lifecycle.state.created.duplicate(true)
+		n.lifecycle.advance(n.clock.hours,n.player.position)
+		expect(n.lifecycle.state.created == once and n.world_audit().valid,"same-hour activation duplicated a source")
 	n.free(); await process_frame
 func run() -> void:
 	await migration()
