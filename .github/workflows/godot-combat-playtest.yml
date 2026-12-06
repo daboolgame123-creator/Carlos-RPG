@@ -2,7 +2,7 @@ name: GODOT integrated combat owner playtest
 on:
   push:
     branches: ['feature/godot-08d5-goblin-tactics']
-    paths: ['.github/workflows/godot-combat-playtest.yml']
+    paths: ['godot_game/**', '.github/workflows/godot-combat-playtest.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,16 +13,14 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    env:
-      VERIFIED_SOURCE: dca966d4a2da83d09e6ffc881d2596d36079d917
-      VERIFIED_TREE: fe1b382491661ecd1492cd7bd8c4e3f8e5012220
     steps:
       - uses: actions/checkout@v5
-      - name: Verify source tree matches passing combat CI
+      - name: Record exact source and game tree
         run: |
           $actual = git rev-parse HEAD:godot_game
-          if ($LASTEXITCODE -ne 0 -or $actual -cne $env:VERIFIED_TREE) { throw "Source tree mismatch: $actual" }
-          "Verified game tree: $actual; tested source: $env:VERIFIED_SOURCE" | Write-Host
+          if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^[0-9a-f]{40}$') { throw "Source tree unavailable: $actual" }
+          "SOURCE_TREE=$actual" >> $env:GITHUB_ENV
+          Write-Host "Game tree: $actual; source: $env:GITHUB_SHA"
       - name: Install pinned Godot and Windows release template
         run: |
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-08D5-build-user'
@@ -45,39 +43,13 @@ jobs:
           $version = & $editor --version
           if ($LASTEXITCODE -ne 0 -or $version -notlike '4.7.2.stable.*') { throw "Unexpected Godot version: $version" }
           "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
-      - name: Import and export Windows executable
+      - name: Run the exact local updater against an isolated installation
+        timeout-minutes: 5
         run: |
-          $package = Join-Path $PWD 'combat-windows'
-          New-Item -ItemType Directory -Force -Path $package | Out-Null
-          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          $install = Join-Path $env:RUNNER_TEMP 'Carlos-08D5-install'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File godot_game/tools/update-local.ps1 -GodotEditor $env:GODOT_EDITOR -InstallRoot $install -SkipShortcut
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT_EDITOR --headless --path godot_game --export-release 'Windows Desktop' "$package/Carlos-RPG.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item docs/GODOT-08D5-owner-playtest.md "$package/PLAYTEST.md"
-          Copy-Item engineering/Launch-Godot08D5.ps1 "$package/Launch-Playtest.ps1"
-          curl.exe -fsSL --retry 3 'https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/LICENSE.txt' -o "$package/GODOT_LICENSE.txt"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          curl.exe -fsSL --retry 3 'https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/COPYRIGHT.txt' -o "$package/GODOT_COPYRIGHT.txt"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify exported executable startup and produce manifest
-        run: |
-          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-08D5-export-smoke'
-          $package = Join-Path $PWD 'combat-windows'
-          $exe = Join-Path $package 'Carlos-RPG.exe'
-          $stdout = Join-Path $package 'boot.log'
-          $stderr = Join-Path $package 'boot-errors.log'
-          $boot = Start-Process -FilePath $exe -WorkingDirectory $package -ArgumentList @('--headless','--quit-after','120') -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          $null = $boot.Handle
-          if (-not $boot.WaitForExit(30000)) { Stop-Process -Id $boot.Id; throw 'Exported game startup timed out' }
-          if ($boot.ExitCode -ne 0) { throw "Exported startup failed: $($boot.ExitCode)" }
-          if (Select-String -LiteralPath @($stdout,$stderr) -Pattern 'SCRIPT ERROR|Parse Error|Failed to load|Corrupted header|Couldn.t load' -Quiet) { throw 'Exported startup diagnostics failed' }
+          $exe = Join-Path $install 'Game/Carlos-RPG.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw 'Verified updater did not install executable' }
           $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          @{ commit=$env:GITHUB_SHA; verified_source=$env:VERIFIED_SOURCE; game_tree=$env:VERIFIED_TREE; combat_ci=47674129103; godot='4.7.2-stable'; run=$env:GITHUB_RUN_ID; executable='Carlos-RPG.exe'; sha256=$hash } | ConvertTo-Json | Set-Content "$package/BUILD.json" -Encoding utf8
-          "$hash  Carlos-RPG.exe" | Set-Content "$package/SHA256SUMS.txt" -Encoding ascii
-          Write-Host "CARLOS_08D5_EXPORT PASS source=$env:VERIFIED_SOURCE sha256=$hash"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: Carlos-08D5-Windows-Playtest
-          path: combat-windows/
-          retention-days: 30
-          if-no-files-found: error
+          Write-Host "CARLOS_LOCAL_UPDATE PASS source=$env:GITHUB_SHA sha256=$hash"

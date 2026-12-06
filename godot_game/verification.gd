@@ -1,6 +1,8 @@
 extends Node
 
 const Economy = preload("res://market.gd")
+const SwordCombo = preload("res://sword_combo.gd")
+const Resources = preload("res://combat_resources.gd")
 var _game: Node
 var _errors: Array[String] = []
 var _initial_totals: Dictionary
@@ -43,11 +45,24 @@ func _compact_interface() -> void:
 	for id in [&"equipment", &"atlas", &"guild", &"news", &"session", &"progression", &"mount", &"help"]:
 		_expect(hud._dock_buttons.has(id), "compact HUD action missing: %s" % id)
 	var occupied := 0.0
+	var panels: Array[Rect2]=[]
 	for child in hud._chrome.get_children():
 		if child is Control and child.visible and child != hud._hint_card and child != hud._performance_card:
-			occupied += child.size.x * child.size.y
-			_expect(Rect2(0, 0, 640, 360).encloses(child.get_global_rect()), "HUD control escaped viewport")
-	_expect(occupied < 0.10 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
+			var rect: Rect2=child.get_global_rect()
+			occupied += rect.get_area()
+			_expect(Rect2(0, 0, 640, 360).encloses(rect), "HUD control escaped viewport")
+			for other in panels:
+				_expect(not rect.intersects(other), "persistent HUD panels overlap")
+			panels.append(rect)
+	# The old 10% budget predated stamina, mana and all three combat cards.
+	# New compact layout is 36,089 px (15.66%); keep a hard 16% ceiling,
+	# require every resource/action indicator, and check child bounds.
+	print("CARLOS_VERIFY_HUD occupied=",occupied," ratio=",occupied/(640.0*360.0))
+	_expect(occupied < 0.16 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
+	for control in [hud._health,hud._experience,hud._stamina_bar,hud._mana_bar,hud._stamina_number,hud._mana_number,hud._guard_label,hud._guard_bar,hud._dodge_label,hud._dodge_bar,hud._special_label,hud._special_bar]:
+		_expect(control.is_visible_in_tree() and control.get_parent().get_global_rect().encloses(control.get_global_rect()), "combat HUD indicator missing or clipped: "+str(control.name))
+	_expect(hud._stamina_bar.size.x>=150.0 and hud._mana_bar.size.x>=150.0,"resource bars too narrow")
+	_expect(hud._stamina_bar.value==_game.combat.resources.state.stamina and hud._mana_bar.value==_game.combat.resources.state.mana,"resource HUD does not match model")
 	hud._dock_buttons[&"mount"].pressed.emit()
 	await _ticks(2)
 	_expect(_game.mount_panel.is_open() and not hud._chrome.visible, "horse icon failed to open transport")
@@ -128,9 +143,17 @@ func _equipment_and_mouse() -> void:
 	_expect(_game.combat.weapon_id == &"sword", "weapon shortcut 1")
 	_expect(_game.armory.sell(&"oak_bow", &"oak"), "bow resale after recovery")
 	_game.combat.attack(Vector2.RIGHT)
+	var initial_pose: Dictionary=_game.player.combat_pose()
 	_game.player.facing = Vector2.UP
-	_expect(_game.player.attack_facing == Vector2.RIGHT, "moving facing rotated the aimed sword hit")
-	await _ticks(20)
+	_expect(_game.combat.sword_combo.active() and _game.combat.sword_combo.state.aim==Vector2.RIGHT
+		and initial_pose.action==&"sword_combo_1" and _game.player.combat_pose()==initial_pose, "moving facing rotated the aimed sword pose")
+	# Exercise movement during contact; compare the actual body/weapon pose
+	# with the same locked direction and authoritative elapsed clock.
+	await _hold(&"move_down",5)
+	var combo= _game.combat.sword_combo
+	_expect(combo.active() and combo.state.aim==Vector2.RIGHT and combo.state.elapsed>=SwordCombo.contact_time(combo.state.move,combo.state.period)
+		and _game.player.combat_pose()==SwordCombo.sample_pose(combo.state.move,Vector2.RIGHT,combo.progress()), "moving facing rotated the committed sword hit")
+	await _ticks(15)
 
 func _fight_nearby() -> void:
 	for threat in _game.combat.threats:
@@ -291,10 +314,14 @@ func _region_journey() -> void:
 	_expect(&"bridge" in _game.discovered, "bridge was not discovered by walking")
 	_expect(not _game.stream.loaded.has(&"oak"), "western scene not unloaded")
 	_expect(not is_instance_valid(_game.residents[&"salma"].actor), "western resident actor not unloaded")
-	await _tap(KEY_SPACE)
 	var wolf: CharacterBody2D = _game.combat.threats[0].actor
-	_expect(wolf.hp == 6 and _game.player.swing > 0.0, "out-of-range strike or animation")
+	_expect(_game.player.position.distance_to(wolf.position)>_game.combat.weapon_profile(&"sword").range, "out-of-range fixture not outside reach")
+	var energy: float=_game.combat.resources.state.stamina
+	await _tap(KEY_SPACE)
+	_expect(wolf.hp==6 and _game.combat.sword_combo.active() and _game.player.combat_pose().action==&"sword_combo_1"
+		and is_equal_approx(_game.combat.resources.state.stamina,energy-Resources.ATTACK_COST), "out-of-range strike or preparation")
 	await _ticks(21)
+	_expect(wolf.hp==6 and not _game.combat.sword_combo.active() and _game.player.combat_pose().action==&"idle", "out-of-range contact dealt damage or animation did not settle")
 	Input.action_press(&"move_right")
 	await _wait_until(func() -> bool: return _game.player.position.distance_to(wolf.position) < 33.0, 110)
 	Input.action_release(&"move_right")

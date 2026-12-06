@@ -34,6 +34,7 @@ try {
         throw "Export verification failed. See $log"
     }
 
+    Select-String -LiteralPath $log -SimpleMatch 'CARLOS_VERIFY_HUD','CARLOS_VERIFY PASS' | ForEach-Object { Write-Host $_.Line }
     $arguments = @{
         Executable = $executable
         InstallRoot = $InstallRoot
