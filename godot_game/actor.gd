@@ -27,6 +27,12 @@ var light := Color("#77c2c3")
 var facing := Vector2.DOWN
 var moving := false
 var running := false
+var dodging := false
+
+func show_dodge(value: bool) -> void:
+	if dodging == value: return
+	dodging=value
+	queue_redraw()
 var stride := 0.0
 var swing := 0.0
 var attack_facing := Vector2.DOWN
@@ -109,6 +115,11 @@ func show_damage(actual: int) -> void:
 	damage_numbers.add_damage(actual)
 
 func _draw() -> void:
+	if dodging and role==ROLE_PLAYER:
+		var tail := -facing
+		for i in [-5.0,0.0,5.0]:
+			var offset: Vector2 = facing.orthogonal()*float(i)+Vector2(0,-8)
+			draw_line(offset+tail*8.0,offset+tail*22.0,Color(0.71,0.85,0.80,0.65),2.0)
 	draw_rect(Rect2(-10, -2, 20, 5), Color(0.05, 0.09, 0.1, 0.38))
 	if role == ROLE_WOLF:
 		_draw_wolf()

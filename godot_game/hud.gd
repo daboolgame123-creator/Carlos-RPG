@@ -43,6 +43,8 @@ var _place: Label
 var _clock: Label
 var _health: ProgressBar
 var _health_number: Label
+var _dodge_bar: ProgressBar
+var _dodge_label: Label
 var _balance: Label
 var _goods: Label
 var _weapon: Label
@@ -99,6 +101,11 @@ func _ready() -> void:
 	_build_market()
 	_build_toast()
 
+
+func show_dodge(cooldown: float, maximum: float) -> void:
+	_dodge_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
+	var caption := "مراوغة · جاهزة" if cooldown<=0.0 else "مراوغة · استعادة"
+	if _dodge_label.text!=caption: _dodge_label.text=caption
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 	_health.max_value = max_hp
@@ -225,6 +232,20 @@ func _build_status() -> void:
 	_speed_button.text_direction = Control.TEXT_DIRECTION_LTR
 	_speed_button.tooltip_text = "زمن العالم ×1 / ×2 / ×4؛ حركة اللاعب والقتال والسهام تبقى طبيعية."
 
+	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 28))
+	dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_dodge_label=_label(dodge_card,Rect2(5,2,100,15),"مراوغة · جاهزة",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_dodge_bar=ProgressBar.new()
+	dodge_card.add_child(_dodge_bar)
+	_dodge_bar.position=Vector2(6,19)
+	_dodge_bar.size=Vector2(98,4)
+	_dodge_bar.max_value=1.0
+	_dodge_bar.step=0.0
+	_dodge_bar.value=1.0
+	_dodge_bar.show_percentage=false
+	_dodge_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_dodge_bar.add_theme_stylebox_override("background",_style(INSET,INSET,false))
+	_dodge_bar.add_theme_stylebox_override("fill",_style(Color("#81b5a2"),Color("#81b5a2"),false))
 	var player := _panel(_chrome, Rect2(454, 8, 178, 53))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
 	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
@@ -274,14 +295,15 @@ func _build_controls() -> void:
 	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
-	_help_card = _panel(_chrome, Rect2(420, 186, 212, 132), PANEL, BRASS)
+	_help_card = _panel(_chrome, Rect2(420, 170, 212, 148), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
 	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
 	_label(_help_card, Rect2(8, 55, 196, 15), "زر أيسر أو Space · هجوم", 10, TEXT)
 	_label(_help_card, Rect2(8, 71, 196, 15), "1–5 · تجهيز عائلة مملوكة", 10, TEXT)
 	_label(_help_card, Rect2(8, 87, 196, 15), "T · الحديث مع بعض السكان", 10, TEXT)
-	_label(_help_card, Rect2(8, 103, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
+	_label(_help_card, Rect2(8, 103, 196, 15), "زر أيمن أو V · مراوغة", 10, TEXT)
+	_label(_help_card, Rect2(8, 119, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
 	_help_card.hide()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)

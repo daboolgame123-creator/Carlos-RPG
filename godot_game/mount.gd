@@ -78,6 +78,7 @@ func ride_reason() -> StringName:
 	if _game.player.hp <= 0: return &"dead"
 	if state.owner != &"player": return &"horse_not_owned"
 	if state.mounted: return &"no_landing" if not landing().is_finite() else &""
+	if _game.dodge.active(): return &"busy"
 	if not _game.economy.player_job.is_empty(): return &"work_pending"
 	if _game._player_in_combat() or not _game.combat.can_switch_weapon(): return &"in_combat"
 	if _game.player.position.distance_to(state.position) > REACH or _game.combat._blocked(_game.player.position, state.position): return &"horse_far"

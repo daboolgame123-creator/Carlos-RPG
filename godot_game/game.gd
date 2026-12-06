@@ -34,6 +34,9 @@ const MonsterLifecycle = preload("res://monster_lifecycle.gd")
 const Feedback = preload("res://operation_feedback.gd")
 const Recovery = preload("res://recovery.gd")
 var recovery := Recovery.new()
+const Dodge = preload("res://player_dodge.gd")
+var dodge := Dodge.new()
+var _dodge_pending := false
 const Mount = preload("res://mount.gd")
 const MountPanel = preload("res://mount_panel.gd")
 var mount := Mount.new()
@@ -292,18 +295,31 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_pressed(&"run"):
 			speed = progression.run_speed()
 	if mount.state.mounted: speed = Mount.SPEED
+	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
+	if dodge.active() and not dodge_allowed: dodge.cancel()
+	if _dodge_pending:
+		_dodge_pending=false
+		if dodge_allowed and combat._pending_weapon==&"":
+			var heading: Vector2 = player.facing if direction.is_zero_approx() else direction
+			dodge.begin(heading)
+	var dodging_this_frame: bool = dodge.active()
+	if dodging_this_frame:
+		direction=dodge.state.direction
+		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	var previous_position := player.position
+	player.show_dodge(dodging_this_frame)
 	player.drive(direction, speed, delta)
+	dodge.advance(delta)
 	mount.constrain_travel(previous_position)
 	mount.sync()
 	mount.advance(delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
+		if not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
 			_interact()
 	if _attack_pending:
 		_attack_pending = false
-		if not _modal_open():
+		if not dodging_this_frame and not _modal_open():
 			combat.attack(_attack_direction)
 		_attack_direction = Vector2.ZERO
 
@@ -382,6 +398,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"interact"):
 		_interact_pending = true
+	elif event.is_action_pressed(&"dodge"):
+		if not _modal_open(): _dodge_pending=true
 	elif event.is_action_pressed(&"talk"):
 		_talk_cave_contact()
 	elif event.is_action_pressed(&"attack"):
@@ -467,6 +485,7 @@ func _toggle_equipment() -> void:
 	equipment.toggle()
 
 func _equip(id: StringName) -> void:
+	if dodge.active(): return
 	if combat.equip(id):
 		_update_inventory()
 	else:
@@ -481,6 +500,10 @@ func _bind_input() -> void:
 	_add_action(&"interact", [KEY_E])
 	_add_action(&"talk", [KEY_T])
 	_add_action(&"attack", [KEY_SPACE])
+	_add_action(&"dodge", [KEY_V])
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	if not InputMap.action_has_event(&"dodge",right): InputMap.action_add_event(&"dodge",right)
 	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
 	_add_action(&"dismiss", [KEY_ESCAPE])
@@ -540,7 +563,7 @@ func _near_cave_contact() -> StringName:
 	return nearest
 
 func _talk_cave_contact() -> bool:
-	if _modal_open(): return false
+	if _modal_open() or dodge.active(): return false
 	var id := _near_cave_contact()
 	if id == &"": return false
 	hud.notify("%s: %s" % [residents[id].definition.title,CAVE_RUMORS[id]])
@@ -776,11 +799,15 @@ func _update_context(discover := true) -> void:
 	elif not _modal_open() and hint.is_empty():
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
+	hud.show_dodge(dodge.state.cooldown,Dodge.COOLDOWN)
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	dodge.reset()
+	_dodge_pending=false
+	player.show_dodge(false)
 	combat.clear_boundary_attacks()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
@@ -1003,6 +1030,9 @@ func _cross_cave(enter: bool) -> bool:
 			mount.set_following(false)
 	else:
 		if not inside or not _near(CaveInterior.EXIT_POINT): return false
+	dodge.cancel()
+	_dodge_pending=false
+	player.show_dodge(false)
 	combat.clear_boundary_attacks()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
@@ -1056,6 +1086,7 @@ func _open_session_menu(message := "") -> void:
 	clock.set_process(false)
 	_interact_pending = false
 	_attack_pending = false
+	_dodge_pending = false
 	session_menu.open_menu(session_started, _save_store.has_save(), message)
 
 func _resume_session() -> void:

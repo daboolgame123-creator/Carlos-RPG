@@ -1,0 +1,47 @@
+name: GODOT combat targeted checks
+on:
+  push:
+    branches: ['feature/godot-08a-*']
+    paths: ['godot_game/**', '.github/workflows/godot-combat-targeted.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  combat:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned editor
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+      - name: Import and verify defensive input, collision and persistence
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-dodge-test-user'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_dodge.gd -- "--output=$PWD/combat-proof"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Regression of existing combat, world speed, mount and save contracts
+        run: |
+          foreach ($test in @('combat','combat_repairs','world_speed','mount','saves','cave_guardian','cave_complete')) {
+            $env:APPDATA = Join-Path $env:RUNNER_TEMP "Carlos-08A-$test"
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://verify_$test.gd" -- "--output=$PWD/combat-proof/$test"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Carlos-08A-combat-proof
+          path: combat-proof/
+          retention-days: 30
+          if-no-files-found: warn

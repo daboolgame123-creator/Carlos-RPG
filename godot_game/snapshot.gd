@@ -13,6 +13,7 @@ const Progression = preload("res://progression.gd")
 const Armory = preload("res://armory.gd")
 const Lifecycle = preload("res://monster_lifecycle.gd")
 const Recovery = preload("res://recovery.gd")
+const Dodge = preload("res://player_dodge.gd")
 const Mount = preload("res://mount.gd")
 const CaveInterior = preload("res://cave_interior.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
@@ -109,6 +110,8 @@ func capture(game: Node) -> Dictionary:
 		combat.threats.append(saved)
 	var extensions := {}
 	extensions[&"recovery"] = game.recovery.state.duplicate()
+	# Idle dodge is omitted: every older snapshot keeps its exact shape.
+	if game.dodge.state.cooldown > 0.0: extensions[&"dodge"] = game.dodge.state.duplicate()
 	extensions[&"mount"] = game.mount.state.duplicate()
 	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
@@ -149,6 +152,8 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	if state.extensions.has(&"recovery") and not Recovery.validate(state.extensions[&"recovery"]):
 		return _bad("SNAPSHOT_RECOVERY_INVALID")
+	if state.extensions.has(&"dodge") and not Dodge.validate(state.extensions[&"dodge"]):
+		return _bad("SNAPSHOT_DODGE_INVALID")
 	var growth: Variant = state.extensions.get(&"progression", {})
 	var has_lifecycle: bool = state.extensions.has(&"lifecycle")
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
@@ -212,6 +217,9 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_TRADE_INVALID")
 	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour, state.extensions.has(&"economic_recovery"),state.extensions.get(&"village_livelihood",{})):
 		return _bad("SNAPSHOT_ECONOMY_INVALID")
+	if state.extensions.has(&"dodge") and state.extensions[&"dodge"].remaining > 0.0:
+		if state.player.hp <= 0 or state.extensions.get(&"mount",{}).get("mounted",false) or not state.economy.player_job.is_empty() or state.combat.pending_weapon != &"":
+			return _bad("SNAPSHOT_DODGE_CONTEXT_INVALID")
 	if state.extensions.has(&"mount") and state.extensions[&"mount"].mounted and not state.economy.player_job.is_empty():
 		return _bad("SNAPSHOT_MOUNT_WORK_INVALID")
 	if state.extensions.has(&"economic_recovery"):
@@ -245,7 +253,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -293,7 +301,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -322,6 +330,9 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._economy_elapsed = state.clock.economy_elapsed
 	_restore(game.player, state.player)
 	game.recovery.state = Recovery.upgrade_save(state.extensions.get(&"recovery", Recovery.new().state))
+	game.dodge.state = state.extensions.get(&"dodge",Dodge.idle()).duplicate()
+	game._dodge_pending=false
+	game.player.show_dodge(game.dodge.active())
 	game.mount.state = Mount.upgrade_save(state.extensions.get(&"mount", Mount.new().state))
 	game.mount._reset_path()
 	if is_instance_valid(game.player.damage_numbers): game.player.damage_numbers.entries.clear()
