@@ -14,6 +14,17 @@ const GROUP_DISTANCE:=104.0
 const CHASE_SPEED:=86.0
 const RETREAT_SPEED:=82.0
 const ORBIT_SPEED:=42.0
+# A brief stance after the heavy recovery/retreat. No access to the
+# player's inputs, stamina, attack clock or future direction.
+const GUARD_START:=0.68
+const GUARD_END:=0.38
+const GUARD_CONE:=0.65
+
+static func guard_window(threat: Dictionary) -> bool:
+	return threat.kind==&"goblin" and threat.hp>0 and threat.engaged and threat.step_clock==HEAVY and threat.windup<=0.0 and threat.cooldown<=GUARD_START and threat.cooldown>GUARD_END
+
+static func mitigates(threat: Dictionary,toward_source: Vector2,heavy: bool) -> bool:
+	return not heavy and guard_window(threat) and toward_source.is_finite() and not toward_source.is_zero_approx() and threat.aim.dot(toward_source.normalized())>=GUARD_CONE
 
 static func profile(base: Dictionary, mode: float) -> Dictionary:
 	var result:=base.duplicate()

@@ -27,6 +27,20 @@ func model() -> void:
 		expect(a.hand!=b.hand and a.weapon_angle!=b.weapon_angle and b.hand.is_finite() and b.body.length()<12.0,"heavy tell distinct")
 		expect(is_equal_approx(c.weapon_angle,aim.angle()) and c.body.dot(aim)>0.0,"heavy contact matches aim")
 
+func guard_model() -> void:
+	var g: Dictionary={"kind":&"goblin","hp":7,"engaged":true,"step_clock":Tactics.HEAVY,"windup":0.0,"cooldown":0.55,"aim":Vector2.RIGHT}
+	expect(Tactics.guard_window(g) and Tactics.mitigates(g,Vector2.RIGHT,false),"guard model frontal")
+	expect(not Tactics.mitigates(g,Vector2.LEFT,false) and not Tactics.mitigates(g,Vector2.UP,false) and not Tactics.mitigates(g,Vector2.RIGHT,true),"guard model flank/heavy")
+	for time in [1.24,1.0,0.70,0.38,0.0]:
+		g.cooldown=time
+		expect(not Tactics.guard_window(g),"guard outside window "+str(time))
+	g.cooldown=0.55
+	g.windup=0.1
+	expect(not Tactics.guard_window(g),"guard during attack")
+	g.windup=0.0
+	g.step_clock=Tactics.QUICK
+	expect(not Tactics.guard_window(g),"guard every attack")
+
 func encounter() -> void:
 	var n=game()
 	n.stream.ensure_region(&"hollow")
@@ -89,6 +103,29 @@ func encounter() -> void:
 	expect(g.actor.position==recovering and n.player.hp==hp-2,"heavy recovery not punishable")
 	await step(n,8)
 	expect(g.actor.position.distance_to(recovering)>0.0 and n.player.hp==hp-2,"goblin did not actually retreat")
+	# The heavy recovery is not replaced by automatic blocking. Wait for
+	# the short, visibly raised club interval using normal physics.
+	for i in range(60):
+		if g.actor.guarding: break
+		await step(n,1)
+	expect(g.actor.guarding and g.actor.goblin_pose().action==Pose.GUARD and g.windup==0.0,"post-heavy club brace did not appear")
+	if not g.actor.guarding:
+		n.free(); await process_frame; return
+	var guard_pos: Vector2=g.actor.position
+	var front: Vector2=g.aim
+	var before_guard: Dictionary=n._snapshot.capture(n)
+	n=await roundtrip(n,"goblin-club-brace")
+	g=n.combat.threats[4]
+	expect(n._snapshot.capture(n)==before_guard and g.actor.guarding and g.actor.goblin_pose().action==Pose.GUARD,"guard not restored from existing attack timing")
+	var enemy_hp: int=g.hp
+	n.combat.damage_threat(g,g.actor,2,&"sword",guard_pos+front*24.0)
+	expect(g.hp==enemy_hp-1 and g.actor.hit_feedback.kind==preload("res://hit_feedback.gd").ARMOR,"frontal ordinary hit not partially mitigated")
+	n.combat.damage_threat(g,g.actor,2,&"sword",guard_pos-front*24.0)
+	expect(g.hp==enemy_hp-3,"rear hit blocked")
+	n.combat.damage_threat(g,g.actor,2,&"sword",guard_pos+front*24.0,false,true)
+	expect(g.hp==enemy_hp-5,"heavy strike blocked")
+	await step(n,22)
+	expect(not g.actor.guarding and g.windup==0.0,"guard persisted outside its window")
 	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"tactics changed ownership or save")
 	n.free(); await process_frame
 
@@ -130,6 +167,7 @@ func coordinated_arena() -> void:
 
 func run() -> void:
 	model()
+	guard_model()
 	await encounter()
 	await coordinated_arena()
 	print("CARLOS_GOBLIN_TACTICS ",JSON.stringify({"checks":checks,"errors":errors,"scope":"x1; two attacks, readable preparation, locked aim, punishable recovery, retreat, group spacing, legacy/new disk saves"}))

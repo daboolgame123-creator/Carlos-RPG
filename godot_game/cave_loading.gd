@@ -1,6 +1,10 @@
 extends Control
 ## Presentation only. The little chase is not a real player, threat or timer.
 var _elapsed:=0.0
+var _animation_frame:=0
+var _last_step_usec:=0
+var _started_usec:=0
+var drawn_pose:=-1
 var _title: Label
 
 func _ready() -> void:
@@ -27,13 +31,28 @@ func _ready() -> void:
 
 func begin(enter: bool) -> void:
 	_elapsed=0.0
+	_animation_frame=0
+	drawn_pose=-1
+	_started_usec=Time.get_ticks_usec()
+	_last_step_usec=_started_usec
 	_title.text="جاري دخول كهف الصخر…" if enter else "جاري العودة إلى الطريق…"
 	show()
 	queue_redraw()
 
-func _process(delta: float) -> void:
+# Real presented work boundaries also advance the pose. Even a cached
+# resource crosses multiple distinct frames; no sleep/minimum timer.
+func next_stage() -> void:
+	_animation_frame=(_animation_frame+1)%4
+	_last_step_usec=Time.get_ticks_usec()
+	queue_redraw()
+
+func _process(_delta: float) -> void:
 	if not visible: return
-	_elapsed+=delta
+	var now:=Time.get_ticks_usec()
+	_elapsed=float(now-_started_usec)/1000000.0
+	if now-_last_step_usec>=111111:
+		_animation_frame=(_animation_frame+1)%4
+		_last_step_usec=now
 	queue_redraw()
 
 func _draw() -> void:
@@ -47,7 +66,8 @@ func _draw() -> void:
 		var x:=band.position.x+12.0+i*32.0-scroll
 		if x>band.position.x+6 and x<band.end.x-8:
 			draw_rect(Rect2(Vector2(x,center.y+31.0),Vector2(8,3)),Color("#62705b"))
-	var phase:=int(floor(_elapsed*9.0))%4
+	var phase:=_animation_frame
+	drawn_pose=phase
 	var bounce:=float(phase%2)*2.0
 	# Two pixel silhouettes in the existing muted palette. Running limbs
 	# and weapon distinguish Carlos from the fleeing green goblin.

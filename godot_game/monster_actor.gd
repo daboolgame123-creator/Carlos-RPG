@@ -153,6 +153,7 @@ func goblin_pose() -> Dictionary:
 	var heavy:=is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL)
 	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
 	if swing>0.0: return Pose.sample(Pose.GOBLIN_HEAVY_IMPACT if heavy else Pose.SWORD,attack_facing,1.0-swing/0.24)
+	if guarding: return Pose.sample(Pose.GUARD,facing,0.0)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
 func _draw_goblin() -> void:

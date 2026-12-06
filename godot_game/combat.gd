@@ -517,6 +517,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		return false
 	var attack:=goblin_profile(threat.step_clock)
 	if threat.windup>0.0:
+		actor.show_guard(false)
 		# Both modes commit their aim, timing and reach when announced.
 		threat.windup=maxf(0.0,threat.windup-delta)
 		actor.show_warning(threat.windup,attack.tell,threat.aim)
@@ -531,6 +532,17 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_return_home(threat,actor,base.speed,delta)
 		return false
 	threat.engaged=true
+	# A visible, committed club brace, using the last announced heavy aim.
+	# The initial recovery is still punishable; attacks and pursuit do not
+	# overlap this stance. No instant reaction to a player button or hit.
+	var bracing:=GoblinTactics.guard_window(threat)
+	actor.show_guard(bracing)
+	if bracing:
+		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.facing=threat.aim
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return false
 	var group_busy:=_nearby_goblin_committed(threat)
 	if threat.cooldown<=0.0 and not group_busy and distance<=base.reach:
 		threat.step_clock=GoblinTactics.next_mode(threat.step_clock,distance)
@@ -678,6 +690,7 @@ func player_threatened() -> bool:
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
+	if threat.kind==&"goblin": actor.show_guard(false)
 	if threat.windup > 0.0:
 		actor.show_warning(0.0, 1.0, threat.aim)
 		threat.windup = 0.0
@@ -761,6 +774,12 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		if (source - position).normalized().dot(facing) > 0.5:
 			amount = maxi(1, ceili(amount * 0.5))
 			armor_contact=true
+	# Club brace is weaker than armor: one point off a normal frontal
+	# melee hit, never total immunity. Heavy/flank/ranged hits stay effective.
+	# Guild/road simulation and unloaded threats keep their existing rules.
+	if not pierce_guard and amount>1 and weapon in [&"sword",&"dagger",&"spear"] and is_instance_valid(actor) and actor.guarding and not road_claims.has(threat.id) and source.is_finite() and GoblinTactics.mitigates(threat,source-target,heavy):
+		amount-=1
+		armor_contact=true
 	var after := maxi(0, before - amount)
 	if is_instance_valid(actor):
 		var style: StringName=HitFeedback.ARMOR if armor_contact else (HitFeedback.HEAVY if heavy else HitFeedback.NORMAL)
@@ -834,7 +853,8 @@ func _spawn(threat: Dictionary) -> void:
 	actor.warning_cone = profile.cone
 	actor.max_hp = profile.hp
 	actor.hp = threat.hp
-	actor.guarding = threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35
+	actor.guarding = (threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35) or (not road_claims.has(threat.id) and GoblinTactics.guard_window(threat))
+	if actor.guarding and threat.kind==&"goblin": actor.facing=threat.aim
 	actors.add_child(actor)
 	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
 	actor.global_position = threat.position

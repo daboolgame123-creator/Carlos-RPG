@@ -105,11 +105,13 @@ var _cave_fade_layer := CanvasLayer.new()
 var _cave_fade := ColorRect.new()
 var _cave_fade_tween: Tween
 var _cave_loading := CaveLoading.new()
-# 0 idle, 1 waiting for resource, 2 waiting for first destination frame.
+# 0 idle, 1 wait for resource, 2 prepared scene, 3 destination frame.
 var _cave_loading_phase := 0
 var _cave_loading_enter := false
 var _cave_loading_presented := false
 var _cave_loading_started_usec := 0
+var _cave_loading_stream_visible:=true
+var _cave_loading_actors_visible:=true
 var _camera := Camera2D.new()
 var _interact_pending := false
 var _attack_pending := false
@@ -1158,6 +1160,13 @@ func _begin_cave_loading(enter: bool) -> bool:
 	if _cave_fade_tween!=null and _cave_fade_tween.is_valid(): _cave_fade_tween.kill()
 	_cave_fade.modulate.a=0.0
 	_cave_loading.begin(enter)
+	# Avoid drawing an expensive covered source scene during the waiting
+	# frames. Collision/ownership stay intact; restore visibility at commit.
+	_cave_loading_stream_visible=stream.visible
+	_cave_loading_actors_visible=_actors.visible
+	stream.hide()
+	_actors.hide()
+	_cave_veil.hide()
 	RenderingServer.frame_post_draw.connect(_cave_loading_frame,CONNECT_ONE_SHOT)
 	return true
 
@@ -1167,6 +1176,10 @@ func _cave_loading_frame() -> void:
 func _end_cave_loading() -> void:
 	if RenderingServer.frame_post_draw.is_connected(_cave_loading_frame):
 		RenderingServer.frame_post_draw.disconnect(_cave_loading_frame)
+	stream.discard_crossing()
+	stream.visible=_cave_loading_stream_visible
+	_actors.visible=_cave_loading_actors_visible
+	_update_environment()
 	_cave_loading_phase=0
 	_cave_loading_presented=false
 	_cave_loading.hide()
@@ -1178,22 +1191,30 @@ func _end_cave_loading() -> void:
 	_special_pending=false
 
 func _poll_cave_loading() -> void:
-	# A completed request still waits for one actually rendered loading
-	# frame before scene activation. No arbitrary minimum loading duration.
+	# Yield a real rendered pose between resource preparation, attachment,
+	# and first destination draw. Never hold the player for a fake timer.
 	if not _cave_loading_presented: return
-	if _cave_loading_phase==2:
+	if _cave_loading_phase==3:
 		_end_cave_loading()
 		return
-	var destination: StringName=CaveInterior.REGION_ID if _cave_loading_enter else &"hollow"
-	var status: int=stream.crossing_status(destination)
-	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		# A broken resource request must not trap the player indefinitely.
-		if Time.get_ticks_usec()-_cave_loading_started_usec<30000000: return
-	if status!=ResourceLoader.THREAD_LOAD_LOADED or not _cross_cave(_cave_loading_enter,true):
-		_end_cave_loading()
-		hud.notify("تعذّر تحميل الطريق. حاول مجددًا.")
-		return
-	_cave_loading_phase=2
+	if _cave_loading_phase==1:
+		var destination: StringName=CaveInterior.REGION_ID if _cave_loading_enter else &"hollow"
+		var status: int=stream.crossing_status(destination)
+		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS and Time.get_ticks_usec()-_cave_loading_started_usec<30000000: return
+		if status!=ResourceLoader.THREAD_LOAD_LOADED or not stream.prepare_crossing(destination):
+			_end_cave_loading()
+			hud.notify("تعذّر تحميل الطريق. حاول مجددًا.")
+			return
+		_cave_loading_phase=2
+	else:
+		if not _cross_cave(_cave_loading_enter,true):
+			_end_cave_loading()
+			hud.notify("تعذّر تحميل الطريق. حاول مجددًا.")
+			return
+		stream.visible=_cave_loading_stream_visible
+		_actors.visible=_cave_loading_actors_visible
+		_cave_loading_phase=3
+	_cave_loading.next_stage()
 	_cave_loading_presented=false
 	RenderingServer.frame_post_draw.connect(_cave_loading_frame,CONNECT_ONE_SHOT)
 

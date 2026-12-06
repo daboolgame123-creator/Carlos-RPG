@@ -480,7 +480,9 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor._warn_time = data.pose.warning.time
 			actor._warn_duration = data.pose.warning.duration
 			actor._warn_aim = data.pose.warning.aim
-			actor.show_guard(data.kind == &"armored" and data.windup <= 0.0 and data.cooldown <= 0.35)
+			actor.show_guard((data.kind == &"armored" and data.windup <= 0.0 and data.cooldown <= 0.35) or (not game.combat.road_claims.has(data.id) and preload("res://goblin_tactics.gd").guard_window(data)))
+			# Restoring an older save during this interval must preserve its
+			# saved position/facing; the next tick will take the new stance.
 			actor.show_loot(data.pose.warning.loot_visible)
 			actor.queue_redraw()
 	game._sync_caravan_views(0.0)

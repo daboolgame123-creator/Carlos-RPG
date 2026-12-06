@@ -14,6 +14,8 @@ var loaded: Dictionary = {}
 var max_loaded := 0
 var activation_max_ms := 0.0
 var _requested: Dictionary = {}
+var _prepared_node: Node2D
+var _prepared_id: StringName=&""
 var _gates: Dictionary = {}
 var _wanted: Array[StringName] = []
 var _borders: Array[Dictionary] = []
@@ -67,6 +69,9 @@ func update_position(point: Vector2) -> void:
 func _mount(region: Resource, scene: PackedScene) -> void:
 	var started := Time.get_ticks_usec()
 	var node: Node2D = scene.instantiate()
+	_attach_region(region,node,started)
+
+func _attach_region(region: Resource,node: Node2D,started: int) -> void:
 	# The cave bounds may expand without moving the saved local origin.
 	node.position = CaveInterior.ORIGIN if region.id == CaveInterior.REGION_ID else region.bounds.position
 	add_child(node)
@@ -138,8 +143,43 @@ func crossing_status(id: StringName) -> int:
 	if not _requested.has(id): return ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
 	return ResourceLoader.load_threaded_get_status(_requested[id].terrain_scene)
 
+# Prepare a detached scene on the main thread after threaded IO finishes.
+# Mount it on a subsequent presented frame. The old authoritative region
+# stays attached until commit; a failed/cancelled request cannot teleport.
+func prepare_crossing(id: StringName) -> bool:
+	discard_crossing()
+	if loaded.has(id): return true
+	if crossing_status(id)!=ResourceLoader.THREAD_LOAD_LOADED: return false
+	var scene: PackedScene=ResourceLoader.load_threaded_get(_requested[id].terrain_scene) as PackedScene
+	_requested.erase(id)
+	if scene==null: return false
+	var node: Node=scene.instantiate()
+	if not node is Node2D:
+		if is_instance_valid(node): node.free()
+		return false
+	_prepared_node=node as Node2D
+	_prepared_id=id
+	return true
+
+func discard_crossing() -> void:
+	if is_instance_valid(_prepared_node): _prepared_node.free()
+	_prepared_node=null
+	_prepared_id=&""
+
+func _exit_tree() -> void:
+	discard_crossing()
+
 func ensure_region(id: StringName, ready_only:=false) -> bool:
 	if loaded.has(id): return true
+	if ready_only and _prepared_id==id and is_instance_valid(_prepared_node):
+		for region in _all_definitions:
+			if region.id!=id: continue
+			var node:=_prepared_node
+			_prepared_node=null
+			_prepared_id=&""
+			for old_id in loaded.keys(): _unmount(old_id)
+			_attach_region(region,node,Time.get_ticks_usec())
+			return true
 	for region in _all_definitions:
 		if region.id != id: continue
 		var scene: PackedScene

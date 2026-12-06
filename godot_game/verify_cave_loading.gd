@@ -6,6 +6,7 @@ var world: Node
 var errors: Array[String]=[]
 var checks:=0
 var folder: String=""
+var animation_records: Array[Dictionary]=[]
 
 func _initialize() -> void: call_deferred("run")
 func expect(ok: bool,label: String) -> void:
@@ -18,6 +19,13 @@ func press_e() -> void:
 	e.pressed=true
 	world._unhandled_input(e)
 	world._physics_process(1.0/60.0)
+
+func runner_image() -> PackedByteArray:
+	var img:=root.get_texture().get_image()
+	var dimensions:=img.get_size()
+	var center:=Vector2(dimensions)*0.5
+	var extent:=Vector2(dimensions)*Vector2(0.32,0.28)
+	return img.get_region(Rect2i(Vector2i(center-extent*0.5),Vector2i(extent))).get_data()
 
 func crossing(enter: bool) -> void:
 	var source: Vector2=Cave.RETURN_POINT if enter else Cave.EXIT_POINT+Vector2(0,-24)
@@ -39,11 +47,30 @@ func crossing(enter: bool) -> void:
 	expect(world._cave_loading.visible and world._cave_loading_presented,"loading was not presented before commit")
 	var path:=folder.path_join("loading-enter.png" if enter else "loading-exit.png")
 	expect(root.get_texture().get_image().save_png(path)==OK,"loading screenshot")
-	# Drive the actual process until the resource is ready, mounted and drawn.
+	# Verify the displayed animation changes across actual preparation and
+	# attachment, not just an elapsed number or a static loading screenshot.
+	var transitions:=0
+	var changed:=0
+	var max_frame_ms:=0.0
+	var prior_usec:=Time.get_ticks_usec()
 	for i in 1800:
+		var before_phase: int=world._cave_loading_phase
+		var before_pose: int=world._cave_loading.drawn_pose
+		var before_pixels:=runner_image() if world._cave_loading_presented and before_phase in [1,2] else PackedByteArray()
 		world._process(1.0/60.0)
 		if world._cave_loading_phase==0: break
-		await process_frame
+		await RenderingServer.frame_post_draw
+		var now:=Time.get_ticks_usec()
+		max_frame_ms=maxf(max_frame_ms,float(now-prior_usec)/1000.0)
+		prior_usec=now
+		if world._cave_loading_phase!=before_phase:
+			transitions+=1
+			if not before_pixels.is_empty() and before_pose!=world._cave_loading.drawn_pose and before_pixels!=runner_image():
+				changed+=1
+			expect(root.get_texture().get_image().save_png(folder.path_join(("entry" if enter else "exit")+"-stage-"+str(world._cave_loading_phase)+".png"))==OK,"animated stage screenshot")
+	expect(transitions==2 and changed==2,"loading stages did not present distinct runner poses")
+	expect(world.stream.visible and world._actors.visible,"world remained hidden after crossing")
+	animation_records.append({"enter":enter,"stage_transitions":transitions,"distinct_rendered_poses":changed,"max_observed_frame_ms":max_frame_ms})
 	expect(world._cave_loading_phase==0 and not world._cave_loading.visible,"loading did not finish")
 	expect(world.player.position.distance_to(target)<0.1 and world.current_region==(Cave.REGION_ID if enter else &"hollow"),"wrong destination")
 	expect(world.stream.loaded.has(Cave.REGION_ID if enter else &"hollow"),"destination terrain not mounted")
@@ -64,7 +91,7 @@ func run() -> void:
 	world.stream.ensure_region(&"hollow")
 	await crossing(true)
 	await crossing(false)
-	var proof:={"checks":checks,"errors":errors,"method":"rendered real interaction path; simulation paused only during crossing"}
+	var proof:={"checks":checks,"errors":errors,"animation":animation_records,"method":"rendered real E interaction, distinct runner pixels at work boundaries; frame stalls measured, not a hardware guarantee"}
 	print("CARLOS_CAVE_LOADING ",JSON.stringify(proof))
 	world.free()
 	quit(0 if errors.is_empty() else 1)
