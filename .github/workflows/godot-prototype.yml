@@ -2,7 +2,7 @@ name: Carlos Godot Windows prototype
 
 on:
   push:
-    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui, 'feature/godot-06ff2-*', 'feature/godot-07a-*', 'feature/godot-07c-*']
+    branches: [prototype/godot-rpg, fix/godot05-camera-nameplates, fix/godot05-compact-ui, 'feature/godot-06ff2-*', 'feature/godot-07a-*', 'feature/godot-07c-*', 'feature/godot-07e-*']
     paths:
       - 'godot_game/**'
       - '.github/workflows/godot-prototype.yml'
@@ -73,12 +73,12 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave.gd -- "--output=$PWD/ci-cave-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify cumulative cave combat, discovery, treasure and complete input-driven adventures
+      - name: Verify all cumulative cave systems and complete expanded adventure
         timeout-minutes: 5
         run: |
-          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-cave-complete-test-user'
           $proof = Join-Path $PWD 'ci-cave-proof'
-          foreach ($test in @('combat','discovery','archer','treasure','guardian','playthrough')) {
+          foreach ($test in @('combat','discovery','archer','treasure','guardian','playthrough','expansion','wing_encounters','secret','rumors','complete')) {
+            $env:APPDATA = Join-Path $env:RUNNER_TEMP "Carlos-cave-$test-test-user"
             & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://verify_cave_$test.gd" -- "--output=$proof/$test"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
