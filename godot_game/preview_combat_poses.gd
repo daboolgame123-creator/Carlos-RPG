@@ -292,6 +292,35 @@ func preview_player_bow() -> void:
 	if world.player.combat_pose().action!=Pose.ARCHER_RED_RELEASE: errors.append("player focused release missing")
 	await shot("36-player-focused-bow-release")
 
+func preview_player_axe() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.armory.attach_legacy(&"sword")
+	if not world.combat.equip(&"axe"): errors.append("player axe fixture"); return
+	world.player.position=Vector2(1000,306)
+	world.player.facing=Vector2.RIGHT
+	await step(2)
+	press(KEY_SPACE); await step(9)
+	if world.player.combat_pose().action!=&"axe_load": errors.append("ordinary axe load missing")
+	await shot("37-player-axe-load")
+	await step(5)
+	if world.player.combat_pose().action!=&"axe_recover": errors.append("ordinary axe recovery missing")
+	await shot("38-player-axe-impact")
+	await step(55)
+	world.player.facing=Vector2.RIGHT
+	press(KEY_Q); await step(18)
+	if world.player.combat_pose().action!=&"axe_focus_load": errors.append("focused axe load missing")
+	await shot("39-player-axe-focus-load")
+	await step(6)
+	if world.player.combat_pose().action!=&"axe_focus_recover": errors.append("focused axe recovery missing")
+	await shot("40-player-axe-focus-contact")
+	await step(11)
+	await shot("41-player-axe-focus-recovery")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -355,6 +384,7 @@ func run() -> void:
 	await preview_cave_archer()
 	await preview_guardian()
 	await preview_player_bow()
+	await preview_player_axe()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

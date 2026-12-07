@@ -1,0 +1,10 @@
+# GODOT-08E2B — Player axe identity
+
+Precondition: bow 08E2A passed all workflows at 7d4e87158b487f572dd360b82125c5fd59563886 (bow 81, world speed 454). Stop before the magic stage pending owner's plan.
+
+Design reference: [Game developers explain what makes God of War (2018)'s combat tick](https://blog.playstation.com/2022/10/04/game-developers-explain-what-makes-god-of-war-2018s-combat-tick) — Morimasa Sato's tension/release through preparation, animation and effects on confirmed contact. [Dead Cells gear reference](https://deadcells.wiki.gg/wiki/Gear) distinguishes heavy slow weapons and lighter quick weapons. Our values are candidate tuning, not copied from these games.
+
+- Ordinary axe: retain 3 base damage, wide physical hit cone, 48 range, 0.20s windup, 0.62s attack period and 12 stamina. Walk at 55% during committed windup, 75% during its remaining visual follow-through; no sprint then, aim stays locked. Normal roll remains possible after contact. No additional attack or damage window.
+- Q shield breaker: retain 4 base damage, nearest forward target, physical wall/range rules, guard bypass, 0.40s stationary windup, shared 3s cooldown and 28 stamina. Add 0.35s committed follow-through with 45% walking, locked aim, no sprint/roll/normal attack/equipment switch or E interaction until settled. No free invulnerability, knockback or stun.
+- Larger axe silhouette, two-arm preparation, distinct lateral and overhead arcs, body weight shift, existing heavy/armor impact feedback. No new lights or timer; derive pose and recovery from existing pending/special/effect clocks. Retain exact saved action fields and active windup durations. No damage increase, changes to other weapons or monster rules.
+- Tests: real input at x1/x2/x4; movement, aim, rejection, resource commitment, restore during normal windup, Q windup and Q recovery; existing actual armor and nearest-only test extended with timing and no-repeat assertions; render five actual game frames. Human feel/visual acceptance still required. No magic or merge.

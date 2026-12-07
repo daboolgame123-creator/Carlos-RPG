@@ -54,6 +54,34 @@ static func goblin_brace(aim: Vector2) -> Dictionary:
 	result.weapon_angle=side.angle()
 	return result
 
+# Two distinct axe arcs: an ordinary lateral swing and a focused
+# overhead blow. The preparation ends at the actual combat contact;
+# recovery samples the follow-through, never a second collision.
+static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var t:=clampf(progress,0.0,1.0)
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var heavy:=action in [&"axe_focus_load",&"axe_focus_recover"]
+	var loading:=action in [&"axe_load",&"axe_focus_load"]
+	var ease:=smoothstep(0.0,1.0,t)
+	var p:=sample(IDLE,d,0.0)
+	p.action=action
+	p.axe_heavy=heavy
+	var arc: float
+	if loading:
+		arc=lerpf(0.0,-2.15 if heavy else -1.65,ease)
+		p.body=-d*(4.0 if heavy else 2.5)*ease
+		p.hand=Vector2(0,-12)+Vector2.from_angle(d.angle()+arc)*9.0+Vector2(0,-5.0*ease if heavy else 0.0)
+	else:
+		# First rendered frame after contact points through the target.
+		# Follow through and settle naturally back into the idle silhouette.
+		arc=sin(PI*t)*(1.20 if heavy else 1.05)
+		p.body=d*(3.5 if heavy else 2.0)*(1.0-ease)+Vector2(0,2.0*sin(PI*t))
+		p.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+arc)*(9.0+(4.0 if heavy else 2.0)*(1.0-ease))
+	p.angle=arc*0.10
+	p.weapon_angle=d.angle()+arc
+	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*5.0
+	return p
+
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if not aim.is_zero_approx() and aim.is_finite() else Vector2.DOWN

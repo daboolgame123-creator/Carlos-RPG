@@ -236,7 +236,7 @@ func _advance_sword_combo(delta: float) -> void:
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:
-	return not guard.active() and not special.active() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
+	return not guard.active() and not special.active() and not axe_focus_recovering() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
 
 func commit_roll_cancel() -> void:
 	# Called only after a valid, funded roll starts. Do not refund stamina,
@@ -246,6 +246,18 @@ func commit_roll_cancel() -> void:
 	sword_combo.reset()
 	player.swing=0.0
 	sync_combat_presentation()
+
+# Existing effect fields identify the focused post-contact recovery; no
+# new saved state or independent damage timer.
+func axe_focus_recovering() -> bool:
+	return weapon_id==&"axe" and _effect._attack==&"axe" and _effect._tell==0.0 and _effect.time_left>0.0
+
+func axe_movement_factor() -> float:
+	if weapon_id!=&"axe": return 1.0
+	if _pending_weapon==&"axe": return 0.55
+	if axe_focus_recovering(): return 0.45
+	if _effect._attack==&"axe" and _effect.time_left>0.0: return 0.75
+	return 1.0
 
 func sword_movement_factor() -> float:
 	return SwordCombo.movement_factor(sword_combo.state.move)
@@ -319,6 +331,15 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 		player.set_bow_presentation(&"archer_red_release" if _effect._tell==0.0 else &"archer_release",_effect._direction,1.0-_effect.time_left/release_duration)
 	else:
 		player.set_bow_presentation(&"",Vector2.ZERO,0.0)
+	if weapon_id==&"axe" and special.active() and special.state.family==&"axe":
+		player.set_axe_presentation(&"axe_focus_load",special.state.direction,special_t)
+	elif weapon_id==&"axe" and _pending_weapon==&"axe":
+		player.set_axe_presentation(&"axe_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
+	elif weapon_id==&"axe" and _effect._attack==&"axe" and _effect.time_left>0.0:
+		var settle:=maxf(0.001,_effect._duration-_effect._tell)
+		player.set_axe_presentation(&"axe_focus_recover" if axe_focus_recovering() else &"axe_recover",_effect._direction,1.0-_effect.time_left/settle)
+	else:
+		player.set_axe_presentation(&"",Vector2.ZERO,0.0)
 
 func sync_special_view() -> void:
 	if special.active():
@@ -341,6 +362,10 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 		return
 	player.strike(profile.range)
 	_resolve_melee(family,aim,profile,Special.DATA[family].pierce_guard,true)
+	if family==&"axe":
+		_attack_cooldown=Special.AXE_RECOVERY
+		_effect.begin(&"axe",aim,Special.AXE_RECOVERY,0.0,profile.range)
+		player.swing=0.0
 
 func tick(delta: float) -> bool:
 	# Age visual reactions once per combat tick, even for stationary/claimed

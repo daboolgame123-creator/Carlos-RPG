@@ -51,6 +51,9 @@ var _combo_aim:=Vector2.ZERO
 var _bow_action: StringName=&""
 var _bow_aim:=Vector2.ZERO
 var _bow_progress:=0.0
+var _axe_action: StringName=&""
+var _axe_aim:=Vector2.ZERO
+var _axe_progress:=0.0
 
 func set_combat_presentation(weapon: StringName,attack_time: float,duration: float,aim: Vector2,special_t: float,roll_t: float) -> void:
 	if weapon==equipped_view and attack_time==sword_time and duration==sword_duration and aim==sword_aim and special_t==special_progress and roll_t==roll_progress: return
@@ -80,6 +83,15 @@ func set_bow_presentation(action: StringName,aim: Vector2,progress_value: float)
 	queue_redraw()
 	combat_pose_changed.emit()
 
+func set_axe_presentation(action: StringName,aim: Vector2,progress_value: float) -> void:
+	var t:=clampf(progress_value,0.0,1.0)
+	if action==_axe_action and aim==_axe_aim and t==_axe_progress: return
+	_axe_action=action
+	_axe_aim=aim
+	_axe_progress=t
+	queue_redraw()
+	combat_pose_changed.emit()
+
 func combat_pose() -> Dictionary:
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
 	if not sword_guard_direction.is_zero_approx(): return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
@@ -91,6 +103,7 @@ func combat_pose() -> Dictionary:
 		pose.roll=false
 		pose.bow_pull=(pose.bow-pose.string).length()
 		return pose
+	if equipped_view==&"axe" and _axe_action!=&"": return Pose.axe(_axe_action,_axe_aim,_axe_progress)
 	if special_family!=&"": return Pose.sample(Pose.SPECIAL,special_direction,special_progress)
 	if equipped_view==&"sword" and _combo_move>0: return SwordCombo.sample_pose(_combo_move,_combo_aim,_combo_progress)
 	if equipped_view==&"sword" and sword_time>0.0: return Pose.sample(Pose.SWORD,sword_aim,1.0-sword_time/maxf(0.001,sword_duration))

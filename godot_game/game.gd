@@ -368,7 +368,7 @@ func _physics_process(delta: float) -> void:
 		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	# A new normal sword stroke begins before movement so its slowdown applies
 	# on the commitment frame as well. Keep E/portal interaction priority.
-	if _attack_pending and combat.weapon_id in [&"sword",&"bow"] and not _interact_pending:
+	if _attack_pending and combat.weapon_id in [&"sword",&"bow",&"axe"] and not _interact_pending:
 		_attack_pending=false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
 			combat.attack(_attack_direction)
@@ -378,9 +378,11 @@ func _physics_process(delta: float) -> void:
 		speed*=combat.sword_movement_factor()
 	var bow_draw_this_frame: bool=combat._pending_weapon==&"bow"
 	if bow_draw_this_frame: speed*=0.65
+	var axe_factor: float=combat.axe_movement_factor() if not dodging_this_frame else 1.0
+	speed*=axe_factor
 	var sprinting:=false
 	var run_cost:=Resources.SPRINT_PER_SECOND*delta
-	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and not direction.is_zero_approx():
+	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and axe_factor>=1.0 and not direction.is_zero_approx():
 		if combat.resources.can_spend_stamina(run_cost):
 			speed=progression.run_speed()
 			sprinting=true
@@ -396,6 +398,7 @@ func _physics_process(delta: float) -> void:
 	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
 	if bow_draw_this_frame: player.facing=combat._pending_direction
+	if axe_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"axe" else combat._effect._direction
 	if sprinting and player.position.distance_to(previous_position)>0.04:
 		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)
@@ -404,7 +407,7 @@ func _physics_process(delta: float) -> void:
 	mount.advance(delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
+		if not special_this_frame and not combat.axe_focus_recovering() and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
 			_interact(DisplayServer.get_name()!="headless")
 	if _cave_loading_phase!=0: return
 	if _attack_pending:

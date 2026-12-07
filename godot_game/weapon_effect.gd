@@ -49,10 +49,12 @@ func _draw() -> void:
 	var angle := direction.angle()
 	var actor:=get_parent()
 	var bow_pose: Dictionary={}
+	var axe_pose: Dictionary={}
 	if actor!=null and actor.has_method("combat_pose"):
 		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
 		if pose.has("bow_pull"): bow_pose=pose
+		if pose.has("axe_heavy"): axe_pose=pose
 		if pose.action!=&"idle":
 			hand=pose.hand
 			angle=pose.weapon_angle
@@ -61,7 +63,7 @@ func _draw() -> void:
 			hand+=actor.hit_feedback.offset()
 	elif time_left>0.0 and _attack==&"sword":
 		angle+=1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
-	if time_left>0.0 and _attack==&"axe" and (actor==null or not actor.has_method("combat_pose") or actor.special_family==&""):
+	if axe_pose.is_empty() and time_left>0.0 and _attack==&"axe" and (actor==null or not actor.has_method("combat_pose") or actor.special_family==&""):
 		var progress:=1.0-time_left/maxf(0.001,_duration)
 		angle+=lerpf(-1.3,1.1,progress)*(1.0-progress)
 		hand=Vector2(0,-11)+Vector2.from_angle(angle)*9.0
@@ -79,10 +81,12 @@ func _draw() -> void:
 			draw_rect(Rect2(2, -1, sword_length(), 2), STEEL)
 			draw_rect(Rect2(0, -3, 2, 6), GOLD)
 		&"axe":
-			draw_rect(Rect2(-4, -1, 14, 2), WOOD)
-			draw_rect(Rect2(6, -5, 6, 10), OUTLINE)
-			draw_rect(Rect2(7, -5, 5, 8), STEEL)
-			draw_rect(Rect2(10, -4, 2, 6), GOLD)
+			draw_rect(Rect2(-7,-2,25,4),OUTLINE)
+			draw_rect(Rect2(-6,-1,23,2),WOOD)
+			draw_rect(Rect2(11,-7,9,14),OUTLINE)
+			draw_rect(Rect2(12,-6,7,12),STEEL)
+			draw_rect(Rect2(17,-5,2,10),GOLD if axe_pose.get("axe_heavy",false) else Color("#f6eed3"))
+			draw_rect(Rect2(-5,-2,3,4),STEEL)
 		&"bow":
 			if bow_pose.is_empty():
 				draw_arc(Vector2.ZERO,8.0,-1.15,1.15,10,WOOD,3.0)

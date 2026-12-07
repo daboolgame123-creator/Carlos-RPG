@@ -239,8 +239,16 @@ func arena() -> void:
 	var front_hp: int=front.hp
 	await physics_frame
 	expect(c.begin_special(Vector2.RIGHT),"axe special start")
-	c.tick(0.40)
+	c.tick(0.39)
+	expect(armor.hp==10 and front.hp==front_hp,"axe breaker hit during preparation")
+	c.tick(0.01)
 	expect(armor.hp==6 and front.hp==front_hp,"breaker failed full 4 damage or nearest-only hit: "+str(armor.hp))
+	expect(c.axe_focus_recovering() and not c.can_roll_during_attack() and not c.can_switch_weapon(),"axe focus contact did not enter committed recovery")
+	c.attack(Vector2.RIGHT)
+	c.tick(0.20)
+	expect(armor.hp==6 and front.hp==front_hp and c.axe_focus_recovering(),"axe recovery accepted another strike")
+	c.tick(0.16)
+	expect(not c.axe_focus_recovering() and c.can_switch_weapon(),"axe recovery did not finish")
 	print("CARLOS_SPECIAL_ARENA ",JSON.stringify({"focused_damage":4,"rear_untouched":rear.hp==hp[1],"wall_blocked":blocked.hp==hp[2],"normal_axe_damage":2,"breaker_damage":10-armor.hp}))
 	scene.free(); await process_frame
 
