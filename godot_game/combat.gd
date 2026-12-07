@@ -17,7 +17,16 @@ const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const GoblinPoise = preload("res://goblin_poise.gd")
+const GoblinUtility=preload("res://goblin_utility.gd")
 var goblin_poise:=GoblinPoise.new()
+# Diagnostics only, never part of the decision inputs or saved state.
+var goblin_decisions: Dictionary={}
+
+func _goblin_select(threat: Dictionary,scores: Dictionary) -> StringName:
+	var choice:=GoblinUtility.select(scores,"%s:%d:%d" % [threat.id,int(threat.step_clock),threat.hp])
+	if choice!=&"":
+		goblin_decisions[threat.id]={"action":choice,"scores":scores.duplicate(),"count":int(goblin_decisions.get(threat.id,{}).get("count",0))+1}
+	return choice
 var test_enemy_survive:=false
 var test_enemy_attacks:=false
 var test_enemy_motion:=false
@@ -39,7 +48,7 @@ func poise_debug_text() -> String:
 	var phase:=goblin_poise.phase(id)
 	var names: Dictionary={GoblinPoise.BUILD:"تراكم ضربة",GoblinPoise.STAGGER:"اختلال التوازن",GoblinPoise.RESIST:"مقاومة المقاطعة"}
 	var label: String=names.get(phase,"متوازن")
-	return "%s · %.2f ث | مرات الاختلال: %d\n%s" % [label,goblin_poise.remaining(id),int(goblin_poise.break_counts.get(id,0)),_poise_last_contact.get(id,"هاجم بالسيف العادي.")]
+	return "%s · %.2f ث | مرات الاختلال: %d\n%s\n%s" % [label,goblin_poise.remaining(id),int(goblin_poise.break_counts.get(id,0)),_poise_last_contact.get(id,"هاجم بالسيف العادي."),GoblinUtility.summary(goblin_decisions.get(id,{}))]
 
 
 
@@ -54,6 +63,7 @@ func apply_test_options(options: Dictionary) -> void:
 	test_no_cooldown=options.get(&"cooldown",false)
 	_test_refresh_cooldown()
 	if test_enemy_attacks:
+		goblin_decisions.clear()
 		enemy_shots.clear()
 		_enemy_view.queue_redraw()
 
@@ -174,6 +184,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
 			goblin_poise.clear(threat.id)
+			goblin_decisions.erase(threat.id)
 			threat.hp = actor.hp
 			threat.position = actor.global_position
 			threat.windup = 0.0
@@ -772,6 +783,26 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 	actor.queue_redraw()
 	threat.position=actor.global_position
 
+func _goblin_path_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
+	var end:=actor.global_position+motion
+	if not TERRITORIES[threat.region].has_point(end) or end.distance_to(threat.home)>float(SPECIES[&"goblin"].leash): return false
+	if threat.region==Cave.REGION_ID and not Cave.contains_floor(end): return false
+	if actor.test_move(actor.global_transform,motion): return false
+	# Monster feet collide with terrain, not the player's body. Avoid
+	# deliberately selecting a maneuver through the player.
+	var nearest:=Geometry2D.get_closest_point_to_segment(player.global_position,actor.global_position,end)
+	return nearest.distance_to(player.global_position)>=15.0 or end.distance_to(player.global_position)>actor.global_position.distance_to(player.global_position)
+
+func _goblin_maneuver_heading(threat: Dictionary,actor: MonsterActor,facing: Vector2,withdraw: bool) -> Vector2:
+	var side:=facing.orthogonal()*(-1.0 if GoblinTactics.attack_mode(threat.step_clock)==GoblinTactics.HEAVY else 1.0)
+	var candidates: Array[Vector2]=[]
+	var speed:=GoblinTactics.WITHDRAW_SPEED if withdraw else GoblinTactics.FLANK_SPEED
+	if withdraw: candidates.assign([-facing,(-facing+side*0.5).normalized(),(-facing-side*0.5).normalized()])
+	else: candidates.assign([side,-side])
+	for heading in candidates:
+		if _goblin_path_clear(threat,actor,heading*speed*(GoblinTactics.MANEUVER_END-GoblinTactics.RECOVERY_REST)): return heading
+	return Vector2.ZERO
+
 func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER:
 		actor.drive(Vector2.ZERO,0.0,delta)
@@ -807,26 +838,37 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_return_home(threat,actor,base.speed,delta)
 		return false
 	threat.engaged=true
-	# Confirmed recent melee damage can inform a single subsequent guard,
-	# including a free approach or a later pressure phase. The original
-	# tell and initial recovery cannot be cancelled. No cooldown reset.
-	if GoblinTactics.can_react_to_hit(threat,distance):
-		threat.step_clock=GoblinTactics.reactive_guard_mode(threat.step_clock)
-		threat.lunge=GoblinTactics.REACTIVE_GUARD_TIME
-		threat.aim=facing
-	# Otherwise observe physical closing velocity as well as proximity and
-	# facing once at the old decision point; do not inspect player input.
-	elif GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0:
-		var closing: bool=player.velocity.dot(-facing)>GoblinTactics.PURSUIT_SPEED
+	# Only score at established decision points. The current tell, first
+	# recovery and committed guard/evade/maneuver cannot be reconsidered.
+	var closing_speed:=player.velocity.dot(-facing)
+	var front:=player.facing.dot(-facing)>=0.5
+	var health:=float(threat.hp)/float(base.hp)
+	var recent_ready:=GoblinTactics.can_react_to_hit(threat,distance)
+	var recovery_ready:=GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0
+	if recent_ready or recovery_ready:
+		var early: bool=recovery_ready and GoblinTactics.elapsed(threat.step_clock,threat.cooldown)<=GoblinTactics.RECOVERY_REST+0.04
+		var closing:=closing_speed>GoblinTactics.PURSUIT_SPEED
 		var escape:=GoblinTactics.evade_direction(facing)*GoblinTactics.EVADE_DISTANCE
-		var escape_end:=actor.global_position+escape
-		var clear_escape: bool=distance<=GoblinTactics.escape_distance(closing) and TERRITORIES[threat.region].has_point(escape_end) and escape_end.distance_to(threat.home)<=base.leash and not actor.test_move(actor.global_transform,escape)
-		var selected:=GoblinTactics.choose_defense(threat.step_clock,threat.cooldown,distance,player.facing.dot(-facing)>=0.5,clear_escape,closing)
-		if selected!=threat.step_clock:
-			threat.step_clock=selected
-			if selected in [GoblinTactics.QUICK_GUARD,GoblinTactics.HEAVY_GUARD,GoblinTactics.QUICK_EVADE,GoblinTactics.HEAVY_EVADE]:
-				threat.lunge=0.0
-				threat.aim=facing
+		var clear_escape:=early and distance<=GoblinTactics.escape_distance(closing) and _goblin_path_clear(threat,actor,escape)
+		var flank:=Vector2.ZERO
+		var withdraw:=Vector2.ZERO
+		if early and not front and not closing and distance>=24.0 and distance<=44.0:
+			flank=_goblin_maneuver_heading(threat,actor,facing,false)
+		if early and health<=0.43 and front and distance>=24.0 and distance<=43.0:
+			withdraw=_goblin_maneuver_heading(threat,actor,facing,true)
+		var scores:=GoblinUtility.recovery_scores(distance,health,closing,front,recent_ready,clear_escape,not flank.is_zero_approx(),not withdraw.is_zero_approx(),early)
+		var choice:=_goblin_select(threat,scores)
+		threat.step_clock=GoblinUtility.recovery_mode(threat.step_clock,choice)
+		if choice==GoblinUtility.REACTIVE:
+			threat.lunge=GoblinTactics.REACTIVE_GUARD_TIME
+			threat.aim=facing
+		elif choice in [GoblinUtility.GUARD,GoblinUtility.EVADE]:
+			threat.lunge=0.0
+			threat.aim=facing
+		elif choice in [GoblinUtility.FLANK,GoblinUtility.WITHDRAW]:
+			threat.lunge=0.0
+			threat.aim=flank if choice==GoblinUtility.FLANK else withdraw
+		# PRESS retains any valid recent-hit memory, as in the old system.
 	var bracing:=GoblinTactics.guard_window(threat)
 	actor.show_guard(bracing)
 	var evade:=GoblinTactics.evade_progress(threat)
@@ -851,9 +893,22 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		actor.queue_redraw()
 		threat.position=actor.global_position
 		return false
+	if GoblinTactics.maneuver_active(threat.step_clock,threat.cooldown):
+		# Locked heading and bounded travel, even if the player changes
+		# direction. A blocked next step ends motion, never teleports.
+		var travel:=GoblinTactics.maneuver_speed(threat.step_clock)*GoblinTactics.maneuver_time(threat.step_clock,previous_cooldown,threat.cooldown)
+		var heading: Vector2=threat.aim
+		if travel<=0.0 or not _goblin_path_clear(threat,actor,heading*travel): travel=0.0
+		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
+		actor.facing=facing
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return false
 	var group_busy:=_nearby_goblin_committed(threat)
 	if threat.cooldown<=0.0 and not group_busy and distance<=base.reach:
-		threat.step_clock=GoblinTactics.next_mode(threat.step_clock,distance)
+		var scores:=GoblinUtility.attack_scores(threat.step_clock,distance,health,closing_speed,front)
+		var choice:=_goblin_select(threat,scores)
+		threat.step_clock=GoblinUtility.attack_mode(threat.step_clock,choice)
 		if not GoblinTactics.can_remember_hit(threat.step_clock): threat.lunge=0.0
 		attack=goblin_profile(threat.step_clock)
 		threat.windup=attack.tell
@@ -1149,6 +1204,7 @@ func player_threatened() -> bool:
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
 	if threat.kind==&"goblin":
+		goblin_decisions.erase(threat.id)
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
 	if actor.physical_archer: actor.show_evade(-1.0)
@@ -1290,6 +1346,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		if after==0:
 			threat.lunge=0.0
 			goblin_poise.clear(threat.id)
+			goblin_decisions.erase(threat.id)
 			if is_instance_valid(actor): actor.show_stagger(0.0)
 		elif not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in [&"sword",&"dagger",&"spear",&"axe"] and source.is_finite() and source.distance_to(player.global_position)<=0.1:
 			var broken:=weapon==&"sword" and goblin_poise.hit(threat.id,sword_move)
@@ -1429,6 +1486,7 @@ func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector
 
 func respawn_threat(threat: Dictionary, generation: int) -> void:
 	goblin_poise.clear(threat.id)
+	goblin_decisions.erase(threat.id)
 	var old: Variant = threat.actor
 	if is_instance_valid(old):
 		actors.remove_child(old)

@@ -15,7 +15,16 @@ const QUICK_EVADE:=9.0
 const HEAVY_EVADE:=10.0
 const QUICK_REACTIVE_GUARD:=11.0
 const HEAVY_REACTIVE_GUARD:=12.0
-const MODES:=[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0]
+# New recovery maneuvers reuse the persisted mode, locked unit aim and
+# existing cooldown. No extra clock or save extension.
+const QUICK_FLANK:=13.0
+const HEAVY_FLANK:=14.0
+const QUICK_WITHDRAW:=15.0
+const HEAVY_WITHDRAW:=16.0
+const MODES:=[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0]
+const MANEUVER_END:=0.58
+const FLANK_SPEED:=52.0
+const WITHDRAW_SPEED:=72.0
 const HEAVY_TELL:=0.64
 const QUICK_COOLDOWN:=0.96
 const HEAVY_COOLDOWN:=1.24
@@ -116,11 +125,25 @@ static func profile(base: Dictionary, mode: float) -> Dictionary:
 		result.merge({"reach":38.0,"cone":0.40,"tell":HEAVY_TELL,"cooldown":HEAVY_COOLDOWN,"damage":2},true)
 	return result
 
+static func defended(mode: float) -> bool:
+	return mode in [QUICK_GUARD,HEAVY_GUARD,QUICK_EVADE,HEAVY_EVADE,QUICK_REACTIVE_GUARD,HEAVY_REACTIVE_GUARD,QUICK_WITHDRAW,HEAVY_WITHDRAW]
+
+static func maneuver(mode: float) -> bool:
+	return mode in [QUICK_FLANK,HEAVY_FLANK,QUICK_WITHDRAW,HEAVY_WITHDRAW]
+
+static func maneuver_speed(mode: float) -> float:
+	return WITHDRAW_SPEED if mode in [QUICK_WITHDRAW,HEAVY_WITHDRAW] else FLANK_SPEED
+
+static func maneuver_active(mode: float,cooldown: float) -> bool:
+	return maneuver(mode) and elapsed(mode,cooldown)>=RECOVERY_REST-EPS and elapsed(mode,cooldown)<MANEUVER_END
+
+static func maneuver_time(mode: float,previous: float,current: float) -> float:
+	return maxf(0.0,minf(elapsed(mode,current),MANEUVER_END)-maxf(elapsed(mode,previous),RECOVERY_REST))
+
 static func next_mode(previous: float, distance: float) -> float:
+	# Legacy deterministic reference policy, retained for existing tests.
 	var kind:=HEAVY if attack_mode(previous)==QUICK and distance<=HEAVY_DISTANCE else QUICK
-	# After any committed defense, the next entire attack cycle is open.
-	# No consecutive defensive cycles; choosing pressure restores eligibility.
-	return kind+2.0 if previous in [QUICK_GUARD,HEAVY_GUARD,QUICK_EVADE,HEAVY_EVADE,QUICK_REACTIVE_GUARD,HEAVY_REACTIVE_GUARD] else kind
+	return kind+2.0 if defended(previous) else kind
 
 static func in_recovery(mode: float, cooldown: float, attack: Dictionary) -> bool:
 	return mode!=LEGACY and cooldown>float(attack.cooldown)-RECOVERY_REST+EPS

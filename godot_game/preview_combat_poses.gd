@@ -440,6 +440,36 @@ func preview_goblin_poise() -> void:
 	if g.windup<=0.0 or g.actor._stagger_cue.visible: errors.append("protected tell missing or stale break cue")
 	await shot("59-goblin-poise-counter-tell")
 
+func preview_goblin_utility() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var g: Dictionary=world.combat.threats[4]
+	world.player.position=g.actor.position+Vector2(0,36)
+	world.player.facing=Vector2.UP
+	await step(1)
+	world.player.position=g.actor.position+Vector2(30,0)
+	world.player.facing=Vector2.RIGHT
+	await step(28)
+	for i in range(24):
+		if g.step_clock in [13.0,14.0]: break
+		await step(1)
+	if g.step_clock not in [13.0,14.0]:
+		errors.append("live utility flank missing"); return
+	world._open_developer_panel()
+	world._developer_option(&"poise_debug")
+	world.developer_panel.close()
+	world._refresh_poise_readout()
+	await shot("62-utility-flank-choice")
+	await step(9)
+	await shot("63-utility-committed-flank")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -519,6 +549,7 @@ func run() -> void:
 	world._open_developer_panel()
 	world._developer_action(&"reset")
 	world.developer_panel.close()
+	await preview_goblin_utility()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

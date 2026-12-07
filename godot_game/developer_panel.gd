@@ -11,7 +11,7 @@ const OPTIONS:={
 	&"enemy_survive":"عدم موت الأعداء",
 	&"enemy_attacks":"تعطيل هجمات الأعداء",
 	&"enemy_motion":"إيقاف حركة الأعداء",
-	&"poise_debug":"عرض حالة التوازن",
+	&"poise_debug":"عرض التوازن والذكاء",
 }
 var _overlay: ColorRect
 var _status: Label
@@ -57,8 +57,8 @@ func _ready() -> void:
 	var readout:=Control.new()
 	readout.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(readout)
-	_poise_card=skin._panel(readout,Rect2(8,252,306,58),Hud.PANEL,Hud.BRASS)
-	_poise_label=skin._label(_poise_card,Rect2(8,4,290,50),"",12,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_poise_card=skin._panel(readout,Rect2(8,224,306,86),Hud.PANEL,Hud.BRASS)
+	_poise_label=skin._label(_poise_card,Rect2(8,4,290,78),"",11,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_poise_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_poise_card.hide()
 	_overlay.hide()
