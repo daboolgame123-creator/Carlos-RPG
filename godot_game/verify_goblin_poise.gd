@@ -102,9 +102,35 @@ func encounter(rate: int) -> void:
 	expect(n._snapshot.validate(n._snapshot.capture(n)).ok,"death save invalid")
 	n.free(); await process_frame
 
+func road_handoff() -> void:
+	# Use the real shared damage and guild adapter to exercise the ownership
+	# boundary synchronously, not after the next combat tick.
+	var n=game()
+	n.stream.ensure_region(&"forest")
+	await physics_frame; await physics_frame
+	var g: Dictionary=n.combat.threats[3]
+	if not is_instance_valid(g.actor):
+		expect(false,"surface goblin absent"); n.free(); return
+	n.player.position=g.actor.position+Vector2(0,30)
+	n._update_context()
+	var hp: int=g.hp
+	expect(n.combat.damage_threat(g,g.actor,1,&"sword",n.player.position,false,true,3),"actual damage path")
+	expect(n.combat.goblin_poise.phase(g.id)==Poise.STAGGER and g.actor.stagger_remaining>0.0,"finisher break through damage path")
+	var adapter=preload("res://guild_combat_adapter.gd").new()
+	adapter.configure(n.combat)
+	expect(adapter.claim_threat(g.id,123),"road handoff failed")
+	expect(n.combat.goblin_poise.phase(g.id)==&"" and g.actor.stagger_remaining==0.0,"player stagger followed road owner")
+	adapter.sync_road_state(g.id,{"windup":0.20,"aim":Vector2.DOWN,"engaged":true})
+	expect(not n._snapshot.capture(n).extensions.has(&"goblin_poise") and g.windup==0.20 and g.hp==hp-1,"handoff stale poise or changed damage")
+	expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"handoff invalidated save or economy")
+	adapter.release_threat(g.id)
+	expect(not n.combat.road_claims.has(g.id) and n.combat.goblin_poise.phase(g.id)==&"" and g.actor.stagger_remaining==0.0,"release resurrected stagger")
+	n.free(); await process_frame
+
 func run() -> void:
 	model()
 	for rate in [1,2,4]: await encounter(rate)
+	await road_handoff()
 	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"method":"two actual ordinary sword contacts, canceled tell, bounded immunity to interruption only, live retaliation, disk restore, world rates; human playtest pending","godot":Engine.get_version_info().string}
 	print("CARLOS_GOBLIN_POISE ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():

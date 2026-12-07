@@ -32,6 +32,12 @@ func claim_threat(id: StringName, owner: int) -> bool:
 	if _combat.road_claims.has(id) and _combat.road_claims[id] != owner:
 		return false
 	_combat.road_claims[id] = owner
+	# The road owner takes over synchronously, possibly before another
+	# combat tick or save. Player-only interruption must not follow it.
+	_combat.goblin_poise.clear(id)
+	var threat:=_find(id)
+	if threat.kind==&"goblin" and is_instance_valid(threat.actor):
+		threat.actor.show_stagger(0.0)
 	return true
 
 func apply_road_damage(id: StringName, amount: int, source: Vector2) -> bool:
@@ -111,6 +117,7 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 
 func release_threat(id: StringName) -> void:
 	_combat.road_claims.erase(id)
+	_combat.goblin_poise.clear(id)
 	var threat := _find(id)
 	if not threat.is_empty():
 		threat.windup = 0.0
@@ -120,6 +127,7 @@ func release_threat(id: StringName) -> void:
 			if threat.kind==&"goblin":
 				threat.actor.show_guard(false)
 				threat.actor.show_evade(-1.0)
+				threat.actor.show_stagger(0.0)
 			threat.actor.show_warning(0, 1, threat.aim)
 
 func _find(id: StringName) -> Dictionary:
