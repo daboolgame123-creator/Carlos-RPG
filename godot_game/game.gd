@@ -137,6 +137,11 @@ var persistence_modules: Dictionary = {}
 var session_started := false
 var load_result: Dictionary = {"ok": true, "error": ""}
 var session_menu := SessionMenu.new()
+const DeveloperPanel=preload("res://developer_panel.gd")
+var developer_panel:=DeveloperPanel.new()
+var developer_options: Dictionary={}
+var developer_busy:=false
+const DEVELOPER_HELP:="تؤثر الخيارات في اللعب الحالي فقط. إحياء الحارس المقتول سابقًا يجعل الجلسة دون حفظ."
 var guild: RefCounted
 var economic_recovery: RefCounted
 var guild_adapter := GuildAdapter.new()
@@ -287,6 +292,9 @@ func _ready() -> void:
 	_save_store = SaveStore.new(_snapshot.validate, save_directory)
 	add_child(session_menu)
 	session_menu.action_requested.connect(_session_action)
+	add_child(developer_panel)
+	developer_panel.option_requested.connect(_developer_option)
+	developer_panel.action_requested.connect(_developer_action)
 	var automated := DisplayServer.get_name() == "headless" or "--verify" in arguments or "--benchmark" in arguments
 	if automated and not test_persistence_override:
 		persistence_enabled = false
@@ -312,7 +320,7 @@ func _ready() -> void:
 		get_tree().auto_accept_quit = false
 
 func _physics_process(delta: float) -> void:
-	if not session_started or session_menu.is_open() or _cave_loading_phase!=0:
+	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		return
 	var direction := Vector2.ZERO
 	var speed := progression.walk_speed()
@@ -473,6 +481,7 @@ func _world_step(delta: float, combat_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_poll_save()
+	if developer_busy: return
 	if _cave_loading_phase!=0:
 		_poll_cave_loading()
 		return
@@ -488,14 +497,14 @@ func _process(delta: float) -> void:
 	if _perf_visible and _status_elapsed >= 0.5:
 		_status_elapsed = 0.0
 		hud.show_performance(probe.performance_text())
-	if persistence_enabled and not session_menu.is_open():
+	if persistence_enabled and not session_menu.is_open() and not developer_panel.is_open():
 		_autosave_elapsed += delta
 		if _autosave_elapsed >= AUTOSAVE_SECONDS and _save_thread == null:
 			_autosave_elapsed = 0.0
 			_save_async()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not session_started or session_menu.is_open() or _cave_loading_phase!=0:
+	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _modal_open():
@@ -561,6 +570,17 @@ func _input(event: InputEvent) -> void:
 	if _cave_loading_phase!=0:
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed(&"developer_tools") and not event.is_echo():
+		if not developer_busy:
+			if developer_panel.is_open(): developer_panel.close()
+			elif session_started and not _modal_open(): _open_developer_panel()
+		get_viewport().set_input_as_handled()
+		return
+	if developer_panel.is_open():
+		if event.is_action_pressed(&"dismiss"):
+			if not developer_busy: developer_panel.close()
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"dismiss"):
 		if session_menu.is_open():
 			if session_started:
@@ -586,6 +606,145 @@ func _input(event: InputEvent) -> void:
 		elif session_started:
 			_open_session_menu()
 		get_viewport().set_input_as_handled()
+
+func _open_developer_panel() -> void:
+	combat.sword_combo.discard_buffer()
+	_interact_pending=false
+	_attack_pending=false
+	_attack_direction=Vector2.ZERO
+	_dodge_pending=false
+	_special_pending=false
+	_guard_pending=false
+	developer_panel.refresh(developer_options,DEVELOPER_HELP if not cave_playtest else "جلسة اختبار دون حفظ. أعد تشغيل اللعبة للعودة إلى الحفظ المعتاد.")
+	developer_panel.open()
+
+func _developer_option(id: StringName) -> void:
+	if not developer_panel.is_open() or developer_busy or not DeveloperPanel.OPTIONS.has(id): return
+	developer_options[id]=not developer_options.get(id,false)
+	combat.apply_test_options(developer_options)
+	_update_inventory()
+	developer_panel.refresh(developer_options,"تم تحديث الخيار." if not cave_playtest else "تم تحديث الخيار · جلسة دون حفظ.")
+
+func _developer_action(id: StringName) -> void:
+	if not developer_panel.is_open() or developer_busy: return
+	match id:
+		&"close": developer_panel.close()
+		&"reset":
+			developer_options.clear()
+			combat.apply_test_options(developer_options)
+			_update_inventory()
+			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
+		&"revive":
+			_developer_revive()
+		&"village",&"entrance",&"goblin",&"archer",&"guardian":
+			_developer_travel(id)
+
+func _developer_revive() -> void:
+	var region: Resource=stream.region_at(player.position)
+	for threat in combat.all_threats():
+		if threat.id!=CaveInterior.GUARDIAN_ID: continue
+		if lifecycle.state.lives[threat.id].generation>=0 and lifecycle.can_test_respawn(threat,region.id,player.position) and not cave_playtest:
+			# Existing canonical saves intentionally forbid a second guardian
+			# life. Reuse the already supported read-only cave test rules.
+			_finish_save()
+			cave_playtest=true
+			persistence_enabled=false
+			lifecycle.cave_playtest=true
+			_snapshot.cave_playtest=true
+		break
+	var count: int=lifecycle.test_respawn_region(region.id,player.position)
+	_update_inventory()
+	_sync_cave_chest()
+	var note: String="عاد %d من الوحوش. ابتعد عن الجثث إن بقي بعضها." % count
+	if cave_playtest: note+=" · جلسة دون حفظ."
+	developer_panel.refresh(developer_options,note)
+
+func _developer_travel(id: StringName) -> void:
+	# Do not teleport a horse, interrupt a job, or relocate an escort
+	# contract. The owner can finish/dismount first.
+	if mount.state.mounted or not economy.player_job.is_empty():
+		developer_panel.refresh(developer_options,"انزل عن الحصان وأنهِ العمل قبل التنقل السريع.")
+		return
+	for contract in guild.contracts.values():
+		if contract.status==&"active" and contract.escort==&"player":
+			developer_panel.refresh(developer_options,"أنه مهمة المرافقة قبل التنقل السريع.")
+			return
+	var old: Vector2=player.position
+	var old_region: StringName=stream.region_at(old).id
+	var region: StringName=&"oak" if id==&"village" else CaveInterior.REGION_ID
+	var destination:=SPAWN if id==&"village" else CaveInterior.ARRIVAL
+	var enemy: Dictionary={}
+	var target_id: StringName={&"goblin":CaveInterior.GOBLIN_ID,&"archer":CaveInterior.ARCHER_ID,&"guardian":CaveInterior.GUARDIAN_ID}.get(id,&"")
+	developer_busy=true
+	developer_panel.refresh(developer_options,"تهيئة المنطقة…",true)
+	lifecycle.advance(clock.hours,old)
+	if not stream.ensure_region(region):
+		developer_busy=false
+		developer_panel.refresh(developer_options,"تعذر تحميل المنطقة.")
+		return
+	# Let the newly mounted collision bodies enter the physics space.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if target_id!=&"":
+		for threat in combat.all_threats():
+			if threat.id==target_id:
+				enemy=threat
+				break
+		if not enemy.is_empty():
+			destination=enemy.actor.position if is_instance_valid(enemy.actor) else enemy.home
+	var candidates: Array[Vector2]=[destination] if enemy.is_empty() else []
+	if not enemy.is_empty():
+		for radius in [36.0,52.0,68.0]:
+			for direction in [Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2(1,1).normalized(),Vector2(-1,1).normalized()]:
+				candidates.append(destination+direction*radius)
+	var landing:=Vector2.INF
+	for point in candidates:
+		if region==CaveInterior.REGION_ID and (not CaveInterior.contains_floor(point) or CaveInterior.secret_position(point)): continue
+		# Same physical clearance query used by dismount. Avoid live
+		# monster feet even when a noncolliding corpse occupies the spot.
+		if not mount.clear_at(point,7.0): continue
+		if not enemy.is_empty() and combat._blocked(point,destination): continue
+		var occupied:=false
+		for threat in combat.all_threats():
+			if threat.hp>0 and is_instance_valid(threat.actor) and threat.actor.position.distance_to(point)<20.0:
+				occupied=true
+				break
+		if not occupied:
+			landing=point
+			break
+	if not landing.is_finite():
+		stream.ensure_region(old_region)
+		developer_busy=false
+		developer_panel.refresh(developer_options,"لا يوجد موضع آمن للتنقل. بقي موقعك كما هو.")
+		return
+	if mount.state.owner==&"player" and mount.state.mode==&"follow": mount.set_following(false)
+	combat.guard.reset()
+	player.show_sword_guard(false,Vector2.ZERO)
+	dodge.cancel()
+	player.show_dodge(false)
+	combat.clear_boundary_attacks()
+	_attack_pending=false
+	_attack_direction=Vector2.ZERO
+	_interact_pending=false
+	_special_pending=false
+	_guard_pending=false
+	_dodge_pending=false
+	player.position=landing
+	player.velocity=Vector2.ZERO
+	player.moving=false
+	player.running=false
+	player.reset_physics_interpolation()
+	if not enemy.is_empty(): player.facing=(destination-landing).normalized()
+	stream.update_position(landing)
+	mount.sync()
+	_sync_caravan_views(0.0)
+	guild_views.sync(0.0)
+	_update_context()
+	_update_environment()
+	_activate_player_camera()
+	_update_inventory()
+	developer_busy=false
+	developer_panel.refresh(developer_options,"تم التنقل. اضغط F8 لمتابعة الاختبار." if not cave_playtest else "تم التنقل · جلسة دون حفظ.")
 
 func _toggle_atlas() -> void:
 	mount_panel.close()
@@ -632,6 +791,7 @@ func _bind_input() -> void:
 	if not InputMap.action_has_event(&"dodge",right): InputMap.action_add_event(&"dodge",right)
 	_add_action(&"atlas", [KEY_M, KEY_TAB])
 	_add_action(&"diagnostics", [KEY_F3])
+	_add_action(&"developer_tools", [KEY_F8])
 	_add_action(&"toggle_fullscreen", [KEY_F11])
 	_add_action(&"dismiss", [KEY_ESCAPE])
 	_add_action(&"equipment", [KEY_I])
@@ -1059,7 +1219,7 @@ func world_audit() -> Dictionary:
 		"horse": {"source": &"finite_oak_horse", "count": 1, "owner": mount.state.owner}}
 
 func _modal_open() -> bool:
-	return session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _player_in_combat() -> bool:
 	if combat.player_threatened(): return true
@@ -1321,6 +1481,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	developer_panel.close()
 	if _cave_loading_phase!=0: _end_cave_loading()
 	combat.sword_combo.discard_buffer()
 	mount_panel.close()

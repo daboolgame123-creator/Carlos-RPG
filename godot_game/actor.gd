@@ -14,6 +14,9 @@ var _hit_spark_view: Node2D
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
+# Developer flags are runtime-only and never part of snapshots.
+var test_no_death:=false
+var test_freeze_movement:=false
 
 func set_mounted(value: bool) -> void:
 	if mounted == value: return
@@ -277,6 +280,9 @@ func _ready() -> void:
 	queue_redraw()
 
 func drive(direction: Vector2, speed: float, delta: float) -> void:
+	if test_freeze_movement:
+		direction=Vector2.ZERO
+		speed=0.0
 	var before := position
 	velocity = direction * speed
 	if not direction.is_zero_approx():
@@ -322,11 +328,14 @@ func strike(reach := 26.0) -> void:
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
-func hurt(amount: int, away:=Vector2.ZERO, style: StringName=HitFeedback.NORMAL, mass:=1.0) -> void:
-	var actual := mini(hp, maxi(0, amount))
-	if actual <= 0: return
-	hp -= actual
-	show_damage(actual)
+func hurt(amount: int, away:=Vector2.ZERO, style: StringName=HitFeedback.NORMAL, mass:=1.0,test_survive:=false) -> void:
+	var protected:=test_survive or test_no_death
+	var actual:=mini(maxi(0,hp-(1 if protected else 0)),maxi(0,amount))
+	if actual<=0 and (not protected or hp<=0 or amount<=0): return
+	hp-=actual
+	# At the training floor still show the strength of the attempted
+	# contact and ordinary hit feedback; no fictitious HP loss or XP.
+	show_damage(actual if actual>0 else amount)
 	damaged.emit(actual)
 	flash = 0.20
 	hit_feedback.begin(away,style,mass)

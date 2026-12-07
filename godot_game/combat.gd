@@ -18,6 +18,30 @@ const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const GoblinPoise = preload("res://goblin_poise.gd")
 var goblin_poise:=GoblinPoise.new()
+var test_enemy_survive:=false
+var test_enemy_attacks:=false
+var test_enemy_motion:=false
+var test_no_cooldown:=false
+
+func apply_test_options(options: Dictionary) -> void:
+	player.test_no_death=options.get(&"player_survive",false)
+	resources.test_stamina=options.get(&"stamina",false)
+	resources.test_mana=options.get(&"mana",false)
+	resources.refill_test_pools()
+	test_enemy_survive=options.get(&"enemy_survive",false)
+	test_enemy_attacks=options.get(&"enemy_attacks",false)
+	test_enemy_motion=options.get(&"enemy_motion",false)
+	test_no_cooldown=options.get(&"cooldown",false)
+	_test_refresh_cooldown()
+	if test_enemy_attacks:
+		enemy_shots.clear()
+		_enemy_view.queue_redraw()
+
+func _test_refresh_cooldown() -> void:
+	# The existing saved committed clocks must remain coherent. Only
+	# skip the shared cooldown after the complete active action.
+	if test_no_cooldown and not special.active() and not sword_focus_active():
+		special.reset()
 const ArcherTactics = preload("res://archer_tactics.gd")
 const GuardianTactics = preload("res://guardian_tactics.gd")
 const LOOT_REACH := 34.0
@@ -311,6 +335,7 @@ func special_profile(family: StringName) -> Dictionary:
 
 func begin_special(aim: Vector2) -> bool:
 	if player.mounted or player.hp<=0 or not Special.DATA.has(weapon_id) or armory.equipped_family()!=weapon_id or not can_switch_weapon() or _attack_cooldown>0.0: return false
+	_test_refresh_cooldown()
 	if special.state.cooldown>0.0: return false
 	if weapon_id==&"sword":
 		var outcome:=sword_combo.request_focus(aim,weapon_profile(weapon_id).cooldown,resources)
@@ -440,6 +465,9 @@ func tick(delta: float) -> bool:
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)
 	_step_projectiles(delta)
+	if test_enemy_attacks and not enemy_shots.is_empty():
+		enemy_shots.clear()
+		_enemy_view.queue_redraw()
 	var hurt := _step_enemy_shots(delta)
 
 	for threat in all_threats():
@@ -451,13 +479,19 @@ func tick(delta: float) -> bool:
 				actor.show_guard(false)
 				actor.show_evade(-1.0)
 			continue
-		hurt = _tick_threat(threat, actor, delta) or hurt
+		actor.test_freeze_movement=test_enemy_motion
+		if test_enemy_attacks:
+			_test_passive_enemy(threat,actor,delta)
+		else:
+			hurt = _tick_threat(threat, actor, delta) or hurt
+		actor.test_freeze_movement=false
 		if player.hp == 0:
 			_clear_attacks()
 			if on_defeat.is_valid():
 				on_defeat.call()
 			break
 	resources.advance(delta)
+	_test_refresh_cooldown()
 	return hurt
 
 
@@ -929,6 +963,38 @@ func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) ->
 	hit_audio.trigger(HitFeedback.NORMAL)
 	return true
 
+func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) -> void:
+	# Suppress only player-facing local attacks, not road/guild combat.
+	# Movement remains independent; the other switch can freeze it.
+	threat.windup=0.0
+	threat.lunge=0.0
+	threat.cooldown=0.0
+	threat.step_clock=0.0
+	actor.swing=0.0
+	actor.show_warning(0.0,1.0,threat.aim)
+	actor.show_guard(false)
+	actor.show_evade(-1.0)
+	if threat.kind==&"guardian": actor.show_guardian(0.0,-1.0,0.0)
+	if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER:
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position=actor.global_position
+		return
+	var base: Dictionary=SPECIES[threat.kind]
+	var target:=player.global_position
+	var offset:=target-actor.global_position
+	var distance:=offset.length()
+	var detection: float=base.leash if threat.engaged else base.detect
+	if not same_space(target,actor.global_position) or target.distance_to(threat.home)>base.leash or not TERRITORIES[threat.region].has_point(target) or distance>detection or _blocked(actor.global_position,target):
+		_return_home(threat,actor,base.speed,delta)
+		return
+	threat.engaged=true
+	var facing:=offset.normalized() if distance>0.01 else actor.facing
+	var approach:=distance>float(base.reach)*0.8
+	actor.drive(facing if approach else Vector2.ZERO,base.speed if approach else 0.0,delta)
+	actor.facing=facing
+	actor.queue_redraw()
+	threat.position=actor.global_position
+
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
 	if threat.kind == &"goblin": return _tick_goblin(threat,actor,delta)
@@ -1178,12 +1244,13 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	if not pierce_guard and amount>1 and weapon in [&"sword",&"dagger",&"spear"] and is_instance_valid(actor) and actor.guarding and not road_claims.has(threat.id) and source.is_finite() and GoblinTactics.mitigates(threat,source-target,heavy):
 		amount-=1
 		armor_contact=true
-	var after := maxi(0, before - amount)
+	var training_floor:=test_enemy_survive and weapon in Weapons.IDS and is_instance_valid(actor) and not road_claims.has(threat.id)
+	var after:=maxi(1 if training_floor else 0,before-amount)
 	if is_instance_valid(actor):
 		var style: StringName=HitFeedback.ARMOR if armor_contact else (HitFeedback.HEAVY if heavy else HitFeedback.NORMAL)
 		var away: Vector2=target-source if source.is_finite() else Vector2.ZERO
 		var mass:=0.35 if threat.kind==&"guardian" else (0.55 if threat.kind in [&"bear",&"armored"] else 1.0)
-		actor.hurt(before-after,away,style,mass)
+		actor.hurt(amount if training_floor else before-after,away,style,mass,training_floor)
 		if weapon==&"sword" and sword_move>=1 and sword_move<SwordCombo.FOCUS:
 			player.begin_sword_contact(sword_move,style)
 			if threat.kind==&"goblin": actor.hit_feedback.sword_reaction=true

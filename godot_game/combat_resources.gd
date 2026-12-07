@@ -21,6 +21,17 @@ const GUARD_STAMINA_RATE := 8.0
 const EPS := 0.000001
 
 var state := initial()
+var test_stamina:=false
+var test_mana:=false
+
+func refill_test_pools() -> void:
+	if test_stamina:
+		state.stamina=MAX_STAMINA
+		state.stamina_delay=0.0
+		state.guard_slow=0.0
+	if test_mana:
+		state.mana=MAX_MANA
+		state.mana_delay=0.0
 
 static func initial() -> Dictionary:
 	return {"version":2,"stamina":MAX_STAMINA,"mana":MAX_MANA,"stamina_delay":0.0,"mana_delay":0.0,"guard_slow":0.0}
@@ -45,10 +56,13 @@ static func focused_attack_cost(family: StringName) -> float:
 	return float(FOCUSED_ATTACK_COSTS.get(family,0.0))
 
 func can_spend_stamina(cost: float) -> bool:
-	return is_finite(cost) and cost>0.0 and state.stamina+EPS>=cost
+	return is_finite(cost) and cost>0.0 and (test_stamina or state.stamina+EPS>=cost)
 
 func spend_stamina(cost: float) -> bool:
 	if not can_spend_stamina(cost): return false
+	if test_stamina:
+		refill_test_pools()
+		return true
 	state.stamina=maxf(0.0,state.stamina-cost)
 	state.stamina_delay=STAMINA_DELAY
 	return true
@@ -57,6 +71,9 @@ func spend_stamina(cost: float) -> bool:
 # what remains and breaks the guard; no negative stamina or free block.
 func spend_block(amount: int) -> bool:
 	if amount<=0: return false
+	if test_stamina:
+		refill_test_pools()
+		return true
 	var cost:=GUARD_COST*amount
 	var funded:=can_spend_stamina(cost)
 	state.stamina=maxf(0.0,float(state.stamina)-cost)
@@ -65,16 +82,20 @@ func spend_block(amount: int) -> bool:
 	return funded
 
 func can_spend_mana(cost: float) -> bool:
-	return is_finite(cost) and cost>0.0 and state.mana+EPS>=cost
+	return is_finite(cost) and cost>0.0 and (test_mana or state.mana+EPS>=cost)
 
 func spend_mana(cost: float) -> bool:
 	if not can_spend_mana(cost): return false
+	if test_mana:
+		refill_test_pools()
+		return true
 	state.mana=maxf(0.0,state.mana-cost)
 	state.mana_delay=MANA_DELAY
 	return true
 
 func advance(delta: float) -> void:
 	if delta<=0.0 or not is_finite(delta): return
+	refill_test_pools()
 	var slow:=minf(delta,float(state.guard_slow))
 	state.guard_slow=maxf(0.0,float(state.guard_slow)-delta)
 	if state.guard_slow<=EPS: state.guard_slow=0.0

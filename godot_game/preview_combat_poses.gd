@@ -505,6 +505,12 @@ func run() -> void:
 	await preview_player_dagger()
 	await preview_sword_feel()
 	await preview_goblin_poise()
+	world._open_developer_panel()
+	world._developer_option(&"enemy_survive")
+	world._developer_option(&"stamina")
+	await shot("60-developer-tools")
+	world._developer_action(&"reset")
+	world.developer_panel.close()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

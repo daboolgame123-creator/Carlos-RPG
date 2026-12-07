@@ -1,0 +1,73 @@
+extends CanvasLayer
+## Temporary owner test controls, using the ordinary Arabic HUD skin.
+signal option_requested(id: StringName)
+signal action_requested(id: StringName)
+const Hud=preload("res://hud.gd")
+const OPTIONS:={
+	&"player_survive":"عدم موت اللاعب",
+	&"stamina":"تحمّل غير محدود",
+	&"mana":"مانا غير محدودة",
+	&"cooldown":"إلغاء انتظار القدرة",
+	&"enemy_survive":"عدم موت الأعداء",
+	&"enemy_attacks":"تعطيل هجمات الأعداء",
+	&"enemy_motion":"إيقاف حركة الأعداء",
+}
+var _overlay: ColorRect
+var _status: Label
+var _buttons: Dictionary={}
+var _action_buttons: Array[Button]=[]
+
+func _ready() -> void:
+	layer=41
+	var skin: Hud=get_parent().hud
+	_overlay=ColorRect.new()
+	_overlay.color=Color("#07100cbb")
+	_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+	_overlay.layout_direction=Control.LAYOUT_DIRECTION_LTR
+	add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel:=skin._panel(_overlay,Rect2(49,20,542,320),Hud.PANEL,Hud.BRASS)
+	skin._label(panel,Rect2(114,6,414,25),"كارلوس · لوحة أدوات الاختبار",18,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_action_buttons.append(skin._button(panel,Rect2(10,7,100,25),"إغلاق · F8",func(): action_requested.emit(&"close")))
+	skin._rect(panel,Rect2(10,36,522,1),Hud.EDGE)
+	skin._label(panel,Rect2(278,40,252,21),"الشخصية",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	skin._label(panel,Rect2(12,40,252,21),"وحوش المنطقة",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	var i:=0
+	for id in OPTIONS:
+		var column:=278 if i<4 else 12
+		var line:=i if i<4 else i-4
+		var button:=skin._button(panel,Rect2(column,64+line*28,252,25),OPTIONS[id],func(): option_requested.emit(id))
+		_buttons[id]=button
+		i+=1
+	_action_buttons.append(skin._button(panel,Rect2(12,148,252,25),"إحياء أعداء المنطقة",func(): action_requested.emit(&"revive")))
+	skin._rect(panel,Rect2(10,180,522,1),Hud.EDGE)
+	skin._label(panel,Rect2(12,183,518,20),"تنقّل سريع",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	var destinations:=[ [&"village","القرية"],[&"entrance","داخل الكهف"],[&"goblin","الكوبلن"],[&"archer","الرامي"],[&"guardian","حارس الصخر"] ]
+	for index in destinations.size():
+		var id: StringName=destinations[index][0]
+		var x:=12+(index%3)*174
+		var y:=207+(index/3)*0.0+floori(float(index)/3.0)*28.0
+		_action_buttons.append(skin._button(panel,Rect2(x,y,170,25),destinations[index][1],func(): action_requested.emit(id)))
+	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
+	_status=skin._label(panel,Rect2(12,265,518,44),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+	_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_overlay.hide()
+
+func is_open() -> bool:
+	return is_instance_valid(_overlay) and _overlay.visible
+
+func open() -> void:
+	_overlay.show()
+
+func close() -> void:
+	_overlay.hide()
+
+func refresh(options: Dictionary,message: String,busy:=false) -> void:
+	for id in _buttons:
+		var button: Button=_buttons[id]
+		var enabled: bool=options.get(id,false)
+		button.text=OPTIONS[id]+(" · مفعّل" if enabled else " · متوقف")
+		button.add_theme_color_override("font_color",Color("#b6e69a") if enabled else Hud.GOLD)
+		button.disabled=busy
+	for button in _action_buttons: button.disabled=busy
+	_status.text=message

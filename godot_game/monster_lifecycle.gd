@@ -77,6 +77,21 @@ func respawn_cave_playtest(arrival: Vector2) -> int:
 		count+=1
 	return count
 
+func can_test_respawn(threat: Dictionary,region: StringName,position: Vector2) -> bool:
+	if threat.region!=region or threat.hp>0: return false
+	var life: Dictionary=state.lives[threat.id]
+	return life.generation<MAX_GENERATION and position.distance_to(threat.home)>=36.0 and not combat.road_claims.has(threat.id) and (not can_respawn.is_valid() or can_respawn.call(threat.id))
+
+func test_respawn_region(region: StringName,position: Vector2) -> int:
+	var count:=0
+	for threat in combat.all_threats():
+		if not can_test_respawn(threat,region,position): continue
+		var life: Dictionary=state.lives[threat.id]
+		if threat.id==Cave.GUARDIAN_ID and life.generation>=0 and not cave_playtest: continue
+		_respawn(threat,life)
+		count+=1
+	return count
+
 func spawned(id: StringName) -> bool:
 	return state.lives[id].generation >= 0
 
