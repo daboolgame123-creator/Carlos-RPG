@@ -68,7 +68,7 @@ func restore(n: Node, stage: String) -> Node:
 	connect_damage(resumed)
 	return resumed
 
-func east_and_guardian(n: Node) -> bool:
+func east_until_guardian(n: Node) -> bool:
 	if not await route(n,[Vector2(-128,-248),Vector2(-128,-48),Vector2(-144,-48),Vector2(-144,336),Vector2(48,336),Vector2(184,336),Vector2(352,336),Vector2(352,400),Vector2(480,400)]): return false
 	if not await wait_safe(n): return false
 	if not await route(n,[Vector2(608,400),Vector2(608,304),Vector2(784,304),Vector2(816,336)]): return false
@@ -81,7 +81,10 @@ func east_and_guardian(n: Node) -> bool:
 	if not await route(n,[Vector2(1120,304),Vector2(1008,144),Vector2(1008,-48),Vector2(976,-48),Vector2(528,-48)]): return false
 	if not await wait_safe(n): return false
 	# The earned blade is an optional player decision, not injected gear.
-	if not expect(n.combat.equip(Armory.CAVE_BLADE),"earned sword equip failed"): return false
+	return expect(n.combat.equip(Armory.CAVE_BLADE),"earned sword equip failed")
+
+func east_and_guardian(n: Node) -> bool:
+	if not await east_until_guardian(n): return false
 	if not await route(n,[Vector2(128,-48),Vector2(128,0)]): return false
 	if not await fight(n,Cave.GUARDIAN_ID): return false
 	if not await route(n,[Vector2(128,0),Vector2(128,80),Vector2(180,176),Vector2(248,176),Vector2(352,176),Vector2(352,400),Vector2(480,400),Vector2(480,644),Vector2(480,668)]): return false

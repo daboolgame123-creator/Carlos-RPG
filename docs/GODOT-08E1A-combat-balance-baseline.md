@@ -1,0 +1,12 @@
+# GODOT-08E1A — Measure before tuning
+
+The previous playthrough counted accepted combo starts rather than all sword strokes. An actual 4.45-second guardian fight is evidence of completion, not proof of two damage contacts. The owner accepted an integrated combat review before weapon expansion.
+
+Scope: instrumentation and deterministic diagnostics only. No change to runtime damage, monster HP, stamina costs, progression formulas, reward contracts, save schemas, AI, or rendering. Preserve the normal playthrough's mandatory success/visible-tell assertions.
+
+- Count every committed attack using the existing player_attacked signal; observe every target damaged event, including each buffered combo stroke; reconcile total actual damage against the progression ledger. Record starting enemy HP, damage sequence and sword move, stamina low-water mark, duration, warnings and outcome.
+- Earn all four preceding cave encounters and the actual wayfarer blade by ordinary movement and interaction. Capture the legal pre-guardian snapshot (260 XP, 4 attribute and 4 sword mastery points). Replay base, balanced (1 each attribute, 2 damage/2 handling), damage-focused (4 strength, 3 damage/1 handling) with normal-only and focus-first policies. The focus policy invokes the ordinary public combat action directly with explicit aim; no direct damage, fabricated XP, granted inventory, or enemy HP manipulation. Replay outcomes are observations, not arbitrary difficulty gates.
+- Record theoretical weapon definition DPS and stamina usage separately from measured combat, without granting unowned items.
+- Pending: collect the actual CI measurements, then choose a small balance adjustment with owner acceptance in mind. Do not claim human fun/visual acceptance from deterministic tests.
+
+Design reference: Theodore Fishman, Sucker Punch senior combat designer, [Honoring the blade: The lethality contract and combat balance in Ghost of Tsushima](https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/) (2020): use a hits-to-kill matrix across progression and avoid relying solely on increased enemy HP. Adapt the method rather than copy another game's target numbers. [Scaling of combat](https://www.gamedeveloper.com/design/breaking-down-the-metagame-design-in-a-mobile-rpg) explains why the ratio of enemy health to attack strength changes the experience at different progression stages.

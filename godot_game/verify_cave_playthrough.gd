@@ -33,6 +33,8 @@ func game(state := {}) -> Node:
 	n.persistence_enabled = false
 	root.add_child(n)
 	n.set_process(false); n.set_physics_process(false); n.clock.set_process(false)
+	# Count every actual committed stroke, including buffered combo follow-ups.
+	n.combat.player_attacked.connect(func() -> void: metrics.attacks=int(metrics.get("attacks",0))+1)
 	return n
 
 func get_threat(n: Node, id: StringName) -> Dictionary:
@@ -66,7 +68,6 @@ func frame(n: Node, desired := Vector2.ZERO, sprint := false, aim := Vector2.ZER
 	if not aim.is_zero_approx():
 		n._attack_pending = true
 		n._attack_direction = aim.normalized()
-		if n.combat._attack_cooldown <= 0.0 and n.combat.resources.can_spend_stamina(ResourceModel.ATTACK_COST): metrics.attacks += 1
 	if interact: n._interact_pending = true
 	n._physics_process(DT)
 	metrics.frames += 1
@@ -99,13 +100,24 @@ func wait_safe(n: Node) -> bool:
 		await frame(n)
 	return expect(false,"ordinary recovery did not finish at safe waypoint")
 
-func fight(n: Node, id: StringName) -> bool:
+func fight(n: Node, id: StringName, focus_first:=false, require_victory:=true) -> bool:
 	var t := get_threat(n,id)
 	if not expect(not t.is_empty() and t.hp > 0 and is_instance_valid(t.actor),"enemy not ready "+str(id)): return false
 	var started: int = metrics.frames
 	var damage_at_start: int = metrics.damage_taken
 	var attacks_at_start: int = metrics.attacks
 	var start_hp: int = n.player.hp
+	var start_enemy_hp: int=t.hp
+	var credited_start: int=n.progression.state.encounters[id].player_damage
+	var profile_at_start: Dictionary=n.combat.weapon_profile(n.combat.weapon_id)
+	var start_stamina: float=n.combat.resources.state.stamina
+	var min_stamina:=start_stamina
+	var focus_started:=false
+	var hit_events: Array[Dictionary]=[]
+	var target_actor=t.actor
+	var damage_listener:=func(amount: int) -> void:
+		hit_events.append({"damage":amount,"sword_move":int(n.combat.sword_combo.state.move),"hp_after":target_actor.hp})
+	target_actor.damaged.connect(damage_listener)
 	var warnings := 0
 	var warning_modes: Array = []
 	var was_warning := false
@@ -142,19 +154,39 @@ func fight(n: Node, id: StringName) -> bool:
 			if distance > profile.range-4.0: direction = offset
 			if distance <= profile.range-1.0 and not n.combat._blocked(n.player.position,t.actor.position):
 				aim = offset
+				# Exercise the same public focus action as Q, with a committed
+				# explicit aim; only the diagnostic opts into this policy.
+				if focus_first and not focus_started and n.combat.begin_special(aim.normalized()):
+					focus_started=true
+					aim=Vector2.ZERO
 		# Reserve stamina for the actual attacks; sprint for urgent boss tells
 		# and ranged pursuit, never simply hold sprint for the whole expedition.
 		var sprint: bool=not direction.is_zero_approx() and (dodging and warning or t.kind==&"archer") and n.combat.resources.state.stamina>=26.0
 		await frame(n,direction,sprint,aim)
 		min_hp = mini(min_hp,n.player.hp)
+		min_stamina=minf(min_stamina,n.combat.resources.state.stamina)
+	if is_instance_valid(target_actor): target_actor.damaged.disconnect(damage_listener)
+	var dealt:=0
+	for hit in hit_events: dealt+=int(hit.damage)
+	var credited: int=n.progression.state.encounters[id].player_damage-credited_start
+	expect(dealt==credited,"hit event/XP ledger mismatch "+str(id))
+	metrics.landed_hits=int(metrics.get("landed_hits",0))+hit_events.size()
+	metrics.damage_dealt=int(metrics.get("damage_dealt",0))+dealt
 	var result := {"enemy":str(id),"weapon":str(n.armory.state.equipped),"seconds":float(metrics.frames-started)/60.0,
-		"attacks":metrics.attacks-attacks_at_start,"damage_taken":metrics.damage_taken-damage_at_start,
-		"start_hp":start_hp,"end_hp":n.player.hp,"min_hp":min_hp,"warnings":warnings,"warning_modes":warning_modes,"remaining_enemy_hp":t.hp,
+		"attacks":metrics.attacks-attacks_at_start,"landed_hits":hit_events.size(),"hit_events":hit_events,"damage_dealt":dealt,
+		"start_enemy_hp":start_enemy_hp,"normal_profile_damage":profile_at_start.damage,"normal_profile_period":profile_at_start.cooldown,
+		"focus_started":focus_started,"start_stamina":start_stamina,"min_stamina":min_stamina,"end_stamina":n.combat.resources.state.stamina,
+		"damage_taken":metrics.damage_taken-damage_at_start,"start_hp":start_hp,"end_hp":n.player.hp,"min_hp":min_hp,"warnings":warnings,"warning_modes":warning_modes,"remaining_enemy_hp":t.hp,
 		"player_local":[n.player.position.x-Cave.ORIGIN.x,n.player.position.y-Cave.ORIGIN.y]}
 	metrics.fights.append(result)
 	print("CARLOS_CAVE_ENCOUNTER ",JSON.stringify(result))
-	if not expect(t.hp==0 and live(n),"input combat failed "+str(id)+": "+str(result)): return false
-	if id == Cave.GUARDIAN_ID: expect(warnings >= 1,"guardian defeated without a visible tell")
+	# Balance experiments can record a defeat/timeout without weakening the
+	# ordinary playthrough's existing mandatory victory and warning checks.
+	var won: bool=t.hp==0 and live(n)
+	if require_victory:
+		if not expect(won,"input combat failed "+str(id)+": "+str(result)): return false
+		if id == Cave.GUARDIAN_ID: expect(warnings >= 1,"guardian defeated without a visible tell")
+	elif not won: return false
 	# Move naturally within pickup reach, then queue the existing E action.
 	for i in range(180):
 		if n.combat.has_loot_nearby(): break
