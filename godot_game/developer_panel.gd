@@ -46,7 +46,7 @@ func _ready() -> void:
 	for index in destinations.size():
 		var id: StringName=destinations[index][0]
 		var x:=12+(index%3)*174
-		var y:=207+(index/3)*0.0+floori(float(index)/3.0)*28.0
+		var y:=207+floori(float(index)/3.0)*28.0
 		_action_buttons.append(skin._button(panel,Rect2(x,y,170,25),destinations[index][1],func(): action_requested.emit(id)))
 	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
 	_status=skin._label(panel,Rect2(12,265,518,44),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)

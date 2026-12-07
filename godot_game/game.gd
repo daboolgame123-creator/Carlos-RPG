@@ -700,9 +700,16 @@ func _developer_travel(id: StringName) -> void:
 	var landing:=Vector2.INF
 	for point in candidates:
 		if region==CaveInterior.REGION_ID and (not CaveInterior.contains_floor(point) or CaveInterior.secret_position(point)): continue
-		# Same physical clearance query used by dismount. Avoid live
-		# monster feet even when a noncolliding corpse occupies the spot.
-		if not mount.clear_at(point,7.0): continue
+		# The horse's bounds deliberately exclude caves. Query the player's
+		# real feet against the active terrain/monster collision layers.
+		var circle:=CircleShape2D.new()
+		circle.radius=7.0
+		var query:=PhysicsShapeQueryParameters2D.new()
+		query.shape=circle
+		query.transform=Transform2D(0.0,point)
+		query.collision_mask=player.collision_mask
+		query.exclude=[player.get_rid()]
+		if not player.get_world_2d().direct_space_state.intersect_shape(query,1).is_empty(): continue
 		if not enemy.is_empty() and combat._blocked(point,destination): continue
 		var occupied:=false
 		for threat in combat.all_threats():
