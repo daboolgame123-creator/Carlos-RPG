@@ -259,6 +259,13 @@ func axe_movement_factor() -> float:
 	if _effect._attack==&"axe" and _effect.time_left>0.0: return 0.75
 	return 1.0
 
+func spear_focus_recovering() -> bool:
+	return weapon_id==&"spear" and _effect._attack==&"spear" and _effect._tell==0.0 and _effect.time_left>0.0
+
+func spear_movement_factor() -> float:
+	if weapon_id==&"spear" and (_pending_weapon==&"spear" or spear_focus_recovering()): return 0.80
+	return 1.0
+
 func sword_movement_factor() -> float:
 	return SwordCombo.movement_factor(sword_combo.state.move)
 
@@ -287,6 +294,9 @@ func special_profile(family: StringName) -> Dictionary:
 	profile.cone=definition.cone
 	profile.single=definition.single
 	if family==&"bow": profile.speed=Projectile.FOCUSED_SPEED
+	if family==&"spear":
+		profile.tip_start=Special.SPEAR_TIP_START
+		profile.tip_bonus=Special.SPEAR_TIP_BONUS
 	return profile
 
 func begin_special(aim: Vector2) -> bool:
@@ -340,6 +350,15 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 		player.set_axe_presentation(&"axe_focus_recover" if axe_focus_recovering() else &"axe_recover",_effect._direction,1.0-_effect.time_left/settle)
 	else:
 		player.set_axe_presentation(&"",Vector2.ZERO,0.0)
+	if weapon_id==&"spear" and special.active() and special.state.family==&"spear":
+		player.set_spear_presentation(&"spear_focus_load",special.state.direction,special_t)
+	elif weapon_id==&"spear" and _pending_weapon==&"spear":
+		player.set_spear_presentation(&"spear_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
+	elif weapon_id==&"spear" and _effect._attack==&"spear" and _effect.time_left>0.0:
+		var settle:=maxf(0.001,_effect._duration-_effect._tell)
+		player.set_spear_presentation(&"spear_focus_recover" if spear_focus_recovering() else &"spear_recover",_effect._direction,1.0-_effect.time_left/settle)
+	else:
+		player.set_spear_presentation(&"",Vector2.ZERO,0.0)
 
 func sync_special_view() -> void:
 	if special.active():
@@ -365,6 +384,10 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 	if family==&"axe":
 		_attack_cooldown=Special.AXE_RECOVERY
 		_effect.begin(&"axe",aim,Special.AXE_RECOVERY,0.0,profile.range)
+		player.swing=0.0
+	elif family==&"spear":
+		_attack_cooldown=Special.SPEAR_RECOVERY
+		_effect.begin(&"spear",aim,Special.SPEAR_RECOVERY,0.0,profile.range)
 		player.swing=0.0
 
 func tick(delta: float) -> bool:
@@ -1067,7 +1090,15 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 			else:
 				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe")
 	if not nearest.is_empty():
-		_damage(nearest, nearest.actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe")
+		var amount: int=weapon.damage
+		# Only a focused spear profile carries tip metadata. Evaluate the
+		# selected physical target at contact; no change to nearest selection,
+		# ordinary strikes, wall collision, armor or contribution accounting.
+		if id==&"spear" and weapon.has("tip_bonus"):
+			var offset: Vector2=nearest.actor.global_position-player.global_position
+			if aim.dot(offset)>=weapon.range*float(weapon.tip_start):
+				amount+=int(weapon.tip_bonus)
+		_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe")
 
 
 func _step_projectiles(delta: float) -> void:

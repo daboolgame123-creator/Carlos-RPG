@@ -1,0 +1,10 @@
+# GODOT-08E2C — Player spear identity
+
+Precondition: axe 08E2B at ea2878f6485092484093f964ba9ca8fe6bb43655 passed all workflows, 78 spear-predecessor axe checks, 113 special checks, 454 world-speed checks and 47 pose frames.
+
+Design reference: [Capcom's Monster Hunter Rise official weapon manual](https://game.capcom.com/manual/MHRISE/en/switch/page/11/1) describes the lance's thrust identity; the [official Monster Hunter Generations lance guide](https://game.capcom.com/manual/MH_Gen/en-UK/page-107.html) distinguishes thrusts and positioning actions. Carlos takes precision and reach, not shield guards, charge mechanics or copied numbers.
+
+- Ordinary spear: retain damage 2, range 70, cone 0.94, 0.12s preparation, 0.50s period, one nearest visible target and 9 stamina. Walk at 80% during preparation, locked direction, no sprint.
+- Focus Q: 0.32s stationary preparation, 0.22s follow-through at 80% walk, 18 stamina and existing shared 3s cooldown. Base damage 3, range 82, cone 0.98, nearest visible target only. If the actual target's forward projected distance is at least 72% of effective focused reach at contact, add 1 damage (base 4). Never pierce walls, armor or multiple targets. No added stun, knockback, teleport or invulnerability. Unlike axe Q, a funded roll is allowed after contact, without resetting the attack timer.
+- Two-handed linear preparation, distinct longer focused extension, gold tip and return to idle; existing contact feedback. Pose derives solely from existing authoritative timers. Tooltip explains tip reward; diagnostic lists normal, focus and focus-tip damage. No save schema changes; old ranks and earlier active actions retain their rules. No changes to previous weapon tuning, NPCs or world economy.
+- Test shop ownership, actual input at all world rates, motion, cost, save parity during both windups and recovery, nearest-only hits, walls/range/cone/rear rejection and exact spear mastery. Render five game frames. No human balance/visual acceptance claimed. Next weapon: dagger. Stop before magic.

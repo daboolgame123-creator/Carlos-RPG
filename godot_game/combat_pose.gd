@@ -82,6 +82,31 @@ static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*5.0
 	return p
 
+# The spear is a linear two-handed thrust, rather than a sword sweep.
+# Contact is the first frame of the recovery phase. The longer focused
+# extension is visual only; combat supplies the true range and hit.
+static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var t:=clampf(progress,0.0,1.0)
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var focused:=action in [&"spear_focus_load",&"spear_focus_recover"]
+	var loading:=action in [&"spear_load",&"spear_focus_load"]
+	var p:=sample(IDLE,d,0.0)
+	p.action=action
+	p.spear_focused=focused
+	var extension: float
+	if loading:
+		var loaded:=smoothstep(0.0,1.0,t)
+		extension=lerpf(9.0,-3.0 if focused else 2.0,loaded)
+		p.body=-d*loaded*(3.0 if focused else 1.5)
+	else:
+		var settle:=smoothstep(0.12,1.0,t)
+		extension=lerpf(34.0 if focused else 23.0,9.0,settle)
+		p.body=d*(4.0 if focused else 2.5)*(1.0-settle)
+	p.hand=Vector2(0,-11)+d*extension
+	p.support_hand=p.hand-d*8.0
+	p.weapon_angle=d.angle()
+	return p
+
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if not aim.is_zero_approx() and aim.is_finite() else Vector2.DOWN

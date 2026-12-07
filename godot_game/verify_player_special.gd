@@ -272,7 +272,7 @@ func restrictions() -> void:
 	n.residents[&"salma"].unbind()
 	n.residents[&"salma"].position=n.residents[&"salma"].definition.route[-1]
 	n.residents[&"salma"]._waypoint=n.residents[&"salma"].definition.route.size()-1
-	expect(n.armory.buy(&"oak_spear",&"oak") and n.combat.equip(&"spear"),"unimplemented spear fixture")
+	expect(n.armory.buy(&"oak_dagger",&"oak") and n.combat.equip(&"dagger"),"unimplemented dagger fixture")
 	press(n)
 	await step(n,1)
 	expect(not n.combat.special.active() and not n.hud._special_card.visible,"unimplemented family special")

@@ -321,6 +321,39 @@ func preview_player_axe() -> void:
 	await step(11)
 	await shot("41-player-axe-focus-recovery")
 
+func preview_player_spear() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.clock.hours=7.7
+	world.player.position=Vector2(354,274)
+	world.residents[&"salma"].unbind()
+	world.residents[&"salma"].position=world.residents[&"salma"].definition.route[-1]
+	world.residents[&"salma"]._waypoint=world.residents[&"salma"].definition.route.size()-1
+	if not world.armory.buy(&"oak_spear",&"oak") or not world.combat.equip(&"spear"): errors.append("player spear fixture"); return
+	world.player.position=Vector2(1000,306)
+	world.player.facing=Vector2.RIGHT
+	await step(2)
+	press(KEY_SPACE); await step(6)
+	if world.player.combat_pose().action!=&"spear_load": errors.append("ordinary spear load missing")
+	await shot("42-player-spear-load")
+	await step(2)
+	if world.player.combat_pose().action!=&"spear_recover": errors.append("ordinary spear contact missing")
+	await shot("43-player-spear-contact")
+	await step(60)
+	world.player.facing=Vector2.RIGHT
+	press(KEY_Q); await step(17)
+	if world.player.combat_pose().action!=&"spear_focus_load": errors.append("focused spear load missing")
+	await shot("44-player-spear-focus-load")
+	await step(3)
+	if world.player.combat_pose().action!=&"spear_focus_recover": errors.append("focused spear contact missing")
+	await shot("45-player-spear-focus-contact")
+	await step(8)
+	await shot("46-player-spear-recovery")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -385,6 +418,7 @@ func run() -> void:
 	await preview_guardian()
 	await preview_player_bow()
 	await preview_player_axe()
+	await preview_player_spear()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

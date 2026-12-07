@@ -50,11 +50,13 @@ func _draw() -> void:
 	var actor:=get_parent()
 	var bow_pose: Dictionary={}
 	var axe_pose: Dictionary={}
+	var spear_pose: Dictionary={}
 	if actor!=null and actor.has_method("combat_pose"):
 		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
 		if pose.has("bow_pull"): bow_pose=pose
 		if pose.has("axe_heavy"): axe_pose=pose
+		if pose.has("spear_focused"): spear_pose=pose
 		if pose.action!=&"idle":
 			hand=pose.hand
 			angle=pose.weapon_angle
@@ -71,8 +73,11 @@ func _draw() -> void:
 	draw_set_transform(hand.round(), angle)
 	match _weapon:
 		&"spear":
-			draw_line(Vector2(-8, 0), Vector2(25, 0), WOOD, 2.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(31, 0), Vector2(23, -3), Vector2(23, 3)]), STEEL)
+			draw_line(Vector2(-13,0),Vector2(35,0),OUTLINE,4.0)
+			draw_line(Vector2(-12,0),Vector2(34,0),WOOD,2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(44,0),Vector2(32,-4),Vector2(32,4)]),OUTLINE)
+			draw_colored_polygon(PackedVector2Array([Vector2(42,0),Vector2(33,-2.5),Vector2(33,2.5)]),GOLD if spear_pose.get("spear_focused",false) else STEEL)
+			draw_rect(Rect2(29,-2,4,4),GOLD)
 		&"dagger":
 			draw_rect(Rect2(-2, -2, 9, 4), OUTLINE)
 			draw_rect(Rect2(1, -1, 6, 2), STEEL)
