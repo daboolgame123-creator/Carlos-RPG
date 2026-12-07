@@ -967,7 +967,11 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_start_goblin_attack(threat,actor,GoblinUtility.attack_mode(threat.step_clock,choice),facing,delta)
 		return false
 	if threat.cooldown<=0.0 and not group_busy and threat.step_clock!=GoblinTactics.RUSH and distance>=56.0 and distance<=96.0 and closing_speed< -24.0:
-		var path_clear: bool=_goblin_path_clear(threat,actor,facing*GoblinTactics.RUSH_DISTANCE)
+		# At the near edge of the pursuit band the full 48px would end
+		# inside the player's clearance radius. Permit a shorter useful
+		# approach; each actual motion step still checks the real body.
+		var clear_distance:=minf(GoblinTactics.RUSH_DISTANCE,distance-18.0)
+		var path_clear: bool=_goblin_path_clear(threat,actor,facing*clear_distance)
 		var scores:=GoblinUtility.pursuit_scores(threat.step_clock,distance,closing_speed,path_clear)
 		if _goblin_select(threat,scores)==GoblinUtility.RUSH:
 			threat.step_clock=GoblinTactics.RUSH

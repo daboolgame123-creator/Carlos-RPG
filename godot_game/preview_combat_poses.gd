@@ -481,7 +481,7 @@ func preview_goblin_pressure() -> void:
 	world.player.position=Cave.OUTSIDE_PORTAL
 	world._interact(); await step(2)
 	var g: Dictionary=world.combat.threats[4]
-	world.player.position=g.actor.position+Vector2(0,60)
+	world.player.position=g.actor.position+Vector2(0,72)
 	Input.action_press(&"move_down"); await step(1)
 	Input.action_release(&"move_down")
 	await step(15)

@@ -31,17 +31,18 @@ func rush() -> void:
 	var n=await cave_game()
 	var g: Dictionary=n.combat.threats[4]
 	var origin: Vector2=g.actor.position
-	n.player.position=origin+Vector2(0,60)
+	n.player.position=origin+Vector2(0,72)
 	var hp: int=n.player.hp
 	Input.action_press(&"move_down")
 	await step(n,1)
 	Input.action_release(&"move_down")
 	expect(g.step_clock==Tactics.RUSH and g.cooldown==Tactics.RUSH_COOLDOWN and g.windup==0.0,"real retreat triggers rush")
 	if g.step_clock!=Tactics.RUSH:
+		observations.append({"kind":"rush_gate","distance":g.actor.position.distance_to(n.player.position),"velocity":str(n.player.velocity),"mode":g.step_clock,"cooldown":g.cooldown,"blocked":n.combat._blocked(g.actor.position,n.player.position),"choice":n.combat.goblin_decisions.get(g.id,{})})
 		n.free(); await process_frame; return
 	var heading: Vector2=g.aim
 	var decision: int=n.combat.goblin_decisions[g.id].count
-	n.player.position=origin+Vector2(28,66)
+	n.player.position=origin+Vector2(28,78)
 	await step(n,5)
 	expect(g.actor.position.distance_to(origin)<0.1,"short rush preparation")
 	await step(n,10)
