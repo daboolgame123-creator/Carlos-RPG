@@ -32,8 +32,15 @@ static func contact_time(move: int, period: float) -> float:
 static func cost(move: int) -> float:
 	return Resources.focused_attack_cost(&"sword") if move==FOCUS else Resources.normal_attack_cost(&"sword")
 
-static func movement_factor(move: int) -> float:
-	return float(MOVES[move-1].speed) if move>=1 and move<=FOCUS else 1.0
+static func movement_factor(move: int,progress_value:=0.0) -> float:
+	if move<1 or move>FOCUS: return 1.0
+	var definition: Dictionary=MOVES[move-1]
+	var base: float=definition.speed
+	# Return walking freedom after ordinary contact without shortening
+	# the existing damage, buffer or roll-cancel timeline. Keep Q unchanged.
+	if move==FOCUS: return base
+	var contact: float=definition.contact
+	return lerpf(base,1.0,smoothstep(contact,contact+0.30,progress_value))
 
 static func damage_factor(move: int) -> float:
 	return float(MOVES[move-1].damage) if move>=1 and move<=FOCUS else 1.0
@@ -170,8 +177,21 @@ static func sample_pose(move: int, aim: Vector2, progress_value: float) -> Dicti
 		angle_offset=-sweep*0.85*sin(PI*u)
 		reach=extension*(1.0-smoothstep(0.0,1.0,u))
 	var side:=d.orthogonal()
+	var load:=0.0
+	if move<FOCUS:
+		# Same authoritative contact instant. Hold a readable loaded
+		# silhouette, accelerate through contact, then let the blade settle.
+		if t<=contact:
+			var u:=t/contact
+			load=smoothstep(0.0,0.40,u)*(1.0-smoothstep(0.55,1.0,u))
+			angle_offset=sweep*1.35*load
+			reach=extension*smoothstep(0.55,1.0,u)-2.2*load
+		else:
+			var u: float=(t-contact)/(1.0-contact)
+			angle_offset=-sweep*1.05*smoothstep(0.0,0.23,u)*(1.0-smoothstep(0.23,1.0,u))
+			reach=extension*(1.0-smoothstep(0.12,1.0,u))
 	result.action=StringName("sword_combo_%d"%move)
-	result.body=d*(reach*0.38)+side*(angle_offset*1.6)
+	result.body=d*(reach*0.38-2.0*load)+side*(angle_offset*1.6)
 	result.angle=angle_offset*0.12
 	result.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+angle_offset)*(9.0+reach)
 	result.weapon_angle=d.angle()+angle_offset

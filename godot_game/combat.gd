@@ -212,6 +212,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 
 
 func _start_sword_stroke(aim: Vector2) -> void:
+	player.clear_sword_contact()
 	player.facing=aim
 	player.swing=0.0
 	player_attacked.emit()
@@ -232,7 +233,7 @@ func _advance_sword_combo(delta: float) -> void:
 				player.strike(profile.range)
 				# The authoritative combo pose replaces the old independent swing animation.
 				player.swing=0.0
-				_resolve_melee(&"sword",event.aim,profile,false,event.move>=3)
+				_resolve_melee(&"sword",event.aim,profile,false,event.move>=3,event.move if event.move<SwordCombo.FOCUS else 0)
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:
@@ -272,7 +273,7 @@ func dagger_focus_recovering() -> bool:
 	return weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0 and is_equal_approx(_effect._duration,Special.DAGGER_RECOVERY)
 
 func sword_movement_factor() -> float:
-	return SwordCombo.movement_factor(sword_combo.state.move)
+	return SwordCombo.movement_factor(sword_combo.state.move,sword_combo.progress())
 
 func sword_focus_active() -> bool:
 	return sword_combo.state.move==SwordCombo.FOCUS
@@ -1087,7 +1088,7 @@ func _launch_arrow(aim: Vector2, profile: Dictionary) -> void:
 	_shots.append(arrow)
 	hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
 
-func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false) -> void:
+func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false,sword_move:=0) -> void:
 	var nearest: Dictionary = {}
 	var nearest_distance := INF
 	for threat in all_threats():
@@ -1104,7 +1105,7 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 					nearest_distance = offset.length_squared()
 					nearest = threat
 			else:
-				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe")
+				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
 	if not nearest.is_empty():
 		var amount: int=weapon.damage
 		# Only a focused spear profile carries tip metadata. Evaluate the
@@ -1122,7 +1123,7 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 			var target_facing: Vector2=nearest.actor.facing
 			if not from_target.is_zero_approx() and not target_facing.is_zero_approx() and target_facing.normalized().dot(from_target.normalized())<=Special.DAGGER_BACK_DOT:
 				amount+=int(weapon.back_bonus)
-		_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe")
+		_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
 
 
 func _step_projectiles(delta: float) -> void:
@@ -1141,10 +1142,10 @@ func _step_projectiles(delta: float) -> void:
 			shot.queue_free()
 
 
-func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false, heavy := false) -> void:
-	damage_threat(threat, actor, amount, weapon, source,pierce_guard,heavy)
+func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0) -> void:
+	damage_threat(threat, actor, amount, weapon, source,pierce_guard,heavy,sword_move)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false) -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0) -> bool:
 	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
@@ -1169,8 +1170,11 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		var away: Vector2=target-source if source.is_finite() else Vector2.ZERO
 		var mass:=0.35 if threat.kind==&"guardian" else (0.55 if threat.kind in [&"bear",&"armored"] else 1.0)
 		actor.hurt(before-after,away,style,mass)
+		if weapon==&"sword" and sword_move>=1 and sword_move<SwordCombo.FOCUS:
+			player.begin_sword_contact(sword_move,style)
+			if threat.kind==&"goblin": actor.hit_feedback.sword_reaction=true
 		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
-			hit_audio.trigger(style)
+			hit_audio.trigger(style,sword_move)
 	threat.hp = after
 	# Record only confirmed, survived melee damage from the player.
 	# A claimed, dead, defending or skip-cycle goblin cannot accumulate
@@ -1204,6 +1208,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	player.clear_sword_contact()
 	if sword_combo.active():
 		sword_combo.reset()
 		_attack_cooldown=0.0

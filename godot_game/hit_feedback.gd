@@ -14,17 +14,21 @@ var direction:=Vector2.ZERO
 var elapsed:=0.0
 var mass_factor:=1.0
 var seen:=false
+# Only the normal sword pilot requests the additional goblin body reaction.
+var sword_reaction:=false
 
 func active() -> bool: return kind!=&""
 
 func begin(away: Vector2, style: StringName, mass:=1.0) -> void:
 	seen=true
+	sword_reaction=false
 	kind=style if PROFILES.has(style) else NORMAL
 	direction=away.normalized() if away.is_finite() and not away.is_zero_approx() else Vector2.ZERO
 	mass_factor=clampf(mass,0.0,1.0) if is_finite(mass) else 1.0
 	elapsed=0.0
 
 func clear() -> void:
+	sword_reaction=false
 	kind=&""
 	direction=Vector2.ZERO
 	elapsed=0.0
@@ -46,6 +50,11 @@ func offset() -> Vector2:
 	var t:=clampf(elapsed/float(PROFILES[kind].recoil_duration),0.0,1.0)
 	var weight:=lerpf(1.0,0.0,smoothstep(0.06,1.0,t))
 	return direction*float(PROFILES[kind].recoil)*mass_factor*weight
+
+func sword_lean() -> float:
+	# The target's existing hit recoil drives a short visible lean.
+	# Its collision body and attack state are untouched.
+	return clampf(offset().x*0.045,-0.22,0.22) if sword_reaction else 0.0
 
 func color(base: Color, legacy_flash:=0.0) -> Color:
 	if not active():

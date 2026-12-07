@@ -1,7 +1,7 @@
 name: GODOT integrated combat owner playtest
 on:
   push:
-    branches: ['feature/godot-08d5-goblin-tactics']
+    branches: ['feature/godot-08d5-goblin-tactics','feature/godot-08d5-combat-feel']
     paths: ['godot_game/**', '.github/workflows/godot-combat-playtest.yml']
   workflow_dispatch:
 permissions:

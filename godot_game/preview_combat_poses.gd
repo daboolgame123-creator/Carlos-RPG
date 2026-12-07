@@ -386,6 +386,31 @@ func preview_player_dagger() -> void:
 	await step(7)
 	await shot("51-player-dagger-focus-recover")
 
+func preview_sword_feel() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var g: Dictionary=world.combat.threats[4]
+	if not is_instance_valid(g.actor): errors.append("feel goblin fixture"); return
+	world.player.position=g.actor.position-Vector2(30,0)
+	world.player.facing=Vector2.RIGHT
+	await step(1)
+	press(KEY_SPACE); await step(2)
+	await shot("52-sword-feel-load")
+	await step(3)
+	if not world.player.sword_contact_visible() or not g.actor.hit_feedback.sword_reaction: errors.append("feel actual contact missing")
+	await shot("53-sword-feel-contact")
+	await step(2)
+	await shot("54-sword-feel-release")
+	await step(6)
+	await shot("55-sword-feel-recovery")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -452,6 +477,7 @@ func run() -> void:
 	await preview_player_axe()
 	await preview_player_spear()
 	await preview_player_dagger()
+	await preview_sword_feel()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

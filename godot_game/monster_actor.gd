@@ -205,8 +205,13 @@ func goblin_pose() -> Dictionary:
 	if evade_progress>=0.0: return Pose.sample(Pose.GOBLIN_EVADE,facing,evade_progress)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
-func _draw_goblin() -> void:
+func render_goblin_pose() -> Dictionary:
 	var pose:=goblin_pose()
+	if kind==&"goblin": pose.angle+=hit_feedback.sword_lean()
+	return pose
+
+func _draw_goblin() -> void:
+	var pose:=render_goblin_pose()
 	if kind==&"goblin": body_transform(pose.body,pose.angle,pose.scale)
 	elif physical_archer:
 		var bow_pose:=archer_pose()

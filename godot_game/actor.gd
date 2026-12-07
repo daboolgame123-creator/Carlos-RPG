@@ -48,6 +48,11 @@ var equipped_view: StringName=&"sword"
 var _combo_move:=0
 var _combo_progress:=0.0
 var _combo_aim:=Vector2.ZERO
+# Presentation-only contact hold; never part of a saved or gameplay clock.
+const SWORD_CONTACT_SETTLE:=0.075
+var _sword_contact_move:=0
+var _sword_contact_age:=0.0
+var _sword_contact_hold:=0.0
 var _bow_action: StringName=&""
 var _bow_aim:=Vector2.ZERO
 var _bow_progress:=0.0
@@ -73,6 +78,7 @@ func set_combat_presentation(weapon: StringName,attack_time: float,duration: flo
 	combat_pose_changed.emit()
 
 func set_sword_combo_presentation(move: int, progress_value: float, aim: Vector2) -> void:
+	if move!=_combo_move and move!=_sword_contact_move: clear_sword_contact()
 	if move==_combo_move and progress_value==_combo_progress and aim==_combo_aim: return
 	_combo_move=move
 	_combo_progress=progress_value
@@ -136,9 +142,39 @@ func combat_pose() -> Dictionary:
 	if swing>0.0 and equipped_view in [&"sword",&"axe",&"spear"]: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
+# Begin only on a confirmed ordinary sword contact. Multiple targets in
+# the same sweep cannot extend the effect beyond the strongest cue.
+func begin_sword_contact(move: int,style: StringName) -> void:
+	if move<1 or move>=SwordCombo.FOCUS: return
+	var hold:=0.025 if style==HitFeedback.ARMOR else (0.05 if move==3 else 2.0/60.0)
+	_sword_contact_hold=maxf(_sword_contact_hold,hold) if _sword_contact_move==move and _sword_contact_age==0.0 else hold
+	_sword_contact_move=move
+	_sword_contact_age=0.0
+	queue_redraw()
+	combat_pose_changed.emit()
+
+func clear_sword_contact() -> void:
+	if _sword_contact_move==0: return
+	_sword_contact_move=0
+	_sword_contact_age=0.0
+	_sword_contact_hold=0.0
+	queue_redraw()
+	combat_pose_changed.emit()
+
+func sword_contact_visible() -> bool:
+	return _sword_contact_move>0 and _combo_move==_sword_contact_move and equipped_view==&"sword" and not dodging and sword_guard_direction.is_zero_approx() and hp>0
+
+func sword_visual_progress() -> float:
+	if not sword_contact_visible(): return _combo_progress
+	var contact: float=SwordCombo.MOVES[_combo_move-1].contact
+	var blend:=smoothstep(0.0,SWORD_CONTACT_SETTLE,maxf(0.0,_sword_contact_age-_sword_contact_hold))
+	return lerpf(contact,maxf(contact,_combo_progress),blend)
+
 # Add visual recoil without changing the authoritative combat pose or actor position.
 func render_combat_pose() -> Dictionary:
 	var pose:=combat_pose()
+	if sword_contact_visible():
+		pose= SwordCombo.sample_pose(_combo_move,_combo_aim,sword_visual_progress())
 	var recoil:=hit_feedback.offset()
 	pose.body+=recoil
 	pose.hand+=recoil
@@ -149,12 +185,19 @@ func hit_color(base: Color) -> Color:
 	return hit_feedback.color(base,flash)
 
 func advance_hit_feedback(delta: float) -> void:
+	if _sword_contact_move>0:
+		_sword_contact_age+=delta
+		if _sword_contact_age>=_sword_contact_hold+SWORD_CONTACT_SETTLE: clear_sword_contact()
+		else:
+			queue_redraw()
+			combat_pose_changed.emit()
 	if hit_feedback.advance(delta):
 		_sync_hit_sparks()
 		queue_redraw()
 		if role==ROLE_PLAYER: combat_pose_changed.emit()
 
 func clear_hit_feedback() -> void:
+	clear_sword_contact()
 	hit_feedback.clear()
 	_sync_hit_sparks()
 	queue_redraw()

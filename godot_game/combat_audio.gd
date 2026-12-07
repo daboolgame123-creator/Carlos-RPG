@@ -9,7 +9,10 @@ const ARCHER_RELEASE:=&"archer_release"
 const GUARDIAN_WINDUP:=&"guardian_windup"
 const GUARDIAN_RUSH:=&"guardian_rush"
 const GUARDIAN_SLAM:=&"guardian_slam"
+const SWORD_EDGE:=&"sword_edge"
+const SWORD_FINISH:=&"sword_finish"
 var last_kind: StringName=&""
+var last_sample: StringName=&""
 var events:=0
 var _voices: Dictionary={}
 var _remaining: Dictionary={}
@@ -21,6 +24,8 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	elif kind==GUARDIAN_WINDUP: duration=0.36
 	elif kind==GUARDIAN_RUSH: duration=0.28
 	elif kind==GUARDIAN_SLAM: duration=0.22
+	elif kind==SWORD_EDGE: duration=0.095
+	elif kind==SWORD_FINISH: duration=0.135
 	var count:=roundi(duration*RATE)
 	var bytes:=PackedByteArray()
 	bytes.resize(count*2)
@@ -44,6 +49,11 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 				wave=0.42*sin(TAU*(120.0*t-100.0*t*t))+0.28*noise
 			GUARDIAN_SLAM:
 				wave=0.73*sin(TAU*(95.0*t-160.0*t*t))+0.24*noise
+			SWORD_EDGE:
+				# Crisp edge transient followed by a short lower body.
+				wave=0.48*sin(TAU*(210.0*t-420.0*t*t))+exp(-65.0*t)*(0.34*noise+0.18*sin(TAU*1050.0*t))
+			SWORD_FINISH:
+				wave=0.64*sin(TAU*(115.0*t-180.0*t*t))+exp(-48.0*t)*(0.25*noise+0.16*sin(TAU*760.0*t))
 			Hit.ARMOR:
 				wave=0.50*sin(TAU*1180.0*t)+0.24*sin(TAU*1733.0*t)+0.12*noise
 			Hit.HEAVY:
@@ -59,7 +69,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	return stream
 
 func _ready() -> void:
-	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM]:
+	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH]:
 		_remaining[kind]=0.0
 		if DisplayServer.get_name()=="headless": continue
 		var voice:=AudioStreamPlayer.new()
@@ -73,9 +83,12 @@ func advance(delta: float) -> void:
 	for kind in _remaining:
 		_remaining[kind]=maxf(0.0,float(_remaining[kind])-delta)
 
-func trigger(kind: StringName) -> void:
+func trigger(kind: StringName,sword_move:=0) -> void:
 	if not _remaining.has(kind) or _remaining[kind]>0.0: return
 	_remaining[kind]=MIN_INTERVAL
 	last_kind=kind
+	last_sample=kind
+	if sword_move>0 and sword_move<4 and kind!=Hit.ARMOR:
+		last_sample=SWORD_FINISH if sword_move==3 else SWORD_EDGE
 	events+=1
-	if _voices.has(kind): _voices[kind].play()
+	if _voices.has(last_sample): _voices[last_sample].play()
