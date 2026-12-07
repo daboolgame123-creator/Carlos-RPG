@@ -1,6 +1,7 @@
 extends "res://verify_cave_guardian.gd"
 const Poise=preload("res://goblin_poise.gd")
 const Combo=preload("res://sword_combo.gd")
+const Audio=preload("res://combat_audio.gd")
 var observations: Array[Dictionary]=[]
 
 func model() -> void:
@@ -27,6 +28,8 @@ func model() -> void:
 	expect(p.hit(id,3) and not p.hit(&"other",1) and p.phase(&"other")==Poise.BUILD,"per-target independence")
 	p.clear(id)
 	expect(p.phase(id)==&"" and p.phase(&"other")==Poise.BUILD,"reset scoped")
+	expect(int(p.break_counts[id])==3,"diagnostic counts only genuine breaks")
+	expect(Audio.make_sample(Audio.STAGGER_BREAK).data!=Audio.make_sample(Audio.SWORD_FINISH).data and Audio.make_sample(Audio.STAGGER_BREAK).data==Audio.make_sample(Audio.STAGGER_BREAK).data,"distinct deterministic break sample")
 
 func encounter(rate: int) -> void:
 	var n=game()
@@ -63,23 +66,28 @@ func encounter(rate: int) -> void:
 	await step(n,16)
 	expect(g.hp==hp-4 and n.player.hp==player_hp,"two contacts and interrupted damage")
 	expect(g.windup==0.0 and g.lunge==0.0 and g.cooldown==0.0 and g.actor.position==original and not g.actor.guarding and g.actor.goblin_pose().action==&"goblin_stagger","real cancellation and pose, no teleport")
-	expect(n.combat.goblin_poise.phase(g.id)==Poise.STAGGER and n.combat.goblin_poise.remaining(g.id)>0.25,"fresh bounded stagger")
+	expect(n.combat.goblin_poise.phase(g.id)==Poise.STAGGER and n.combat.goblin_poise.remaining(g.id)>Poise.STAGGER_TIME-0.05,"fresh bounded stagger")
 	if n.combat.goblin_poise.phase(g.id)!=Poise.STAGGER:
 		n.free(); await process_frame; return
 	var broken: Dictionary=n._snapshot.capture(n)
 	bad=broken.duplicate(true); bad.combat.threats[4].windup=0.10
 	expect(not n._snapshot.validate(bad).ok,"stagger plus pending tell accepted")
-	bad=broken.duplicate(true); bad.extensions[&"goblin_poise"][g.id].time=0.31
+	bad=broken.duplicate(true); bad.extensions[&"goblin_poise"][g.id].time=Poise.STAGGER_TIME+0.01
 	expect(not n._snapshot.validate(bad).ok,"excess stagger accepted")
 	if rate==1:
 		n=await roundtrip(n,"poise-stagger")
 		g=n.combat.threats[4]
 		expect(n._snapshot.capture(n)==broken and g.actor.goblin_pose().action==&"goblin_stagger","stagger exact resume")
-	# Let the second stroke finish; a new ordinary strike can still deal
-	# damage during recovery but must not cancel the fresh protected tell.
-	for i in range(30):
-		if not n.combat.sword_combo.active(): break
+	# The previous 0.30s opening was too subtle in the owner playtest.
+	# Verify a real longer pose and unshaded marks at the old expiry.
+	await step(n,18)
+	expect(n.combat.goblin_poise.phase(g.id)==Poise.STAGGER and g.actor.goblin_pose().action==&"goblin_stagger" and g.actor._stagger_cue.visible,"readable break persists beyond old duration")
+	expect(g.actor.goblin_pose().scale.y<0.80 and is_equal_approx(g.actor.goblin_pose().weapon_angle,PI*0.5),"lowered club and crouch")
+	# A fresh protected tell must still proceed under another contact.
+	for i in range(48):
+		if not n.combat.sword_combo.active() and n.combat.goblin_poise.phase(g.id)==Poise.RESIST: break
 		await step(n,1)
+	expect(not g.actor._stagger_cue.visible and g.windup>0.0,"cue clears and new tell starts")
 	n.combat.attack(Vector2.UP)
 	await step(n,6)
 	expect(g.hp==hp-6 and n.combat.goblin_poise.phase(g.id)==Poise.RESIST,"protected goblin takes real damage")
@@ -127,10 +135,54 @@ func road_handoff() -> void:
 	expect(not n.combat.road_claims.has(g.id) and n.combat.goblin_poise.phase(g.id)==&"" and g.actor.stagger_remaining==0.0,"release resurrected stagger")
 	n.free(); await process_frame
 
+func training_repeat() -> void:
+	var n=game()
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact(); await step(n,2)
+	var g: Dictionary=n.combat.threats[4]
+	n.player.position=g.actor.position+Vector2(0,32)
+	n._open_developer_panel()
+	for option in [&"player_survive",&"enemy_survive",&"stamina",&"poise_debug"]:
+		n.developer_panel._buttons[option].pressed.emit()
+	n.developer_panel.close()
+	n._refresh_poise_readout()
+	expect(n.developer_panel._poise_card.visible,"F8 diagnostic actually visible")
+	# Reproduce the owner's surviving 1-HP opponent with the true damage
+	# path, then use ordinary sword input for every subsequent contact.
+	n.combat.damage_threat(g,g.actor,100,&"bow",n.player.position)
+	expect(g.hp==1 and g.actor.hp==1,"training floor")
+	await step(n,1)
+	var xp: int=n.progression.state.masteries[&"sword"].xp
+	var sounds: int=n.combat.hit_audio.stagger_events
+	n.combat.attack(Vector2.UP); await step(n,10)
+	expect(n.combat.goblin_poise.phase(g.id)==Poise.BUILD,"first ordinary floor hit builds")
+	n.combat.attack(Vector2.UP); await step(n,16)
+	expect(n.combat.goblin_poise.phase(g.id)==Poise.STAGGER and g.hp==1 and n.combat.hit_audio.stagger_events==sounds+1,"second ordinary floor hit breaks exactly once")
+	n._refresh_poise_readout()
+	expect("اختلال التوازن" in n.developer_panel._poise_label.text and "1" in n.developer_panel._poise_label.text,"actual break readout")
+	await step(n,18)
+	expect(g.actor._stagger_cue.visible and g.windup==0.0,"floor break still visible after 300ms")
+	for i in range(48):
+		if n.combat.goblin_poise.phase(g.id)==Poise.RESIST and not n.combat.sword_combo.active(): break
+		await step(n,1)
+	n.combat.attack(Vector2.UP); await step(n,6)
+	expect(g.hp==1 and g.windup>0.0 and n.combat.hit_audio.stagger_events==sounds+1 and not g.actor._stagger_cue.visible,"protected floor hit does not replay break")
+	await step(n,75)
+	expect(n.combat.goblin_poise.phase(g.id)==&"" and n.progression.state.masteries[&"sword"].xp==xp,"no repeated interruption or phantom XP")
+	n._open_developer_panel()
+	n._developer_action(&"reset")
+	n.developer_panel.close()
+	n._refresh_poise_readout()
+	expect(not n.developer_panel._poise_card.visible and not n.combat.test_enemy_survive,"F8 reset diagnostic")
+	expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"training floor snapshot and world")
+	n.free(); await process_frame
+
 func run() -> void:
 	model()
 	for rate in [1,2,4]: await encounter(rate)
 	await road_handoff()
+	await training_repeat()
 	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"method":"two actual ordinary sword contacts, canceled tell, bounded immunity to interruption only, live retaliation, disk restore, world rates; human playtest pending","godot":Engine.get_version_info().string}
 	print("CARLOS_GOBLIN_POISE ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():

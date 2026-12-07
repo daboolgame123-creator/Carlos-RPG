@@ -7,10 +7,12 @@ const BUILD:=&"build"
 const STAGGER:=&"stagger"
 const RESIST:=&"resist"
 const MEMORY:=0.85
-const STAGGER_TIME:=0.30
+const STAGGER_TIME:=0.60
 const RESIST_TIME:=1.20
 const EPS:=0.000001
 var states: Dictionary={}
+# Session-only diagnostics: never saved or used for combat decisions.
+var break_counts: Dictionary={}
 
 func phase(id: StringName) -> StringName:
 	return states.get(id,{}).get("phase",&"")
@@ -27,6 +29,7 @@ func hit(id: StringName,move: int) -> bool:
 	if current==STAGGER or current==RESIST: return false
 	if current==BUILD or move==3:
 		states[id]={"phase":STAGGER,"time":STAGGER_TIME}
+		break_counts[id]=int(break_counts.get(id,0))+1
 		return true
 	states[id]={"phase":BUILD,"time":MEMORY}
 	return false

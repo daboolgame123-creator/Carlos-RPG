@@ -19,11 +19,15 @@ var loot_visible := false
 var guarding := false
 var evade_progress:=-1.0
 var stagger_remaining:=0.0
+var _stagger_cue: Node2D
 
 func show_stagger(remaining: float) -> void:
 	if stagger_remaining==remaining: return
 	stagger_remaining=remaining
 	queue_redraw()
+	if is_instance_valid(_stagger_cue):
+		_stagger_cue.visible=remaining>0.0 and hp>0
+		_stagger_cue.queue_redraw()
 var guardian_mode:=0.0
 var guardian_charge_progress:=-1.0
 var guardian_recovery:=0.0
@@ -86,6 +90,17 @@ func uses_ground_warning() -> bool:
 func _ready() -> void:
 	role = ROLE_WOLF
 	super._ready()
+	if kind==&"goblin":
+		# Two brief high-contrast impact marks, independent of cave lighting
+		# and outside the HP strip. No added lights, hitbox or physics motion.
+		_stagger_cue=Node2D.new()
+		var ink:=CanvasItemMaterial.new()
+		ink.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_stagger_cue.material=ink
+		_stagger_cue.z_index=2
+		add_child(_stagger_cue)
+		_stagger_cue.draw.connect(_draw_stagger_cue)
+		_stagger_cue.visible=stagger_remaining>0.0 and hp>0
 	var feet := get_child(0) as CollisionShape2D
 	var circle := feet.shape as CircleShape2D
 	circle.radius = body_radius
@@ -202,17 +217,27 @@ func _draw_slime() -> void:
 	_pix(-12, -3, 24, 4, green.darkened(0.17))
 
 
+func _draw_stagger_cue() -> void:
+	if not is_instance_valid(_stagger_cue) or stagger_remaining<=0.0 or hp<=0: return
+	for side in [-1.0,1.0]:
+		var center:=Vector2(side*15.0,-29.0)
+		var mark:=PackedVector2Array([center+Vector2(side*7,-5),center+Vector2(side*2,-1),center+Vector2(side*6,1),center+Vector2(-side*2,7),center+Vector2(side*1,1),center+Vector2(-side*3,-1)])
+		_stagger_cue.draw_colored_polygon(mark,Color("#2b211d"))
+		var inner:=PackedVector2Array()
+		for point in mark: inner.append(center+(point-center)*0.73)
+		_stagger_cue.draw_colored_polygon(inner,Color("#ffe09a"))
+
 func goblin_pose() -> Dictionary:
 	if kind!=&"goblin": return Pose.sample(Pose.IDLE,facing,0.0)
 	if stagger_remaining>0.0:
 		var pose:=Pose.sample(Pose.IDLE,facing,0.0)
-		var weight:=smoothstep(0.0,0.10,stagger_remaining)
+		var weight:=smoothstep(0.0,0.16,stagger_remaining)
 		pose.action=&"goblin_stagger"
-		pose.body=(-facing*3.0+Vector2(0,3))*weight
-		pose.scale=Vector2(1.0+0.08*weight,1.0-0.17*weight)
-		pose.angle=-facing.x*0.18*weight
-		pose.hand=Vector2(0,-11)+facing*lerpf(9.0,5.0,weight)+Vector2(0,5.0*weight)
-		pose.weapon_angle=facing.angle()+0.85*weight
+		pose.body=(-facing*4.0+Vector2(0,7))*weight
+		pose.scale=Vector2(1.0+0.14*weight,1.0-0.30*weight)
+		pose.angle=-facing.x*0.24*weight
+		pose.hand=Vector2(0,-11)+facing*lerpf(9.0,4.0,weight)+Vector2(0,9.0*weight)
+		pose.weapon_angle=lerp_angle(facing.angle(),PI*0.5,weight)
 		return pose
 	var heavy:=is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL)
 	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))

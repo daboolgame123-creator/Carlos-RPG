@@ -22,6 +22,26 @@ var test_enemy_survive:=false
 var test_enemy_attacks:=false
 var test_enemy_motion:=false
 var test_no_cooldown:=false
+var _poise_last_contact: Dictionary={}
+
+func poise_debug_text() -> String:
+	var closest: Dictionary={}
+	var distance:=180.0
+	for threat in all_threats():
+		if threat.kind!=&"goblin" or threat.hp<=0 or not is_instance_valid(threat.actor) or road_claims.has(threat.id): continue
+		if not same_space(player.position,threat.actor.position): continue
+		var gap: float=player.position.distance_to(threat.actor.position)
+		if gap<distance:
+			distance=gap
+			closest=threat
+	if closest.is_empty(): return "التوازن · اقترب من كوبلن مقاتل."
+	var id: StringName=closest.id
+	var phase:=goblin_poise.phase(id)
+	var names: Dictionary={GoblinPoise.BUILD:"تراكم ضربة",GoblinPoise.STAGGER:"اختلال التوازن",GoblinPoise.RESIST:"مقاومة المقاطعة"}
+	var label: String=names.get(phase,"متوازن")
+	return "%s · %.2f ث | مرات الاختلال: %d\n%s" % [label,goblin_poise.remaining(id),int(goblin_poise.break_counts.get(id,0)),_poise_last_contact.get(id,"هاجم بالسيف العادي.")]
+
+
 
 func apply_test_options(options: Dictionary) -> void:
 	player.test_no_death=options.get(&"player_survive",false)
@@ -1257,6 +1277,12 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
+	if threat.kind==&"goblin" and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS:
+		if after==0: _poise_last_contact.erase(threat.id)
+		elif armor_contact: _poise_last_contact[threat.id]="صدّ الضربة: لا تراكم."
+		elif weapon!=&"sword" or sword_move not in [1,2,3]: _poise_last_contact[threat.id]="التجربة مخصصة لضربات السيف العادية."
+		elif goblin_poise.phase(threat.id) in [GoblinPoise.STAGGER,GoblinPoise.RESIST]: _poise_last_contact[threat.id]="إصابة مؤكدة أثناء مقاومة المقاطعة."
+		else: _poise_last_contact[threat.id]="إصابة سيف مؤكدة."
 	# Record only confirmed, survived melee damage from the player.
 	# A claimed, dead, defending or skip-cycle goblin cannot accumulate
 	# another guard. This runs AFTER authoritative damage and feedback.
@@ -1283,6 +1309,8 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 				actor.show_guard(false)
 				actor.show_evade(-1.0)
 				actor.show_stagger(GoblinPoise.STAGGER_TIME)
+				hit_audio.trigger_stagger()
+				_poise_last_contact[threat.id]="انكسر التوازن وأُلغي الهجوم."
 			elif goblin_poise.phase(threat.id)!=GoblinPoise.STAGGER and GoblinTactics.can_remember_hit(threat.step_clock):
 				threat.lunge=GoblinTactics.HIT_MEMORY
 	if after==0 and threat.kind==&"archer" and threat.region==Cave.REGION_ID:

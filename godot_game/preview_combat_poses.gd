@@ -431,10 +431,13 @@ func preview_goblin_poise() -> void:
 	press(KEY_SPACE); await step(16)
 	if g.actor.goblin_pose().action!=&"goblin_stagger": errors.append("actual poise break missing"); return
 	await shot("57-goblin-poise-break")
-	await step(8)
+	await step(24)
+	if g.actor.goblin_pose().action!=&"goblin_stagger" or not g.actor._stagger_cue.visible: errors.append("readable break lost before recovery")
 	await shot("58-goblin-poise-recovery")
-	await step(12)
-	if g.windup<=0.0: errors.append("protected tell missing")
+	for i in range(45):
+		if g.windup>0.0: break
+		await step(1)
+	if g.windup<=0.0 or g.actor._stagger_cue.visible: errors.append("protected tell missing or stale break cue")
 	await shot("59-goblin-poise-counter-tell")
 
 func run() -> void:
@@ -508,7 +511,12 @@ func run() -> void:
 	world._open_developer_panel()
 	world._developer_option(&"enemy_survive")
 	world._developer_option(&"stamina")
+	world._developer_option(&"poise_debug")
 	await shot("60-developer-tools")
+	world.developer_panel.close()
+	world._refresh_poise_readout()
+	await shot("61-poise-diagnostic")
+	world._open_developer_panel()
 	world._developer_action(&"reset")
 	world.developer_panel.close()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}

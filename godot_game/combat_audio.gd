@@ -11,6 +11,8 @@ const GUARDIAN_RUSH:=&"guardian_rush"
 const GUARDIAN_SLAM:=&"guardian_slam"
 const SWORD_EDGE:=&"sword_edge"
 const SWORD_FINISH:=&"sword_finish"
+const STAGGER_BREAK:=&"stagger_break"
+var stagger_events:=0
 var last_kind: StringName=&""
 var last_sample: StringName=&""
 var events:=0
@@ -26,6 +28,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	elif kind==GUARDIAN_SLAM: duration=0.22
 	elif kind==SWORD_EDGE: duration=0.095
 	elif kind==SWORD_FINISH: duration=0.135
+	elif kind==STAGGER_BREAK: duration=0.21
 	var count:=roundi(duration*RATE)
 	var bytes:=PackedByteArray()
 	bytes.resize(count*2)
@@ -54,6 +57,11 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 				wave=0.48*sin(TAU*(210.0*t-420.0*t*t))+exp(-65.0*t)*(0.34*noise+0.18*sin(TAU*1050.0*t))
 			SWORD_FINISH:
 				wave=0.64*sin(TAU*(115.0*t-180.0*t*t))+exp(-48.0*t)*(0.25*noise+0.16*sin(TAU*760.0*t))
+			STAGGER_BREAK:
+				# Short low crack with a descending wooden/metal body;
+				# additive, never replace the existing sword hit sample.
+				envelope=pow(1.0-u,2.0)*minf(1.0,float(i)/12.0)
+				wave=0.50*sin(TAU*(165.0*t-270.0*t*t))+exp(-55.0*t)*(0.38*noise+0.16*sin(TAU*740.0*t))
 			Hit.ARMOR:
 				wave=0.50*sin(TAU*1180.0*t)+0.24*sin(TAU*1733.0*t)+0.12*noise
 			Hit.HEAVY:
@@ -69,7 +77,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	return stream
 
 func _ready() -> void:
-	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH]:
+	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH,STAGGER_BREAK]:
 		_remaining[kind]=0.0
 		if DisplayServer.get_name()=="headless": continue
 		var voice:=AudioStreamPlayer.new()
@@ -92,3 +100,8 @@ func trigger(kind: StringName,sword_move:=0) -> void:
 		last_sample=SWORD_FINISH if sword_move==3 else SWORD_EDGE
 	events+=1
 	if _voices.has(last_sample): _voices[last_sample].play()
+
+
+func trigger_stagger() -> void:
+	stagger_events+=1
+	if _voices.has(STAGGER_BREAK): _voices[STAGGER_BREAK].play()

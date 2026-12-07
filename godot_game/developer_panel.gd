@@ -11,9 +11,12 @@ const OPTIONS:={
 	&"enemy_survive":"عدم موت الأعداء",
 	&"enemy_attacks":"تعطيل هجمات الأعداء",
 	&"enemy_motion":"إيقاف حركة الأعداء",
+	&"poise_debug":"عرض حالة التوازن",
 }
 var _overlay: ColorRect
 var _status: Label
+var _poise_card: Panel
+var _poise_label: Label
 var _buttons: Dictionary={}
 var _action_buttons: Array[Button]=[]
 
@@ -39,7 +42,6 @@ func _ready() -> void:
 		var button:=skin._button(panel,Rect2(column,64+line*28,252,25),OPTIONS[id],func(): option_requested.emit(id))
 		_buttons[id]=button
 		i+=1
-	_action_buttons.append(skin._button(panel,Rect2(12,148,252,25),"إحياء أعداء المنطقة",func(): action_requested.emit(&"revive")))
 	skin._rect(panel,Rect2(10,180,522,1),Hud.EDGE)
 	skin._label(panel,Rect2(12,183,518,20),"تنقّل سريع",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	var destinations:=[ [&"village","القرية"],[&"entrance","داخل الكهف"],[&"goblin","الكوبلن"],[&"archer","الرامي"],[&"guardian","حارس الصخر"] ]
@@ -48,10 +50,22 @@ func _ready() -> void:
 		var x:=12+(index%3)*174
 		var y:=207+floori(float(index)/3.0)*28.0
 		_action_buttons.append(skin._button(panel,Rect2(x,y,170,25),destinations[index][1],func(): action_requested.emit(id)))
-	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
-	_status=skin._label(panel,Rect2(12,265,518,44),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إحياء أعداء المنطقة",func(): action_requested.emit(&"revive")))
+	_action_buttons.append(skin._button(panel,Rect2(12,273,170,28),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
+	_status=skin._label(panel,Rect2(190,265,340,44),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
 	_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var readout:=Control.new()
+	readout.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(readout)
+	_poise_card=skin._panel(readout,Rect2(8,252,306,58),Hud.PANEL,Hud.BRASS)
+	_poise_label=skin._label(_poise_card,Rect2(8,4,290,50),"",12,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_poise_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_poise_card.hide()
 	_overlay.hide()
+
+func show_poise_readout(enabled: bool,message: String) -> void:
+	_poise_card.visible=enabled
+	if enabled and _poise_label.text!=message: _poise_label.text=message
 
 func is_open() -> bool:
 	return is_instance_valid(_overlay) and _overlay.visible

@@ -487,7 +487,9 @@ func _process(delta: float) -> void:
 		return
 	hud.set_modal_active(_modal_open())
 	if not session_started:
+		developer_panel.show_poise_readout(false,"")
 		return
+	_refresh_poise_readout()
 	stream.update_position(player.position)
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
@@ -617,6 +619,11 @@ func _open_developer_panel() -> void:
 	_guard_pending=false
 	developer_panel.refresh(developer_options,DEVELOPER_HELP if not cave_playtest else "جلسة اختبار دون حفظ. أعد تشغيل اللعبة للعودة إلى الحفظ المعتاد.")
 	developer_panel.open()
+	_refresh_poise_readout()
+
+func _refresh_poise_readout() -> void:
+	var enabled: bool=developer_options.get(&"poise_debug",false) and not _modal_open()
+	developer_panel.show_poise_readout(enabled,combat.poise_debug_text() if enabled else "")
 
 func _developer_option(id: StringName) -> void:
 	if not developer_panel.is_open() or developer_busy or not DeveloperPanel.OPTIONS.has(id): return
@@ -624,6 +631,7 @@ func _developer_option(id: StringName) -> void:
 	combat.apply_test_options(developer_options)
 	_update_inventory()
 	developer_panel.refresh(developer_options,"تم تحديث الخيار." if not cave_playtest else "تم تحديث الخيار · جلسة دون حفظ.")
+	_refresh_poise_readout()
 
 func _developer_action(id: StringName) -> void:
 	if not developer_panel.is_open() or developer_busy: return
@@ -634,6 +642,7 @@ func _developer_action(id: StringName) -> void:
 			combat.apply_test_options(developer_options)
 			_update_inventory()
 			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
+			_refresh_poise_readout()
 		&"revive":
 			_developer_revive()
 		&"village",&"entrance",&"goblin",&"archer",&"guardian":
