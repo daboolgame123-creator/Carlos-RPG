@@ -193,7 +193,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 			sync_combat_presentation()
 		return
 	if _attack_cooldown>0.0: return
-	if not resources.spend_stamina(Resources.ATTACK_COST):
+	if not resources.spend_stamina(Resources.normal_attack_cost(weapon_id)):
 		resource_rejected()
 		return
 	player.facing = aim
@@ -287,11 +287,12 @@ func begin_special(aim: Vector2) -> bool:
 		_attack_cooldown=sword_combo.remaining()
 		sync_combat_presentation()
 		return true
-	if not resources.can_spend_stamina(Resources.FOCUS_COST):
+	var cost:=Resources.focused_attack_cost(weapon_id)
+	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
 	if not special.begin(weapon_id,aim): return false
-	resources.spend_stamina(Resources.FOCUS_COST)
+	resources.spend_stamina(cost)
 	player.facing=special.state.direction
 	player_attacked.emit()
 	sync_special_view()

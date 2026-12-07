@@ -1,5 +1,6 @@
 extends "res://verify_cave_guardian.gd"
 const ResourceModel=preload("res://combat_resources.gd")
+var weapon_cost_evidence: Array[Dictionary]=[]
 
 func release_controls() -> void:
 	for action in [&"move_left",&"move_right",&"move_up",&"move_down",&"run"]:
@@ -92,6 +93,76 @@ func actions() -> void:
 	expect(n.hud._guard_label.text.contains("قليل") and n.hud._dodge_label.text.contains("قليل") and n.hud._special_label.text.contains("قليل"),"low-energy indicators falsely ready")
 	expect(n.world_audit().valid,"combat resources changed inventory conservation")
 	n.free(); await process_frame
+
+# Real queued input and exact cost at commitment. Test worlds are isolated.
+# Legacy ownership is a fixture for axe/bow; spear/dagger use the real shop.
+func weapon_costs() -> void:
+	var expected: Dictionary={&"sword":8.0,&"axe":12.0,&"bow":8.0,&"spear":9.0,&"dagger":4.0}
+	expect(ResourceModel.normal_attack_cost(&"unknown")==0.0 and ResourceModel.focused_attack_cost(&"bow")==0.0 and ResourceModel.focused_attack_cost(&"spear")==0.0 and ResourceModel.focused_attack_cost(&"dagger")==0.0,"unknown or future action received a cost")
+	for family in expected:
+		var n=game()
+		if family in [&"axe",&"bow"]:
+			n.armory.attach_legacy(&"sword")
+		elif family in [&"spear",&"dagger"]:
+			n.clock.hours=7.7
+			n.player.position=Vector2(354,274)
+			n.residents[&"salma"].unbind()
+			n.residents[&"salma"].position=n.residents[&"salma"].definition.route[-1]
+			n.residents[&"salma"]._waypoint=n.residents[&"salma"].definition.route.size()-1
+			expect(n.armory.buy(StringName("oak_"+str(family)),&"oak"),"legal shop ownership "+str(family))
+		n.player.position=Vector2(1000,306)
+		expect(n.combat.equip(family),"equip cost fixture "+str(family))
+		await physics_frame; await physics_frame
+		var r=n.combat.resources
+		var cost: float=expected[family]
+		expect(ResourceModel.normal_attack_cost(family)==cost,"wrong cost definition "+str(family))
+		var starts: Array[int]=[0]
+		n.combat.player_attacked.connect(func() -> void: starts[0]+=1)
+		expect(r.spend_stamina(100.0-cost+0.25),"unfunded fixture "+str(family))
+		press(n,KEY_SPACE)
+		await step(n,1)
+		expect(starts[0]==0 and equal(r.state.stamina,cost-0.25) and n.combat._attack_cooldown==0.0,"unfunded attack committed or charged "+str(family))
+		await step(n,370)
+		expect(r.full(),"natural recovery "+str(family))
+		press(n,KEY_SPACE)
+		await step(n,1)
+		var charged: float=100.0-r.state.stamina
+		expect(starts[0]==1 and equal(charged,cost) and r.state.mana==100.0,"actual attack charge "+str(family))
+		press(n,KEY_SPACE)
+		await step(n,1)
+		expect(starts[0]==1 and equal(r.state.stamina,100.0-cost),"repeat input charged "+str(family))
+		var saved: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"08e1c-normal-"+str(family))
+		r=n.combat.resources
+		expect(n._snapshot.capture(n)==saved,"cost save changed "+str(family))
+		await step(n,5)
+		expect(equal(r.state.stamina,100.0-cost) and r.state.mana==100.0,"resumed normal charged twice "+str(family))
+		await step(n,180)
+		expect(r.full() and n.world_audit().valid,"weapon recovery/accounting "+str(family))
+		var entry: Dictionary={"family":str(family),"normal_charged":charged,"unfunded_rejected":true,"resume_single_charge":true}
+		if family==&"axe":
+			# 25 stamina was enough under the old 22-point rule; not now.
+			expect(r.spend_stamina(75.0),"axe focus affordability fixture")
+			n._update_context()
+			expect(n.hud._special_label.text.contains("قليل"),"axe focus HUD falsely ready")
+			press(n,KEY_Q)
+			await step(n,1)
+			expect(not n.combat.special.active() and equal(r.state.stamina,25.0),"unfunded axe Q committed")
+			await step(n,370)
+			expect(r.full(),"axe focus recovery")
+			press(n,KEY_Q)
+			await step(n,1)
+			var focus_paid: float=100.0-r.state.stamina
+			expect(n.combat.special.active() and equal(focus_paid,28.0),"actual axe Q cost")
+			var focused: Dictionary=n._snapshot.capture(n)
+			n=await roundtrip(n,"08e1c-axe-focus")
+			r=n.combat.resources
+			expect(n._snapshot.capture(n)==focused and n.combat.special.active(),"axe Q save lost commitment")
+			await step(n,10)
+			expect(equal(r.state.stamina,72.0) and r.state.mana==100.0,"resumed axe Q charged twice")
+			entry["focus_charged"]=focus_paid
+		weapon_cost_evidence.append(entry)
+		n.free(); await process_frame
 
 func sprint(rate: int) -> void:
 	var n=game()
@@ -197,10 +268,11 @@ func run() -> void:
 	release_controls()
 	model()
 	await actions()
+	await weapon_costs()
 	for rate in [1,2,4]: await sprint(rate)
 	await persistence()
 	release_controls()
-	var proof:={"checks":checks,"errors":errors,"godot":Engine.get_version_info().string,"method":"actual input and movement, physical action cost, independent mana API, real-time recovery, disk parity and legacy saves"}
+	var proof:={"checks":checks,"errors":errors,"godot":Engine.get_version_info().string,"weapon_costs":weapon_cost_evidence,"method":"actual input and movement, per-family physical action costs, independent mana API, real-time recovery, disk parity and legacy saves"}
 	print("CARLOS_COMBAT_RESOURCES ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

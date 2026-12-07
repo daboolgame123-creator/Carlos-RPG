@@ -30,7 +30,7 @@ static func contact_time(move: int, period: float) -> float:
 	return duration(move,period)*float(MOVES[move-1].contact)
 
 static func cost(move: int) -> float:
-	return Resources.FOCUS_COST if move==FOCUS else Resources.ATTACK_COST
+	return Resources.focused_attack_cost(&"sword") if move==FOCUS else Resources.normal_attack_cost(&"sword")
 
 static func movement_factor(move: int) -> float:
 	return float(MOVES[move-1].speed) if move>=1 and move<=FOCUS else 1.0

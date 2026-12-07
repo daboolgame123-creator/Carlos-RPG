@@ -5,6 +5,7 @@ const Hud = preload("res://hud.gd")
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Progression = preload("res://progression.gd")
+const Resources = preload("res://combat_resources.gd")
 const Feedback = preload("res://operation_feedback.gd")
 var _combat
 var _trade
@@ -126,11 +127,15 @@ func refresh() -> void:
 	Feedback.button(_buy_button, &"stock")
 	Feedback.button(_sell_button, &"not_owned")
 	_details.text = "لا توجد قطع في هذا المخزون."
+	_details.tooltip_text = ""
 	if _selected != &"":
 		var base: Dictionary = Armory.base_profile(_selected)
 		var profile: Dictionary = Progression.profile_for(_combat.progression.state, base.family, base)
 		var definition: Dictionary = Weapons.CATALOG[Armory.GENESIS[_selected].definition]
-		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
+		var normal_cost:=Resources.normal_attack_cost(base.family)
+		var focus_cost:=Resources.focused_attack_cost(base.family)
+		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nتحمّل %d%s\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, int(normal_cost), " · مركز %d" % int(focus_cost) if focus_cost>0.0 else "", _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
+		_details.tooltip_text = _details.text
 		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))
 		_buy_button.text = "اشترِ بـ %d" % definition.buy
 		_sell_button.text = "بِع بـ %d" % definition.sell

@@ -36,7 +36,7 @@ func weapon_definitions(data: Dictionary) -> void:
 		var cycle: float=profile.cooldown
 		var damage: int=profile.damage
 		var total_damage:=float(damage)
-		var stamina:=ResourceModel.ATTACK_COST
+		var stamina:=ResourceModel.normal_attack_cost(family)
 		var focus_damage:=0
 		if family==&"sword":
 			cycle=0.0
@@ -49,7 +49,7 @@ func weapon_definitions(data: Dictionary) -> void:
 			focus_damage=WeaponCatalog.hit_damage(profile,Combo.damage_factor(Combo.FOCUS))
 		elif Specials.DATA.has(family):
 			focus_damage=damage+int(Specials.DATA[family].bonus)
-		definitions.append({"id":str(id),"family":str(family),"normal_damage":damage,"focus_damage":focus_damage,"cycle_seconds":cycle,"ideal_damage_per_second":total_damage/cycle,"ideal_stamina_per_second":stamina/cycle,"stamina_per_normal":ResourceModel.ATTACK_COST,"range":profile.range})
+		definitions.append({"id":str(id),"family":str(family),"normal_damage":damage,"focus_damage":focus_damage,"cycle_seconds":cycle,"ideal_damage_per_second":total_damage/cycle,"ideal_stamina_per_second":stamina/cycle,"stamina_per_normal":ResourceModel.normal_attack_cost(family),"stamina_per_focus":ResourceModel.focused_attack_cost(family),"range":profile.range})
 
 func verify_damage_growth(data: Dictionary) -> void:
 	# Arithmetic-only matrix, never a gameplay grant or a saved character.

@@ -10,6 +10,10 @@ const MANA_RATE := 6.0
 const SPRINT_PER_SECOND := 8.0
 const ATTACK_COST := 8.0
 const FOCUS_COST := 22.0
+# One cost contract for input, combo, UI and diagnostics. The original
+# constants remain the sword costs, including legacy test fixtures.
+const NORMAL_ATTACK_COSTS := {&"sword":ATTACK_COST,&"axe":12.0,&"bow":8.0,&"spear":9.0,&"dagger":4.0}
+const FOCUSED_ATTACK_COSTS := {&"sword":FOCUS_COST,&"axe":28.0}
 const DODGE_COST := 18.0
 const GUARD_COST := 10.0 # per point of incoming damage
 const GUARD_SLOW_TIME := 1.60
@@ -33,6 +37,12 @@ func full() -> bool:
 
 func reset() -> void:
 	state=initial()
+
+static func normal_attack_cost(family: StringName) -> float:
+	return float(NORMAL_ATTACK_COSTS.get(family,0.0))
+
+static func focused_attack_cost(family: StringName) -> float:
+	return float(FOCUSED_ATTACK_COSTS.get(family,0.0))
 
 func can_spend_stamina(cost: float) -> bool:
 	return is_finite(cost) and cost>0.0 and state.stamina+EPS>=cost
