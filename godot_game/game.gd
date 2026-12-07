@@ -692,8 +692,10 @@ func _developer_travel(id: StringName) -> void:
 				break
 		if not enemy.is_empty():
 			destination=enemy.actor.position if is_instance_valid(enemy.actor) else enemy.home
-	var candidates: Array[Vector2]=[destination] if enemy.is_empty() else []
-	if not enemy.is_empty():
+	var candidates: Array[Vector2]=[]
+	if enemy.is_empty():
+		candidates.append(destination)
+	else:
 		for radius in [36.0,52.0,68.0]:
 			for direction in [Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2(1,1).normalized(),Vector2(-1,1).normalized()]:
 				candidates.append(destination+direction*radius)
