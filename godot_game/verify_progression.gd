@@ -75,7 +75,10 @@ func _contribution_and_roundtrips() -> void:
 	_expect(growth.spend_attribute(&"vitality") and game.player.max_hp == 10 and game.player.hp == health, "vitality cap or free healing")
 	_expect(growth.spend_attribute(&"strength") and game.combat.weapon_profile(&"sword").damage == 3 and game.combat.weapon_profile(&"bow").damage == 2, "strength actual melee-only effect")
 	_expect(not growth.spend_attribute(&"agility") and not growth.spend_attribute(&"race") and growth.attribute_points() == 0, "attribute overspend/unknown key")
-	_expect(growth.spend_mastery(&"sword", &"damage") and game.combat.weapon_profile(&"sword").damage == 4, "sword upgrade actual damage")
+	var preview_before: Dictionary=growth.state.duplicate(true)
+	var preview_text: String=growth.mastery_preview(&"sword",&"damage")
+	_expect(growth.state==preview_before and "2.5" in preview_text and "3.0" in preview_text,"half-point mastery preview did not show the exact rating")
+	_expect(growth.spend_mastery(&"sword", &"damage") and game.combat.weapon_profile(&"sword").damage == 3 and game.combat.weapon_profile(&"sword").damage_rating==3.0, "sword upgrade retained fractional growth before final rounding")
 	_expect(not growth.spend_mastery(&"axe", &"damage") and growth.mastery_points(&"bow") == 1, "spent another weapon's points")
 	var bow_before: Dictionary = game.combat.weapon_profile(&"bow")
 	_expect(growth.spend_mastery(&"bow", &"handling") and game.combat.weapon_profile(&"bow").cooldown < bow_before.cooldown \

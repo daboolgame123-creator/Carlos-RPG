@@ -223,7 +223,7 @@ func _advance_sword_combo(delta: float) -> void:
 			&"impact":
 				if player.hp<=0 or player.mounted or weapon_id!=&"sword" or armory.equipped_family()!=&"sword": continue
 				var profile:=weapon_profile(&"sword")
-				profile.damage=maxi(1,roundi(float(profile.damage)*SwordCombo.damage_factor(event.move)))
+				profile.damage=Weapons.hit_damage(profile,SwordCombo.damage_factor(event.move))
 				# Focus is a narrower forward strike, not the old all-around attack.
 				# Keep the equipped sword's physical reach and ordinary armor rules.
 				if event.move==SwordCombo.FOCUS: profile.cone=maxf(0.65,profile.cone)

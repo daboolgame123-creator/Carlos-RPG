@@ -37,3 +37,10 @@ static func definition_profile(id: StringName) -> Dictionary:
 	result.title = definition.title
 	result.family = definition.family
 	return result
+
+
+# Runtime profiles can carry a half-point rating. Keep health, confirmed
+# damage, projectiles and save ledgers integer-valued; round once after the
+# move's multiplier rather than rounding a provisional normal strike twice.
+static func hit_damage(profile: Dictionary,factor:=1.0) -> int:
+	return maxi(1,roundi(float(profile.get("damage_rating",profile.damage))*factor))

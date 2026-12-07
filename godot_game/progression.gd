@@ -27,6 +27,7 @@ const UPGRADES := [&"damage", &"handling"]
 const KILL_XP := {&"slime": 40, &"wolf": 60, &"goblin": 70, &"bear": 100, &"archer": 60, &"armored": 120, &"guardian": 180}
 const ATTRIBUTE_LIMIT := 5
 const UPGRADE_LIMIT := 3
+const MELEE_DAMAGE_PER_RANK := 0.5
 const XP_PER_DAMAGE := 10
 const CHARACTER_BASE := 100
 const CHARACTER_STEP := 50
@@ -177,7 +178,13 @@ func _base_profile(id: StringName) -> Dictionary:
 static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {}) -> Dictionary:
 	var result: Dictionary = (Weapons.DATA[id] if base.is_empty() else base).duplicate()
 	var ranks: Dictionary = data.masteries[id].upgrades
-	result.damage += ranks[&"damage"] + (data.attributes[&"strength"] if id != &"bow" else 0)
+	# Both earned ranks retain their value; the previous +1 per rank
+	# doubled/tripled early melee damage. Bow has no strength stacking and
+	# retains its existing projectile/save contract until its own pass.
+	var mastery_damage: int=ranks[&"damage"]
+	var bonus: float=float(mastery_damage) if id==&"bow" else (float(mastery_damage)+float(data.attributes[&"strength"]))*MELEE_DAMAGE_PER_RANK
+	result.damage_rating=float(result.damage)+bonus
+	result.damage=Weapons.hit_damage(result)
 	result.range *= 1.0 + 0.01 * data.attributes[&"agility"] + 0.02 * ranks[&"handling"]
 	result.cooldown *= (1.0 - 0.03 * data.attributes[&"endurance"]) * (1.0 - 0.05 * ranks[&"handling"])
 	if result.windup > 0:
@@ -187,7 +194,16 @@ static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {})
 func attribute_preview(id: StringName) -> String:
 	var rank: int = state.attributes[id]
 	match id:
-		&"strength": return "ضرر قريب إضافي %d ← %d" % [rank, rank + 1]
+		&"strength":
+			# Preview the equipped melee family; a bow or empty hands uses
+			# sword as a named example. This is a preview, never a spend.
+			var family: StringName=armory.equipped_family() if armory!=null else &"sword"
+			if family not in Weapons.IDS or family==&"bow": family=&"sword"
+			var current:=weapon_profile(family)
+			var next:=state.duplicate(true)
+			next.attributes[&"strength"]+=1
+			var improved:=profile_for(next,family,_base_profile(family))
+			return "%s: قيمة %.1f ← %.1f · عادي %d ← %d" % [Weapons.DATA[family].title,current.damage_rating,improved.damage_rating,current.damage,improved.damage]
 		&"vitality": return "الصحة القصوى %d ← %d (دون علاج)" % [max_health(), max_health() + 2]
 		&"agility": return "مشي %.0f ← %.0f · جري %.0f ← %.0f · مدى +1%%" % [walk_speed(), walk_speed() + 3, run_speed(), run_speed() + 4]
 		&"endurance": return "تقليل فترة الهجوم %d%% ← %d%%" % [rank * 3, (rank + 1) * 3]
@@ -199,7 +215,7 @@ func mastery_preview(id: StringName, upgrade: StringName) -> String:
 	next.masteries[id].upgrades[upgrade] += 1
 	var improved := profile_for(next, id, _base_profile(id))
 	if upgrade == &"damage":
-		return "الضرر %d ← %d" % [current.damage, improved.damage]
+		return "قيمة الضرر %.1f ← %.1f · عادي %d ← %d" % [current.damage_rating,improved.damage_rating,current.damage,improved.damage]
 	return "الفترة %.3f ← %.3fث · المدى %.1f ← %.1f" % [current.cooldown, improved.cooldown, current.range, improved.range]
 
 static func valid_name(value: Variant) -> bool:
