@@ -411,6 +411,32 @@ func preview_sword_feel() -> void:
 	await step(6)
 	await shot("55-sword-feel-recovery")
 
+func preview_goblin_poise() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var g: Dictionary=world.combat.threats[4]
+	if not is_instance_valid(g.actor): errors.append("poise goblin fixture"); return
+	world.player.position=g.actor.position+Vector2(0,32)
+	world.player.facing=Vector2.UP
+	await step(1)
+	press(KEY_SPACE); await step(10)
+	await shot("56-goblin-poise-first-light")
+	press(KEY_SPACE); await step(16)
+	if g.actor.goblin_pose().action!=&"goblin_stagger": errors.append("actual poise break missing"); return
+	await shot("57-goblin-poise-break")
+	await step(8)
+	await shot("58-goblin-poise-recovery")
+	await step(12)
+	if g.windup<=0.0: errors.append("protected tell missing")
+	await shot("59-goblin-poise-counter-tell")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -478,6 +504,7 @@ func run() -> void:
 	await preview_player_spear()
 	await preview_player_dagger()
 	await preview_sword_feel()
+	await preview_goblin_poise()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

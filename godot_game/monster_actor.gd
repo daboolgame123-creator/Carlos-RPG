@@ -18,6 +18,12 @@ var warning_cone := 0.45
 var loot_visible := false
 var guarding := false
 var evade_progress:=-1.0
+var stagger_remaining:=0.0
+
+func show_stagger(remaining: float) -> void:
+	if stagger_remaining==remaining: return
+	stagger_remaining=remaining
+	queue_redraw()
 var guardian_mode:=0.0
 var guardian_charge_progress:=-1.0
 var guardian_recovery:=0.0
@@ -198,6 +204,16 @@ func _draw_slime() -> void:
 
 func goblin_pose() -> Dictionary:
 	if kind!=&"goblin": return Pose.sample(Pose.IDLE,facing,0.0)
+	if stagger_remaining>0.0:
+		var pose:=Pose.sample(Pose.IDLE,facing,0.0)
+		var weight:=smoothstep(0.0,0.10,stagger_remaining)
+		pose.action=&"goblin_stagger"
+		pose.body=(-facing*3.0+Vector2(0,3))*weight
+		pose.scale=Vector2(1.0+0.08*weight,1.0-0.17*weight)
+		pose.angle=-facing.x*0.18*weight
+		pose.hand=Vector2(0,-11)+facing*lerpf(9.0,5.0,weight)+Vector2(0,5.0*weight)
+		pose.weapon_angle=facing.angle()+0.85*weight
+		return pose
 	var heavy:=is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL)
 	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
 	if swing>0.0: return Pose.sample(Pose.GOBLIN_HEAVY_IMPACT if heavy else Pose.SWORD,attack_facing,1.0-swing/0.24)
@@ -267,6 +283,10 @@ func _draw_goblin() -> void:
 		draw_rect(Rect2(10,-3,5,1),Color("#d2edff"))
 		if hit_feedback.kind==&"armor":
 			draw_rect(Rect2(12,-4,4,2),Color("#f0ffff"))
+	elif kind==&"goblin" and pose.action==&"goblin_stagger":
+		# The lowered club and hunched pose are the main cue. Two small
+		# warm chips distinguish the actual break from ordinary recoil.
+		draw_rect(Rect2(12,-3,3,2),AMBER)
 	elif _warn_time>0.0 and _warn_time<=0.11:
 		# A brief red glint on the club itself, no floor warning.
 		draw_rect(Rect2(14,-3,3,3),DANGER)

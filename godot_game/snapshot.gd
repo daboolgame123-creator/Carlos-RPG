@@ -124,6 +124,8 @@ func capture(game: Node) -> Dictionary:
 	if game.combat.special.state.cooldown>0.0: extensions[&"special"]=game.combat.special.state.duplicate()
 	if not game.combat.resources.full(): extensions[&"combat_resources"]=game.combat.resources.state.duplicate()
 	if game.combat.sword_combo.active(): extensions[&"sword_combo"]=game.combat.sword_combo.capture()
+	var poise: Dictionary=game.combat.goblin_poise.capture()
+	if not poise.is_empty(): extensions[&"goblin_poise"]=poise
 	extensions[&"mount"] = game.mount.state.duplicate()
 	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
@@ -201,6 +203,8 @@ func validate(state: Dictionary) -> Dictionary:
 				if not CaveInterior.contains(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
 			elif not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
 		all_threats.append_array(lifecycle.extra)
+	if state.extensions.has(&"goblin_poise") and not preload("res://goblin_poise.gd").valid(state.extensions[&"goblin_poise"],all_threats):
+		return _bad("SNAPSHOT_GOBLIN_POISE_INVALID")
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
 		or not Progression.validate(growth, all_threats)):
 		return _bad("SNAPSHOT_PROGRESSION_INVALID")
@@ -296,7 +300,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -344,7 +348,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -380,6 +384,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
 	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
+	game.combat.goblin_poise.states=state.extensions.get(&"goblin_poise",{}).duplicate(true)
 	game._sprint_exhausted=false
 	game._special_pending=false
 	game._guard_pending=false
@@ -490,6 +495,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor.show_guard((data.kind == &"armored" and data.windup <= 0.0 and data.cooldown <= 0.35) or (not game.combat.road_claims.has(data.id) and preload("res://goblin_tactics.gd").guard_window(data)))
 			if data.kind==&"goblin":
 				actor.show_evade(-1.0 if game.combat.road_claims.has(data.id) else preload("res://goblin_tactics.gd").evade_progress(data))
+				actor.show_stagger(game.combat.goblin_poise.remaining(data.id) if game.combat.goblin_poise.phase(data.id)==&"stagger" and not game.combat.road_claims.has(data.id) else 0.0)
 			elif actor.physical_archer:
 				actor.show_evade(preload("res://archer_tactics.gd").evade_progress(data))
 			elif data.kind==&"guardian":

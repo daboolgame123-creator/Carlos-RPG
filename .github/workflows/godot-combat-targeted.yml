@@ -48,6 +48,12 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-feel-01a'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_sword_feel.gd -- "--output=$PWD/combat-proof/sword-feel"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify goblin poise, interrupted tell and anti-stunlock recovery
+        if: github.ref_name == 'feature/godot-08d5-combat-feel'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-feel-02a'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_goblin_poise.gd -- "--output=$PWD/combat-proof/goblin-poise"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify directional sword guard, attack sources and saved timing
         if: startsWith(github.ref_name, 'feature/godot-08b-') || startsWith(github.ref_name, 'feature/godot-08c1-') || startsWith(github.ref_name, 'feature/godot-08d1-') || startsWith(github.ref_name, 'feature/godot-08d2-') || startsWith(github.ref_name, 'feature/godot-08d3-') || startsWith(github.ref_name, 'feature/godot-08d4-') || startsWith(github.ref_name, 'feature/godot-08d5-')
         run: |

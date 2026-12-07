@@ -16,6 +16,8 @@ const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
+const GoblinPoise = preload("res://goblin_poise.gd")
+var goblin_poise:=GoblinPoise.new()
 const ArcherTactics = preload("res://archer_tactics.gd")
 const GuardianTactics = preload("res://guardian_tactics.gd")
 const LOOT_REACH := 34.0
@@ -127,6 +129,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 		if active and not is_instance_valid(actor) and (lifecycle == null or lifecycle.spawned(threat.id)):
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
+			goblin_poise.clear(threat.id)
 			threat.hp = actor.hp
 			threat.position = actor.global_position
 			threat.windup = 0.0
@@ -414,6 +417,13 @@ func tick(delta: float) -> bool:
 	player.advance_hit_feedback(delta)
 	for target in all_threats():
 		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
+		if target.kind==&"goblin":
+			if target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
+				goblin_poise.clear(target.id)
+			else:
+				goblin_poise.advance(target.id,delta)
+			if is_instance_valid(target.actor):
+				target.actor.show_stagger(goblin_poise.remaining(target.id) if goblin_poise.phase(target.id)==GoblinPoise.STAGGER else 0.0)
 	if lifecycle != null:
 		lifecycle.advance(current_hour(), player.global_position)
 	if sword_combo.active(): _advance_sword_combo(delta)
@@ -709,6 +719,10 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 	threat.position=actor.global_position
 
 func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
+	if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER:
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position=actor.global_position
+		return false
 	var base: Dictionary=SPECIES[&"goblin"]
 	var target:=player.global_position
 	var offset:=target-actor.global_position
@@ -1182,8 +1196,28 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	if threat.kind==&"goblin":
 		if after==0:
 			threat.lunge=0.0
-		elif not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in [&"sword",&"dagger",&"spear",&"axe"] and source.is_finite() and source.distance_to(player.global_position)<=0.1 and GoblinTactics.can_remember_hit(threat.step_clock):
-			threat.lunge=GoblinTactics.HIT_MEMORY
+			goblin_poise.clear(threat.id)
+			if is_instance_valid(actor): actor.show_stagger(0.0)
+		elif not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in [&"sword",&"dagger",&"spear",&"axe"] and source.is_finite() and source.distance_to(player.global_position)<=0.1:
+			var broken:=weapon==&"sword" and goblin_poise.hit(threat.id,sword_move)
+			if broken:
+				# Cancel the existing tell, not just its appearance. Give
+				# the next attack a clean full tell after bounded recovery.
+				threat.windup=0.0
+				threat.cooldown=0.0
+				threat.lunge=0.0
+				threat.step_clock=GoblinTactics.LEGACY
+				threat.engaged=true
+				actor.swing=0.0
+				actor.velocity=Vector2.ZERO
+				actor.moving=false
+				actor.running=false
+				actor.show_warning(0.0,1.0,threat.aim)
+				actor.show_guard(false)
+				actor.show_evade(-1.0)
+				actor.show_stagger(GoblinPoise.STAGGER_TIME)
+			elif goblin_poise.phase(threat.id)!=GoblinPoise.STAGGER and GoblinTactics.can_remember_hit(threat.step_clock):
+				threat.lunge=GoblinTactics.HIT_MEMORY
 	if after==0 and threat.kind==&"archer" and threat.region==Cave.REGION_ID:
 		threat.lunge=0.0
 		if is_instance_valid(actor): actor.show_evade(-1.0)
@@ -1263,6 +1297,7 @@ func _spawn(threat: Dictionary) -> void:
 	actor.guarding = (threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35) or (not road_claims.has(threat.id) and GoblinTactics.guard_window(threat))
 	if threat.kind==&"goblin" and not road_claims.has(threat.id):
 		actor.show_evade(GoblinTactics.evade_progress(threat))
+		actor.show_stagger(goblin_poise.remaining(threat.id) if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER else 0.0)
 		if actor.guarding or actor.evade_progress>=0.0: actor.facing=threat.aim
 	actors.add_child(actor)
 	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
@@ -1298,6 +1333,7 @@ func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector
 	return result
 
 func respawn_threat(threat: Dictionary, generation: int) -> void:
+	goblin_poise.clear(threat.id)
 	var old: Variant = threat.actor
 	if is_instance_valid(old):
 		actors.remove_child(old)
