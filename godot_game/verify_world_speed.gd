@@ -58,7 +58,16 @@ func _run() -> void:
 		Input.action_press(&"move_right")
 		game._attack_pending = true
 		game._attack_direction = Vector2.RIGHT
-		for frame in 18: game._physics_process(1.0 / 60.0)
+		# The bow deliberately walks at 65% speed during its committed
+		# 0.18s draw (11 ticks), then at full walk speed for seven ticks.
+		# Check both phases separately, not just equality between rates.
+		for frame in 10: game._physics_process(1.0 / 60.0)
+		_expect(game.combat._pending_weapon==&"bow" and game.combat._shots.is_empty(),"normal bow released early at x%d" % rate)
+		game._physics_process(1.0 / 60.0)
+		var draw_end: float=game.player.position.x
+		_expect(game.combat._pending_weapon==&"" and game.combat._shots.size()==1,"normal bow contact tick at x%d" % rate)
+		_expect(absf(draw_end-1012.87)<0.05,"draw movement differs from 65 percent walk at x%d" % rate)
+		for frame in 7: game._physics_process(1.0 / 60.0)
 		Input.action_release(&"move_right")
 		_expect(game.combat._shots.size() == 1 and game.combat.enemy_shots.size() == 1, "projectiles not physically airborne at x%d" % rate)
 		var sample := {"position": game.player.position, "hp": game.player.hp, "cooldown": game.combat._attack_cooldown,
@@ -66,7 +75,8 @@ func _run() -> void:
 			"shot": game.combat._shots[0].position if not game.combat._shots.is_empty() else Vector2.INF,
 			"enemy": game.combat.enemy_shots[0].position if not game.combat.enemy_shots.is_empty() else Vector2.INF}
 		samples.append(sample)
-		_expect(is_equal_approx(game.player.position.x, 1032.4), "player motion rate changed")
+		_expect(absf(game.player.position.x-1025.47)<0.05 and absf(game.player.position.x-draw_end-12.6)<0.05,"post-draw movement rate changed at x%d" % rate)
+		print("CARLOS_WORLD_SPEED_BOW ",JSON.stringify({"rate":rate,"draw_ticks":11,"draw_displacement":draw_end-1000.0,"post_draw_ticks":7,"post_draw_displacement":game.player.position.x-draw_end,"total_displacement":game.player.position.x-1000.0}))
 		# Pause through the same session guard used by the installed application.
 		game._open_session_menu()
 		var before: Dictionary = game._snapshot.capture(game)
