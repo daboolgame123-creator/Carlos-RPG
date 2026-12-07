@@ -189,8 +189,11 @@ func fight(n: Node, id: StringName, focus_first:=false, require_victory:=true) -
 	elif not won: return false
 	# Move naturally within pickup reach, then queue the existing E action.
 	for i in range(180):
-		if n.combat.has_loot_nearby(): break
-		await frame(n,t.position-n.player.position)
+		var nearby: bool=n.combat.has_loot_nearby()
+		# E is intentionally disabled during focused recovery. Let the
+		# committed action finish naturally, not a forced cooldown reset.
+		if nearby and not n.combat.sword_focus_active() and not n.combat.special.active(): break
+		await frame(n,Vector2.ZERO if nearby else t.position-n.player.position)
 	var iron: int = n.trade.player[&"iron_ore"]
 	await frame(n,Vector2.ZERO,false,Vector2.ZERO,true)
 	if not expect(not t.loot and n.trade.player[&"iron_ore"]==iron+1,"normal E did not collect "+str(id)): return false
