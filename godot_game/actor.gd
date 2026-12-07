@@ -48,6 +48,9 @@ var equipped_view: StringName=&"sword"
 var _combo_move:=0
 var _combo_progress:=0.0
 var _combo_aim:=Vector2.ZERO
+var _bow_action: StringName=&""
+var _bow_aim:=Vector2.ZERO
+var _bow_progress:=0.0
 
 func set_combat_presentation(weapon: StringName,attack_time: float,duration: float,aim: Vector2,special_t: float,roll_t: float) -> void:
 	if weapon==equipped_view and attack_time==sword_time and duration==sword_duration and aim==sword_aim and special_t==special_progress and roll_t==roll_progress: return
@@ -68,9 +71,26 @@ func set_sword_combo_presentation(move: int, progress_value: float, aim: Vector2
 	queue_redraw()
 	combat_pose_changed.emit()
 
+func set_bow_presentation(action: StringName,aim: Vector2,progress_value: float) -> void:
+	var t:=clampf(progress_value,0.0,1.0)
+	if action==_bow_action and aim==_bow_aim and t==_bow_progress: return
+	_bow_action=action
+	_bow_aim=aim
+	_bow_progress=t
+	queue_redraw()
+	combat_pose_changed.emit()
+
 func combat_pose() -> Dictionary:
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
 	if not sword_guard_direction.is_zero_approx(): return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
+	if equipped_view==&"bow" and _bow_action!=&"":
+		var pose:=Pose.archer(_bow_action,_bow_aim,_bow_progress)
+		pose.hand=pose.bow
+		pose.support_hand=pose.string if pose.nocked else Vector2(0,-12)-pose.aim*lerpf(7.0,2.0,pose.progress)
+		pose.weapon_angle=pose.aim.angle()
+		pose.roll=false
+		pose.bow_pull=(pose.bow-pose.string).length()
+		return pose
 	if special_family!=&"": return Pose.sample(Pose.SPECIAL,special_direction,special_progress)
 	if equipped_view==&"sword" and _combo_move>0: return SwordCombo.sample_pose(_combo_move,_combo_aim,_combo_progress)
 	if equipped_view==&"sword" and sword_time>0.0: return Pose.sample(Pose.SWORD,sword_aim,1.0-sword_time/maxf(0.001,sword_duration))
@@ -83,6 +103,7 @@ func render_combat_pose() -> Dictionary:
 	var recoil:=hit_feedback.offset()
 	pose.body+=recoil
 	pose.hand+=recoil
+	if pose.has("support_hand"): pose.support_hand+=recoil
 	return pose
 
 func hit_color(base: Color) -> Color:
@@ -332,6 +353,11 @@ func _draw_person(pose: Dictionary = {}) -> void:
 			draw_line(shoulder,local_hand,Color("#222933"),6.0)
 			draw_line(shoulder,local_hand,cloth.darkened(0.17),4.0)
 			draw_rect(Rect2(local_hand-Vector2(2,2),Vector2(4,4)),face)
+			if pose.has("support_hand"):
+				var second: Vector2=(Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()*pose.support_hand).round()
+				draw_line(Vector2(-3,-15-lift),second,outline,5.0)
+				draw_line(Vector2(-3,-15-lift),second,cloth.darkened(0.15),3.0)
+				draw_rect(Rect2(second-Vector2(2,2),Vector2(4,4)),face)
 		else:
 			_pix(4, -10 - lift, 4, 2, Color("#f4c66e"))
 			_pix(6, -8 - lift, 2, 5, Color("#929fa5"))

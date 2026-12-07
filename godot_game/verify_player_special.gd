@@ -254,6 +254,17 @@ func restrictions() -> void:
 	n.atlas.close()
 	n.armory.attach_legacy(&"sword")
 	expect(n.combat.equip(&"bow"),"bow fixture")
+	n._toggle_atlas()
+	press(n)
+	await step(n,1)
+	expect(not n.combat.special.active(),"modal bow special")
+	n.atlas.close()
+	n.clock.hours=7.7
+	n.player.position=Vector2(354,274)
+	n.residents[&"salma"].unbind()
+	n.residents[&"salma"].position=n.residents[&"salma"].definition.route[-1]
+	n.residents[&"salma"]._waypoint=n.residents[&"salma"].definition.route.size()-1
+	expect(n.armory.buy(&"oak_spear",&"oak") and n.combat.equip(&"spear"),"unimplemented spear fixture")
 	press(n)
 	await step(n,1)
 	expect(not n.combat.special.active() and not n.hud._special_card.visible,"unimplemented family special")

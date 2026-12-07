@@ -3,9 +3,11 @@ extends RefCounted
 ## is persisted; no resource, damage, range or target data is trusted from saves.
 const COOLDOWN := 3.0
 const EPS := 0.000001
+const BOW_RECOVERY := 0.25
 const DATA := {
 	&"sword":{"title":"دائرة النصل","windup":0.35,"reach_bonus":12.0,"cone":-1.0,"bonus":0,"single":false,"pierce_guard":false},
 	&"axe":{"title":"كاسر الدرع","windup":0.40,"reach_bonus":5.0,"cone":0.82,"bonus":1,"single":true,"pierce_guard":true},
+	&"bow":{"title":"سهم مركز","windup":0.65,"reach_bonus":24.0,"cone":1.0,"bonus":2,"single":true,"pierce_guard":false},
 }
 var state := idle()
 

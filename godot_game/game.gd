@@ -368,7 +368,7 @@ func _physics_process(delta: float) -> void:
 		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	# A new normal sword stroke begins before movement so its slowdown applies
 	# on the commitment frame as well. Keep E/portal interaction priority.
-	if _attack_pending and combat.weapon_id==&"sword" and not _interact_pending:
+	if _attack_pending and combat.weapon_id in [&"sword",&"bow"] and not _interact_pending:
 		_attack_pending=false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
 			combat.attack(_attack_direction)
@@ -376,9 +376,11 @@ func _physics_process(delta: float) -> void:
 	var sword_this_frame: bool=combat.sword_combo.active()
 	if sword_this_frame:
 		speed*=combat.sword_movement_factor()
+	var bow_draw_this_frame: bool=combat._pending_weapon==&"bow"
+	if bow_draw_this_frame: speed*=0.65
 	var sprinting:=false
 	var run_cost:=Resources.SPRINT_PER_SECOND*delta
-	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not direction.is_zero_approx():
+	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and not direction.is_zero_approx():
 		if combat.resources.can_spend_stamina(run_cost):
 			speed=progression.run_speed()
 			sprinting=true
@@ -393,6 +395,7 @@ func _physics_process(delta: float) -> void:
 	player.drive(direction, speed, delta)
 	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
+	if bow_draw_this_frame: player.facing=combat._pending_direction
 	if sprinting and player.position.distance_to(previous_position)>0.04:
 		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)

@@ -223,10 +223,14 @@ func validate(state: Dictionary) -> Dictionary:
 	elif state.combat.weapon_id not in Weapons.LEGACY_IDS or (not growth.is_empty() and growth.version != 1):
 		return _bad("SNAPSHOT_ARMORY_MISSING")
 	var health: int = 8 + growth.attributes[&"vitality"] * 2 if state.extensions.has(&"progression") else 8
-	var arrow_damage: int = Progression.profile_for(growth, &"bow").damage if state.extensions.has(&"progression") else 2
+	var arrow_profile: Dictionary=Progression.profile_for(growth,&"bow") if state.extensions.has(&"progression") else Weapons.DATA[&"bow"]
 	for shot in state.combat.shots:
-		if shot.damage > arrow_damage:
+		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
+		var max_damage: int=arrow_profile.damage+(Special.DATA[&"bow"].bonus if focused else 0)
+		if shot.damage>max_damage:
 			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
+		if focused and shot.range_left>arrow_profile.range+Special.DATA[&"bow"].reach_bonus+0.001:
+			return _bad("SNAPSHOT_PROJECTILE_RANGE_INVALID")
 	if not _pose(state.player, health) or not _player_area(state.player.position):
 		return _bad("SNAPSHOT_PLAYER_INVALID")
 	for shot in state.combat.shots:
@@ -770,9 +774,11 @@ func _combat_valid(data: Variant) -> bool:
 		if not _num(effect[key], 0, 300.0):
 			return false
 	for shot in data.shots:
-		if not _shape(shot, SHOT_FIELDS) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
-			or not _direction(shot.direction) or not _num(shot.range_left, 0, 282.0) or shot.speed != 340.0 \
-			or not _integer(shot.damage, 5) or shot.damage < 2 or shot.finished != false:
+		if not _shape(shot,SHOT_FIELDS) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
+			or not _direction(shot.direction) or shot.speed not in [Projectile.NORMAL_SPEED,Projectile.FOCUSED_SPEED] or shot.finished!=false:
+			return false
+		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
+		if not _num(shot.range_left,0,306.0 if focused else 282.0) or not _integer(shot.damage,7 if focused else 5) or shot.damage<(4 if focused else 2):
 			return false
 	return _threats_valid(data.threats, _threat_templates)
 

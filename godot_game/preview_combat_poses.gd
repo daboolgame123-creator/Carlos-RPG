@@ -265,6 +265,33 @@ func preview_guardian() -> void:
 		return
 	await shot("32-guardian-charge-recovery")
 
+func preview_player_bow() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.armory.attach_legacy(&"sword")
+	if not world.combat.equip(&"bow"): errors.append("player bow fixture"); return
+	world.player.position=Vector2(1000,306)
+	world.player.facing=Vector2.RIGHT
+	await step(2)
+	press(KEY_SPACE); await step(5)
+	if world.player.combat_pose().action!=Pose.ARCHER_DRAW: errors.append("player bow draw missing")
+	await shot("33-player-bow-draw")
+	await step(7)
+	if world.player.combat_pose().action!=Pose.ARCHER_RELEASE: errors.append("player bow release missing")
+	await shot("34-player-bow-release")
+	await step(45)
+	world.player.facing=Vector2.RIGHT
+	press(KEY_Q); await step(25)
+	if world.player.combat_pose().action!=Pose.ARCHER_RED_DRAW: errors.append("player focus draw missing")
+	await shot("35-player-focused-bow-draw")
+	await step(15)
+	if world.player.combat_pose().action!=Pose.ARCHER_RED_RELEASE: errors.append("player focused release missing")
+	await shot("36-player-focused-bow-release")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -327,6 +354,7 @@ func run() -> void:
 	await preview_reactive_guard()
 	await preview_cave_archer()
 	await preview_guardian()
+	await preview_player_bow()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

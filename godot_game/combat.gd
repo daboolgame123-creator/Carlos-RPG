@@ -208,6 +208,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		_pending_weapon = weapon_id
 		_pending_direction = aim
 		_pending_time = weapon.windup
+		if weapon_id==&"bow": hit_audio.trigger(CombatAudio.ARCHER_CHARGE)
 
 
 func _start_sword_stroke(aim: Vector2) -> void:
@@ -273,6 +274,7 @@ func special_profile(family: StringName) -> Dictionary:
 	profile.damage+=definition.bonus
 	profile.cone=definition.cone
 	profile.single=definition.single
+	if family==&"bow": profile.speed=Projectile.FOCUSED_SPEED
 	return profile
 
 func begin_special(aim: Vector2) -> bool:
@@ -295,7 +297,9 @@ func begin_special(aim: Vector2) -> bool:
 	resources.spend_stamina(cost)
 	player.facing=special.state.direction
 	player_attacked.emit()
+	if weapon_id==&"bow": hit_audio.trigger(CombatAudio.ARCHER_CHARGE)
 	sync_special_view()
+	sync_combat_presentation()
 	return true
 
 func sync_combat_presentation(roll_t:=0.0) -> void:
@@ -304,6 +308,17 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	var attack_time: float=_effect.time_left if _effect._attack==&"sword" else 0.0
 	player.set_combat_presentation(weapon_id,attack_time,_effect._duration,_effect._direction,special_t,roll_t)
 	player.set_sword_combo_presentation(sword_combo.state.move,sword_combo.progress(),sword_combo.state.aim)
+	# Derived from the authoritative pending/special/effect clocks. No new
+	# timer or persisted presentation state, including on save restore.
+	if weapon_id==&"bow" and special.active() and special.state.family==&"bow":
+		player.set_bow_presentation(&"archer_red_draw",special.state.direction,special_t)
+	elif weapon_id==&"bow" and _pending_weapon==&"bow":
+		player.set_bow_presentation(&"archer_draw",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
+	elif weapon_id==&"bow" and _effect._attack==&"bow" and _effect.time_left>0.0:
+		var release_duration:=maxf(0.001,_effect._duration-_effect._tell)
+		player.set_bow_presentation(&"archer_red_release" if _effect._tell==0.0 else &"archer_release",_effect._direction,1.0-_effect.time_left/release_duration)
+	else:
+		player.set_bow_presentation(&"",Vector2.ZERO,0.0)
 
 func sync_special_view() -> void:
 	if special.active():
@@ -317,6 +332,13 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 	if player.hp<=0 or player.mounted or family!=weapon_id or armory.equipped_family()!=family: return
 	var profile := special_profile(family)
 	player.facing=aim
+	if family==&"bow":
+		# Launch exactly one physical projectile at committed contact, not
+		# a melee ray, a hit during windup or an instant target selection.
+		_launch_arrow(aim,profile)
+		_attack_cooldown=Special.BOW_RECOVERY
+		_effect.begin(&"bow",aim,Special.BOW_RECOVERY,0.0,profile.range)
+		return
 	player.strike(profile.range)
 	_resolve_melee(family,aim,profile,Special.DATA[family].pierce_guard,true)
 
@@ -985,17 +1007,21 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 func _resolve_attack(id: StringName, aim: Vector2) -> void:
 	var weapon: Dictionary = weapon_profile(id)
 	if id == &"bow":
-		var arrow := Projectile.new()
-		arrow.direction = aim
-		arrow.damage = weapon.damage
-		arrow.speed = weapon.speed
-		arrow.range_left = weapon.range
-		add_child(arrow)
-		arrow.global_position = player.global_position + AIM_OFFSET
-		arrow.reset_physics_interpolation()
-		_shots.append(arrow)
+		_launch_arrow(aim,weapon)
 		return
 	_resolve_melee(id,aim,weapon)
+
+func _launch_arrow(aim: Vector2, profile: Dictionary) -> void:
+	var arrow := Projectile.new()
+	arrow.direction=aim
+	arrow.damage=profile.damage
+	arrow.speed=profile.speed
+	arrow.range_left=profile.range
+	add_child(arrow)
+	arrow.global_position=player.global_position+AIM_OFFSET
+	arrow.reset_physics_interpolation()
+	_shots.append(arrow)
+	hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
 
 func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false) -> void:
 	var nearest: Dictionary = {}
@@ -1028,7 +1054,7 @@ func _step_projectiles(delta: float) -> void:
 		if hit is MonsterActor:
 			for threat in all_threats():
 				if threat.actor == hit and hit.hp > 0:
-					_damage(threat, hit, shot.damage, &"bow", hit.global_position - shot.direction * 32.0)
+					_damage(threat, hit, shot.damage, &"bow", hit.global_position - shot.direction * 32.0,false,shot.speed==Projectile.FOCUSED_SPEED)
 					break
 		if shot.finished:
 			_shots.remove_at(index)

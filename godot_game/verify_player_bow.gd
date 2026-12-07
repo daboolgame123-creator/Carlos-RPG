@@ -1,0 +1,151 @@
+extends "res://verify_cave_guardian.gd"
+const Special=preload("res://player_special.gd")
+const Projectile=preload("res://projectile.gd")
+const Actor=preload("res://actor.gd")
+const Pose=preload("res://combat_pose.gd")
+var observations: Array[Dictionary]=[]
+
+func press(n: Node,code: int) -> void:
+	var key:=InputEventKey.new()
+	key.physical_keycode=code
+	key.pressed=true
+	n._unhandled_input(key)
+
+func timing(rate: int) -> void:
+	var n=game()
+	n.armory.attach_legacy(&"sword")
+	expect(n.combat.equip(&"bow"),"owned bow")
+	n.clock.rate=rate
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.RIGHT
+	await step(n,2)
+	var origin: Vector2=n.player.position
+	press(n,KEY_SPACE)
+	Input.action_press(&"move_left"); Input.action_press(&"run")
+	await step(n,5)
+	Input.action_release(&"move_left"); Input.action_release(&"run")
+	var pose: Dictionary=n.player.combat_pose()
+	expect(pose.action==Pose.ARCHER_DRAW and pose.nocked and pose.bow_pull>3.0 and not pose.red,"ordinary string draw")
+	expect(n.combat._shots.is_empty() and n.combat._pending_weapon==&"bow" and n.player.facing==Vector2.RIGHT and not n.player.running,"normal aim or preparation")
+	expect(absf(n.player.position.x-origin.x+5.0*n.progression.walk_speed()*0.65/60.0)<0.2,"normal draw movement")
+	expect(is_equal_approx(n.combat.resources.state.stamina,92.0),"normal draw cost")
+	await step(n,6)
+	expect(n.combat._shots.size()==1 and n.player.combat_pose().action==Pose.ARCHER_RELEASE,"ordinary projectile did not release")
+	if not n.combat._shots.is_empty():
+		var arrow: Node=n.combat._shots[0]
+		expect(arrow.damage==2 and arrow.speed==Projectile.NORMAL_SPEED and arrow.direction==Vector2.RIGHT,"ordinary arrow changed")
+	await step(n,180)
+	expect(n.combat.resources.full(),"normal natural recovery")
+	n.player.facing=Vector2.RIGHT
+	origin=n.player.position
+	press(n,KEY_Q)
+	await step(n,1)
+	expect(n.combat.special.active() and n.combat.special.state.direction==Vector2.RIGHT and is_equal_approx(n.combat.resources.state.stamina,80.0),"Q commitment")
+	expect(n.hud._special_card.visible and n.hud._special_label.text.contains("سهم مركز"),"Q bow HUD")
+	Input.action_press(&"move_left"); Input.action_press(&"run")
+	press(n,KEY_V); press(n,KEY_SPACE); press(n,KEY_Q)
+	await step(n,24)
+	Input.action_release(&"move_left"); Input.action_release(&"run")
+	pose=n.player.combat_pose()
+	expect(pose.action==Pose.ARCHER_RED_DRAW and pose.red and pose.nocked and pose.bow_pull>9.0,"focused draw pose")
+	expect(n.player.position.is_equal_approx(origin) and n.combat.special.state.direction==Vector2.RIGHT and not n.dodge.active() and n.combat._shots.is_empty(),"charge moved/retargeted/fired early")
+	expect(is_equal_approx(n.combat.resources.state.stamina,80.0) and not n.combat.can_switch_weapon(),"charge duplicate cost or switching")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"08e2a-bow-draw")
+		expect(n._snapshot.capture(n)==saved and n.player.combat_pose()==pose,"focused charge restore")
+	await step(n,13)
+	expect(n.combat.special.active() and n.combat._shots.is_empty(),"early focus release")
+	await step(n,1)
+	expect(not n.combat.special.active() and n.combat._shots.size()==1 and n.player.combat_pose().action==Pose.ARCHER_RED_RELEASE,"focused release timing")
+	if not n.combat._shots.is_empty():
+		var arrow: Node=n.combat._shots[0]
+		expect(arrow.speed==Projectile.FOCUSED_SPEED and arrow.damage==4 and arrow.direction==Vector2.RIGHT and arrow.range_left>260.0,"focused arrow definition")
+	expect(n.combat._attack_cooldown>0.0 and not n.combat.can_switch_weapon(),"no release recovery")
+	press(n,KEY_SPACE)
+	await step(n,1)
+	expect(n.combat._shots.size()==1 and n.combat.resources.state.stamina>=80.0,"release recovery bypass")
+	if rate==1:
+		var flight: Dictionary=n._snapshot.capture(n)
+		for variant in range(4):
+			var bad: Dictionary=flight.duplicate(true)
+			match variant:
+				0: bad.combat.shots[0].speed=461.0
+				1: bad.combat.shots[0].damage=5
+				2: bad.combat.shots[0].speed=Projectile.NORMAL_SPEED
+				3: bad.combat.shots[0].range_left=300.0
+			expect(not n._snapshot.validate(bad).ok,"forged focused arrow accepted "+str(variant))
+		n=await roundtrip(n,"08e2a-bow-flight")
+		expect(n._snapshot.capture(n)==flight and n.combat._shots.size()==1,"focused airborne exact restore")
+	await step(n,16)
+	expect(n.combat.equip(&"axe"),"recovery should permit switch")
+	var cooldown: float=n.combat.special.state.cooldown
+	press(n,KEY_Q); await step(n,1)
+	expect(cooldown>0.0 and not n.combat.special.active(),"shared Q cooldown reset by equip")
+	await step(n,180)
+	expect(n.combat._shots.is_empty() and n.combat.resources.full() and n.world_audit().valid,"flight expiry / resources / audit")
+	observations.append({"world_rate":rate,"normal_windup":0.18,"focused_windup":0.65,"normal_damage":2,"focused_damage":4,"normal_cost":8,"focused_cost":20})
+	n.free(); await process_frame
+
+func place(t: Dictionary,position: Vector2) -> void:
+	t.actor.position=position
+	t.position=position
+
+func collision_arena() -> void:
+	var scene:=Node2D.new()
+	root.add_child(scene)
+	var actors:=Node2D.new()
+	scene.add_child(actors)
+	var p:=Actor.new()
+	p.role=Actor.ROLE_PLAYER
+	p.position=Vector2(2400,300)
+	p.hp=20; p.max_hp=20
+	actors.add_child(p)
+	var c:=Combat.new()
+	c.player=p; c.actors=actors
+	c.armory.attach_legacy(&"bow"); c.weapon_id=&"bow"
+	c.inventory={&"gel":0,&"hide":0,&"iron_ore":0}
+	scene.add_child(c)
+	c.set_region_active(&"forest",true)
+	for i in range(4):
+		place(c.threats[i],Vector2(2000+i*40,150))
+		c.road_claims[c.threats[i].id]=1
+	var front: Dictionary=c.threats[0]
+	var rear: Dictionary=c.threats[1]
+	place(front,p.position+Vector2(70,0))
+	place(rear,p.position+Vector2(140,0))
+	var wall:=StaticBody2D.new()
+	wall.collision_layer=1; wall.collision_mask=0
+	wall.position=p.position+Vector2(35,-12)
+	var shape:=CollisionShape2D.new()
+	var rect:=RectangleShape2D.new(); rect.size=Vector2(4,40)
+	shape.shape=rect; wall.add_child(shape); scene.add_child(wall)
+	await physics_frame; await physics_frame
+	expect(c.begin_special(Vector2.RIGHT),"wall charge")
+	c.tick(0.64)
+	expect(front.hp==6 and c._shots.is_empty(),"damage before bow release")
+	c.tick(0.01)
+	for i in 50: c.tick(1.0/60.0)
+	expect(front.hp==6 and rear.hp==10 and c._shots.is_empty(),"focused shot passed wall")
+	wall.free(); await physics_frame; await physics_frame
+	for i in 180: c.tick(1.0/60.0)
+	expect(c.begin_special(Vector2.RIGHT),"clear charge")
+	for i in 90: c.tick(1.0/60.0)
+	expect(front.hp==2 and rear.hp==10 and c._shots.is_empty(),"focused arrow did not hit only first target")
+	c.attack(Vector2.RIGHT)
+	for i in 45: c.tick(1.0/60.0)
+	expect(front.hp==0 and rear.hp==10,"ordinary projectile damage after focus")
+	scene.free(); await process_frame
+
+func run() -> void:
+	for rate in [1,2,4]: await timing(rate)
+	await collision_arena()
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real Q/normal input; fixed real-time ticks; real swept projectile collision; disk restore; no human visual acceptance"}
+	print("CARLOS_PLAYER_BOW ",JSON.stringify(proof))
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--output="):
+			var folder:=arg.trim_prefix("--output=")
+			DirAccess.make_dir_recursive_absolute(folder)
+			var file:=FileAccess.open(folder.path_join("bow.json"),FileAccess.WRITE)
+			if file!=null: file.store_string(JSON.stringify(proof,"\t"))
+	quit(0 if errors.is_empty() else 1)

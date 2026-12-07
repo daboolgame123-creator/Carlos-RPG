@@ -48,9 +48,11 @@ func _draw() -> void:
 	var hand := Vector2(0,-11)+direction*9.0
 	var angle := direction.angle()
 	var actor:=get_parent()
+	var bow_pose: Dictionary={}
 	if actor!=null and actor.has_method("combat_pose"):
 		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
+		if pose.has("bow_pull"): bow_pose=pose
 		if pose.action!=&"idle":
 			hand=pose.hand
 			angle=pose.weapon_angle
@@ -82,7 +84,19 @@ func _draw() -> void:
 			draw_rect(Rect2(7, -5, 5, 8), STEEL)
 			draw_rect(Rect2(10, -4, 2, 6), GOLD)
 		&"bow":
-			draw_arc(Vector2.ZERO, 8.0, -1.15, 1.15, 10, WOOD, 3.0)
-			draw_line(Vector2(3, -7), Vector2(3, 7), STEEL, 1.0)
+			if bow_pose.is_empty():
+				draw_arc(Vector2.ZERO,8.0,-1.15,1.15,10,WOOD,3.0)
+				draw_line(Vector2(3,-7),Vector2(3,7),STEEL,1.0)
+			else:
+				var limbs:=PackedVector2Array([Vector2(-4,-10),Vector2(1,-7),Vector2(2,0),Vector2(1,7),Vector2(-4,10)])
+				var accent:=GOLD if bow_pose.red else WOOD
+				draw_polyline(limbs,OUTLINE,5.0)
+				draw_polyline(limbs,accent,3.0)
+				var string:=Vector2(-float(bow_pose.bow_pull),0)
+				draw_polyline(PackedVector2Array([limbs[0],string,limbs[4]]),STEEL,1.0)
+				if bow_pose.nocked:
+					var tip:=Vector2(10 if bow_pose.red else 6,0)
+					draw_line(string,tip,GOLD if bow_pose.red else STEEL,2.0)
+					draw_colored_polygon(PackedVector2Array([tip+Vector2(3,0),tip+Vector2(-2,-2),tip+Vector2(-2,2)]),GOLD if bow_pose.red else STEEL)
 	draw_set_transform(Vector2.ZERO)
 

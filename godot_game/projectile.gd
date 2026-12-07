@@ -1,9 +1,11 @@
 extends Node2D
 
 const COLLISION_MASK := 1 | 8
+const NORMAL_SPEED := 340.0
+const FOCUSED_SPEED := 460.0
 
 var direction := Vector2.RIGHT
-var speed := 340.0
+var speed := NORMAL_SPEED
 var range_left := 254.0
 var damage := 2
 var finished := false
@@ -33,5 +35,10 @@ func advance(delta: float) -> Node2D:
 
 
 func _draw() -> void:
-	draw_line(-direction * 12.0, Vector2.ZERO, Color("#d9bc82"), 2.0)
-	draw_line(-direction * 4.0, Vector2.ZERO, Color("#f6eed3"), 2.0)
+	if speed==FOCUSED_SPEED:
+		draw_line(-direction*19.0,Vector2.ZERO,Color("#9c643d"),4.0)
+		draw_line(-direction*15.0,Vector2.ZERO,Color("#ffce72"),2.0)
+		draw_line(-direction*5.0,Vector2.ZERO,Color("#fff0c4"),3.0)
+	else:
+		draw_line(-direction * 12.0, Vector2.ZERO, Color("#d9bc82"), 2.0)
+		draw_line(-direction * 4.0, Vector2.ZERO, Color("#f6eed3"), 2.0)
