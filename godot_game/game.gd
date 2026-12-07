@@ -357,8 +357,11 @@ func _physics_process(delta: float) -> void:
 	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active()
 	if legacy_special_this_frame:
 		player.facing=combat.special.state.direction
-		direction=Vector2.ZERO
-		speed=0.0
+		if combat.special.state.family==&"dagger":
+			speed*=Special.DAGGER_MOVE_FACTOR
+		else:
+			direction=Vector2.ZERO
+			speed=0.0
 	if guarding_this_frame:
 		player.facing=combat.guard.state.direction
 		speed*=Guard.MOVE_FACTOR
@@ -399,6 +402,7 @@ func _physics_process(delta: float) -> void:
 	player.drive(direction, speed, delta)
 	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
+	if legacy_special_this_frame and combat.special.state.family==&"dagger": player.facing=combat.special.state.direction
 	if bow_draw_this_frame: player.facing=combat._pending_direction
 	if axe_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"axe" else combat._effect._direction
 	if spear_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"spear" else combat._effect._direction
@@ -410,7 +414,7 @@ func _physics_process(delta: float) -> void:
 	mount.advance(delta)
 	if _interact_pending:
 		_interact_pending = false
-		if not special_this_frame and not combat.axe_focus_recovering() and not combat.spear_focus_recovering() and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
+		if not special_this_frame and not combat.axe_focus_recovering() and not combat.spear_focus_recovering() and not combat.dagger_focus_recovering() and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
 			_interact(DisplayServer.get_name()!="headless")
 	if _cave_loading_phase!=0: return
 	if _attack_pending:

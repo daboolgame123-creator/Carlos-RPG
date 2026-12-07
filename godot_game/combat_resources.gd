@@ -13,7 +13,7 @@ const FOCUS_COST := 22.0
 # One cost contract for input, combo, UI and diagnostics. The original
 # constants remain the sword costs, including legacy test fixtures.
 const NORMAL_ATTACK_COSTS := {&"sword":ATTACK_COST,&"axe":12.0,&"bow":8.0,&"spear":9.0,&"dagger":4.0}
-const FOCUSED_ATTACK_COSTS := {&"sword":FOCUS_COST,&"axe":28.0,&"bow":20.0,&"spear":18.0}
+const FOCUSED_ATTACK_COSTS := {&"sword":FOCUS_COST,&"axe":28.0,&"bow":20.0,&"spear":18.0,&"dagger":12.0}
 const DODGE_COST := 18.0
 const GUARD_COST := 10.0 # per point of incoming damage
 const GUARD_SLOW_TIME := 1.60

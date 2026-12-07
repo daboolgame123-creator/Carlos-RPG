@@ -8,11 +8,16 @@ const AXE_RECOVERY := 0.35
 const SPEAR_RECOVERY := 0.22
 const SPEAR_TIP_START := 0.72
 const SPEAR_TIP_BONUS := 1
+const DAGGER_RECOVERY := 0.20
+const DAGGER_MOVE_FACTOR := 0.90
+const DAGGER_BACK_DOT := -0.60
+const DAGGER_BACK_BONUS := 1
 const DATA := {
 	&"sword":{"title":"دائرة النصل","windup":0.35,"reach_bonus":12.0,"cone":-1.0,"bonus":0,"single":false,"pierce_guard":false},
 	&"axe":{"title":"كاسر الدرع","windup":0.40,"reach_bonus":5.0,"cone":0.82,"bonus":1,"single":true,"pierce_guard":true},
 	&"bow":{"title":"سهم مركز","windup":0.65,"reach_bonus":24.0,"cone":1.0,"bonus":2,"single":true,"pierce_guard":false},
 	&"spear":{"title":"طعنة مركزة","windup":0.32,"reach_bonus":12.0,"cone":0.98,"bonus":1,"single":true,"pierce_guard":false},
+	&"dagger":{"title":"طعنة خاطفة","windup":0.18,"reach_bonus":4.0,"cone":0.75,"bonus":1,"single":true,"pierce_guard":false},
 }
 var state := idle()
 

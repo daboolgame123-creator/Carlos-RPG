@@ -266,6 +266,11 @@ func spear_movement_factor() -> float:
 	if weapon_id==&"spear" and (_pending_weapon==&"spear" or spear_focus_recovering()): return 0.80
 	return 1.0
 
+# Dagger's normal attack is immediate and has a 0.15s effect. Focus
+# uses a distinct 0.20s recovery in that same saved effect timeline.
+func dagger_focus_recovering() -> bool:
+	return weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0 and is_equal_approx(_effect._duration,Special.DAGGER_RECOVERY)
+
 func sword_movement_factor() -> float:
 	return SwordCombo.movement_factor(sword_combo.state.move)
 
@@ -297,6 +302,7 @@ func special_profile(family: StringName) -> Dictionary:
 	if family==&"spear":
 		profile.tip_start=Special.SPEAR_TIP_START
 		profile.tip_bonus=Special.SPEAR_TIP_BONUS
+	if family==&"dagger": profile.back_bonus=Special.DAGGER_BACK_BONUS
 	return profile
 
 func begin_special(aim: Vector2) -> bool:
@@ -359,6 +365,12 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 		player.set_spear_presentation(&"spear_focus_recover" if spear_focus_recovering() else &"spear_recover",_effect._direction,1.0-_effect.time_left/settle)
 	else:
 		player.set_spear_presentation(&"",Vector2.ZERO,0.0)
+	if weapon_id==&"dagger" and special.active() and special.state.family==&"dagger":
+		player.set_dagger_presentation(&"dagger_focus_load",special.state.direction,special_t)
+	elif weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0:
+		player.set_dagger_presentation(&"dagger_focus_recover" if dagger_focus_recovering() else &"dagger_strike",_effect._direction,1.0-_effect.time_left/maxf(0.001,_effect._duration))
+	else:
+		player.set_dagger_presentation(&"",Vector2.ZERO,0.0)
 
 func sync_special_view() -> void:
 	if special.active():
@@ -388,6 +400,10 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 	elif family==&"spear":
 		_attack_cooldown=Special.SPEAR_RECOVERY
 		_effect.begin(&"spear",aim,Special.SPEAR_RECOVERY,0.0,profile.range)
+		player.swing=0.0
+	elif family==&"dagger":
+		_attack_cooldown=Special.DAGGER_RECOVERY
+		_effect.begin(&"dagger",aim,Special.DAGGER_RECOVERY,0.0,profile.range)
 		player.swing=0.0
 
 func tick(delta: float) -> bool:
@@ -1098,6 +1114,14 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 			var offset: Vector2=nearest.actor.global_position-player.global_position
 			if aim.dot(offset)>=weapon.range*float(weapon.tip_start):
 				amount+=int(weapon.tip_bonus)
+		if id==&"dagger" and weapon.has("back_bonus"):
+			# Check the target's actual facing at contact, not at input.
+			# The player still needs physical range, aim, line of sight and
+			# the nearest eligible target; this never grants a teleport.
+			var from_target: Vector2=player.global_position-nearest.actor.global_position
+			var target_facing: Vector2=nearest.actor.facing
+			if not from_target.is_zero_approx() and not target_facing.is_zero_approx() and target_facing.normalized().dot(from_target.normalized())<=Special.DAGGER_BACK_DOT:
+				amount+=int(weapon.back_bonus)
 		_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe")
 
 

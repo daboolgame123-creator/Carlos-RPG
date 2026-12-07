@@ -137,6 +137,7 @@ func refresh() -> void:
 		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nتحمّل %d%s\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, int(normal_cost), " · مركز %d" % int(focus_cost) if focus_cost>0.0 else "", _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
 		_details.tooltip_text = _details.text
 		if base.family==&"spear": _details.tooltip_text+="\nQ: الطعنة المركزة أطول وأضيق. إصابة الطرف البعيد تضيف نقطة ضرر."
+		if base.family==&"dagger": _details.tooltip_text+="\nQ: طعنة خاطفة. إصابة ظهر الخصم أثناء الطعنة المركزة تضيف نقطة ضرر."
 		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))
 		_buy_button.text = "اشترِ بـ %d" % definition.buy
 		_sell_button.text = "بِع بـ %d" % definition.sell

@@ -51,12 +51,14 @@ func _draw() -> void:
 	var bow_pose: Dictionary={}
 	var axe_pose: Dictionary={}
 	var spear_pose: Dictionary={}
+	var dagger_pose: Dictionary={}
 	if actor!=null and actor.has_method("combat_pose"):
 		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
 		if pose.has("bow_pull"): bow_pose=pose
 		if pose.has("axe_heavy"): axe_pose=pose
 		if pose.has("spear_focused"): spear_pose=pose
+		if pose.has("dagger_focused"): dagger_pose=pose
 		if pose.action!=&"idle":
 			hand=pose.hand
 			angle=pose.weapon_angle
@@ -79,8 +81,12 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(42,0),Vector2(33,-2.5),Vector2(33,2.5)]),GOLD if spear_pose.get("spear_focused",false) else STEEL)
 			draw_rect(Rect2(29,-2,4,4),GOLD)
 		&"dagger":
-			draw_rect(Rect2(-2, -2, 9, 4), OUTLINE)
-			draw_rect(Rect2(1, -1, 6, 2), STEEL)
+			var blade_length:=clampf(idle_reach-14.0,11.0,17.0)
+			draw_rect(Rect2(-4,-2,6,4),OUTLINE)
+			draw_rect(Rect2(-3,-1,4,2),WOOD)
+			draw_rect(Rect2(0,-3,2,6),GOLD)
+			draw_colored_polygon(PackedVector2Array([Vector2(1,-2.5),Vector2(blade_length-3,-2.5),Vector2(blade_length,0),Vector2(blade_length-3,2.5),Vector2(1,2.5)]),OUTLINE)
+			draw_colored_polygon(PackedVector2Array([Vector2(2,-1.5),Vector2(blade_length-3,-1.5),Vector2(blade_length-1,0),Vector2(blade_length-3,1.5),Vector2(2,1.5)]),GOLD if dagger_pose.get("dagger_focused",false) else STEEL)
 		&"sword":
 			draw_rect(Rect2(-2, -2, sword_length() + 4.0, 4), OUTLINE)
 			draw_rect(Rect2(2, -1, sword_length(), 2), STEEL)

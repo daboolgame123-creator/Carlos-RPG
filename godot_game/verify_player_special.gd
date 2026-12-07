@@ -272,10 +272,25 @@ func restrictions() -> void:
 	n.residents[&"salma"].unbind()
 	n.residents[&"salma"].position=n.residents[&"salma"].definition.route[-1]
 	n.residents[&"salma"]._waypoint=n.residents[&"salma"].definition.route.size()-1
-	expect(n.armory.buy(&"oak_dagger",&"oak") and n.combat.equip(&"dagger"),"unimplemented dagger fixture")
+	expect(n.armory.buy(&"oak_dagger",&"oak") and n.combat.equip(&"dagger"),"dagger fixture")
+	n._toggle_atlas()
 	press(n)
 	await step(n,1)
-	expect(not n.combat.special.active() and not n.hud._special_card.visible,"unimplemented family special")
+	expect(not n.combat.special.active(),"modal dagger special")
+	n.atlas.close()
+	expect(not n.combat.begin_special(Vector2.ZERO),"invalid dagger direction committed")
+	n.free(); await process_frame
+	# All five conventional families now have Q. An unarmed character
+	# remains unsupported; use the ordinary sale transaction to prove it.
+	n=game()
+	n.clock.hours=7.7
+	n.player.position=Vector2(354,274)
+	n.residents[&"salma"].unbind()
+	n.residents[&"salma"].position=n.residents[&"salma"].definition.route[-1]
+	n.residents[&"salma"]._waypoint=n.residents[&"salma"].definition.route.size()-1
+	expect(n.armory.sell(&"starter_sword",&"oak") and n.combat.weapon_id==&"","unarmed special fixture")
+	press(n); await step(n,1)
+	expect(not n.combat.special.active() and not n.hud._special_card.visible and n.combat.resources.full(),"unarmed special charged or committed")
 	n.free(); await process_frame
 
 func run() -> void:

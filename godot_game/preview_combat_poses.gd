@@ -354,6 +354,38 @@ func preview_player_spear() -> void:
 	await step(8)
 	await shot("46-player-spear-recovery")
 
+func preview_player_dagger() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.clock.hours=7.7
+	world.player.position=Vector2(354,274)
+	world.residents[&"salma"].unbind()
+	world.residents[&"salma"].position=world.residents[&"salma"].definition.route[-1]
+	world.residents[&"salma"]._waypoint=world.residents[&"salma"].definition.route.size()-1
+	if not world.armory.buy(&"oak_dagger",&"oak") or not world.combat.equip(&"dagger"): errors.append("player dagger fixture"); return
+	world.player.position=Vector2(1000,306)
+	world.player.facing=Vector2.RIGHT
+	await step(2)
+	press(KEY_SPACE); await step(1)
+	if world.player.combat_pose().action!=&"dagger_strike": errors.append("ordinary dagger contact missing")
+	await shot("47-player-dagger-strike")
+	await step(5)
+	await shot("48-player-dagger-retract")
+	await step(60)
+	world.player.facing=Vector2.RIGHT
+	press(KEY_Q); await step(8)
+	if world.player.combat_pose().action!=&"dagger_focus_load": errors.append("focused dagger load missing")
+	await shot("49-player-dagger-focus-load")
+	await step(3)
+	if world.player.combat_pose().action!=&"dagger_focus_recover": errors.append("focused dagger contact missing")
+	await shot("50-player-dagger-focus-contact")
+	await step(7)
+	await shot("51-player-dagger-focus-recover")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -419,6 +451,7 @@ func run() -> void:
 	await preview_player_bow()
 	await preview_player_axe()
 	await preview_player_spear()
+	await preview_player_dagger()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")

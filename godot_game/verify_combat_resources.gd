@@ -98,7 +98,7 @@ func actions() -> void:
 # Legacy ownership is a fixture for axe/bow; spear/dagger use the real shop.
 func weapon_costs() -> void:
 	var expected: Dictionary={&"sword":8.0,&"axe":12.0,&"bow":8.0,&"spear":9.0,&"dagger":4.0}
-	expect(ResourceModel.normal_attack_cost(&"unknown")==0.0 and ResourceModel.focused_attack_cost(&"bow")==20.0 and ResourceModel.focused_attack_cost(&"spear")==18.0 and ResourceModel.focused_attack_cost(&"dagger")==0.0,"unknown or future action received a cost")
+	expect(ResourceModel.normal_attack_cost(&"unknown")==0.0 and ResourceModel.focused_attack_cost(&"bow")==20.0 and ResourceModel.focused_attack_cost(&"spear")==18.0 and ResourceModel.focused_attack_cost(&"dagger")==12.0,"unknown or future action received a cost")
 	for family in expected:
 		var n=game()
 		if family in [&"axe",&"bow"]:

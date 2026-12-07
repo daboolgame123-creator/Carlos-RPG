@@ -107,6 +107,33 @@ static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary
 	p.weapon_angle=d.angle()
 	return p
 
+# A compact one-hand attack. Ordinary contact is immediate; the focused
+# pose pulls the elbow back before its committed contact. No visual timer
+# decides damage or moves the collision body.
+static func dagger(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var t:=clampf(progress,0.0,1.0)
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var p:=sample(IDLE,d,0.0)
+	var focused:=action!=&"dagger_strike"
+	var loading:=action==&"dagger_focus_load"
+	var eased:=smoothstep(0.0,1.0,t)
+	p.action=action
+	p.dagger_focused=focused
+	var arc:=0.0
+	var reach: float
+	if loading:
+		reach=lerpf(9.0,-4.0,eased)
+		arc=-0.45*eased
+		p.body=-d*2.0*eased
+	else:
+		reach=lerpf(17.0 if focused else 13.0,9.0,eased)
+		arc=sin(PI*t)*(0.32 if focused else 0.65)
+		p.body=d*(2.4 if focused else 1.4)*(1.0-eased)
+	p.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+arc)*reach
+	p.weapon_angle=d.angle()+arc
+	p.angle=arc*0.08
+	return p
+
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if not aim.is_zero_approx() and aim.is_finite() else Vector2.DOWN
