@@ -844,7 +844,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var front:=player.facing.dot(-facing)>=0.5
 	var health:=float(threat.hp)/float(base.hp)
 	var recent_ready:=GoblinTactics.can_react_to_hit(threat,distance)
-	var recovery_ready:=GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0
+	var recovery_ready: bool=GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0
 	if recent_ready or recovery_ready:
 		var early: bool=recovery_ready and GoblinTactics.elapsed(threat.step_clock,threat.cooldown)<=GoblinTactics.RECOVERY_REST+0.04
 		var closing:=closing_speed>GoblinTactics.PURSUIT_SPEED
