@@ -146,3 +146,53 @@ static func roll_joints(progress: float) -> Dictionary:
 		"front_knee":Vector2(3,5).lerp(Vector2(8,6),tuck),
 		"front_foot":Vector2(3,10).lerp(Vector2(4,10),tuck)
 	}
+
+# Hammer geometry is sampled from the same authoritative attack phase
+# as combat. Hand, shaft and stone head remain connected in every pose.
+static func guardian_attack(mode: float,action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var hand:=Vector2(0,-15)+d*10.0
+	var head:=Vector2(0,-28)+d*22.0
+	var body:=Vector2.ZERO
+	var lean:=0.0
+	if action==&"prepare":
+		if mode==2.0:
+			hand=Vector2(0,-15-13.0*smoothstep(0.0,0.9,t))
+			head=hand+Vector2(0,-20)
+			body=Vector2(0,-2.0*t)
+		elif mode in [3.0,4.0]:
+			hand=Vector2(0,-12)+d*11.0
+			head=hand+d*(16.0+3.0*t)
+			body=Vector2(0,4.0*t)
+			lean=-d.x*0.16*t
+		else:
+			var back:=d.rotated(-lerpf(0.50,1.50,smoothstep(0.0,0.9,t)))
+			hand=Vector2(0,-15)+back*12.0
+			head=hand+back*21.0
+			lean=-d.x*0.12*t
+	elif action==&"impact":
+		if mode==2.0:
+			hand=Vector2(0,-8)
+			head=Vector2(0,0)+d*18.0
+			body=Vector2(0,4.0*(1.0-t))
+		elif mode in [3.0,4.0]:
+			hand=Vector2(0,-12)+d*14.0
+			head=hand+d*lerpf(21.0,12.0,t)
+		else:
+			var strike:=d.rotated(1.2*smoothstep(0.0,1.0,t))
+			hand=Vector2(0,-13)+strike*13.0
+			head=hand+strike*22.0
+	elif action==&"charge":
+		body=Vector2(0,4.0)
+		lean=d.x*0.19
+		hand=Vector2(0,-11)+d*12.0
+		head=hand+d*21.0
+	elif action==&"recover":
+		var rest:=sin(PI*clampf(0.15+t*0.85,0.0,1.0))
+		body=Vector2(0,3.0*rest)
+		hand=Vector2(0,-11)+d*8.0
+		head=hand+Vector2(0,14.0)+d*10.0
+	var shaft:=(head-hand).normalized()
+	if shaft.is_zero_approx(): shaft=Vector2.UP
+	return {"action":action,"mode":mode,"aim":d,"progress":t,"body":body,"angle":lean,"hand":hand,"support":hand+shaft*8.0,"head":head,"shaft":shaft}

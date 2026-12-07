@@ -17,6 +17,7 @@ const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const ArcherTactics = preload("res://archer_tactics.gd")
+const GuardianTactics = preload("res://guardian_tactics.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
@@ -439,15 +440,9 @@ func warm_up() -> void:
 # discrete attack mode: 0 before the first tell, 1 sweep, 2 radial slam,
 # 3 long narrow stone thrust. The old modes and timing remain compatible.
 # The mode stays locked through windup, strike and recovery, including save/resume.
-const GUARDIAN_ESCALATION_HP := 12
+const GUARDIAN_ESCALATION_HP := GuardianTactics.ESCALATION_HP
 static func guardian_profile(mode: float) -> Dictionary:
-	var profile: Dictionary = SPECIES[&"guardian"].duplicate()
-	if mode == 2.0:
-		profile.merge({"reach":63.0,"cone":-1.0,"tell":0.90,"cooldown":1.45,"damage":3},true)
-	elif mode == 3.0:
-		# A narrow forward threat encourages lateral movement, unlike the slam.
-		profile.merge({"reach":96.0,"cone":0.94,"tell":0.90,"cooldown":1.10,"damage":2},true)
-	return profile
+	return GuardianTactics.profile(mode,SPECIES[&"guardian"])
 
 func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	var base: Dictionary = SPECIES[&"guardian"]
@@ -457,34 +452,47 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 	var eligible: bool = same_space(target,actor.global_position) and Cave.BOUNDS.has_point(target) \
 		and target.distance_to(threat.home) <= base.leash
 	threat.cooldown = maxf(0.0,threat.cooldown-delta)
+	if threat.cooldown<=GuardianTactics.EPS: threat.cooldown=0.0
 	if not eligible:
 		_return_home(threat,actor,base.speed,delta)
 		return false
+	actor.show_guardian(threat.step_clock,GuardianTactics.charge_progress(threat),threat.cooldown)
 	if threat.windup > 0.0:
 		var locked := guardian_profile(threat.step_clock)
 		threat.windup = maxf(0.0,threat.windup-delta)
+		if threat.windup<=GuardianTactics.EPS: threat.windup=0.0
+		actor.facing=threat.aim
 		actor.show_warning(threat.windup,locked.tell,threat.aim)
 		actor.drive(Vector2.ZERO,0.0,delta)
 		threat.position = actor.global_position
-		return _impact(threat,actor,locked) if threat.windup <= 0.0 else false
+		if threat.windup>0.0: return false
+		if threat.step_clock==GuardianTactics.CHARGE:
+			# A fully announced, physically moving attack. Its direction
+			# was locked at the start of the tell, never follows input.
+			threat.lunge=GuardianTactics.CHARGE_TIME
+			actor.show_guardian(threat.step_clock,0.0,0.0)
+			hit_audio.trigger(CombatAudio.GUARDIAN_RUSH)
+			return false
+		if threat.step_clock==GuardianTactics.SLAM: hit_audio.trigger(CombatAudio.GUARDIAN_SLAM)
+		var hurt:=_impact(threat,actor,locked)
+		actor.show_guardian(threat.step_clock,-1.0,threat.cooldown)
+		return hurt
+	if threat.step_clock==GuardianTactics.CHARGE and threat.lunge>0.0:
+		return _step_guardian_charge(threat,actor,delta)
 	var detection: float = base.leash if threat.engaged else base.detect
 	if offset.length() > detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
 		return false
 	if not threat.engaged:
-		_notify("حارس الصخر — راقب إنذار الهجمة واغتنم فترة تعافيه.")
+		_notify("حارس الصخر — راقب المطرقة وحركة جسده، ثم هاجم أثناء تعافيه.")
 	threat.engaged = true
-	# A genuine recovery window: no chasing and no new attack until it ends.
+	# An opening is a real action lock, even after a missed charge.
 	if threat.cooldown > 0.0:
 		actor.drive(Vector2.ZERO,0.0,delta)
 		threat.position = actor.global_position
 		return false
-	var next_mode := 2.0 if threat.step_clock == 1.0 else 1.0
-	if threat.hp <= GUARDIAN_ESCALATION_HP:
-		# Once cracked, alternate narrow thrust and radial slam. Do not
-		# interrupt a tell or recovery when the HP threshold is crossed.
-		next_mode = 2.0 if threat.step_clock == 3.0 else 3.0
-	var attack := guardian_profile(next_mode)
+	var next_mode:=GuardianTactics.choose(threat.step_clock,threat.hp,offset.length())
+	var attack:=guardian_profile(next_mode)
 	if offset.length() <= attack.reach:
 		threat.step_clock = next_mode
 		threat.windup = attack.tell
@@ -493,10 +501,54 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 		actor.warning_cone = attack.cone
 		actor.facing = facing
 		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.show_guardian(next_mode,-1.0,0.0)
 		actor.show_warning(threat.windup,attack.tell,facing)
+		if next_mode==GuardianTactics.CHARGE: hit_audio.trigger(CombatAudio.GUARDIAN_WINDUP)
 	else:
 		_approach(threat,actor,attack,facing,offset.length(),delta)
 	threat.position = actor.global_position
+	return false
+
+func _finish_guardian_charge(threat: Dictionary,actor: MonsterActor) -> void:
+	threat.lunge=0.0
+	threat.cooldown=GuardianTactics.CHARGE_RECOVERY
+	actor.velocity=Vector2.ZERO
+	actor.moving=false
+	actor.facing=threat.aim
+	actor.strike()
+	actor.show_guardian(GuardianTactics.CHARGE,-1.0,threat.cooldown)
+	threat.position=actor.global_position
+
+func _step_guardian_charge(threat: Dictionary,actor: MonsterActor,delta: float) -> bool:
+	var origin:=actor.global_position
+	var motion: Vector2=threat.aim*GuardianTactics.CHARGE_SPEED*minf(delta,threat.lunge)
+	var destination:=origin+motion
+	# Swept collision and floor/leash bounds. Stop at the first wall
+	# instead of sliding around it or chasing the player after commitment.
+	var blocked: bool=not Cave.contains_floor(destination) or destination.distance_to(threat.home)>SPECIES[&"guardian"].leash or actor.test_move(actor.global_transform,motion)
+	if blocked:
+		_finish_guardian_charge(threat,actor)
+		hit_audio.trigger(CombatAudio.GUARDIAN_SLAM)
+		return false
+	actor.drive(threat.aim,motion.length()/maxf(delta,GuardianTactics.EPS),delta)
+	actor.facing=threat.aim
+	threat.position=actor.global_position
+	threat.lunge=maxf(0.0,threat.lunge-delta)
+	if threat.lunge<=GuardianTactics.EPS: threat.lunge=0.0
+	var closest:=Geometry2D.get_closest_point_to_segment(player.global_position,origin,actor.global_position)
+	# First actual contact ends the attack. No repeated damage on overlap;
+	# the same directional block and real movement rules apply.
+	var hit: bool=player.hp>0 and closest.distance_to(player.global_position)<=GuardianTactics.CHARGE_RADIUS and not _blocked(closest,player.global_position)
+	if hit:
+		var toward:=closest-player.global_position
+		if toward.length_squared()<0.01: toward=-Vector2(threat.aim)
+		receive_player_hit(2,toward)
+		_finish_guardian_charge(threat,actor)
+		return true
+	if threat.lunge<=0.0:
+		_finish_guardian_charge(threat,actor)
+	else:
+		actor.show_guardian(GuardianTactics.CHARGE,GuardianTactics.charge_progress(threat),0.0)
 	return false
 
 static func goblin_profile(mode: float) -> Dictionary:
@@ -872,6 +924,9 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
 	if actor.physical_archer: actor.show_evade(-1.0)
+	if threat.kind==&"guardian":
+		if threat.lunge>0.0: threat.cooldown=GuardianTactics.CHARGE_RECOVERY
+		actor.show_guardian(threat.step_clock,-1.0,0.0)
 	if threat.windup > 0.0:
 		actor.show_warning(0.0, 1.0, threat.aim)
 		threat.windup = 0.0
@@ -981,8 +1036,11 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	if after==0 and threat.kind==&"archer" and threat.region==Cave.REGION_ID:
 		threat.lunge=0.0
 		if is_instance_valid(actor): actor.show_evade(-1.0)
+	if threat.kind==&"guardian" and after==0:
+		threat.lunge=0.0
+		if is_instance_valid(actor): actor.show_guardian(threat.step_clock,-1.0,0.0)
 	if threat.kind == &"guardian" and before > GUARDIAN_ESCALATION_HP and after > 0 and after <= GUARDIAN_ESCALATION_HP:
-		_notify("تصدع حارس الصخر! انتبه إلى الضربات الطويلة وتحرك جانبًا.")
+		_notify("تصدع حارس الصخر! احذر اندفاعه وتحرك جانبًا.")
 	if progression != null:
 		progression.record_damage(threat, before, after, weapon)
 	if after == 0 and lifecycle != null:
@@ -1041,6 +1099,7 @@ func _spawn(threat: Dictionary) -> void:
 	var actor := MonsterActor.new()
 	actor.kind = threat.kind
 	actor.physical_archer=threat.kind==&"archer" and threat.region==Cave.REGION_ID
+	if threat.kind==&"guardian": actor.show_guardian(threat.step_clock,GuardianTactics.charge_progress(threat),threat.cooldown)
 	if actor.physical_archer:
 		profile=ArcherTactics.profile(threat.step_clock,SPECIES[&"archer"])
 		actor.show_evade(ArcherTactics.evade_progress(threat))

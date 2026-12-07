@@ -7,6 +7,7 @@ const PICKUP := Color("#ffde8c")
 const DAMAGE_LAYER := 8
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const ArcherTactics = preload("res://archer_tactics.gd")
+const GuardianTactics = preload("res://guardian_tactics.gd")
 
 var kind: StringName = &"wolf"
 # Derived from region/species on spawn, not saved presentation state.
@@ -17,6 +18,16 @@ var warning_cone := 0.45
 var loot_visible := false
 var guarding := false
 var evade_progress:=-1.0
+var guardian_mode:=0.0
+var guardian_charge_progress:=-1.0
+var guardian_recovery:=0.0
+
+func show_guardian(mode: float,charge_progress: float,recovery: float) -> void:
+	if guardian_mode==mode and guardian_charge_progress==charge_progress and guardian_recovery==recovery: return
+	guardian_mode=mode
+	guardian_charge_progress=charge_progress
+	guardian_recovery=recovery
+	queue_redraw()
 
 func show_evade(progress: float) -> void:
 	if evade_progress==progress: return
@@ -50,7 +61,7 @@ func enable_warning_contrast() -> void:
 			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
-	return kind!=&"goblin" and not physical_archer
+	return kind not in [&"goblin",&"guardian"] and not physical_archer
 
 
 func _ready() -> void:
@@ -282,11 +293,38 @@ func _draw_physical_bow(green: Color,coat: Color) -> void:
 		# Brief highlight on the actual arrowhead, never on the floor.
 		if _warn_time<=0.11: draw_rect(Rect2(tip.round()-Vector2.ONE,Vector2(3,3)),AMBER)
 
+func guardian_pose() -> Dictionary:
+	if _warn_time>0.0:
+		return Pose.guardian_attack(guardian_mode,&"prepare",_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
+	if guardian_charge_progress>=0.0:
+		return Pose.guardian_attack(guardian_mode,&"charge",facing,guardian_charge_progress)
+	if swing>0.0:
+		return Pose.guardian_attack(guardian_mode,&"impact",attack_facing,1.0-swing/0.24)
+	if guardian_recovery>0.0:
+		var p:=GuardianTactics.profile(guardian_mode,{"cooldown":1.20})
+		return Pose.guardian_attack(guardian_mode,&"recover",facing,1.0-guardian_recovery/float(p.cooldown))
+	return Pose.guardian_attack(guardian_mode,&"idle",facing,0.0)
+
 func _draw_guardian() -> void:
-	body_transform()
+	var pose:=guardian_pose()
+	# Debris appears only after an actual radial impact, never a warning
+	# circle. All particles are short-lived drawing primitives.
+	if pose.action==&"impact" and guardian_mode==GuardianTactics.SLAM:
+		var t: float=pose.progress
+		for i in range(16):
+			var d:=Vector2.from_angle(float(i)*TAU/16.0)
+			var radial:=d*(lerpf(24.0,63.0,t)+float(i%3)*3.0)
+			draw_line(radial-d*8.0,radial,Color(0.73,0.59,0.39,(1.0-t)*0.72),3.0)
+			draw_rect(Rect2(radial.round(),Vector2(3,2)),Color(0.80,0.70,0.52,1.0-t))
+	elif pose.action==&"charge":
+		for i in range(5):
+			var d: Vector2=pose.aim
+			var dust: Vector2=-d*(10.0+float(i)*5.0)+d.orthogonal()*float((i%3)-1)*7.0
+			draw_rect(Rect2(dust.round(),Vector2(5,3)),Color(0.68,0.55,0.40,0.22))
+	body_transform(pose.body,pose.angle)
 	var stone := _flash_color(Color("#818c86"))
 	var bronze := _flash_color(Color("#b8a376"))
-	var phase := 0 if not moving else (2 if stride < 12.0 else -2)
+	var phase := 0 if not moving else (3 if stride < 12.0 else -3)
 	_pix(-17,-5,34,6,Color("#18201d99"))
 	_pix(-14,-32,28,27,OUTLINE)
 	_pix(-11,-31,22,24,stone.darkened(0.22))
@@ -294,27 +332,41 @@ func _draw_guardian() -> void:
 	_pix(-6,-32,12,9,stone)
 	_pix(-7,-38,4,7,bronze)
 	_pix(3,-38,4,7,bronze)
-	_pix(-5,-28,3,2,Color("#f7d28c"))
-	_pix(2,-28,3,2,Color("#f7d28c"))
+	var cracked:=hp<=GuardianTactics.ESCALATION_HP
+	var eye:=Color("#ffad63") if cracked else Color("#f7d28c")
+	_pix(-5,-28,3,2,eye)
+	_pix(2,-28,3,2,eye)
 	_pix(-10,-22,20,14,stone)
 	_pix(-8,-21,16,3,bronze)
 	_pix(-3,-18,6,7,Color("#484f4b"))
-	if hp <= 12:
-		# Derived from HP: no extra presentation state or save field.
-		_pix(-2,-17,4,5,Color("#ca8958"))
-		draw_line(Vector2(-8,-22),Vector2(-2,-16),Color("#d3a06b"),1.0)
-		draw_line(Vector2(1,-15),Vector2(6,-9),Color("#d3a06b"),1.0)
+	if cracked:
+		_pix(-2,-17,4,5,Color("#ff8b4d"))
+		draw_line(Vector2(-8,-22),Vector2(-2,-16),Color("#ffb263"),2.0)
+		draw_line(Vector2(1,-15),Vector2(6,-9),Color("#f28649"),2.0)
+		draw_line(Vector2(6,-29),Vector2(3,-24),Color("#de7043"),1.0)
 	_pix(-9,-7,6,7+phase,OUTLINE)
 	_pix(3,-7,6,7-phase,OUTLINE)
-	var raised := -10 if _warn_time > 0.0 and warning_cone == -1.0 else 0
-	_pix(-18,-21+raised,7,16,OUTLINE)
-	_pix(11,-21+raised,7,16,OUTLINE)
-	_pix(-17,-20+raised,5,10,bronze)
-	_pix(12,-20+raised,5,10,bronze)
-	var side := -1.0 if facing.x < 0.0 else 1.0
-	body_transform(Vector2.ZERO,0.0,Vector2(side,1))
-	draw_line(Vector2(13,-9+raised),Vector2(22,-29+raised),Color("#4e453a"),5)
-	draw_line(Vector2(19,-22+raised),Vector2(23,-36+raised),stone.lightened(0.18),6)
+	# Draw connected limbs and hammer using the same sampled points.
+	var hand: Vector2=pose.hand
+	var support: Vector2=pose.support
+	var head: Vector2=pose.head
+	var shaft: Vector2=pose.shaft
+	draw_line(Vector2(-13,-20),support,OUTLINE,9.0)
+	draw_line(Vector2(-13,-20),support,bronze,6.0)
+	draw_line(Vector2(13,-20),hand,OUTLINE,9.0)
+	draw_line(Vector2(13,-20),hand,bronze,6.0)
+	draw_line(hand-shaft*7.0,head,OUTLINE,6.0)
+	draw_line(hand-shaft*7.0,head,Color("#766351"),3.0)
+	draw_rect(Rect2(hand.round()-Vector2(3,3),Vector2(6,6)),stone)
+	draw_rect(Rect2(support.round()-Vector2(3,3),Vector2(6,6)),stone)
+	var side:=shaft.orthogonal()
+	var corners:=PackedVector2Array([head-shaft*5.0-side*10.0,head+shaft*5.0-side*10.0,head+shaft*5.0+side*10.0,head-shaft*5.0+side*10.0])
+	draw_colored_polygon(corners,OUTLINE)
+	var inner:=PackedVector2Array([head-shaft*3.0-side*8.0,head+shaft*3.0-side*8.0,head+shaft*3.0+side*8.0,head-shaft*3.0+side*8.0])
+	draw_colored_polygon(inner,stone.lightened(0.16))
+	draw_line(head-side*7.0,head+side*7.0,bronze,2.0)
+	if pose.action==&"prepare" and cracked:
+		draw_line(head-side*6.0,head+side*6.0,Color("#e5884d"),2.0)
 	draw_set_transform(Vector2.ZERO)
 
 func _draw_bear() -> void:

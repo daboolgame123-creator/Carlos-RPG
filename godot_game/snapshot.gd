@@ -488,6 +488,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 				actor.show_evade(-1.0 if game.combat.road_claims.has(data.id) else preload("res://goblin_tactics.gd").evade_progress(data))
 			elif actor.physical_archer:
 				actor.show_evade(preload("res://archer_tactics.gd").evade_progress(data))
+			elif data.kind==&"guardian":
+				actor.show_guardian(data.step_clock,preload("res://guardian_tactics.gd").charge_progress(data),data.cooldown)
 			# Restoring an older save during this interval must preserve its
 			# saved position/facing; the next tick will take the new stance.
 			actor.show_loot(data.pose.warning.loot_visible)
@@ -794,10 +796,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			if not _num(threat[key], 0, 1000000000.0):
 				return false
 		if threat.kind == &"guardian":
-			if threat.step_clock not in [0.0,1.0,2.0,3.0] or threat.lunge != 0.0: return false
-			if threat.step_clock == 3.0 and threat.hp > Combat.GUARDIAN_ESCALATION_HP: return false
-			var attack := Combat.guardian_profile(threat.step_clock)
-			if threat.windup > attack.tell or threat.cooldown > attack.cooldown or (threat.windup > 0.0 and threat.step_clock == 0.0): return false
+			if not preload("res://guardian_tactics.gd").valid(threat,Combat.SPECIES[&"guardian"]): return false
 		if threat.kind==&"goblin":
 			var tactics=preload("res://goblin_tactics.gd")
 			if threat.step_clock not in tactics.MODES: return false

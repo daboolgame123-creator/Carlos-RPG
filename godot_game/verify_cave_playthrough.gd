@@ -118,7 +118,7 @@ func fight(n: Node, id: StringName) -> bool:
 		var profile: Dictionary = n.combat.weapon_profile(n.combat.weapon_id)
 		var direction := Vector2.ZERO
 		var aim := Vector2.ZERO
-		var warning: bool = t.windup > 0.0
+		var warning: bool = t.windup > 0.0 or (id==Cave.GUARDIAN_ID and t.lunge>0.0)
 		if warning and not was_warning:
 			warnings += 1
 			if dodging: warning_modes.append(t.step_clock)

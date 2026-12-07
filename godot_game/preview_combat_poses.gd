@@ -36,7 +36,9 @@ func shot(label: String) -> void:
 	var archer_pose: Dictionary=archer_data.actor.archer_pose() if is_instance_valid(archer_data.actor) else {}
 	var deep: Dictionary=world.combat.extra_threats[5]
 	var deep_pose: Dictionary=deep.actor.archer_pose() if is_instance_valid(deep.actor) else {}
-	shots.append({"deep_archer_action":str(deep_pose.get("action","")),"deep_archer_red":deep_pose.get("red",false),"deep_archer_windup":deep.windup,"archer_action":str(archer_pose.get("action","")),"archer_windup":archer_data.windup,"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
+	var boss: Dictionary=world.combat.extra_threats[3]
+	var boss_pose: Dictionary=boss.actor.guardian_pose() if is_instance_valid(boss.actor) else {}
+	shots.append({"guardian_action":str(boss_pose.get("action","")),"guardian_mode":boss.step_clock,"guardian_charge":boss.lunge,"guardian_hp":boss.hp,"deep_archer_action":str(deep_pose.get("action","")),"deep_archer_red":deep_pose.get("red",false),"deep_archer_windup":deep.windup,"archer_action":str(archer_pose.get("action","")),"archer_windup":archer_data.windup,"name":label,"saved":saved,"player_action":str(player_pose.action),"goblin_action":str(enemy_pose.get("action","")),"player_hp":world.player.hp,"enemy_hp":goblin.hp,"windup":goblin.windup,"sword_angle":player_pose.weapon_angle,"goblin_angle":enemy_pose.get("weapon_angle",0.0)})
 
 # Separate real encounter for the new enemy phases. Positioning the
 # player is a fixture; do not set enemy timers, damage, pose or state.
@@ -191,6 +193,75 @@ func preview_cave_archer() -> void:
 		return
 	await shot("25-archer-kick-impact")
 
+func preview_guardian() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.lifecycle.advance(world.clock.hours,world.player.position)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var boss: Dictionary=world.combat.extra_threats[3]
+	world.player.position=Cave.GUARDIAN_HOME+Vector2(36,0)
+	await step(20)
+	if boss.step_clock!=1.0 or boss.actor.guardian_pose().action!=&"prepare" or boss.actor.uses_ground_warning():
+		errors.append("guardian sweep body preview missing")
+		return
+	await shot("26-guardian-sweep-prepare")
+	for i in range(40):
+		if boss.actor.guardian_pose().action==&"impact": break
+		await step(1)
+	if boss.actor.guardian_pose().action!=&"impact":
+		errors.append("guardian sweep impact preview missing")
+		return
+	await shot("27-guardian-sweep-impact")
+	for i in range(90):
+		if boss.step_clock==2.0 and boss.windup>0.0: break
+		await step(1)
+	if boss.step_clock!=2.0 or boss.windup<=0.0:
+		errors.append("guardian slam preview missing")
+		return
+	await step(37)
+	await shot("28-guardian-slam-raised")
+	world.player.position=Cave.GUARDIAN_HOME+Vector2(0,-72)
+	for i in range(30):
+		if boss.actor.guardian_pose().action==&"impact": break
+		await step(1)
+	if boss.actor.guardian_pose().action!=&"impact":
+		errors.append("guardian slam impact preview missing")
+		return
+	await step(5)
+	await shot("29-guardian-slam-debris")
+	# Wound through actual combat settlement, not a raw HP or mode write.
+	world.combat.damage_threat(boss,boss.actor,6,&"sword")
+	for i in range(130):
+		if boss.step_clock==4.0 and boss.windup>0.0: break
+		await step(1)
+	if boss.step_clock!=4.0 or boss.windup<=0.0:
+		errors.append("guardian phase two charge preview missing")
+		return
+	await step(32)
+	await shot("30-guardian-charge-prepare")
+	world.player.position=Cave.GUARDIAN_HOME+Vector2(60,-72)
+	for i in range(50):
+		if boss.lunge>0.0: break
+		await step(1)
+	if boss.lunge<=0.0:
+		errors.append("guardian physical rush preview missing")
+		return
+	await step(9)
+	await shot("31-guardian-charge-motion")
+	for i in range(35):
+		if boss.actor.guardian_pose().action==&"recover": break
+		await step(1)
+	if boss.actor.guardian_pose().action!=&"recover":
+		errors.append("guardian recovery preview missing")
+		return
+	await shot("32-guardian-charge-recovery")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -252,6 +323,7 @@ func run() -> void:
 	await preview_enemy_defense()
 	await preview_reactive_guard()
 	await preview_cave_archer()
+	await preview_guardian()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")
