@@ -10,10 +10,13 @@ const EVADE:=&"evade"
 const FLANK:=&"flank"
 const WITHDRAW:=&"withdraw"
 const REACTIVE:=&"reactive_guard"
+const RUSH:=&"rush"
+const CHAIN:=&"chain"
+const COUNTER:=&"counter"
 const TIE:=0.025
-const LABELS:={QUICK:"ضربة سريعة",HEAVY:"ضربة ثقيلة",PRESS:"ضغط واقتراب",GUARD:"صد",EVADE:"تفادٍ",FLANK:"مناورة جانبية",WITHDRAW:"انسحاب قصير",REACTIVE:"صد بعد إصابة"}
+const LABELS:={QUICK:"ضربة سريعة",HEAVY:"ضربة ثقيلة",PRESS:"ضغط واقتراب",GUARD:"صد",EVADE:"تفادٍ",FLANK:"مناورة جانبية",WITHDRAW:"انسحاب قصير",REACTIVE:"صد بعد إصابة",RUSH:"اندفاع اقتراب",CHAIN:"ضربة ثانية",COUNTER:"استغلال تعافي السيف"}
 
-static func attack_scores(previous: float,distance: float,health: float,closing_speed: float,front: bool) -> Dictionary:
+static func attack_scores(previous: float,distance: float,health: float,closing_speed: float,front: bool,opening:=false) -> Dictionary:
 	var q:=0.62
 	var h:=0.0
 	# First engagement and post-stagger response remain the established quick
@@ -28,10 +31,18 @@ static func attack_scores(previous: float,distance: float,health: float,closing_
 	if closing_speed>Tactics.PURSUIT_SPEED: q+=0.10
 	elif closing_speed< -20.0: q+=0.25
 	if health<=0.43: q+=0.17
-	return {QUICK:clampf(q,0.0,1.0) if distance<=46.0 else 0.0,HEAVY:clampf(h,0.0,1.0)}
+	var counter: bool=opening and distance<=Tactics.FOLLOW_REACH and previous!=Tactics.LEGACY and previous!=Tactics.RUSH and not Tactics.defended(previous)
+	return {QUICK:clampf(q,0.0,1.0) if distance<=46.0 else 0.0,HEAVY:clampf(h,0.0,1.0),COUNTER:0.97 if counter else 0.0}
 
-static func recovery_scores(distance: float,health: float,closing: bool,front: bool,recent_ready: bool,clear_escape: bool,clear_flank: bool,clear_withdraw: bool,early: bool) -> Dictionary:
-	var result:={PRESS:0.58 if distance>43.0 else 0.46,GUARD:0.0,EVADE:0.0,FLANK:0.0,WITHDRAW:0.0,REACTIVE:0.96 if recent_ready else 0.0}
+static func pursuit_scores(previous: float,distance: float,closing_speed: float,path_clear: bool) -> Dictionary:
+	var eligible: bool=previous!=Tactics.RUSH and distance>=56.0 and distance<=96.0 and closing_speed< -24.0 and path_clear
+	return {PRESS:0.60,RUSH:0.92 if eligible else 0.0}
+
+static func chain_scores(eligible: bool) -> Dictionary:
+	return {PRESS:0.60,CHAIN:0.90 if eligible else 0.0}
+
+static func recovery_scores(distance: float,health: float,closing: bool,front: bool,recent_ready: bool,clear_escape: bool,clear_flank: bool,clear_withdraw: bool,early: bool,opening:=false) -> Dictionary:
+	var result:={PRESS:0.58 if distance>43.0 else 0.46,GUARD:0.0,EVADE:0.0,FLANK:0.0,WITHDRAW:0.0,REACTIVE:0.96 if recent_ready else 0.0,COUNTER:0.0}
 	# The old late-save rule: never start an action halfway through its
 	# committed movement window. A confirmed-hit brace has its own clock.
 	if not early: return result
@@ -40,6 +51,7 @@ static func recovery_scores(distance: float,health: float,closing: bool,front: b
 	if clear_escape and distance<=Tactics.escape_distance(closing): result[EVADE]=0.84+(0.06 if closing else 0.0)
 	if clear_flank and not front and not closing and distance>=24.0 and distance<=44.0: result[FLANK]=0.78
 	if clear_withdraw and health<=0.43 and front and distance>=24.0 and distance<=43.0: result[WITHDRAW]=0.83+0.13*injury
+	if opening and not recent_ready and distance<=Tactics.FOLLOW_REACH: result[COUNTER]=0.97
 	return result
 
 static func select(scores: Dictionary,salt: String) -> StringName:
@@ -54,6 +66,7 @@ static func select(scores: Dictionary,salt: String) -> StringName:
 	return ties[posmod(hash(salt),ties.size())]
 
 static func attack_mode(previous: float,choice: StringName) -> float:
+	if choice==COUNTER or choice==CHAIN: return Tactics.FOLLOWUP
 	var mode:=Tactics.HEAVY if choice==HEAVY else Tactics.QUICK
 	return mode+2.0 if Tactics.defended(previous) else mode
 

@@ -60,6 +60,12 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-feel-03a'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_goblin_utility.gd -- "--output=$PWD/combat-proof/goblin-utility"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify goblin pursuit, visible counter openings and two-hit chains
+        if: github.ref_name == 'feature/godot-08d5-combat-feel'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-feel-03b'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_goblin_pressure.gd -- "--output=$PWD/combat-proof/goblin-pressure"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify owner developer menu, independent test controls and travel
         if: github.ref_name == 'feature/godot-08d5-combat-feel'
         run: |

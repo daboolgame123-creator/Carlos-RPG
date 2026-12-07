@@ -824,7 +824,11 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			if threat.step_clock!=0.0:
 				var attack:=Combat.goblin_profile(threat.step_clock)
 				if threat.windup>attack.tell or threat.cooldown>attack.cooldown: return false
-				if threat.step_clock>=5.0 and (threat.windup>0.0 or threat.cooldown>float(attack.cooldown)-tactics.RECOVERY_REST+tactics.EPS): return false
+				if threat.step_clock in [tactics.RUSH,tactics.CHAIN_PENDING]:
+					if threat.windup!=0.0: return false
+				elif threat.step_clock==tactics.FOLLOWUP:
+					if threat.windup>0.0 and threat.cooldown!=0.0: return false
+				elif threat.step_clock>=5.0 and (threat.windup>0.0 or threat.cooldown>float(attack.cooldown)-tactics.RECOVERY_REST+tactics.EPS): return false
 		if threat.kind==&"archer" and threat.region==CaveInterior.REGION_ID:
 			if not preload("res://archer_tactics.gd").valid(threat,Combat.SPECIES[&"archer"]): return false
 		if not threat.pose.is_empty():

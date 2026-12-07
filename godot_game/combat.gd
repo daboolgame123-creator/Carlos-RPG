@@ -185,6 +185,9 @@ func set_region_active(id: StringName, active: bool) -> void:
 		elif not active and is_instance_valid(actor):
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
+			if threat.kind==&"goblin" and threat.step_clock in [GoblinTactics.RUSH,GoblinTactics.CHAIN_PENDING]:
+				threat.step_clock=GoblinTactics.LEGACY
+				threat.cooldown=0.0
 			threat.hp = actor.hp
 			threat.position = actor.global_position
 			threat.windup = 0.0
@@ -764,7 +767,7 @@ func _nearby_goblin_committed(threat: Dictionary) -> bool:
 		if not is_instance_valid(actor) or not same_space(player.global_position,actor.global_position): continue
 		if actor.global_position.distance_to(player.global_position)>GoblinTactics.GROUP_DISTANCE: continue
 		# Never revoke an existing attack, only gate a new one.
-		if other.windup>0.0 or actor.swing>0.0: return true
+		if other.windup>0.0 or actor.swing>0.0 or other.step_clock==GoblinTactics.CHAIN_PENDING: return true
 	return false
 
 func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, distance: float, intent: StringName, delta: float) -> void:
@@ -798,10 +801,26 @@ func _goblin_maneuver_heading(threat: Dictionary,actor: MonsterActor,facing: Vec
 	var candidates: Array[Vector2]=[]
 	var speed:=GoblinTactics.WITHDRAW_SPEED if withdraw else GoblinTactics.FLANK_SPEED
 	if withdraw: candidates.assign([-facing,(-facing+side*0.5).normalized(),(-facing-side*0.5).normalized()])
-	else: candidates.assign([side,-side])
+	else: candidates.assign([(side+facing*0.30).normalized(),(-side+facing*0.30).normalized(),side,-side])
 	for heading in candidates:
 		if _goblin_path_clear(threat,actor,heading*speed*(GoblinTactics.MANEUVER_END-GoblinTactics.RECOVERY_REST)): return heading
 	return Vector2.ZERO
+
+func _start_goblin_attack(threat: Dictionary,actor: MonsterActor,mode: float,facing: Vector2,delta: float) -> void:
+	threat.step_clock=mode
+	threat.cooldown=0.0
+	if not GoblinTactics.can_remember_hit(mode): threat.lunge=0.0
+	var attack:=goblin_profile(mode)
+	threat.windup=attack.tell
+	threat.aim=facing
+	actor.warning_range=attack.reach
+	actor.warning_cone=attack.cone
+	actor.show_guard(false)
+	actor.show_evade(-1.0)
+	actor.facing=facing
+	actor.drive(Vector2.ZERO,0.0,delta)
+	actor.show_warning(threat.windup,attack.tell,facing)
+	threat.position=actor.global_position
 
 func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER:
@@ -832,7 +851,15 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		if threat.windup>0.0: return false
 		# Legacy in-flight saves finish their exact old quick attack.
 		if threat.step_clock==GoblinTactics.LEGACY: threat.step_clock=GoblinTactics.QUICK
-		return _impact(threat,actor,attack)
+		var connected: bool=_impact(threat,actor,attack)
+		# One follow-up at most: confirmed first quick contact, close
+		# exposed player, no recent-hit or poise pressure.
+		var chain_ok: bool=connected and threat.step_clock==GoblinTactics.QUICK and player.hp>0 and distance<=25.0 and player.velocity.length()<24.0 and not player.dodging and player.sword_guard_direction.is_zero_approx() and threat.hp>=4 and threat.lunge<=GoblinTactics.EPS and goblin_poise.phase(threat.id)==&""
+		if chain_ok and _goblin_select(threat,GoblinUtility.chain_scores(true))==GoblinUtility.CHAIN:
+			threat.step_clock=GoblinTactics.CHAIN_PENDING
+			threat.cooldown=GoblinTactics.CHAIN_GAP
+			threat.lunge=0.0
+		return connected
 	var detection: float=base.leash if threat.engaged else base.detect
 	if distance>detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
@@ -843,6 +870,33 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var closing_speed:=player.velocity.dot(-facing)
 	var front:=player.facing.dot(-facing)>=0.5
 	var health:=float(threat.hp)/float(base.hp)
+	var group_busy: bool=_nearby_goblin_committed(threat)
+	var opening: bool=player.visible_sword_opening(-facing) and not group_busy and goblin_poise.phase(threat.id)==&""
+	# A movement-only burst keeps its locked heading, no contact damage.
+	if threat.step_clock==GoblinTactics.RUSH and threat.cooldown>0.0:
+		var heading: Vector2=threat.aim
+		var travel:=GoblinTactics.RUSH_SPEED*GoblinTactics.rush_time(previous_cooldown,threat.cooldown)
+		if travel<=0.0 or not _goblin_path_clear(threat,actor,heading*travel): travel=0.0
+		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,GoblinTactics.EPS),delta)
+		actor.running=actor.moving and travel>0.0
+		actor.facing=heading
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return false
+	if threat.step_clock==GoblinTactics.CHAIN_PENDING:
+		if threat.cooldown>0.0:
+			actor.drive(Vector2.ZERO,0.0,delta)
+			threat.position=actor.global_position
+			return false
+		# Full new tell with a newly locked direction; never free damage.
+		if not group_busy and distance<=GoblinTactics.FOLLOW_REACH:
+			_start_goblin_attack(threat,actor,GoblinTactics.FOLLOWUP,facing,delta)
+		else:
+			threat.step_clock=GoblinTactics.FOLLOWUP
+			threat.cooldown=GoblinTactics.FOLLOW_COOLDOWN
+			actor.drive(Vector2.ZERO,0.0,delta)
+			threat.position=actor.global_position
+		return false
 	var recent_ready:=GoblinTactics.can_react_to_hit(threat,distance)
 	var recovery_ready: bool=GoblinTactics.pending(threat.step_clock) and not GoblinTactics.in_recovery(threat.step_clock,threat.cooldown,attack) and threat.cooldown>0.0
 	if recent_ready or recovery_ready:
@@ -856,8 +910,11 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 			flank=_goblin_maneuver_heading(threat,actor,facing,false)
 		if early and health<=0.43 and front and distance>=24.0 and distance<=43.0:
 			withdraw=_goblin_maneuver_heading(threat,actor,facing,true)
-		var scores:=GoblinUtility.recovery_scores(distance,health,closing,front,recent_ready,clear_escape,not flank.is_zero_approx(),not withdraw.is_zero_approx(),early)
+		var scores:=GoblinUtility.recovery_scores(distance,health,closing,front,recent_ready,clear_escape,not flank.is_zero_approx(),not withdraw.is_zero_approx(),early,opening)
 		var choice:=_goblin_select(threat,scores)
+		if choice==GoblinUtility.COUNTER:
+			_start_goblin_attack(threat,actor,GoblinTactics.FOLLOWUP,facing,delta)
+			return false
 		threat.step_clock=GoblinUtility.recovery_mode(threat.step_clock,choice)
 		if choice==GoblinUtility.REACTIVE:
 			threat.lunge=GoblinTactics.REACTIVE_GUARD_TIME
@@ -904,22 +961,23 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		actor.queue_redraw()
 		threat.position=actor.global_position
 		return false
-	var group_busy:=_nearby_goblin_committed(threat)
 	if threat.cooldown<=0.0 and not group_busy and distance<=base.reach:
-		var scores:=GoblinUtility.attack_scores(threat.step_clock,distance,health,closing_speed,front)
+		var scores:=GoblinUtility.attack_scores(threat.step_clock,distance,health,closing_speed,front,opening)
 		var choice:=_goblin_select(threat,scores)
-		threat.step_clock=GoblinUtility.attack_mode(threat.step_clock,choice)
-		if not GoblinTactics.can_remember_hit(threat.step_clock): threat.lunge=0.0
-		attack=goblin_profile(threat.step_clock)
-		threat.windup=attack.tell
-		threat.aim=facing
-		actor.warning_range=attack.reach
-		actor.warning_cone=attack.cone
-		actor.facing=facing
-		actor.drive(Vector2.ZERO,0.0,delta)
-		actor.show_warning(threat.windup,attack.tell,facing)
-		threat.position=actor.global_position
+		_start_goblin_attack(threat,actor,GoblinUtility.attack_mode(threat.step_clock,choice),facing,delta)
 		return false
+	if threat.cooldown<=0.0 and not group_busy and threat.step_clock!=GoblinTactics.RUSH and distance>=56.0 and distance<=96.0 and closing_speed< -24.0:
+		var path_clear: bool=_goblin_path_clear(threat,actor,facing*GoblinTactics.RUSH_DISTANCE)
+		var scores:=GoblinUtility.pursuit_scores(threat.step_clock,distance,closing_speed,path_clear)
+		if _goblin_select(threat,scores)==GoblinUtility.RUSH:
+			threat.step_clock=GoblinTactics.RUSH
+			threat.cooldown=GoblinTactics.RUSH_COOLDOWN
+			threat.lunge=0.0
+			threat.aim=facing
+			actor.drive(Vector2.ZERO,0.0,delta)
+			actor.facing=facing
+			threat.position=actor.global_position
+			return false
 	var intent:=GoblinTactics.motion(threat.step_clock,threat.cooldown,distance,group_busy,attack)
 	_move_goblin(threat,actor,facing,distance,intent,delta)
 	return false

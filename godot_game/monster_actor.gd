@@ -240,10 +240,31 @@ func goblin_pose() -> Dictionary:
 		pose.weapon_angle=lerp_angle(facing.angle(),PI*0.5,weight)
 		return pose
 	var heavy:=is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL)
+	var follow:=is_equal_approx(_warn_duration,GoblinTactics.FOLLOW_TELL)
+	if follow and (_warn_time>0.0 or swing>0.0):
+		var preparing:=_warn_time>0.0
+		var d:=_warn_aim if preparing else attack_facing
+		var t:=1.0-_warn_time/GoblinTactics.FOLLOW_TELL if preparing else 1.0-swing/0.24
+		var pose:=Pose.sample(Pose.IDLE,d,0.0)
+		var arc:=1.70*smoothstep(0.0,0.90,t) if preparing else -1.35*sin(PI*t)
+		pose.action=&"goblin_followup" if preparing else &"goblin_followup_impact"
+		pose.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+arc)*(10.0 if preparing else 12.0)
+		pose.weapon_angle=d.angle()+arc
+		pose.body=(-d*2.5 if preparing else d*3.0)*sin(PI*clampf(t,0.0,1.0))
+		pose.angle=arc*0.12
+		return pose
 	if _warn_time>0.0: return Pose.sample(Pose.GOBLIN_HEAVY if heavy else Pose.GOBLIN,_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
 	if swing>0.0: return Pose.sample(Pose.GOBLIN_HEAVY_IMPACT if heavy else Pose.SWORD,attack_facing,1.0-swing/0.24)
 	if guarding: return Pose.goblin_brace(facing)
 	if evade_progress>=0.0: return Pose.sample(Pose.GOBLIN_EVADE,facing,evade_progress)
+	if running and moving:
+		var pose:=Pose.sample(Pose.IDLE,facing,0.0)
+		pose.action=&"goblin_rush"
+		pose.body=facing*4.0+Vector2(0,1.5)
+		pose.angle=facing.x*0.22
+		pose.hand=Vector2(0,-9)-facing*9.0
+		pose.weapon_angle=(-facing).angle()
+		return pose
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
 func render_goblin_pose() -> Dictionary:

@@ -21,9 +21,22 @@ const QUICK_FLANK:=13.0
 const HEAVY_FLANK:=14.0
 const QUICK_WITHDRAW:=15.0
 const HEAVY_WITHDRAW:=16.0
-const MODES:=[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0]
+# Bounded movement, a two-hit promise, and the actual second tell.
+const RUSH:=17.0
+const CHAIN_PENDING:=19.0
+const FOLLOWUP:=21.0
+const MODES:=[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,19.0,21.0]
+const RUSH_COOLDOWN:=0.72
+const RUSH_START:=0.10
+const RUSH_END:=0.42
+const RUSH_SPEED:=150.0
+const RUSH_DISTANCE:=48.0
+const CHAIN_GAP:=0.34
+const FOLLOW_TELL:=0.40
+const FOLLOW_COOLDOWN:=1.12
+const FOLLOW_REACH:=40.0
 const MANEUVER_END:=0.58
-const FLANK_SPEED:=52.0
+const FLANK_SPEED:=70.0
 const WITHDRAW_SPEED:=72.0
 const HEAVY_TELL:=0.64
 const QUICK_COOLDOWN:=0.96
@@ -38,7 +51,7 @@ const RETREAT_SPEED:=82.0
 const ORBIT_SPEED:=42.0
 const GUARD_END:=0.54
 const GUARD_CONE:=0.65
-# Goblins never lunge. Their existing species-specific lunge field is
+# Pursuit uses cooldown, not the species-specific lunge field, which is
 # a bounded recent-hit memory, or the reactive guard clock while in
 # mode 11/12. A hit can inform a later decision, not prevent itself.
 const HIT_MEMORY:=1.10
@@ -61,7 +74,13 @@ static func attack_mode(mode: float) -> float:
 	return HEAVY if int(mode)%2==0 else QUICK
 
 static func cooldown_for(mode: float) -> float:
+	if mode==RUSH: return RUSH_COOLDOWN
+	if mode==CHAIN_PENDING: return CHAIN_GAP
+	if mode==FOLLOWUP: return FOLLOW_COOLDOWN
 	return HEAVY_COOLDOWN if attack_mode(mode)==HEAVY else QUICK_COOLDOWN
+
+static func rush_time(previous: float,current: float) -> float:
+	return maxf(0.0,minf(RUSH_COOLDOWN-current,RUSH_END)-maxf(RUSH_COOLDOWN-previous,RUSH_START))
 
 static func elapsed(mode: float,cooldown: float) -> float:
 	return cooldown_for(mode)-cooldown
@@ -121,12 +140,16 @@ static func mitigates(threat: Dictionary,toward_source: Vector2,heavy: bool) -> 
 
 static func profile(base: Dictionary, mode: float) -> Dictionary:
 	var result:=base.duplicate()
-	if attack_mode(mode)==HEAVY:
+	if mode==RUSH or mode==CHAIN_PENDING:
+		result.cooldown=cooldown_for(mode)
+	elif mode==FOLLOWUP:
+		result.merge({"reach":FOLLOW_REACH,"cone":0.70,"tell":FOLLOW_TELL,"cooldown":FOLLOW_COOLDOWN,"damage":1},true)
+	elif attack_mode(mode)==HEAVY:
 		result.merge({"reach":38.0,"cone":0.40,"tell":HEAVY_TELL,"cooldown":HEAVY_COOLDOWN,"damage":2},true)
 	return result
 
 static func defended(mode: float) -> bool:
-	return mode in [QUICK_GUARD,HEAVY_GUARD,QUICK_EVADE,HEAVY_EVADE,QUICK_REACTIVE_GUARD,HEAVY_REACTIVE_GUARD,QUICK_WITHDRAW,HEAVY_WITHDRAW]
+	return mode in [QUICK_GUARD,HEAVY_GUARD,QUICK_EVADE,HEAVY_EVADE,QUICK_REACTIVE_GUARD,HEAVY_REACTIVE_GUARD,QUICK_WITHDRAW,HEAVY_WITHDRAW,FOLLOWUP]
 
 static func maneuver(mode: float) -> bool:
 	return mode in [QUICK_FLANK,HEAVY_FLANK,QUICK_WITHDRAW,HEAVY_WITHDRAW]

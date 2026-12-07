@@ -125,6 +125,13 @@ func set_dagger_presentation(action: StringName,aim: Vector2,progress_value: flo
 	queue_redraw()
 	combat_pose_changed.emit()
 
+# Observable normal-sword follow-through pointed away from this enemy.
+# Never expose input, buffered commands, future contacts or hidden resources.
+func visible_sword_opening(toward_enemy: Vector2) -> bool:
+	if equipped_view!=&"sword" or _combo_move<1 or _combo_move>=SwordCombo.FOCUS or dodging or not sword_guard_direction.is_zero_approx(): return false
+	var contact: float=SwordCombo.MOVES[_combo_move-1].contact
+	return _combo_progress>=contact+0.08 and _combo_aim.dot(toward_enemy.normalized())<0.20
+
 func combat_pose() -> Dictionary:
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
 	if not sword_guard_direction.is_zero_approx(): return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)

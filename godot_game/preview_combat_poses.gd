@@ -470,6 +470,44 @@ func preview_goblin_utility() -> void:
 	await step(9)
 	await shot("63-utility-committed-flank")
 
+func preview_goblin_pressure() -> void:
+	world.free()
+	await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	var g: Dictionary=world.combat.threats[4]
+	world.player.position=g.actor.position+Vector2(0,60)
+	Input.action_press(&"move_down"); await step(1)
+	Input.action_release(&"move_down")
+	await step(15)
+	if g.actor.goblin_pose().action!=&"goblin_rush": errors.append("live rush pose missing")
+	await shot("64-goblin-rush")
+	world.free(); await process_frame
+	world=Scene.instantiate()
+	world.boot_mode=&"fresh"; world.persistence_enabled=false
+	root.add_child(world)
+	world.set_process(false); world.set_physics_process(false); world.clock.set_process(false)
+	world.stream.ensure_region(&"hollow")
+	world.player.position=Cave.OUTSIDE_PORTAL
+	world._interact(); await step(2)
+	g=world.combat.threats[4]
+	world.player.position=g.actor.position+Vector2(0,22)
+	world.player.facing=Vector2.UP
+	await step(1); await step(28)
+	for i in range(30):
+		if g.windup>0.0: break
+		await step(1)
+	await step(12)
+	if g.actor.goblin_pose().action!=&"goblin_followup": errors.append("live reverse tell missing")
+	await shot("65-goblin-second-tell")
+	await step(14)
+	await shot("66-goblin-second-contact")
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): folder=arg.trim_prefix("--output=")
@@ -550,6 +588,7 @@ func run() -> void:
 	world._developer_action(&"reset")
 	world.developer_panel.close()
 	await preview_goblin_utility()
+	await preview_goblin_pressure()
 	var proof:={"shots":shots,"errors":errors,"method":"actual rendered Godot game frames; fixture start only; no final visual acceptance","godot":Engine.get_version_info().string}
 	var file:=FileAccess.open(folder.path_join("preview.json"),FileAccess.WRITE)
 	if file==null: errors.append("preview json")
