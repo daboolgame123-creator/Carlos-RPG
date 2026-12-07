@@ -444,6 +444,44 @@ const GUARDIAN_ESCALATION_HP := GuardianTactics.ESCALATION_HP
 static func guardian_profile(mode: float) -> Dictionary:
 	return GuardianTactics.profile(mode,SPECIES[&"guardian"])
 
+# Share the actual wall/floor/leash rule with the charge preview.
+func _guardian_charge_blocked(threat: Dictionary,actor: MonsterActor,origin: Vector2,motion: Vector2) -> bool:
+	var destination:=origin+motion
+	var transform:=actor.global_transform
+	transform.origin=origin
+	return not Cave.contains_floor(destination) or destination.distance_to(threat.home)>SPECIES[&"guardian"].leash or actor.test_move(transform,motion)
+
+func _guardian_cue_travel(threat: Dictionary,actor: MonsterActor,delta: float) -> float:
+	# Same bounded steps as the live rush at the normal combat tick.
+	# Cap work during unusual frame deltas; never predict through a wall.
+	var dt:=clampf(delta,1.0/60.0,GuardianTactics.CHARGE_TIME)
+	var elapsed:=0.0
+	var distance:=0.0
+	while elapsed<GuardianTactics.CHARGE_TIME-GuardianTactics.EPS:
+		var step_time:=minf(dt,GuardianTactics.CHARGE_TIME-elapsed)
+		var motion: Vector2=threat.aim*GuardianTactics.CHARGE_SPEED*step_time
+		var origin: Vector2=actor.global_position+threat.aim*distance
+		if _guardian_charge_blocked(threat,actor,origin,motion): break
+		distance+=motion.length()
+		elapsed+=step_time
+	return distance
+
+func _refresh_guardian_cue(threat: Dictionary,actor: MonsterActor,profile: Dictionary,delta: float,force:=false) -> void:
+	actor.guardian_cue_refresh=maxf(0.0,actor.guardian_cue_refresh-delta)
+	if not force and actor.guardian_cue_refresh>0.0: return
+	var travel:=_guardian_cue_travel(threat,actor,delta) if threat.step_clock==GuardianTactics.CHARGE else 0.0
+	var samples:=GuardianTactics.cue_points(threat.step_clock,threat.aim,profile.reach,profile.cone,travel)
+	var points:=PackedVector2Array()
+	for point in samples:
+		var anchor:=GuardianTactics.cue_anchor(threat.step_clock,point,threat.aim,travel)
+		var target:=actor.global_position+point
+		# Same static obstruction test as actual damage; no cracks on
+		# the other side of cave walls or in non-walkable floor cells.
+		if Cave.contains_floor(target) and not _blocked(actor.global_position+anchor,target):
+			points.append(point)
+	actor.show_guardian_cue(points,travel)
+	actor.guardian_cue_refresh=0.12
+
 func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	var base: Dictionary = SPECIES[&"guardian"]
 	var target := player.global_position
@@ -465,7 +503,9 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 		actor.show_warning(threat.windup,locked.tell,threat.aim)
 		actor.drive(Vector2.ZERO,0.0,delta)
 		threat.position = actor.global_position
-		if threat.windup>0.0: return false
+		if threat.windup>0.0:
+			_refresh_guardian_cue(threat,actor,locked,delta)
+			return false
 		if threat.step_clock==GuardianTactics.CHARGE:
 			# A fully announced, physically moving attack. Its direction
 			# was locked at the start of the tell, never follows input.
@@ -504,6 +544,7 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 		actor.drive(Vector2.ZERO,0.0,delta)
 		actor.show_guardian(next_mode,-1.0,0.0)
 		actor.show_warning(threat.windup,attack.tell,facing)
+		_refresh_guardian_cue(threat,actor,attack,delta,true)
 		if next_mode==GuardianTactics.CHARGE: hit_audio.trigger(CombatAudio.GUARDIAN_WINDUP)
 	else:
 		_approach(threat,actor,attack,facing,offset.length(),delta)
@@ -523,11 +564,9 @@ func _finish_guardian_charge(threat: Dictionary,actor: MonsterActor) -> void:
 func _step_guardian_charge(threat: Dictionary,actor: MonsterActor,delta: float) -> bool:
 	var origin:=actor.global_position
 	var motion: Vector2=threat.aim*GuardianTactics.CHARGE_SPEED*minf(delta,threat.lunge)
-	var destination:=origin+motion
 	# Swept collision and floor/leash bounds. Stop at the first wall
 	# instead of sliding around it or chasing the player after commitment.
-	var blocked: bool=not Cave.contains_floor(destination) or destination.distance_to(threat.home)>SPECIES[&"guardian"].leash or actor.test_move(actor.global_transform,motion)
-	if blocked:
+	if _guardian_charge_blocked(threat,actor,origin,motion):
 		_finish_guardian_charge(threat,actor)
 		hit_audio.trigger(CombatAudio.GUARDIAN_SLAM)
 		return false

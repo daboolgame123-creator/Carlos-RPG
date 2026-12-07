@@ -21,6 +21,18 @@ var evade_progress:=-1.0
 var guardian_mode:=0.0
 var guardian_charge_progress:=-1.0
 var guardian_recovery:=0.0
+var guardian_cue_points:=PackedVector2Array()
+var guardian_cue_travel:=0.0
+var guardian_cue_refresh:=0.0
+
+func guardian_cue_active() -> bool:
+	return kind==&"guardian" and hp>0 and _warn_time>0.0 and not guardian_cue_points.is_empty()
+
+func show_guardian_cue(points: PackedVector2Array,travel: float) -> void:
+	guardian_cue_points=points
+	guardian_cue_travel=travel
+	queue_redraw()
+	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 
 func show_guardian(mode: float,charge_progress: float,recovery: float) -> void:
 	if guardian_mode==mode and guardian_charge_progress==charge_progress and guardian_recovery==recovery: return
@@ -54,6 +66,7 @@ func enable_warning_contrast() -> void:
 	add_child(_warning_overlay)
 	_warning_overlay.draw.connect(func() -> void:
 		if uses_ground_warning() and hp > 0 and (_warn_time > 0.0 or swing > 0.0): _draw_warning(_warning_overlay)
+		elif guardian_cue_active(): _draw_guardian_cue(_warning_overlay)
 		elif physical_archer and hp>0 and archer_pose().red:
 			# A small unshaded accent on the bow itself, not a ground tell
 			# or another expensive dynamic cave light.
@@ -94,6 +107,10 @@ func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
 	if (_warn_time>0.0)==(remaining>0.0) and is_equal_approx(_warn_time, remaining) and _warn_aim == aim and _warn_duration == duration:
 		return
 	_warn_time = remaining
+	if kind==&"guardian" and remaining<=0.0:
+		guardian_cue_points.clear()
+		guardian_cue_refresh=0.0
+		guardian_cue_travel=0.0
 	_warn_duration = duration
 	_warn_aim = aim
 	queue_redraw()
@@ -114,6 +131,7 @@ func _draw() -> void:
 		return
 	if uses_ground_warning() and (_warn_time > 0.0 or swing > 0.0) and not is_instance_valid(_warning_overlay):
 		_draw_warning()
+	if guardian_cue_active() and not is_instance_valid(_warning_overlay): _draw_guardian_cue(self)
 	if kind == &"wolf":
 		_draw_wolf()
 		draw_set_transform(Vector2.ZERO)
@@ -305,6 +323,27 @@ func guardian_pose() -> Dictionary:
 		return Pose.guardian_attack(guardian_mode,&"recover",facing,1.0-guardian_recovery/float(p.cooldown))
 	return Pose.guardian_attack(guardian_mode,&"idle",facing,0.0)
 
+# Jagged stone fractures/gravel instead of a continuous ring, cone, or arrow.
+# The far tips lie on the sampled footprint; every branch grows inward.
+func _draw_guardian_cue(painter: Node2D) -> void:
+	var t:=clampf(1.0-_warn_time/maxf(_warn_duration,0.001),0.0,1.0)
+	var intensity:=lerpf(0.62,0.94,t)
+	var tint:=Color(1.0,0.69,0.39,intensity)
+	if guardian_mode==GuardianTactics.SLAM: tint=Color(1.0,0.55,0.28,intensity)
+	for i in range(guardian_cue_points.size()):
+		var point:=guardian_cue_points[i]
+		var anchor:=GuardianTactics.cue_anchor(guardian_mode,point,_warn_aim,guardian_cue_travel)
+		var outward:=(point-anchor).normalized()
+		var side:=outward.orthogonal()*float(1 if i%2==0 else -1)
+		var length:=7.0+float(i%3)*2.0
+		var start:=point-outward*length
+		var bend:=point-outward*4.0+side*2.0
+		painter.draw_polyline(PackedVector2Array([start,bend,point]),Color(0.12,0.09,0.08,0.88),3.0)
+		painter.draw_polyline(PackedVector2Array([start,bend,point]),tint,1.35)
+		if guardian_mode==GuardianTactics.SLAM or guardian_mode==GuardianTactics.CHARGE:
+			var chip:=point-outward*3.0-side*2.0
+			painter.draw_rect(Rect2(chip.round(),Vector2(2,2)),Color(0.95,0.78,0.53,intensity*0.72))
+
 func _draw_guardian() -> void:
 	var pose:=guardian_pose()
 	# Debris appears only after an actual radial impact, never a warning
@@ -313,7 +352,7 @@ func _draw_guardian() -> void:
 		var t: float=pose.progress
 		for i in range(16):
 			var d:=Vector2.from_angle(float(i)*TAU/16.0)
-			var radial:=d*(lerpf(24.0,63.0,t)+float(i%3)*3.0)
+			var radial:=d*minf(warning_range,lerpf(24.0,warning_range,t)+float(i%3)*3.0)
 			draw_line(radial-d*8.0,radial,Color(0.73,0.59,0.39,(1.0-t)*0.72),3.0)
 			draw_rect(Rect2(radial.round(),Vector2(3,2)),Color(0.80,0.70,0.52,1.0-t))
 	elif pose.action==&"charge":

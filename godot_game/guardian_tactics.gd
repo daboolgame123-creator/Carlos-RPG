@@ -47,3 +47,41 @@ static func valid(threat: Dictionary,base: Dictionary) -> bool:
 	if threat.lunge>0.0:
 		if mode!=CHARGE or not threat.engaged or threat.hp<=0 or threat.windup>0.0 or threat.cooldown>0.0 or threat.lunge>CHARGE_TIME+EPS: return false
 	return true
+
+
+# World-space attack footprints, not the acquisition range. Samples are
+# sparse surface details, with a maximum radius taken from the combat profile.
+static func cue_anchor(mode: float,point: Vector2,aim: Vector2,travel: float) -> Vector2:
+	if mode!=CHARGE: return Vector2.ZERO
+	return aim*clampf(point.dot(aim),0.0,travel)
+
+static func cue_points(mode: float,aim: Vector2,reach: float,cone: float,travel: float) -> PackedVector2Array:
+	var points:=PackedVector2Array()
+	if mode==IDLE: return points
+	if mode==CHARGE:
+		# The damage region is the capsule swept by the moving center,
+		# not the 96-unit acquisition cone.
+		var side:=aim.orthogonal()
+		for i in range(7):
+			var center:=aim*travel*float(i)/6.0
+			points.append(center+side*CHARGE_RADIUS)
+			points.append(center-side*CHARGE_RADIUS)
+		for i in range(1,6):
+			var angle:=lerpf(-PI/2.0,PI/2.0,float(i)/6.0)
+			points.append(aim*travel+aim.rotated(angle)*CHARGE_RADIUS)
+			points.append(-aim.rotated(angle)*CHARGE_RADIUS)
+		return points
+	if mode==SLAM:
+		for i in range(18):
+			var dir:=Vector2.from_angle(float(i)*TAU/18.0)
+			points.append(dir*reach)
+			if i%2==0: points.append(dir.rotated(0.14)*reach*0.56)
+		return points
+	var half:=acos(clampf(cone,-1.0,1.0))
+	for i in range(11):
+		var dir:=aim.rotated(lerpf(-half,half,float(i)/10.0))
+		points.append(dir*reach)
+		if i%2==0: points.append(dir*reach*0.63)
+	for side in [-1.0,1.0]:
+		points.append(aim.rotated(half*float(side))*reach*0.34)
+	return points

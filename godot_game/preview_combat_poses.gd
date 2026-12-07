@@ -210,6 +210,7 @@ func preview_guardian() -> void:
 	if boss.step_clock!=1.0 or boss.actor.guardian_pose().action!=&"prepare" or boss.actor.uses_ground_warning():
 		errors.append("guardian sweep body preview missing")
 		return
+	if not boss.actor.guardian_cue_active(): errors.append("guardian sweep range cue missing")
 	await shot("26-guardian-sweep-prepare")
 	for i in range(40):
 		if boss.actor.guardian_pose().action==&"impact": break
@@ -225,6 +226,7 @@ func preview_guardian() -> void:
 		errors.append("guardian slam preview missing")
 		return
 	await step(37)
+	if not boss.actor.guardian_cue_active(): errors.append("guardian slam range cue missing")
 	await shot("28-guardian-slam-raised")
 	world.player.position=Cave.GUARDIAN_HOME+Vector2(0,-72)
 	for i in range(30):
@@ -244,6 +246,7 @@ func preview_guardian() -> void:
 		errors.append("guardian phase two charge preview missing")
 		return
 	await step(32)
+	if not boss.actor.guardian_cue_active(): errors.append("guardian charge range cue missing")
 	await shot("30-guardian-charge-prepare")
 	world.player.position=Cave.GUARDIAN_HOME+Vector2(60,-72)
 	for i in range(50):

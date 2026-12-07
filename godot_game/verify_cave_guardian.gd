@@ -47,8 +47,31 @@ func roundtrip(n: Node, label: String) -> Node:
 	expect(restored.load_result.ok and restored._snapshot.capture(restored)==state,label+" resume parity")
 	return restored
 
+func verify_cue_geometry(base: Dictionary) -> void:
+	for mode: float in [Guardian.SWEEP,Guardian.SLAM,Guardian.FOLLOWUP,Guardian.LEGACY_THRUST,Guardian.CHARGE]:
+		var profile:=Guardian.profile(mode,base)
+		var aim:=Vector2(3,4).normalized()
+		var travel:=Guardian.CHARGE_SPEED*Guardian.CHARGE_TIME if mode==Guardian.CHARGE else 0.0
+		var points:=Guardian.cue_points(mode,aim,profile.reach,profile.cone,travel)
+		var within:=true
+		var farthest:=0.0
+		for point in points:
+			if mode==Guardian.CHARGE:
+				within=within and point.distance_to(Guardian.cue_anchor(mode,point,aim,travel))<=Guardian.CHARGE_RADIUS+0.001
+				farthest=maxf(farthest,point.dot(aim))
+			else:
+				within=within and point.length()<=float(profile.reach)+0.001 and point.normalized().dot(aim)>=float(profile.cone)-0.001
+				farthest=maxf(farthest,point.length())
+		var extent:=travel+Guardian.CHARGE_RADIUS if mode==Guardian.CHARGE else float(profile.reach)
+		expect(points.size()>=12 and within and is_equal_approx(farthest,extent),"cue footprint mismatch: "+str(mode))
+	var short_points:=Guardian.cue_points(Guardian.CHARGE,Vector2.RIGHT,96.0,0.94,18.0)
+	var max_x:=0.0
+	for point in short_points: max_x=maxf(max_x,point.x)
+	expect(is_equal_approx(max_x,18.0+Guardian.CHARGE_RADIUS),"wall-truncated cue still advertises full charge")
+
 func run() -> void:
 	var base: Dictionary=Combat.SPECIES[&"guardian"]
+	verify_cue_geometry(base)
 	expect(Guardian.choose(Guardian.SWEEP,18,36.0)==Guardian.SLAM and Guardian.choose(Guardian.SLAM,12,72.0)==Guardian.CHARGE,"phase transition selection")
 	expect(Guardian.choose(Guardian.CHARGE,12,36.0)==Guardian.FOLLOWUP and Guardian.choose(Guardian.CHARGE,12,80.0)==Guardian.SLAM,"no consecutive charge")
 	var fixture: Dictionary={"step_clock":Guardian.CHARGE,"hp":12,"windup":0.0,"cooldown":0.0,"lunge":0.2,"engaged":true}
@@ -100,14 +123,16 @@ func run() -> void:
 	await step(n,1)
 	expect(threat.step_clock==1.0 and is_equal_approx(threat.windup,0.70) and threat.aim.x>0.9,"first sweep tell")
 	expect(threat.actor.warning_range==54.0 and threat.actor.warning_cone==0.40 and threat.actor.guardian_pose().action==&"prepare","sweep geometry/physical tell")
+	expect(threat.actor.guardian_cue_active(),"sweep footprint cue missing")
 	var aim: Vector2 = threat.aim
 	var hp: int = n.player.hp
 	Input.action_press(&"move_down")
 	await step(n,36)
 	Input.action_release(&"move_down")
-	expect(threat.aim==aim,"sweep retargeted during tell")
+	expect(threat.aim==aim and threat.actor.guardian_cue_active(),"sweep retargeted or lost cue during tell")
 	await step(n,8)
 	expect(n.player.hp==hp and threat.cooldown>0.0,"physical dodge failed")
+	expect(not threat.actor.guardian_cue_active() and threat.actor.guardian_cue_points.is_empty(),"sweep warning persisted after impact")
 	var recovery_position: Vector2 = threat.position
 	n.player.position = threat.position+Vector2(36,0)
 	await step(n,15)
@@ -117,10 +142,13 @@ func run() -> void:
 		if threat.windup>0.0: break
 	expect(threat.step_clock==2.0 and is_equal_approx(threat.windup,0.90),"second slam tell")
 	expect(threat.actor.warning_range==63.0 and threat.actor.warning_cone==-1.0 and threat.actor.guardian_pose().action==&"prepare","slam visual geometry")
+	expect(threat.actor.guardian_cue_active(),"slam footprint cue missing")
 	n = await roundtrip(n,"slam-windup")
 	threat = guardian(n)
 	expect(threat.step_clock==2.0 and threat.actor.warning_range==63.0 and threat.actor.warning_cone==-1.0 and threat.windup>0.0,"resume lost locked slam")
-	await step(n,56)
+	await step(n,1)
+	expect(threat.actor.guardian_cue_active(),"restored slam did not rebuild derived footprint")
+	await step(n,55)
 	expect(n.player.hp==hp-3,"standing within slam damage incorrect")
 	# Real sword input wounds the boss; native settlement below isolates
 	# permanent reward tests from human timing/balance.
@@ -145,6 +173,7 @@ func run() -> void:
 		if threat.windup>0.0 and threat.step_clock==Guardian.CHARGE: break
 	expect(threat.step_clock==Guardian.CHARGE and is_equal_approx(threat.windup,0.90),"escalated charge tell missing")
 	expect(threat.actor.warning_range==96.0 and threat.actor.warning_cone==0.94 and threat.aim.y < -0.9 and threat.actor.guardian_pose().action==&"prepare","charge geometry/physical tell")
+	expect(threat.actor.guardian_cue_active() and is_equal_approx(threat.actor.guardian_cue_travel,72.0),"open charge cue missing or wrong travel")
 	var third_state: Dictionary = n._snapshot.capture(n)
 	var third_hp: int = n.player.hp
 	var third_aim: Vector2 = threat.aim
@@ -160,7 +189,10 @@ func run() -> void:
 	n=await roundtrip(n,"charge-windup")
 	threat=guardian(n)
 	expect(threat.step_clock==Guardian.CHARGE and threat.actor.warning_range==96.0 and threat.aim==third_aim,"charge tell not restored")
-	await step(n,54)
+	await step(n,1)
+	expect(threat.actor.guardian_cue_active() and is_equal_approx(threat.actor.guardian_cue_travel,72.0),"restored charge cue lost")
+	await step(n,53)
+	expect(not threat.actor.guardian_cue_active(),"charge cue persisted into movement")
 	expect(threat.lunge>0.0 and threat.windup==0.0 and threat.position==charge_origin and threat.actor.guardian_pose().action==&"charge","charge did not start after committed tell")
 	await step(n,6)
 	expect(threat.position.distance_to(charge_origin)>10.0 and threat.lunge>0.0 and n.player.hp==third_hp,"charge motion/early damage")
@@ -206,6 +238,8 @@ func run() -> void:
 	wall.add_child(collider)
 	n.add_child(wall)
 	await physics_frame; await physics_frame
+	await step(n,1)
+	expect(threat.actor.guardian_cue_active() and threat.actor.guardian_cue_travel>6.0 and threat.actor.guardian_cue_travel<30.0,"wall did not clip charge preview")
 	for i in range(90):
 		await step(n,1)
 		if threat.cooldown>0.0: break
