@@ -479,6 +479,12 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 		return hurt
 	if threat.step_clock==GuardianTactics.CHARGE and threat.lunge>0.0:
 		return _step_guardian_charge(threat,actor,delta)
+	# A committed opening cannot be canceled by losing line of sight.
+	# Only the explicit world/territory disengage above can release it.
+	if threat.cooldown > 0.0:
+		actor.drive(Vector2.ZERO,0.0,delta)
+		threat.position = actor.global_position
+		return false
 	var detection: float = base.leash if threat.engaged else base.detect
 	if offset.length() > detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
@@ -486,11 +492,6 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 	if not threat.engaged:
 		_notify("حارس الصخر — راقب المطرقة وحركة جسده، ثم هاجم أثناء تعافيه.")
 	threat.engaged = true
-	# An opening is a real action lock, even after a missed charge.
-	if threat.cooldown > 0.0:
-		actor.drive(Vector2.ZERO,0.0,delta)
-		threat.position = actor.global_position
-		return false
 	var next_mode:=GuardianTactics.choose(threat.step_clock,threat.hp,offset.length())
 	var attack:=guardian_profile(next_mode)
 	if offset.length() <= attack.reach:

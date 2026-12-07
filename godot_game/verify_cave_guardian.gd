@@ -189,7 +189,7 @@ func run() -> void:
 	var recovery: Vector2=threat.position
 	var traveled: float=recovery.distance_to(charge_origin)
 	expect(traveled>=60.0 and traveled<=72.5 and (recovery-charge_origin).normalized().dot(third_aim)>0.999,"charge not physical/bounded/locked")
-	await step(n,10)
+	await step(n,16)
 	expect(threat.position==recovery and threat.cooldown>0.0 and threat.actor.guardian_pose().action==&"recover","charge recovery chased or pose lost")
 	print("CARLOS_GUARDIAN_CHARGE ",JSON.stringify({"distance":traveled,"standing_damage":2,"lateral_damage":third_hp-n.player.hp,"recovery":Guardian.CHARGE_RECOVERY}))
 	# A wall introduced after commitment must stop the same real motion.
@@ -206,8 +206,13 @@ func run() -> void:
 	wall.add_child(collider)
 	n.add_child(wall)
 	await physics_frame; await physics_frame
-	await step(n,90)
-	expect(threat.position.distance_to(charge_origin)<30.0 and threat.lunge==0.0 and threat.cooldown>0.0 and n.player.hp==third_hp,"charge went through a wall or damaged through it")
+	for i in range(90):
+		await step(n,1)
+		if threat.cooldown>0.0: break
+	var stopped: Vector2=threat.position
+	expect(stopped.distance_to(charge_origin)>6.0 and stopped.distance_to(charge_origin)<30.0 and threat.lunge==0.0 and threat.cooldown>0.0 and n.player.hp==third_hp,"charge went through a wall or damaged through it")
+	await step(n,20)
+	expect(threat.position==stopped and threat.cooldown>0.0 and threat.actor.guardian_pose().action==&"recover","wall collision skipped recovery lock")
 	n.free(); await process_frame
 	n=game(third_state)
 	threat=guardian(n)
