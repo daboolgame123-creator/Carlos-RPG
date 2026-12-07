@@ -152,8 +152,27 @@ func _real_attacks() -> void:
 	await physics_frame
 	await physics_frame
 	var combat = game.combat
-	var original: Dictionary = game.progression.state.duplicate(true)
 	game.player.position = Vector2(2300, 306)
+	# The first ordinary combat tick activates dormant lifecycle encounters.
+	# That legitimately changes their HP/generation ledger, without awarding
+	# XP. Separate that event from the miss/occluded-hit assertions.
+	var before_spawn: Dictionary=game.progression.state.duplicate(true)
+	var lives_before: Dictionary=game.lifecycle.state.lives.duplicate(true)
+	game.lifecycle.advance(game.clock.hours,game.player.position)
+	var original: Dictionary=game.progression.state.duplicate(true)
+	var expected: Dictionary=before_spawn.duplicate(true)
+	var activated: Array[String]=[]
+	for threat in combat.all_threats():
+		var id: StringName=threat.id
+		if lives_before[id].generation==-1 and game.lifecycle.state.lives[id].generation==0:
+			activated.append(str(id))
+			var encounter: Dictionary=original.encounters[id]
+			_expect(encounter.baseline==threat.hp and encounter.remaining==threat.hp and encounter.cycle==0 and not encounter.settled and encounter.player_damage==0,"initial encounter awarded damage: "+str(id))
+			expected.encounters[id]=Progression._encounter(threat.hp,0)
+	_expect(not activated.is_empty() and original!=before_spawn,"lifecycle fixture did not reproduce initial ledger change")
+	_expect(original==expected,"initial lifecycle activation changed progression beyond new encounter records")
+	_expect(game.world_audit().valid,"lifecycle activation broke conservation")
+	print("CARLOS_PROGRESSION_INITIAL_ACTIVATION ",JSON.stringify({"activated":activated,"xp_before":before_spawn.total_xp,"xp_after":original.total_xp,"mastery_unchanged":original.masteries==before_spawn.masteries,"only_encounters_changed":original==expected}))
 	combat.attack(Vector2.DOWN)
 	for frame in 5: combat.tick(1.0/60.0)
 	_expect(game.progression.state == original, "swinging into air awarded XP")

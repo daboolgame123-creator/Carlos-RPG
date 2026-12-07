@@ -54,6 +54,18 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-special-test-user'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_special.gd -- "--output=$PWD/combat-proof"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify progression ranks, previews and authentic legacy saves
+        if: startsWith(github.ref_name, 'feature/godot-08d5-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-08E1B-progression'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_progression.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Measure real cave-earned progression and weapon costs
+        if: startsWith(github.ref_name, 'feature/godot-08d5-')
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-08E1-balance'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat_balance.gd -- "--output=$PWD/combat-proof/balance"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify pose sampling and rendered combat animation frames
         if: startsWith(github.ref_name, 'feature/godot-08d1-') || startsWith(github.ref_name, 'feature/godot-08d2-') || startsWith(github.ref_name, 'feature/godot-08d3-') || startsWith(github.ref_name, 'feature/godot-08d4-') || startsWith(github.ref_name, 'feature/godot-08d5-')
         timeout-minutes: 4
@@ -132,18 +144,6 @@ jobs:
             & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://verify_$test.gd" -- "--output=$PWD/combat-proof/$test"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Verify progression ranks, previews and authentic legacy saves
-        if: startsWith(github.ref_name, 'feature/godot-08d5-')
-        run: |
-          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-08E1B-progression'
-          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_progression.gd
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Measure real cave-earned progression and weapon costs
-        if: startsWith(github.ref_name, 'feature/godot-08d5-')
-        run: |
-          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-08E1-balance'
-          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_combat_balance.gd -- "--output=$PWD/combat-proof/balance"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v6
         if: always()
         with:
