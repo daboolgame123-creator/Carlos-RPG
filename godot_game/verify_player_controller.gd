@@ -614,8 +614,11 @@ func aim_assist_play() -> void:
 		n._pad.set_aim_options(false,enabled)
 		await step(n,2)
 		var raw:=Vector2.UP.rotated(deg_to_rad(6.0))
-		axis(n,JOY_AXIS_RIGHT_X,raw.x)
+		# Establish the active device on its meaningful axis first; an
+		# initial sub-deadzone event cannot claim an unselected pad.
 		axis(n,JOY_AXIS_RIGHT_Y,raw.y)
+		axis(n,JOY_AXIS_RIGHT_X,raw.x)
+		expect(n._pad.aim().dot(raw)>0.99999,"raw controller direction fixture")
 		tap(n,JOY_BUTTON_RIGHT_SHOULDER)
 		await step(n,1)
 		var desired:=Vector2.UP if enabled else raw
