@@ -138,7 +138,7 @@ func collision_arena() -> void:
 	expect(front.hp==2 and rear.hp==8 and third.hp==4 and c._shots.is_empty(),"piercing arrow hits first full, second half, never third")
 	c.attack(Vector2.RIGHT)
 	for i in 45: c.tick(1.0/60.0)
-		expect(front.hp==0 and rear.hp==8 and third.hp==4,"ordinary projectile stops at first target")
+	expect(front.hp==0 and rear.hp==8 and third.hp==4,"ordinary projectile stops at first target")
 	for i in 180: c.tick(1.0/60.0)
 	# Another wall placed after the surviving first target. The second
 	# target must not be struck, even with a large physics step.
