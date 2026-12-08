@@ -50,6 +50,8 @@ var _pad_focus:=true
 const ControllerMenu=preload("res://controller_menu.gd")
 var _pad_menu:=ControllerMenu.new()
 var _pad_quick:=false
+var _pad_confirming:=false
+var _pad_session_pending:=false
 var _special_pending := false
 const Resources = preload("res://combat_resources.gd")
 var _sprint_exhausted := false
@@ -653,7 +655,8 @@ func _sync_pad_menu() -> void:
 	elif _pad_quick: panel=hud._chrome
 	var preferred: Control=null
 	if panel==session_menu._overlay:
-		if session_started and not session_menu._resume.disabled: preferred=session_menu._resume
+		if session_menu._confirm_new: preferred=session_menu._new
+		elif session_started and not session_menu._resume.disabled: preferred=session_menu._resume
 		elif not session_menu._continue.disabled: preferred=session_menu._continue
 		else: preferred=session_menu._new
 	elif panel==equipment._overlay: preferred=equipment._items
@@ -718,7 +721,7 @@ func _cycle_owned_weapon(step: int) -> void:
 			return
 
 func _controller_event(event: InputEvent) -> void:
-	if not _pad_focus: return
+	if not _pad_focus or _pad_session_pending: return
 	var was_pad:=_pad.using_pad
 	var allowed:=_controller_gameplay()
 	var action:=_pad.observe(event,allowed)
@@ -737,14 +740,23 @@ func _controller_event(event: InputEvent) -> void:
 		return
 	if not allowed:
 		_pad.suspend()
+		# Never redirect a confirm to a fallback control that the player
+		# did not see selected. The first press can acquire focus only.
+		var previous: Control=_pad_menu.current
+		var scope: Control=_pad_menu.root
 		_sync_pad_menu()
+		if action in [&"menu_left",&"menu_right",&"menu_up",&"menu_down"]:
+			session_menu.cancel_pad_exit()
 		match action:
 			&"menu_left": _pad_menu.move(Vector2.LEFT)
 			&"menu_right": _pad_menu.move(Vector2.RIGHT)
 			&"menu_up": _pad_menu.move(Vector2.UP)
 			&"menu_down": _pad_menu.move(Vector2.DOWN)
-			&"menu_confirm": _pad_menu.confirm()
-		# New/continue may replace this session inside the callback.
+			&"menu_confirm":
+				if is_instance_valid(previous) and previous==_pad_menu.current and scope==_pad_menu.root:
+					_pad_confirming=true
+					_pad_menu.confirm()
+					_pad_confirming=false
 		if is_inside_tree(): _sync_pad_menu()
 		return
 	if _aim_allowed() and not _pad.aim().is_zero_approx():
@@ -777,7 +789,12 @@ func _controller_event(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_node_ready(): return
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		# Consume the native event before any UI callback. In particular
+		# a New/Continue transition must not leave an old viewport access.
+		get_viewport().set_input_as_handled()
 		_controller_event(event)
+		return
+	if _pad_session_pending:
 		get_viewport().set_input_as_handled()
 		return
 	if (event is InputEventKey and event.pressed and not event.is_echo()) or (event is InputEventMouseButton and event.pressed) or (event is InputEventMouseMotion and event.relative.length()>=2.0):
@@ -814,7 +831,9 @@ func _dismiss_current() -> void:
 	if developer_panel.is_open():
 		if not developer_busy: developer_panel.close()
 	elif session_menu.is_open():
-		if session_started: _resume_session()
+		if session_menu._confirm_new: session_menu.cancel_new()
+		elif session_menu.cancel_pad_exit(): pass
+		elif session_started: _resume_session()
 	elif mount_panel.is_open(): mount_panel.close()
 	elif news_panel.is_open(): news_panel.close()
 	elif progression_panel.is_open(): progression_panel.close()
@@ -1779,8 +1798,27 @@ func _resume_session() -> void:
 		session_menu.close()
 		clock.set_process(true)
 
+func _finish_pad_session_action(action: StringName) -> void:
+	if not is_inside_tree() or not _pad_session_pending: return
+	_pad_session_pending=false
+	_session_action(action)
+
 func _session_action(action: StringName) -> void:
+	if _pad_session_pending: return
+	if _pad_confirming and action in [&"new",&"continue"]:
+		# Replace the scene only after the input dispatch unwinds. Do
+		# not let a repeated A, release or mouse click start it twice.
+		_pad_session_pending=true
+		call_deferred("_finish_pad_session_action",action)
+		return
+	if _pad_confirming and action in [&"quit",&"quit_without_save"] and session_menu.arm_pad_exit():
+		return
+	if action not in [&"quit",&"quit_without_save"]: session_menu.cancel_pad_exit()
 	match action:
+		&"tools":
+			if session_started:
+				_resume_session()
+				_open_developer_panel()
 		&"resume":
 			_resume_session()
 		&"save":

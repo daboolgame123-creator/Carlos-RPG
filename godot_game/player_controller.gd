@@ -4,6 +4,8 @@ extends RefCounted
 const DEADZONE:=0.22
 const TRIGGER_ON:=0.55
 const TRIGGER_OFF:=0.35
+const MENU_STICK_ON:=0.65
+const MENU_STICK_OFF:=0.35
 var device:=-1
 var using_pad:=false
 var left_raw:=Vector2.ZERO
@@ -14,6 +16,7 @@ var guard_held:=false
 var run_held:=false
 var _buttons: Dictionary={}
 var _triggers: Dictionary={}
+var _menu_latches: Dictionary={0:false,1:false}
 
 static func radial(raw: Vector2) -> Vector2:
 	if not raw.is_finite(): return Vector2.ZERO
@@ -49,6 +52,7 @@ func disconnected(id: int) -> bool:
 	run_held=false
 	_buttons.clear()
 	_triggers.clear()
+	_menu_latches={0:false,1:false}
 	return true
 
 func observe(event: InputEvent,gameplay: bool) -> StringName:
@@ -77,11 +81,22 @@ func observe(event: InputEvent,gameplay: bool) -> StringName:
 			JOY_AXIS_RIGHT_Y: right_raw.y=value
 		if radial(left_raw).is_zero_approx(): left_blocked=false
 		if radial(right_raw).is_zero_approx(): right_blocked=false
-		var raw:=left_raw if axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] else right_raw
-		var blocked:=left_blocked if axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] else right_blocked
-		if not radial(raw).is_zero_approx() and not blocked:
-			using_pad=true
-			if not gameplay: suspend()
+		var stick:=0 if axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] else 1
+		var raw:=left_raw if stick==0 else right_raw
+		var blocked:=left_blocked if stick==0 else right_blocked
+		var magnitude:=raw.length()
+		if magnitude<=MENU_STICK_OFF: _menu_latches[stick]=false
+		if gameplay:
+			# An already held gameplay stick must return to neutral
+			# before it can navigate the next panel.
+			if magnitude>MENU_STICK_OFF: _menu_latches[stick]=true
+			if not radial(raw).is_zero_approx() and not blocked: using_pad=true
+		else:
+			if magnitude>=MENU_STICK_ON and not _menu_latches[stick]:
+				_menu_latches[stick]=true
+				using_pad=true
+				if absf(raw.x)>=absf(raw.y): return &"menu_right" if raw.x>0.0 else &"menu_left"
+				return &"menu_down" if raw.y>0.0 else &"menu_up"
 		return &""
 	if device==-1:
 		if not event.pressed: return &""

@@ -56,6 +56,20 @@ func model() -> void:
 	expect(p.observe(button_event(JOY_BUTTON_A,true),false)==&"menu_confirm","modal A is confirm, not interact")
 	expect(p.observe(button_event(JOY_BUTTON_DPAD_LEFT,true),false)==&"menu_left","modal direction, not weapon switching")
 	expect(p.disconnected(0) and not p.using_pad and p.device==-1 and p.movement()==Vector2.ZERO,"disconnect clears state")
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,0.5),false)==&"","menu stick partial tilt")
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,0.8),false)==&"menu_right","left stick menu direction")
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,1.0),false)==&"","held stick does not repeat")
+	p.observe(axis_event(JOY_AXIS_LEFT_X,0.4),false)
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,0.8),false)==&"","hysteresis avoids jitter")
+	p.observe(axis_event(JOY_AXIS_LEFT_X,0.3),false)
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,-0.8),false)==&"menu_left","neutral rearms menu stick")
+	expect(p.observe(axis_event(JOY_AXIS_RIGHT_Y,0.9),false)==&"menu_down","right stick also navigates")
+	p.disconnected(0)
+	p.observe(axis_event(JOY_AXIS_LEFT_X,0.9),true)
+	p.suspend()
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,1.0),false)==&"","held gameplay stick cannot navigate a new menu")
+	p.observe(axis_event(JOY_AXIS_LEFT_X,0.0),false)
+	expect(p.observe(axis_event(JOY_AXIS_LEFT_X,0.8),false)==&"menu_right","new menu flick after neutral")
 	var a:=Aim.new()
 	a.observe_direction(Vector2(0,-0.7))
 	expect(a.heading(Transform2D.IDENTITY,Vector2(100,100),Vector2.RIGHT)==Vector2.UP,"stick aim camera independent")
@@ -247,7 +261,9 @@ func menu_model() -> void:
 	list.hide()
 	n.sync(panel)
 	expect(n.current!=list and n.ring.visible,"hidden target automatically replaced")
+	n._select(last)
 	last.disabled=true
+	expect(not n.confirm() and activated==[0,1],"confirm never activates a newly substituted control")
 	n.sync(panel)
 	expect(n.current==first and disabled not in n.choices() and last not in n.choices(),"newly disabled buttons excluded")
 	panel.hide(); n.sync(panel)
@@ -336,8 +352,63 @@ func menu_play() -> void:
 	expect(not n._pad.using_pad and not n._pad_quick and n._pad_menu.root==null and n._snapshot.capture(n)==saved,"UI focus not persisted")
 	n.free(); await process_frame
 
+func startup_menu() -> void:
+	var holder:=Node.new()
+	root.add_child(holder)
+	var n=Scene.instantiate()
+	n.force_boot_menu=true
+	n.persistence_enabled=false
+	n.save_directory="user://saves/tests/pad-startup-%d"%OS.get_process_id()
+	holder.add_child(n)
+	n.set_process(false); n.set_physics_process(false); n.clock.set_process(false)
+	n._pad_focus=true
+	expect(n.session_menu.is_open() and not n.session_started,"real startup main menu")
+	# A acquires the visible default, then the next A selects New.
+	tap(n,JOY_BUTTON_A)
+	expect(n._pad_menu.current==n.session_menu._new and not n.session_menu._confirm_new and not n._quitting,"first A only acquires safe menu focus")
+	tap(n,JOY_BUTTON_A)
+	expect(n.session_menu._confirm_new and n._pad_menu.current==n.session_menu._new and n.session_menu._name.visible,"first New confirmation keeps selection")
+	expect(n.session_menu._quit.text=="رجوع" and not n.session_menu._continue.visible and not n.session_menu._tools.visible,"name step has no exit or other session commands")
+	axis(n,JOY_AXIS_LEFT_Y,0.9)
+	expect(n._pad_menu.current==n.session_menu._quit,"analog stick navigates to safe cancel")
+	axis(n,JOY_AXIS_LEFT_Y,0.0)
+	tap(n,JOY_BUTTON_A)
+	expect(not n.session_menu._confirm_new and n.session_menu.is_open() and not n._quitting,"cancel creation never exits")
+	n._pad_menu._select(n.session_menu._quit)
+	tap(n,JOY_BUTTON_A)
+	expect(n.session_menu._pad_exit_armed and not n._quitting,"one A on exit cannot quit")
+	tap(n,JOY_BUTTON_B)
+	expect(not n.session_menu._pad_exit_armed and not n._quitting,"B cancels pending exit")
+	n._pad_menu._select(n.session_menu._new)
+	tap(n,JOY_BUTTON_A)
+	n.session_menu._name.text="كارلوس"
+	# Actual viewport input dispatch; both callbacks must unwind before
+	# the old scene is replaced. Repeated pressed event cannot queue twice.
+	root.push_input(button_event(JOY_BUTTON_A,true))
+	expect(n._pad_session_pending and n.is_inside_tree(),"controller New deferred during viewport input")
+	root.push_input(button_event(JOY_BUTTON_A,true))
+	root.push_input(button_event(JOY_BUTTON_A,false))
+	await process_frame
+	await process_frame
+	expect(holder.get_child_count()==1,"one replacement world")
+	var replacement: Node=holder.get_child(0)
+	expect(replacement!=n and replacement.session_started and replacement.load_result.ok and not replacement.session_menu.is_open(),"controller creates playable world, never quits")
+	if replacement==n:
+		holder.free(); await process_frame; return
+	replacement.set_process(false); replacement.set_physics_process(false); replacement.clock.set_process(false)
+	replacement._pad_focus=true
+	tap(replacement,JOY_BUTTON_START)
+	expect(replacement.session_menu.is_open(),"controller pause after new game")
+	replacement._pad_menu._select(replacement.session_menu._tools)
+	tap(replacement,JOY_BUTTON_A)
+	expect(replacement.developer_panel.is_open() and replacement._pad_menu.root==replacement.developer_panel._overlay and not replacement.session_menu.is_open(),"F8 available through pause menu")
+	tap(replacement,JOY_BUTTON_B)
+	expect(not replacement.developer_panel.is_open() and replacement.session_started and replacement.world_audit().valid,"return to valid game from tools")
+	holder.free(); await process_frame
+
 func run() -> void:
 	model()
+	await startup_menu()
 	await menu_model()
 	await menu_play()
 	for family in [&"sword",&"axe",&"spear",&"bow",&"dagger"]: await family_check(family)

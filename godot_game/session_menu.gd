@@ -19,6 +19,11 @@ var _in_session := false
 var _cave_playtest := false
 var _exit_without_save := false
 var _name: LineEdit
+var _tools: Button
+var _has_save:=false
+var _base_message:=""
+var _pad_exit_armed:=false
+var _quit_caption:=""
 
 func _ready() -> void:
 	layer = 40
@@ -37,7 +42,7 @@ func _ready() -> void:
 	_continue = _skin._button(panel, Rect2(12, 93, 135, 28), "متابعة المحفوظة", func() -> void: action_requested.emit(&"continue"))
 	_new = _skin._button(panel, Rect2(155, 129, 135, 28), "لعبة جديدة", _request_new)
 	_save = _skin._button(panel, Rect2(12, 129, 135, 28), "احفظ الآن", func() -> void: action_requested.emit(&"save"))
-	_quit = _skin._button(panel, Rect2(12, 165, 278, 29), "خروج", func() -> void: action_requested.emit(&"quit_without_save" if _exit_without_save else &"quit"))
+	_quit = _skin._button(panel, Rect2(12, 165, 278, 29), "خروج", _request_exit)
 	_skin._label(panel, Rect2(12, 202, 278, 19), "يتوقف الزمن في هذه القائمة.", 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	_name = LineEdit.new()
 	panel.add_child(_name)
@@ -51,14 +56,23 @@ func _ready() -> void:
 	_name.placeholder_text = "اسم شخصيتك البشرية"
 	_name.text = "كارلوس"
 	_name.hide()
+	_tools=_skin._button(panel,Rect2(12,228,278,25),"أدوات الاختبار · F8",func(): action_requested.emit(&"tools"))
+	_tools.hide()
 	_overlay.hide()
 
 func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=false) -> void:
 	_in_session = in_session
+	_has_save=has_save
+	_base_message=message
+	_pad_exit_armed=false
 	_cave_playtest=cave_playtest
 	_overlay.color = Color("#07100c80") if in_session else Color("#07100ce8")
 	_confirm_new = false
 	_name.hide()
+	_resume.show()
+	_save.show()
+	_continue.show()
+	_tools.visible=in_session
 	_exit_without_save = false
 	Feedback.button(_resume, &"" if in_session else &"no_session")
 	Feedback.button(_save, &"" if in_session and not _cave_playtest else &"no_session")
@@ -71,6 +85,7 @@ func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=f
 		_title.text="كارلوس · اختبار الكهف"
 		_quit.text="خروج دون حفظ"
 		_message.text=message if not message.is_empty() else "وضع اختبار: تعود الوحوش عند الدخول. لا يُحفظ التقدم."
+	_quit_caption=_quit.text
 	_overlay.show()
 
 func feedback(message: String) -> void:
@@ -80,10 +95,42 @@ func offer_unsaved_exit(message: String) -> void:
 	_message.text = message
 	_exit_without_save = true
 	_quit.text = "خروج دون حفظ التغييرات"
+	_quit_caption=_quit.text
+	_pad_exit_armed=false
+
+func arm_pad_exit() -> bool:
+	if _pad_exit_armed: return false
+	_pad_exit_armed=true
+	_quit.text="تأكيد الخروج · A مرة أخرى"
+	_message.text="سيُغلق التطبيق عند التأكيد. اضغط B للإلغاء."
+	return true
+
+func cancel_pad_exit() -> bool:
+	if not _pad_exit_armed: return false
+	_pad_exit_armed=false
+	_quit.text=_quit_caption
+	_message.text="أُلغي تأكيد الخروج."
+	return true
+
+func _request_exit() -> void:
+	if _confirm_new:
+		cancel_new()
+		return
+	action_requested.emit(&"quit_without_save" if _exit_without_save else &"quit")
+
+func cancel_new() -> void:
+	if not _confirm_new: return
+	open_menu(_in_session,_has_save,_base_message,_cave_playtest)
 
 func _request_new() -> void:
 	if not _confirm_new:
+		cancel_pad_exit()
 		_confirm_new = true
+		_resume.hide()
+		_continue.hide()
+		_save.hide()
+		_tools.hide()
+		_quit.text="رجوع"
 		_new.text = "أنشئ الشخصية"
 		_message.text = "اختر اسم شخصيتك للاختبار؛ لن تتغير خانة الحفظ الأصلية." if _cave_playtest else "اختر اسمك أدناه؛ إنسان بلا فئة ثابتة. سيصبح العالم الجديد خانة المتابعة عند حفظه."
 		_name.show()
@@ -101,4 +148,5 @@ func is_open() -> bool:
 	return _overlay != null and _overlay.visible
 
 func close() -> void:
+	cancel_pad_exit()
 	_overlay.hide()
