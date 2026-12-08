@@ -65,6 +65,7 @@ func apply_test_options(options: Dictionary) -> void:
 	if momentum.enabled and momentum_training(): momentum.set_enabled(false)
 	_test_refresh_cooldown()
 	if test_enemy_attacks:
+		ranged_alerts.clear()
 		goblin_decisions.clear()
 		enemy_shots.clear()
 		_enemy_view.queue_redraw()
@@ -134,6 +135,11 @@ var _pending_weapon: StringName = &""
 var _pending_direction := Vector2.DOWN
 var _pending_time := 0.0
 var road_claims: Dictionary = {}
+# Confirmed arrow contact, not passive detection. This bounded pursuit
+# mode never changes the canonical home, roster, road profile or HP.
+const RANGED_RESPONSE_RADIUS:=340.0
+var ranged_alerts: Dictionary={}
+
 var progression: RefCounted
 var armory := Armory.new()
 var lifecycle: RefCounted
@@ -186,6 +192,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 		if active and not is_instance_valid(actor) and (lifecycle == null or lifecycle.spawned(threat.id)):
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
+			ranged_alerts.erase(threat.id)
 			clear_hammer_stun(threat.id)
 			clear_spear_bleed(threat.id)
 			goblin_poise.clear(threat.id)
@@ -935,7 +942,7 @@ func _guardian_charge_blocked(threat: Dictionary,actor: MonsterActor,origin: Vec
 	var destination:=origin+motion
 	var transform:=actor.global_transform
 	transform.origin=origin
-	return not Cave.contains_floor(destination) or destination.distance_to(threat.home)>SPECIES[&"guardian"].leash or actor.test_move(transform,motion)
+	return not Cave.contains_floor(destination) or destination.distance_to(threat.home)>movement_leash(threat) or actor.test_move(transform,motion)
 
 func _guardian_cue_travel(threat: Dictionary,actor: MonsterActor,delta: float) -> float:
 	# Same bounded steps as the live rush at the normal combat tick.
@@ -973,8 +980,7 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 	var target := player.global_position
 	var offset := target-actor.global_position
 	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
-	var eligible: bool = same_space(target,actor.global_position) and Cave.BOUNDS.has_point(target) \
-		and target.distance_to(threat.home) <= base.leash
+	var eligible: bool = _response_target(threat,actor,target)
 	threat.cooldown = maxf(0.0,threat.cooldown-delta)
 	if threat.cooldown<=GuardianTactics.EPS: threat.cooldown=0.0
 	if not eligible:
@@ -1011,7 +1017,7 @@ func _tick_guardian(threat: Dictionary, actor: MonsterActor, delta: float) -> bo
 		actor.drive(Vector2.ZERO,0.0,delta)
 		threat.position = actor.global_position
 		return false
-	var detection: float = base.leash if threat.engaged else base.detect
+	var detection: float = response_radius(threat) if threat.engaged else base.detect
 	if offset.length() > detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
 		return false
@@ -1097,10 +1103,13 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 	for candidate in GoblinTactics.directions(intent,facing,threat.step_clock):
 		var motion:=candidate*speed*delta
 		var destination:=actor.global_position+motion
-		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_squared_to(threat.home)>base.leash*base.leash: continue
+		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat): continue
+		if threat.region==Cave.REGION_ID and ranged_alerts.has(threat.id) and not Cave.contains_floor(destination): continue
 		if actor.test_move(actor.global_transform,motion): continue
 		heading=candidate
 		break
+	if heading.is_zero_approx() and intent==&"chase" and ranged_alerts.has(threat.id):
+		heading=_ranged_heading(threat,actor,facing,speed,delta)
 	actor.drive(heading,speed,delta)
 	actor.facing=facing
 	actor.queue_redraw()
@@ -1108,7 +1117,7 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 
 func _goblin_path_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
 	var end:=actor.global_position+motion
-	if not TERRITORIES[threat.region].has_point(end) or end.distance_to(threat.home)>float(SPECIES[&"goblin"].leash): return false
+	if not TERRITORIES[threat.region].has_point(end) or end.distance_to(threat.home)>movement_leash(threat): return false
 	if threat.region==Cave.REGION_ID and not Cave.contains_floor(end): return false
 	if actor.test_move(actor.global_transform,motion): return false
 	# Monster feet collide with terrain, not the player's body. Avoid
@@ -1155,7 +1164,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var previous_cooldown: float=threat.cooldown
 	threat.cooldown=maxf(0.0,threat.cooldown-delta)
 	threat.lunge=maxf(0.0,threat.lunge-delta)
-	var eligible: bool=same_space(target,actor.global_position) and TERRITORIES[threat.region].has_point(target) and target.distance_to(threat.home)<=base.leash
+	var eligible: bool=_response_target(threat,actor,target)
 	if not eligible:
 		_return_home(threat,actor,base.speed,delta)
 		return false
@@ -1180,7 +1189,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 			threat.cooldown=GoblinTactics.CHAIN_GAP
 			threat.lunge=0.0
 		return connected
-	var detection: float=base.leash if threat.engaged else base.detect
+	var detection: float=response_radius(threat) if threat.engaged else base.detect
 	if distance>detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
 		return false
@@ -1257,7 +1266,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(threat.step_clock,previous_cooldown,threat.cooldown)
 		var movement:=heading*travel
 		var destination:=actor.global_position+movement
-		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>base.leash or actor.test_move(actor.global_transform,movement):
+		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat) or actor.test_move(actor.global_transform,movement):
 			travel=0.0
 		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
 		actor.facing=threat.aim
@@ -1310,7 +1319,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 # Keep the existing surface/road profile and all projectile custody.
 func _cave_archer_motion_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2,target: Vector2) -> bool:
 	var destination:=actor.global_position+motion
-	return Cave.contains_floor(destination) and destination.distance_to(threat.home)<=SPECIES[&"archer"].leash and not actor.test_move(actor.global_transform,motion) and not _blocked(destination,target)
+	return Cave.contains_floor(destination) and destination.distance_to(threat.home)<=movement_leash(threat) and not actor.test_move(actor.global_transform,motion) and not _blocked(destination,target)
 
 func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> bool:
 	var base: Dictionary=SPECIES[&"archer"]
@@ -1320,7 +1329,7 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 	var facing:=offset.normalized() if not offset.is_zero_approx() else actor.facing
 	threat.cooldown=maxf(0.0,threat.cooldown-delta)
 	if threat.cooldown<=ArcherTactics.EPS: threat.cooldown=0.0
-	if not same_space(target,actor.global_position) or not TERRITORIES[threat.region].has_point(target) or target.distance_to(threat.home)>base.leash:
+	if not _response_target(threat,actor,target):
 		_return_home(threat,actor,ArcherTactics.MOVE_SPEED,delta)
 		return false
 	var profile:=ArcherTactics.profile(threat.step_clock,base)
@@ -1350,7 +1359,7 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 		threat.position=actor.global_position
 		return false
 	actor.show_evade(-1.0)
-	var detection: float=base.leash if threat.engaged else base.detect
+	var detection: float=response_radius(threat) if threat.engaged else base.detect
 	if distance>detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,ArcherTactics.MOVE_SPEED,delta)
 		return false
@@ -1388,6 +1397,8 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 		if not _cave_archer_motion_clear(threat,actor,candidate*speed*delta,target): continue
 		heading=candidate
 		break
+	if heading.is_zero_approx() and intent==&"approach" and ranged_alerts.has(threat.id):
+		heading=_ranged_heading(threat,actor,facing,speed,delta)
 	actor.drive(heading,speed,delta)
 	actor.facing=facing
 	actor.queue_redraw()
@@ -1421,6 +1432,7 @@ func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) ->
 	return true
 
 func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) -> void:
+	ranged_alerts.erase(threat.id)
 	# Suppress only player-facing local attacks, not road/guild combat.
 	# Movement remains independent; the other switch can freeze it.
 	clear_heavy_pursuit(threat)
@@ -1441,7 +1453,7 @@ func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) ->
 	var target:=player.global_position
 	var offset:=target-actor.global_position
 	var distance:=offset.length()
-	var detection: float=base.leash if threat.engaged else base.detect
+	var detection: float=response_radius(threat) if threat.engaged else base.detect
 	if not same_space(target,actor.global_position) or target.distance_to(threat.home)>base.leash or not TERRITORIES[threat.region].has_point(target) or distance>detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
 		return
@@ -1453,30 +1465,66 @@ func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) ->
 	actor.queue_redraw()
 	threat.position=actor.global_position
 
-# These slow species can defend the edge of their own territory, but
-# their feet never leave the original leash. Keep the existing engaged
-# flag/health as the authority; no new save state or endless pursuit.
+# Preserve older wounded defender behavior for pre-existing engagements.
+# Only a real surviving arrow hit opts a local enemy into the wider
+# response. Detection still uses the ordinary radius before that hit.
 static func edge_defender(kind: StringName) -> bool:
 	return kind in [&"slime",&"bear",&"armored"]
 
-static func response_radius(threat: Dictionary) -> float:
+func response_radius(threat: Dictionary) -> float:
 	var profile: Dictionary=SPECIES[threat.kind]
-	return float(profile.leash)+float(profile.reach) if edge_defender(threat.kind) else float(profile.leash)
+	if ranged_alerts.has(threat.id): return RANGED_RESPONSE_RADIUS
+	if edge_defender(threat.kind) and threat.engaged and threat.hp<profile.hp:
+		return float(profile.leash)+float(profile.reach)
+	return float(profile.leash)
+
+func movement_leash(threat: Dictionary) -> float:
+	return RANGED_RESPONSE_RADIUS if ranged_alerts.has(threat.id) else float(SPECIES[threat.kind].leash)
+
+func _response_target(threat: Dictionary,actor: MonsterActor,target: Vector2) -> bool:
+	if not same_space(target,actor.global_position): return false
+	if target.distance_to(threat.home)>response_radius(threat): return false
+	# Adjacent exterior regions are not invisible walls for awareness.
+	# A monster's feet still remain inside its own loaded territory.
+	if ranged_alerts.has(threat.id):
+		return target.distance_to(actor.global_position)<=RANGED_RESPONSE_RADIUS
+	return TERRITORIES[threat.region].has_point(target)
+
+func _ranged_step_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
+	var end:=actor.global_position+motion
+	return TERRITORIES[threat.region].has_point(end) and end.distance_to(threat.home)<=movement_leash(threat) and (threat.region!=Cave.REGION_ID or Cave.contains_floor(end)) and not actor.test_move(actor.global_transform,motion)
+
+func _ranged_heading(threat: Dictionary,actor: MonsterActor,heading: Vector2,speed: float,delta: float) -> Vector2:
+	if heading.is_zero_approx() or speed<=0.0: return Vector2.ZERO
+	# At a physical edge/wall, take a legal diagonal or lateral step
+	# instead of standing still or pretending the projectile missed.
+	var side:=heading.orthogonal()
+	for candidate in [heading,(heading+side).normalized(),(heading-side).normalized(),side,-side,-heading]:
+		if _ranged_step_clear(threat,actor,candidate*speed*delta): return candidate
+	return Vector2.ZERO
+
+static func valid_ranged_alerts(data: Variant,threats: Array,claimed: Dictionary) -> bool:
+	if not data is Dictionary or data.is_empty() or data.size()>threats.size(): return false
+	for id in data:
+		if typeof(id)!=TYPE_STRING_NAME or typeof(data[id])!=TYPE_BOOL or not data[id] or claimed.has(id): return false
+		var found:=false
+		for threat in threats:
+			if threat.id!=id: continue
+			found=threat.engaged and threat.hp>0 and threat.hp<SPECIES[threat.kind].hp and threat.position.distance_to(threat.home)<=RANGED_RESPONSE_RADIUS+1.0
+			break
+		if not found: return false
+	return true
 
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
 	if threat.kind == &"goblin": return _tick_goblin(threat,actor,delta)
 	if threat.kind == &"archer" and threat.region==Cave.REGION_ID: return _tick_cave_archer(threat,actor,delta)
 	var profile: Dictionary = SPECIES[threat.kind]
-	var territory: Rect2 = TERRITORIES[threat.region]
 	var target := player.global_position
 	var offset := target - actor.global_position
 	var distance := offset.length_squared()
-	# A wounded, already alerted defender can answer within one melee
-	# reach of its leash. Unalerted enemies keep their old detection.
-	var edge_alert: bool=edge_defender(threat.kind) and threat.engaged and threat.hp<profile.hp
-	var limit: float=response_radius(threat) if edge_alert else profile.leash
-	var eligible: bool = same_space(target,actor.global_position) and territory.has_point(target) and target.distance_squared_to(threat.home) <= limit*limit
+	var limit:=response_radius(threat)
+	var eligible: bool = _response_target(threat,actor,target)
 	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
 
 	threat.cooldown = maxf(0.0, threat.cooldown - delta)
@@ -1591,7 +1639,7 @@ func _tick_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionary
 				stopped=true
 		var motion:=heading*amount
 		var destination:=actor.global_position+motion
-		var blocked: bool=not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>float(base.leash) or actor.test_move(actor.global_transform,motion)
+		var blocked: bool=not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(destination)) or actor.test_move(actor.global_transform,motion)
 		if blocked: amount=0.0
 		actor.drive(heading if amount>0.0 else Vector2.ZERO,amount/maxf(delta,HeavyPursuit.EPS),delta)
 		actor.facing=heading
@@ -1620,6 +1668,7 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 	var aim: Vector2 = threat.aim
 	var clearance := aim.dot(player.global_position - actor.global_position) - actor.body_radius - 7.0
 	var speed := clampf(clearance / delta, 0.0, 138.0)
+	if ranged_alerts.has(threat.id) and not _ranged_step_clear(threat,actor,aim*speed*delta): speed=0.0
 	actor.drive(aim if speed > 0.0 else Vector2.ZERO, speed, delta)
 	threat.position = actor.global_position
 	threat.lunge = maxf(0.0, threat.lunge - delta)
@@ -1664,12 +1713,15 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 				heading = Vector2.ZERO
 	if speed == 0.0:
 		heading = Vector2.ZERO
-	var destination := actor.global_position + heading * speed * delta
-	var territory: Rect2 = TERRITORIES[threat.region]
-	if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
-		heading = Vector2.ZERO
+	if ranged_alerts.has(threat.id):
+		heading=_ranged_heading(threat,actor,heading,speed,delta)
+	else:
+		var destination := actor.global_position + heading * speed * delta
+		var territory: Rect2 = TERRITORIES[threat.region]
+		if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
+			heading = Vector2.ZERO
 	actor.drive(heading, speed, delta)
-	if threat.kind == &"archer":
+	if threat.kind == &"archer" or (threat.kind==&"armored" and ranged_alerts.has(threat.id)):
 		actor.facing = facing
 		actor.queue_redraw()
 
@@ -1677,7 +1729,7 @@ func _can_retreat(threat: Dictionary, actor: MonsterActor, facing: Vector2, delt
 	var motion: Vector2 = -facing * SPECIES[&"archer"].speed * delta
 	var destination := actor.global_position + motion
 	var territory: Rect2 = TERRITORIES[threat.region]
-	return territory.has_point(destination) and destination.distance_squared_to(threat.home) <= pow(SPECIES[&"archer"].leash, 2) \
+	return territory.has_point(destination) and destination.distance_to(threat.home) <= movement_leash(threat) \
 		and not actor.test_move(actor.global_transform, motion)
 
 func sync_weapon_view() -> void:
@@ -1695,6 +1747,7 @@ func player_threatened() -> bool:
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
+	ranged_alerts.erase(threat.id)
 	clear_heavy_pursuit(threat)
 	if threat.kind==&"goblin":
 		goblin_decisions.erase(threat.id)
@@ -1712,7 +1765,21 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 	if threat.kind != &"guardian" and not actor.physical_archer: threat.step_clock = 0.0
 	var to_home: Vector2 = threat.home - actor.global_position
 	if to_home.length_squared() > 0.2:
-		actor.drive(to_home.normalized(), minf(speed, to_home.length() / delta), delta)
+		var heading:=to_home.normalized()
+		var travel_speed:=minf(speed,to_home.length()/delta)
+		# Extended pursuit may finish beyond the old patrol radius.
+		# Return using the same bounded collision-aware alternative
+		# steps, without using the cleared alert to keep chasing.
+		if actor.global_position.distance_to(threat.home)>float(SPECIES[threat.kind].leash):
+			var toward_home:=heading
+			heading=Vector2.ZERO
+			for candidate in [toward_home,toward_home.rotated(PI*0.25),toward_home.rotated(-PI*0.25),toward_home.orthogonal(),-toward_home.orthogonal()]:
+				var motion: Vector2=candidate*travel_speed*delta
+				var end:=actor.global_position+motion
+				if not TERRITORIES[threat.region].has_point(end) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(end)) or actor.test_move(actor.global_transform,motion): continue
+				heading=candidate
+				break
+		actor.drive(heading,travel_speed,delta)
 	elif actor.moving or actor.flash > 0.0 or actor.swing > 0.0:
 		actor.drive(Vector2.ZERO, 0.0, delta)
 	threat.position = actor.global_position
@@ -1774,7 +1841,7 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 	var distance:=SwordSweep.push_distance(threat.kind)
 	if distance<=0.0 or direction.is_zero_approx(): return
 	var home: Vector2=threat.home
-	var leash: float=SPECIES[threat.kind].leash
+	var leash:=movement_leash(threat)
 	var unit:=direction.normalized()
 	var left:=distance
 	while left>0.000001:
@@ -1851,21 +1918,21 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 	if confirmed: momentum.award(id)
 
 
-# Only a real arrow contact which removed HP can alert slow defenders
-# outside the usual detection range. Do not use a projectile's synthetic
-# damage origin as the player's position; the shooter must actually be
-# visible and within the bounded response radius at contact.
+# Any surviving real arrow hit can alert its actual target. Never use
+# the synthetic damage origin for awareness, and never track a player
+# through walls or across the cave boundary. The long-range response
+# stays local, ends on loss of sight/range and never rewrites home.
 func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction: Vector2,focused: bool) -> void:
 	var eligible:=not focused and _momentum_contact_allowed(threat)
 	var before:=actor.hp
 	_damage(threat,actor,amount,&"bow",actor.global_position-direction*32.0,false,focused)
 	if eligible and actor.hp<before: momentum.award(&"bow")
-	if not edge_defender(threat.kind) or actor.hp<=0 or actor.hp>=before or test_enemy_attacks or road_claims.has(threat.id) or player.hp<=0: return
+	if actor.hp<=0 or actor.hp>=before or test_enemy_attacks or test_enemy_motion or road_claims.has(threat.id) or player.hp<=0: return
 	var target:=player.global_position
-	var radius:=response_radius(threat)
-	if not same_space(target,actor.global_position) or not TERRITORIES[threat.region].has_point(target): return
-	if target.distance_to(threat.home)>radius or target.distance_to(actor.global_position)>radius: return
+	if not same_space(target,actor.global_position): return
+	if target.distance_to(threat.home)>RANGED_RESPONSE_RADIUS or target.distance_to(actor.global_position)>RANGED_RESPONSE_RADIUS: return
 	if _blocked(actor.global_position,target): return
+	ranged_alerts[threat.id]=true
 	threat.engaged=true
 
 # At most two different contacts. A saved first threat ID is enough
@@ -1961,6 +2028,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
 	if after==0:
+		ranged_alerts.erase(threat.id)
 		clear_heavy_pursuit(threat)
 		clear_hammer_stun(threat.id)
 		clear_spear_bleed(threat.id)
@@ -2046,6 +2114,7 @@ func _clear_attacks() -> void:
 	_shots.clear()
 
 func clear_boundary_attacks() -> void:
+	ranged_alerts.clear()
 	_clear_attacks()
 	player.clear_hit_feedback()
 	_pending_time = 0.0
@@ -2124,6 +2193,7 @@ func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector
 	return result
 
 func respawn_threat(threat: Dictionary, generation: int) -> void:
+	ranged_alerts.erase(threat.id)
 	clear_hammer_stun(threat.id)
 	clear_spear_bleed(threat.id)
 	goblin_poise.clear(threat.id)

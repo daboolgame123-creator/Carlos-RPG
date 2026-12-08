@@ -10,6 +10,7 @@ const Pursuit=preload("res://heavy_pursuit.gd")
 const Scene=preload("res://game.tscn")
 const Store=preload("res://save_store.gd")
 const Adapter=preload("res://guild_combat_adapter.gd")
+const Cave=preload("res://cave_interior.gd")
 const DT:=1.0/60.0
 const WALK:=108.0
 const HOME:=Vector2(2400,300)
@@ -32,14 +33,14 @@ func expect(ok: bool,label: String) -> void:
 	checks+=1
 	if not ok: errors.append(label)
 
-func fixture(family: StringName,kind: StringName,distance: float) -> Dictionary:
+func fixture(family: StringName,kind: StringName,distance: float,home:=HOME,region: StringName=&"forest") -> Dictionary:
 	var scene:=Node2D.new()
 	root.add_child(scene)
 	var actors:=Node2D.new()
 	scene.add_child(actors)
 	var p:=Actor.new()
 	p.role=Actor.ROLE_PLAYER
-	p.position=HOME+Vector2(distance,0)
+	p.position=home+Vector2(distance,0)
 	p.hp=8; p.max_hp=8
 	actors.add_child(p)
 	var c:=Combat.new()
@@ -47,12 +48,12 @@ func fixture(family: StringName,kind: StringName,distance: float) -> Dictionary:
 	c.actors=actors
 	c.inventory={&"gel":0,&"hide":0,&"iron_ore":0}
 	c.threats.clear()
-	var t:=c._threat(&"spacing_probe",&"forest",kind,HOME)
+	var t:=c._threat(&"spacing_probe",region,kind,home)
 	c.threats.append(t)
 	c.armory.grant_test_weapons()
 	scene.add_child(c)
 	expect(c.equip(family),"fixture owned weapon "+str(family))
-	c.set_region_active(&"forest",true)
+	c.set_region_active(region,true)
 	return {"scene":scene,"combat":c,"player":p,"enemy":t}
 
 func movement_factor(c: Node) -> float:
@@ -179,32 +180,49 @@ func cadence_probe(family: StringName) -> Dictionary:
 # beyond the bounded response band. No teleporting the enemy.
 func ranged_probe(kind: StringName,band: String) -> Dictionary:
 	var profile: Dictionary=Combat.SPECIES[kind]
-	var distance: float=(float(profile.detect)+float(profile.leash))*0.5 if band=="inside" else float(profile.leash)+16.0
-	if band=="far": distance=float(profile.leash)+float(profile.reach)+20.0
-	var x:=fixture(&"bow",kind,distance)
+	var distance:=240.0
+	var region: StringName=&"forest"
+	var home:=HOME
+	if band=="inside": distance=(float(profile.detect)+float(profile.leash))*0.5
+	elif band=="edge": distance=minf(240.0,float(profile.leash)+16.0)
+	elif band=="cave":
+		region=Cave.REGION_ID
+		home=Cave.ORIGIN+Vector2(300,240)
+	elif band=="focused": distance=270.0
+	elif band=="neighbor":
+		# The shooter is outside the monster's original region. Awareness
+		# may cross a surface region boundary, but its feet cannot.
+		home=Vector2(1580,300)
+		distance=-160.0
+	var x:=fixture(&"bow",kind,distance,home,region)
 	var c: Node=x.combat
 	var p: Actor=x.player
 	var t: Dictionary=x.enemy
 	var enemy: Node=t.actor
 	await physics_frame; await physics_frame
-	c.attack(Vector2.LEFT)
+	var aim: Vector2=(home-p.position).normalized()
+	if band=="focused": expect(c.begin_special(aim),"long focused arrow commits")
+	else: c.attack(aim)
 	var engaged:=false
+	var alerted:=false
 	var max_travel:=0.0
-	for i in range(90):
+	var bounded:=true
+	for tick in range(155):
 		p.drive(Vector2.ZERO,0.0,DT)
 		c.tick(DT)
 		engaged=engaged or t.engaged
-		max_travel=maxf(max_travel,enemy.position.distance_to(HOME))
+		alerted=alerted or c.ranged_alerts.has(t.id)
+		max_travel=maxf(max_travel,enemy.position.distance_to(home))
+		bounded=bounded and Combat.TERRITORIES[region].has_point(enemy.position) and (region!=Cave.REGION_ID or Cave.contains_floor(enemy.position))
 		await physics_frame
-	var result: Dictionary={"enemy":kind,"distance":distance,"inside_leash":band=="inside","band":band,"damage":int(profile.hp)-enemy.hp,"ever_engaged":engaged,"enemy_travel":enemy.position.distance_to(HOME),"max_travel":max_travel,"player_damage":8-p.hp}
-	expect(result.damage>0 and result.damage<=2,"real ordinary ranged contact outside detect "+str(kind))
-	expect(p.hp>=0 and max_travel<=float(profile.leash)+0.25,"original physical leash respected "+str(kind))
-	if band=="far":
-		expect(not engaged and max_travel<0.2,"far player can still disengage "+str(kind))
-	else:
-		expect(engaged and max_travel>5.0,"confirmed hit prompts actual pursuit "+str(kind)+":"+band)
+	var result: Dictionary={"enemy":kind,"distance":absf(distance),"band":band,"damage":int(profile.hp)-enemy.hp,"ever_engaged":engaged,"arrow_alerted":alerted,"enemy_travel":enemy.position.distance_to(home),"max_travel":max_travel,"player_damage":8-p.hp}
+	expect(result.damage>0 and result.damage<profile.hp,"surviving actual ranged contact "+str(kind)+":"+band)
+	expect(bounded and max_travel<=Combat.RANGED_RESPONSE_RADIUS+0.25 and t.home==home,"response keeps physical territory and home "+str(kind)+":"+band)
+	expect(engaged and alerted and max_travel>5.0,"real contact prompts movement across bow range "+str(kind)+":"+band)
+	if band=="neighbor": expect(enemy.position.x>=1536.0,"no cross-region teleport")
 	x.scene.free(); await process_frame
 	return result
+
 
 func awareness_boundaries() -> void:
 	for mode in ["miss","wall","claimed","focused","unhit"]:
@@ -236,15 +254,15 @@ func awareness_boundaries() -> void:
 		if mode=="focused":
 			expect(enemy.hp==6 and engaged and enemy.position.distance_to(HOME)>5.0,"focused projectile alerts on real contact")
 		elif mode=="claimed":
-			expect(enemy.hp==8 and not engaged and enemy.position.distance_to(HOME)<0.2,"road-owned threat not locally alerted")
+			expect(enemy.hp==8 and not engaged and not c.ranged_alerts.has(t.id) and enemy.position.distance_to(HOME)<0.2,"road-owned threat not locally alerted")
 		else:
-			expect(enemy.hp==10 and not engaged and enemy.position.distance_to(HOME)<0.2,"no awareness without hit: "+mode)
+			expect(enemy.hp==10 and not engaged and not c.ranged_alerts.has(t.id) and enemy.position.distance_to(HOME)<0.2,"no awareness without hit: "+mode)
 		x.scene.free(); await process_frame
 	# Give an alerted defender time to reach the actual edge, then
 	# withdraw beyond its response band. Never change its home.
 	for kind in [&"bear",&"slime",&"armored"]:
 		var profile: Dictionary=Combat.SPECIES[kind]
-		var x:=fixture(&"bow",kind,float(profile.leash)+16.0)
+		var x:=fixture(&"bow",kind,240.0)
 		var c: Node=x.combat
 		var p: Actor=x.player
 		var t: Dictionary=x.enemy
@@ -253,22 +271,23 @@ func awareness_boundaries() -> void:
 		c.attack(Vector2.LEFT)
 		var maximum:=0.0
 		var warned:=false
-		for i in range(480):
+		for i in range(1000):
 			if p.hp<=0: break
 			p.drive(Vector2.ZERO,0.0,DT)
 			c.tick(DT)
 			maximum=maxf(maximum,enemy.position.distance_to(HOME))
 			warned=warned or t.windup>0.0
 			await physics_frame
-		expect(maximum<=float(profile.leash)+0.25 and t.home==HOME,"long defense stays within leash "+str(kind))
+			if warned: break
+		expect(maximum<=Combat.RANGED_RESPONSE_RADIUS+0.25 and maximum>float(profile.leash) and t.home==HOME,"long pursuit crosses old leash but stays bounded "+str(kind))
 		expect(warned,"defender can threaten player at edge "+str(kind))
-		p.position=HOME+Vector2(float(profile.leash)+float(profile.reach)+48.0,0)
+		p.position=HOME+Vector2(Combat.RANGED_RESPONSE_RADIUS+48.0,0)
 		await physics_frame
-		for i in range(300):
+		for i in range(720):
 			p.drive(Vector2.ZERO,0.0,DT)
 			c.tick(DT)
 			await physics_frame
-		expect(not t.engaged and enemy.position.distance_to(HOME)<3.0,"withdrawal returns to home "+str(kind))
+		expect(not t.engaged and not c.ranged_alerts.has(t.id) and enemy.position.distance_to(HOME)<3.0,"withdrawal returns to original home "+str(kind))
 		x.scene.free(); await process_frame
 
 func pursuit_case(kind: StringName,policy: String) -> void:
@@ -411,6 +430,53 @@ func pursuit_save() -> void:
 	expect(n.world_audit().valid,"pursuit does not modify world accounting")
 	n.free(); await process_frame
 
+func ranged_save() -> void:
+	var n:=disk_game()
+	n.armory.grant_test_weapons()
+	n.combat.equip(&"bow")
+	n.stream.ensure_region(&"forest")
+	var t: Dictionary=n.combat.threats[1]
+	# Use the real bear and preserve the immutable home. Move the
+	# shooter only; the optional alert is tied to a real HP loss.
+	n.player.position=t.home+Vector2(0,-180)
+	n._update_context()
+	n._activate_player_camera()
+	await physics_frame; await physics_frame
+	# The live terrain may block the actual arrow, so this disk-only
+	# fixture injects the already-validated alert after ordinary damage.
+	# Physical arrow/terrain contacts are verified separately above.
+	n.combat.damage_threat(t,t.actor,2,&"bow",t.home+Vector2(0,-32))
+	t.engaged=true
+	n.combat.ranged_alerts[t.id]=true
+	var saved: Dictionary=n._snapshot.capture(n)
+	var checked: Dictionary=n._snapshot.validate(saved)
+	expect(checked.ok,"real game alert snapshot "+str(checked.get("error","")))
+	var bad:=saved.duplicate(true)
+	bad.extensions[&"ranged_alerts"][&"unknown_enemy"]=true
+	expect(not n._snapshot.validate(bad).ok,"unknown alert target rejected")
+	bad=saved.duplicate(true)
+	bad.extensions[&"ranged_alerts"][t.id]=false
+	expect(not n._snapshot.validate(bad).ok,"false alert rejected")
+	bad=saved.duplicate(true)
+	bad.combat.threats[1].engaged=false
+	expect(not n._snapshot.validate(bad).ok,"unengaged alert rejected")
+	if not checked.ok:
+		n.free(); await process_frame; return
+	var store=Store.new(n._snapshot.validate,"user://saves/tests/ranged-response")
+	var written: Dictionary=store.write(saved)
+	var readback: Dictionary=store.read()
+	expect(written.ok and readback.ok and readback.state==saved,"alert disk parity")
+	if not readback.ok:
+		n.free(); await process_frame; return
+	n.free(); await process_frame
+	n=disk_game(readback.state)
+	t=n.combat.threats[1]
+	expect(n.load_result.ok and n._snapshot.capture(n)==saved and n.combat.ranged_alerts.has(t.id),"exact restored wounded alert")
+	n.combat.set_region_active(&"forest",false)
+	expect(not n.combat.ranged_alerts.has(t.id),"region unload clears alert")
+	expect(n.world_audit().valid,"alert has no world accounting effect")
+	n.free(); await process_frame
+
 func run() -> void:
 	for kind in [&"bear",&"armored"]:
 		for policy in ["back","side","wall","stun","claim"]: await pursuit_case(kind,policy)
@@ -424,13 +490,22 @@ func run() -> void:
 		var row: Dictionary=await cadence_probe(family)
 		cadence.append(row)
 		print("CARLOS_MOMENTUM_CADENCE ",JSON.stringify(row))
-	for kind in [&"bear",&"slime",&"armored"]:
+	for kind in [&"bear",&"slime",&"armored",&"wolf",&"goblin",&"archer"]:
 		for band in ["inside","edge","far"]:
 			var row: Dictionary=await ranged_probe(kind,band)
 			ranged.append(row)
 			print("CARLOS_RANGED_AWARENESS ",JSON.stringify(row))
+	for kind in [&"goblin",&"archer",&"guardian"]:
+		var row: Dictionary=await ranged_probe(kind,"cave")
+		ranged.append(row)
+		print("CARLOS_RANGED_AWARENESS ",JSON.stringify(row))
+	for band in ["focused","neighbor"]:
+		var row: Dictionary=await ranged_probe(&"bear",band)
+		ranged.append(row)
+		print("CARLOS_RANGED_AWARENESS ",JSON.stringify(row))
 	await awareness_boundaries()
-	expect(samples.size()==50 and cadence.size()==5 and ranged.size()==9,"complete matrix")
+	await ranged_save()
+	expect(samples.size()==50 and cadence.size()==5 and ranged.size()==23,"complete full-range matrix")
 	var proof: Dictionary={"checks":checks,"errors":errors,"samples":samples,"cadence":cadence,"ranged_awareness":ranged,"method":"isolated real Godot combat with base weapons, 8 HP, finite stamina, paired stationary/retreat policies, fixed 60Hz; separate passive dummy traces compare theoretical confirmed-hit readiness only; not human balance or live Q replacement"}
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

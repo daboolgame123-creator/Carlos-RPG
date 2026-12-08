@@ -32,6 +32,7 @@ func claim_threat(id: StringName, owner: int) -> bool:
 	if _combat.road_claims.has(id) and _combat.road_claims[id] != owner:
 		return false
 	_combat.road_claims[id] = owner
+	_combat.ranged_alerts.erase(id)
 	_combat.clear_hammer_stun(id)
 	_combat.clear_spear_bleed(id)
 	# The road owner takes over synchronously, possibly before another
@@ -121,6 +122,7 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 		actor.queue_redraw()
 
 func release_threat(id: StringName) -> void:
+	_combat.ranged_alerts.erase(id)
 	_combat.road_claims.erase(id)
 	_combat.clear_hammer_stun(id)
 	_combat.clear_spear_bleed(id)
