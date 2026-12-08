@@ -1445,7 +1445,7 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var distance := offset.length_squared()
 	# A wounded, already alerted defender can answer within one melee
 	# reach of its leash. Unalerted enemies keep their old detection.
-	var edge_alert:=edge_defender(threat.kind) and threat.engaged and threat.hp<profile.hp
+	var edge_alert: bool=edge_defender(threat.kind) and threat.engaged and threat.hp<profile.hp
 	var limit: float=response_radius(threat) if edge_alert else profile.leash
 	var eligible: bool = same_space(target,actor.global_position) and territory.has_point(target) and target.distance_squared_to(threat.home) <= limit*limit
 	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
