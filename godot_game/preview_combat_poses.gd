@@ -311,7 +311,7 @@ func preview_player_axe() -> void:
 	if world.player.combat_pose().action!=&"axe_recover": errors.append("ordinary axe recovery missing")
 	await shot("38-player-axe-impact")
 	press(KEY_SPACE); await step(1)
-	await step(32)
+	await step(16)
 	if world.player.combat_pose().action!=&"hammer_finish_load": errors.append("hammer second preparation missing")
 	await shot("38b-player-hammer-second-load")
 	await step(14)

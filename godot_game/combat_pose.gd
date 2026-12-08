@@ -70,9 +70,18 @@ static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	p.axe_heavy=heavy
 	var arc: float
 	if loading:
-		arc=lerpf(0.0,-2.15 if heavy else -1.65,ease)
-		p.body=-d*(4.0 if heavy else 2.5)*ease
-		p.hand=Vector2(0,-12)+Vector2.from_angle(d.angle()+arc)*9.0+Vector2(0,-5.0*ease if heavy else 0.0)
+		if heavy:
+			arc=lerpf(0.0,-2.15,ease)
+			p.body=-d*4.0*ease
+			p.hand=Vector2(0,-12)+Vector2.from_angle(d.angle()+arc)*9.0+Vector2(0,-5.0*ease)
+		else:
+			# Wind up, then actually sweep through the contact direction.
+			# End at the exact first recovery pose rather than snapping.
+			var load:=smoothstep(0.0,0.65,t)
+			var release:=smoothstep(0.65,1.0,t)
+			arc=lerpf(-1.65*load,0.0,release)
+			p.body=(-d*2.5*load).lerp(d*2.0,release)
+			p.hand=Vector2(0,-11.0-load*(1.0-release))+Vector2.from_angle(d.angle()+arc)*lerpf(9.0,11.0,release)
 	else:
 		# First rendered frame after contact points through the target.
 		# Follow through and settle naturally back into the idle silhouette.
@@ -93,20 +102,25 @@ static func hammer_finish(action: StringName,aim: Vector2,progress: float) -> Di
 	p.action=action
 	p.axe_heavy=true
 	var arc:=0.0
+	var grip:=5.0
 	if action==&"hammer_finish_load":
-		var lift:=smoothstep(0.0,0.75,t)
-		var fall:=smoothstep(0.75,1.0,t)
+		# Start from the first follow-through endpoint. Raise both hands
+		# clearly overhead before a faster, weighty downward contact.
+		var lift:=smoothstep(0.0,0.68,t)
+		var fall:=smoothstep(0.68,1.0,t)
 		arc=lerpf(-2.0*lift,0.25,fall)
-		p.body=-d*3.0*lift+d*5.0*fall
-		p.hand=Vector2(0,-11)+d*lerpf(9.0,3.0,lift)+Vector2(0,-9.0*lift)+d*11.0*fall+Vector2(0,16.0*fall)
+		p.body=-d*3.0*lift+d*7.0*fall+Vector2(0,4.0*fall)
+		p.hand=Vector2(0,-11)+d*lerpf(9.0,3.0,lift)+Vector2(0,-14.0*lift)+d*11.0*fall+Vector2(0,21.0*fall)
+		grip=5.0+2.0*lift
 	else:
 		var settle:=smoothstep(0.12,1.0,t)
 		arc=0.25*(1.0-settle)
 		p.body=(d*4.0+Vector2(0,4.0))*(1.0-settle)
 		p.hand=Vector2(0,-11)+d*lerpf(14.0,9.0,settle)+Vector2(0,7.0*(1.0-settle))
+		grip=7.0-2.0*settle
 	p.weapon_angle=d.angle()+arc
 	p.angle=arc*0.10
-	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*7.0
+	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*grip
 	return p
 
 # New hammer pose phases, sampled from the same committed Q clock.

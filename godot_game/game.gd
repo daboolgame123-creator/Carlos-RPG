@@ -512,7 +512,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _modal_open():
-			_attack_direction = (get_global_mouse_position() - player.position - Vector2(0, -12)).normalized()
+			# Use the click event position, not a later cursor sample. This
+			# also makes real mouse-event regression fixtures deterministic.
+			var click_world: Vector2=get_canvas_transform().affine_inverse()*event.position
+			_attack_direction = (click_world - player.position - Vector2(0, -12)).normalized()
 			_attack_pending = true
 		return
 	if event.is_action_pressed(&"interact"):

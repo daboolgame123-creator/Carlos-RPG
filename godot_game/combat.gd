@@ -207,6 +207,7 @@ func equip(id: StringName) -> bool:
 		return false
 	if not armory.equip(id):
 		return false
+	discard_hammer_buffer()
 	weapon_id = armory.equipped_family()
 	_effect.advance(0.0, weapon_id, player.facing)
 	sync_combat_presentation()
@@ -222,17 +223,21 @@ const SwordCombo = preload("res://sword_combo.gd")
 const SwordSweep = preload("res://sword_sweep.gd")
 const Hammer=preload("res://hammer_action.gd")
 var hammer_stuns: Dictionary={}
-# A late press is uncommitted intent. It is never serialized.
+# A deliberate second press is uncommitted intent, never serialized.
 var hammer_buffer_aim:=Vector2.ZERO
+# Accept a late click in the live first stroke cooldown tail too. On a
+# disk resume only the visible, still-active ordinary stroke can reopen.
+var hammer_first_tail:=false
 
 func discard_hammer_buffer() -> void:
 	hammer_buffer_aim=Vector2.ZERO
+	hammer_first_tail=false
 
 func hammer_finish_active() -> bool:
 	return weapon_id==&"axe" and is_instance_valid(_effect) and _effect.time_left>0.0 and Hammer.finish_effect(_effect._attack,_effect._duration)
 
 func _hammer_buffer_open() -> bool:
-	return weapon_id==&"axe" and _attack_cooldown>0.0 and _pending_weapon==&"" and _effect._attack==&"axe" and _effect._tell>0.0 and _effect.time_left>0.0 and not hammer_finish_active() and not player.dodging
+	return weapon_id==&"axe" and _attack_cooldown>0.0 and _pending_weapon in [&"", &"axe"] and _effect._attack==&"axe" and _effect._tell>0.0 and (_effect.time_left>0.0 or hammer_first_tail) and not Hammer.finish_effect(_effect._attack,_effect._duration) and not player.dodging
 
 func _start_hammer_finish() -> void:
 	var aim:=hammer_buffer_aim
@@ -295,6 +300,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		return
 	player.facing = aim
 	_attack_cooldown = weapon.cooldown
+	hammer_first_tail=weapon_id==&"axe"
 	player_attacked.emit()
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
 	sync_combat_presentation()
@@ -622,7 +628,12 @@ func tick(delta: float) -> bool:
 		if _pending_time <= 0.0:
 			_resolve_attack(_pending_weapon, _pending_direction)
 			_pending_weapon = &""
-	if _attack_cooldown<=0.0 and not hammer_buffer_aim.is_zero_approx(): _start_hammer_finish()
+	# The first contact must finish before the chain. Skip only the silent
+	# cooldown tail, never the first swing or its actual follow-through.
+	if not hammer_buffer_aim.is_zero_approx() and _pending_weapon==&"" and _effect.time_left<=Hammer.EPS:
+		_start_hammer_finish()
+	elif _attack_cooldown<=0.0:
+		hammer_first_tail=false
 	_advance_hammer_leap(delta)
 	var committed := special.advance(delta)
 	if not committed.is_empty(): _resolve_special(committed.family,committed.direction,committed.version)
