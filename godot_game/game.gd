@@ -431,7 +431,9 @@ func _physics_process(delta: float) -> void:
 			combat.attack(_attack_direction)
 		_attack_direction = Vector2.ZERO
 	# A modal/work interaction must not start an uncommitted follow-up.
-	if _modal_open() or not economy.player_job.is_empty(): combat.sword_combo.discard_buffer()
+	if _modal_open() or not economy.player_job.is_empty():
+		combat.sword_combo.discard_buffer()
+		combat.discard_hammer_buffer()
 
 	for step in clock.rate:
 		_world_step(delta, delta if step == 0 else 0.0)
@@ -611,6 +613,7 @@ func _input(event: InputEvent) -> void:
 
 func _open_developer_panel() -> void:
 	combat.sword_combo.discard_buffer()
+	combat.discard_hammer_buffer()
 	_interact_pending=false
 	_attack_pending=false
 	_attack_direction=Vector2.ZERO
@@ -1508,6 +1511,7 @@ func _open_session_menu(message := "") -> void:
 	developer_panel.close()
 	if _cave_loading_phase!=0: _end_cave_loading()
 	combat.sword_combo.discard_buffer()
+	combat.discard_hammer_buffer()
 	mount_panel.close()
 	clock.set_process(false)
 	_interact_pending = false

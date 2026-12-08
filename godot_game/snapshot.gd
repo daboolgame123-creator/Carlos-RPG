@@ -163,6 +163,8 @@ func validate(state: Dictionary) -> Dictionary:
 	var hour: float = state.clock.hours
 	if not _combat_valid(state.combat):
 		return _bad("SNAPSHOT_COMBAT_INVALID")
+	if not preload("res://hammer_action.gd").valid_finish(state.combat):
+		return _bad("SNAPSHOT_HAMMER_FINISH_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	if state.extensions.has(&"recovery") and not Recovery.validate(state.extensions[&"recovery"]):

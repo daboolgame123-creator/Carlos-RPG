@@ -222,6 +222,35 @@ const SwordCombo = preload("res://sword_combo.gd")
 const SwordSweep = preload("res://sword_sweep.gd")
 const Hammer=preload("res://hammer_action.gd")
 var hammer_stuns: Dictionary={}
+# A late press is uncommitted intent. It is never serialized.
+var hammer_buffer_aim:=Vector2.ZERO
+
+func discard_hammer_buffer() -> void:
+	hammer_buffer_aim=Vector2.ZERO
+
+func hammer_finish_active() -> bool:
+	return weapon_id==&"axe" and is_instance_valid(_effect) and _effect.time_left>0.0 and Hammer.finish_effect(_effect._attack,_effect._duration)
+
+func _hammer_buffer_open() -> bool:
+	return weapon_id==&"axe" and _attack_cooldown>0.0 and _pending_weapon==&"" and _effect._attack==&"axe" and _effect._tell>0.0 and _effect.time_left>0.0 and not hammer_finish_active() and not player.dodging
+
+func _start_hammer_finish() -> void:
+	var aim:=hammer_buffer_aim
+	discard_hammer_buffer()
+	if aim.is_zero_approx() or player.hp<=0 or player.mounted or player.dodging or guard.active() or special.active() or weapon_id!=&"axe" or armory.equipped_family()!=&"axe" or _pending_weapon!=&"": return
+	if not resources.spend_stamina(Hammer.FINISH_COST):
+		resource_rejected()
+		return
+	var profile:=Hammer.finish_profile(weapon_profile(&"axe"))
+	player.facing=aim
+	_attack_cooldown=profile.cooldown
+	_pending_weapon=&"axe"
+	_pending_direction=aim
+	_pending_time=profile.windup
+	_effect.begin(&"axe",aim,profile.animation,profile.windup,profile.range)
+	player_attacked.emit()
+	sync_combat_presentation()
+
 var sword_combo := SwordCombo.new()
 
 func resource_rejected() -> void:
@@ -234,7 +263,7 @@ func begin_guard(aim: Vector2) -> bool:
 	return guard.begin(aim)
 
 func can_switch_weapon() -> bool:
-	return not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+	return hammer_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
@@ -257,7 +286,10 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 			_attack_cooldown=sword_combo.remaining()
 			sync_combat_presentation()
 		return
-	if _attack_cooldown>0.0: return
+	if _attack_cooldown>0.0:
+		if _hammer_buffer_open() and hammer_buffer_aim.is_zero_approx(): hammer_buffer_aim=aim
+		return
+	discard_hammer_buffer()
 	if not resources.spend_stamina(Resources.normal_attack_cost(weapon_id)):
 		resource_rejected()
 		return
@@ -306,9 +338,10 @@ func _advance_sword_combo(delta: float) -> void:
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:
-	return not guard.active() and not special.active() and not axe_focus_recovering() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
+	return not guard.active() and not special.active() and not axe_focus_recovering() and not hammer_finish_active() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
 
 func commit_roll_cancel() -> void:
+	discard_hammer_buffer()
 	# Called only after a valid, funded roll starts. Do not refund stamina,
 	# rewind damage or shorten the original remaining attack cooldown.
 	if not sword_combo.can_roll_cancel(): return
@@ -324,6 +357,7 @@ func axe_focus_recovering() -> bool:
 
 func axe_movement_factor() -> float:
 	if weapon_id!=&"axe": return 1.0
+	if hammer_finish_active(): return Hammer.FINISH_LOAD_MOVE if _pending_weapon==&"axe" else Hammer.FINISH_RECOVER_MOVE
 	if _pending_weapon==&"axe": return 0.55
 	if axe_focus_recovering():
 		if is_equal_approx(_effect._duration,Hammer.RECOVERY) and _effect.time_left>Hammer.RECOVERY-Hammer.PLANTED: return 0.0
@@ -430,10 +464,11 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 		else:
 			player.set_axe_presentation(&"axe_focus_load",special.state.direction,special_t)
 	elif weapon_id==&"axe" and _pending_weapon==&"axe":
-		player.set_axe_presentation(&"axe_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
+		player.set_axe_presentation(&"hammer_finish_load" if hammer_finish_active() else &"axe_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
 	elif weapon_id==&"axe" and _effect._attack==&"axe" and _effect.time_left>0.0:
 		var settle:=maxf(0.001,_effect._duration-_effect._tell)
 		var action: StringName=&"hammer_land" if axe_focus_recovering() and is_equal_approx(_effect._duration,Hammer.RECOVERY) else (&"axe_focus_recover" if axe_focus_recovering() else &"axe_recover")
+		if hammer_finish_active(): action=&"hammer_finish_recover"
 		player.set_axe_presentation(action,_effect._direction,1.0-_effect.time_left/settle)
 	else:
 		player.set_axe_presentation(&"",Vector2.ZERO,0.0)
@@ -587,6 +622,7 @@ func tick(delta: float) -> bool:
 		if _pending_time <= 0.0:
 			_resolve_attack(_pending_weapon, _pending_direction)
 			_pending_weapon = &""
+	if _attack_cooldown<=0.0 and not hammer_buffer_aim.is_zero_approx(): _start_hammer_finish()
 	_advance_hammer_leap(delta)
 	var committed := special.advance(delta)
 	if not committed.is_empty(): _resolve_special(committed.family,committed.direction,committed.version)
@@ -1387,6 +1423,12 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 
 func _resolve_attack(id: StringName, aim: Vector2) -> void:
 	var weapon: Dictionary = weapon_profile(id)
+	if id==&"axe" and Hammer.finish_effect(_effect._attack,_effect._duration):
+		weapon=Hammer.finish_profile(weapon)
+		player.strike(weapon.range)
+		player.swing=0.0
+		_resolve_melee(id,aim,weapon,false,true)
+		return
 	if id == &"bow":
 		_launch_arrow(aim,weapon)
 		return
@@ -1604,6 +1646,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	discard_hammer_buffer()
 	player.clear_sword_contact()
 	if sword_combo.active():
 		sword_combo.reset()

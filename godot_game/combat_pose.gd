@@ -59,6 +59,7 @@ static func goblin_brace(aim: Vector2) -> Dictionary:
 # recovery samples the follow-through, never a second collision.
 static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	if action in [&"hammer_load",&"hammer_leap",&"hammer_land"]: return hammer(action,aim,progress)
+	if action in [&"hammer_finish_load",&"hammer_finish_recover"]: return hammer_finish(action,aim,progress)
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var heavy:=action in [&"axe_focus_load",&"axe_focus_recover"]
@@ -81,6 +82,31 @@ static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	p.angle=arc*0.10
 	p.weapon_angle=d.angle()+arc
 	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*5.0
+	return p
+
+# The normal second stroke has its own overhead lift and low follow-through.
+# It never samples the Q landing ring or leap.
+static func hammer_finish(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var p:=sample(IDLE,d,0.0)
+	p.action=action
+	p.axe_heavy=true
+	var arc:=0.0
+	if action==&"hammer_finish_load":
+		var lift:=smoothstep(0.0,0.75,t)
+		var fall:=smoothstep(0.75,1.0,t)
+		arc=lerpf(-2.0*lift,0.25,fall)
+		p.body=-d*3.0*lift+d*5.0*fall
+		p.hand=Vector2(0,-11)+d*lerpf(9.0,3.0,lift)+Vector2(0,-9.0*lift)+d*11.0*fall+Vector2(0,16.0*fall)
+	else:
+		var settle:=smoothstep(0.12,1.0,t)
+		arc=0.25*(1.0-settle)
+		p.body=(d*4.0+Vector2(0,4.0))*(1.0-settle)
+		p.hand=Vector2(0,-11)+d*lerpf(14.0,9.0,settle)+Vector2(0,7.0*(1.0-settle))
+	p.weapon_angle=d.angle()+arc
+	p.angle=arc*0.10
+	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*7.0
 	return p
 
 # New hammer pose phases, sampled from the same committed Q clock.
