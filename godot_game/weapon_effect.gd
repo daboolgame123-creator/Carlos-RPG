@@ -96,9 +96,12 @@ func _draw() -> void:
 		&"axe":
 			draw_rect(Rect2(-7,-2,25,4),OUTLINE)
 			draw_rect(Rect2(-6,-1,23,2),WOOD)
-			draw_rect(Rect2(11,-7,9,14),OUTLINE)
-			draw_rect(Rect2(12,-6,7,12),STEEL)
-			draw_rect(Rect2(17,-5,2,10),GOLD if axe_pose.get("axe_heavy",false) else Color("#f6eed3"))
+			# Broad double-faced hammer, not the former single-edged axe.
+			draw_rect(Rect2(10,-8,12,16),OUTLINE)
+			draw_rect(Rect2(11,-7,10,14),Color("#84949d"))
+			draw_rect(Rect2(12,-7,8,3),STEEL)
+			draw_rect(Rect2(12,4,8,3),Color("#596a72"))
+			draw_rect(Rect2(14,-6,4,12),GOLD if axe_pose.get("axe_heavy",false) else Color("#a9b5b8"))
 			draw_rect(Rect2(-5,-2,3,4),STEEL)
 		&"bow":
 			if bow_pose.is_empty():

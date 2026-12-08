@@ -99,6 +99,22 @@ func claim_secret_dagger() -> bool:
 func attach_legacy(family: StringName) -> void:
 	state = initial_state(true, family)
 
+# Explicit developer grant only: transfer ordinary existing stock, never
+# create identities, spend copper, claim rare chests or reset mastery.
+# Repeating the action adds only missing families.
+func grant_test_weapons() -> int:
+	var granted:=0
+	for family in Weapons.IDS:
+		if preferred_item(family)!=&"": continue
+		for id in GENESIS:
+			if family_of(id)!=family or id in [CAVE_BLADE,MINE_AXE,SECRET_DAGGER] or state.owners.get(id) not in [&"oak",&"willow"]: continue
+			state.owners[id]=&"player"
+			if state.equipped==&"": state.equipped=id
+			granted+=1
+			break
+	if granted>0: changed.emit()
+	return granted
+
 func owned_items() -> Array:
 	return items_for(&"player")
 

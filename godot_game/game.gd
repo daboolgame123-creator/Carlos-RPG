@@ -643,6 +643,12 @@ func _developer_action(id: StringName) -> void:
 			_update_inventory()
 			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
 			_refresh_poise_readout()
+		&"grant_weapons":
+			var added:=armory.grant_test_weapons()
+			_update_inventory()
+			var note: String="أضيفت %d أسلحة إلى الحقيبة دون شراء." % added if added>0 else "جميع أنواع الأسلحة متاحة في حقيبتك."
+			if cave_playtest: note+=" · جلسة دون حفظ."
+			developer_panel.refresh(developer_options,note)
 		&"revive":
 			_developer_revive()
 		&"village",&"entrance",&"goblin",&"archer",&"guardian":
@@ -934,7 +940,7 @@ func _open_mine_cache() -> bool:
 			return false
 		if not armory.claim_mine_axe(): return false
 		_sync_cave_chest()
-		hud.notify("وجدت فأس المنجمي! يمكنك تجهيزها من حقيبتك.")
+		hud.notify("وجدت مطرقة المنجمي! يمكنك تجهيزها من حقيبتك.")
 		return true
 	return false
 

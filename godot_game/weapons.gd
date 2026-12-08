@@ -5,7 +5,9 @@ const IDS: Array[StringName] = [&"sword", &"axe", &"bow", &"spear", &"dagger"]
 const DATA := {
 	&"sword": {"title": "سيف", "style": "ضربة قريبة وسريعة", "damage": 2,
 		"range": 39.0, "cone": 0.15, "windup": 0.0, "animation": 0.24, "cooldown": 0.32},
-	&"axe": {"title": "فأس", "style": "ضربة ثقيلة واسعة", "damage": 3,
+	# Keep the historical family/item identifiers on disk. Player-facing
+	# identity is now a hammer; ownership and mastery require no rewrite.
+	&"axe": {"title": "مطرقة", "style": "ضربة ثقيلة ساحقة", "damage": 3,
 		"range": 48.0, "cone": -0.10, "windup": 0.20, "animation": 0.40, "cooldown": 0.62},
 	&"bow": {"title": "قوس", "style": "سهم يقطعه أول حاجز", "damage": 2,
 		"range": 254.0, "speed": 340.0, "windup": 0.18, "animation": 0.28, "cooldown": 0.47},
@@ -20,8 +22,8 @@ const CATALOG := {
 	&"sword_basic": {"family": &"sword", "title": "سيف أساسي", "buy": 6, "sell": 3, "overrides": {}},
 	&"sword_long": {"family": &"sword", "title": "سيف طويل", "buy": 12, "sell": 6, "overrides": {"damage": 3, "range": 46.0, "cooldown": 0.44}},
 	&"sword_wayfarer": {"family": &"sword", "title": "نصل الرحّال", "buy": 14, "sell": 7, "overrides": {"damage": 3, "range": 42.0, "cooldown": 0.40}},
-	&"axe_basic": {"family": &"axe", "title": "فأس حديدي", "buy": 6, "sell": 3, "overrides": {}},
-	&"axe_miner": {"family": &"axe", "title": "فأس المنجمي", "buy": 6, "sell": 3, "overrides": {}},
+	&"axe_basic": {"family": &"axe", "title": "مطرقة حديدية", "buy": 6, "sell": 3, "overrides": {}},
+	&"axe_miner": {"family": &"axe", "title": "مطرقة المنجمي", "buy": 6, "sell": 3, "overrides": {}},
 	&"bow_basic": {"family": &"bow", "title": "قوس صيد", "buy": 8, "sell": 4, "overrides": {}},
 	&"spear_basic": {"family": &"spear", "title": "رمح حديدي", "buy": 7, "sell": 3, "overrides": {}},
 	&"dagger_basic": {"family": &"dagger", "title": "خنجر حديدي", "buy": 4, "sell": 2, "overrides": {}},

@@ -19,6 +19,7 @@ var _poise_card: Panel
 var _poise_label: Label
 var _buttons: Dictionary={}
 var _action_buttons: Array[Button]=[]
+var _grant_button: Button
 
 func _ready() -> void:
 	layer=41
@@ -29,7 +30,7 @@ func _ready() -> void:
 	_overlay.layout_direction=Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel:=skin._panel(_overlay,Rect2(49,20,542,320),Hud.PANEL,Hud.BRASS)
+	var panel:=skin._panel(_overlay,Rect2(49,10,542,340),Hud.PANEL,Hud.BRASS)
 	skin._label(panel,Rect2(114,6,414,25),"كارلوس · لوحة أدوات الاختبار",18,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_action_buttons.append(skin._button(panel,Rect2(10,7,100,25),"إغلاق · F8",func(): action_requested.emit(&"close")))
 	skin._rect(panel,Rect2(10,36,522,1),Hud.EDGE)
@@ -52,7 +53,9 @@ func _ready() -> void:
 		_action_buttons.append(skin._button(panel,Rect2(x,y,170,25),destinations[index][1],func(): action_requested.emit(id)))
 	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إحياء أعداء المنطقة",func(): action_requested.emit(&"revive")))
 	_action_buttons.append(skin._button(panel,Rect2(12,273,170,28),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
-	_status=skin._label(panel,Rect2(190,265,340,44),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+	_grant_button=skin._button(panel,Rect2(186,273,344,28),"إضافة أسلحة الاختبار إلى الحقيبة",func(): action_requested.emit(&"grant_weapons"))
+	_action_buttons.append(_grant_button)
+	_status=skin._label(panel,Rect2(12,303,518,32),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
 	_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var readout:=Control.new()
 	readout.mouse_filter=Control.MOUSE_FILTER_IGNORE
