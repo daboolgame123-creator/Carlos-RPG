@@ -1653,9 +1653,11 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		return false
 
 	threat.engaged = true
-	if threat.cooldown<=0.0 and HeavyPursuit.can_start(threat.kind,sqrt(distance),player.velocity.dot(facing)):
-		# A visible retreat, not a button or prediction, opens this option.
-		# The declared path is still limited by actual geometry each tick.
+	var ranged_gap:=ranged_alerts.has(threat.id) and HeavyPursuit.can_close_ranged_gap(threat.kind,sqrt(distance))
+	if threat.cooldown<=0.0 and (HeavyPursuit.can_start(threat.kind,sqrt(distance),player.velocity.dot(facing)) or ranged_gap):
+		# Visible retreat OR a surviving confirmed arrow injury can open
+		# the existing readable rush. No change to damage, travel, tell,
+		# recovery, committed direction or ordinary unalerted behavior.
 		_start_heavy_pursuit(threat,actor,profile,facing,delta)
 		return false
 	var within_reach: bool = distance <= profile.reach * profile.reach

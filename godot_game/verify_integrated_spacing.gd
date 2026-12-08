@@ -25,6 +25,7 @@ var errors: Array[String]=[]
 var samples: Array[Dictionary]=[]
 var cadence: Array[Dictionary]=[]
 var ranged: Array[Dictionary]=[]
+var full_range_encounters: Array[Dictionary]=[]
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -280,7 +281,9 @@ func awareness_boundaries() -> void:
 			maximum=maxf(maximum,enemy.position.distance_to(HOME))
 			warned=warned or t.windup>0.0
 			await physics_frame
-			if warned: break
+			# Earlier gap-closing tells are legitimate. Still prove physical
+			# travel beyond the old leash, not merely an earlier warning.
+			if warned and maximum>float(profile.leash): break
 		expect(maximum<=Combat.RANGED_RESPONSE_RADIUS+0.25 and maximum>float(profile.leash) and t.home==HOME,"long pursuit crosses old leash but stays bounded "+str(kind))
 		expect(warned,"defender can threaten player at edge "+str(kind))
 		p.position=HOME+Vector2(Combat.RANGED_RESPONSE_RADIUS+48.0,0)
@@ -518,8 +521,118 @@ func aim_assist_geometry() -> void:
 	expect(x.combat.assisted_heading(raw)==raw,"broad melee never snaps to targets")
 	x.scene.free(); await physics_frame
 
+# Same real native arrow and finite stamina as the existing fixture,
+# but measure complete encounters from long bow range, not just movement
+# after a single hit. A weak enemy may legitimately die without contact.
+func long_bow_encounter(kind: StringName,kite: bool) -> Dictionary:
+	var x:=fixture(&"bow",kind,240.0)
+	var c: Node=x.combat
+	var p: Actor=x.player
+	var t: Dictionary=x.enemy
+	var enemy: Node=t.actor
+	var profile: Dictionary=Combat.SPECIES[kind]
+	var tally: Dictionary={"shots":0,"hits":0,"damage":0}
+	c.player_attacked.connect(func() -> void: tally.shots+=1)
+	enemy.damaged.connect(func(amount: int) -> void:
+		if amount>0:
+			tally.hits+=1
+			tally.damage+=amount)
+	await physics_frame; await physics_frame
+	var min_gap:=240.0
+	var first_warning:=-1
+	var first_damage:=-1
+	var rushes:=0
+	var was_rushing:=false
+	var frames:=0
+	var bounded:=true
+	for i in range(480):
+		if p.hp<=0 or enemy.hp<=0: break
+		var offset: Vector2=enemy.position-p.position
+		var gap:=offset.length()
+		var aim:=offset.normalized()
+		if i%6==0 and gap<=float(c.weapon_profile(&"bow").range):
+			c.attack(aim)
+		var direction:=Vector2.ZERO
+		if kite and gap<230.0 and p.position.distance_to(HOME)<Combat.RANGED_RESPONSE_RADIUS-16.0:
+			direction=-aim
+		p.drive(direction,WALK*movement_factor(c),DT)
+		p.face_aim(aim)
+		c.tick(DT)
+		frames+=1
+		min_gap=minf(min_gap,p.position.distance_to(enemy.position))
+		var rushing: bool=Pursuit.active(t)
+		if rushing and not was_rushing: rushes+=1
+		was_rushing=rushing
+		if first_warning<0 and t.windup>0.0: first_warning=i
+		if first_damage<0 and p.hp<8: first_damage=i
+		bounded=bounded and Combat.TERRITORIES[&"forest"].has_point(enemy.position) and enemy.position.distance_to(HOME)<=Combat.RANGED_RESPONSE_RADIUS+0.25
+		await physics_frame
+	expect(bounded and t.home==HOME,"full bow encounter stays in territory "+str(kind))
+	expect(int(profile.hp)-enemy.hp==tally.damage and tally.hits<=tally.shots,"full bow encounter real contact accounting "+str(kind))
+	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.resources.test_stamina,"full bow encounter no cheats")
+	var row: Dictionary={"enemy":kind,"policy":"retreat" if kite else "stationary","start_gap":240.0,"seconds":frames*DT,"player_hp":p.hp,"enemy_hp":enemy.hp,"shots":tally.shots,"hits":tally.hits,"damage_received":8-p.hp,"min_gap":min_gap,"first_warning_tick":first_warning,"first_damage_tick":first_damage,"heavy_rushes":rushes}
+	x.scene.free(); await process_frame
+	return row
+
+func wounded_heavy_response(kind: StringName,side_dodge: bool) -> void:
+	var profile: Dictionary=Combat.SPECIES[kind]
+	var spec: Dictionary=Pursuit.DATA[kind]
+	var gap:=155.0 if kind==&"bear" else 135.0
+	var x:=fixture(&"bow",kind,gap)
+	var c: Node=x.combat
+	var p: Actor=x.player
+	var t: Dictionary=x.enemy
+	var enemy: Node=t.actor
+	await physics_frame; await physics_frame
+	expect(gap>float(profile.detect) and not Pursuit.can_start(kind,gap,0.0),"outside passive and old rush bands")
+	for i in range(6):
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+	expect(not t.engaged and enemy.position.distance_to(HOME)<0.2,"no unprovoked ranged rush")
+	c.attack(Vector2.LEFT)
+	var started:=false
+	for i in range(100):
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+		if Pursuit.active(t):
+			started=true
+			break
+	expect(started and c.ranged_alerts.has(t.id) and enemy.hp<int(profile.hp) and enemy.hp>0,"confirmed arrow unlocks existing rush "+str(kind))
+	if not started:
+		x.scene.free(); await process_frame
+		return
+	expect(is_equal_approx(float(t.windup),float(spec.tell)) and t.aim==Vector2.RIGHT and p.hp==8 and enemy.position.distance_to(HOME)<0.2,"full tell and no early hit")
+	var locked:=true
+	var early_safe:=true
+	var bounded:=true
+	var recovered:=false
+	for i in range(100):
+		var before: Vector2=enemy.position
+		p.drive(Vector2.DOWN if side_dodge else Vector2.ZERO,WALK if side_dodge else 0.0,DT)
+		c.tick(DT)
+		locked=locked and t.aim==Vector2.RIGHT and absf(enemy.position.y-HOME.y)<0.2
+		bounded=bounded and before.distance_to(enemy.position)<=float(spec.speed)*DT+0.25
+		if t.windup>0.0 or t.lunge>0.0: early_safe=early_safe and p.hp==8
+		await physics_frame
+		if Pursuit.active(t) and t.cooldown>0.0:
+			recovered=true
+			break
+	expect(locked and early_safe and bounded and recovered,"same physical rush and exposed recovery")
+	expect(p.hp==(8 if side_dodge else 8-int(profile.damage)),"side escape remains possible "+str(kind))
+	x.scene.free(); await process_frame
+
 func run() -> void:
 	await aim_assist_geometry()
+	for kind in [&"bear",&"armored"]:
+		for side_dodge in [false,true]: await wounded_heavy_response(kind,side_dodge)
+	for kind in [&"wolf",&"slime",&"bear",&"armored",&"goblin",&"archer"]:
+		for kite in [false,true]:
+			var row: Dictionary=await long_bow_encounter(kind,kite)
+			full_range_encounters.append(row)
+			print("CARLOS_LONG_BOW_ENCOUNTER ",JSON.stringify(row))
+	expect(full_range_encounters.size()==12,"complete long-range bow encounter matrix")
 	for kind in [&"bear",&"armored"]:
 		for policy in ["back","side","wall","stun","claim"]: await pursuit_case(kind,policy)
 	await pursuit_save()
@@ -548,12 +661,12 @@ func run() -> void:
 	await awareness_boundaries()
 	await ranged_save()
 	expect(samples.size()==50 and cadence.size()==5 and ranged.size()==23,"complete full-range matrix")
-	var proof: Dictionary={"checks":checks,"errors":errors,"samples":samples,"cadence":cadence,"ranged_awareness":ranged,"method":"isolated real Godot combat with base weapons, 8 HP, finite stamina, paired stationary/retreat policies, fixed 60Hz; separate passive dummy traces compare theoretical confirmed-hit readiness only; not human balance or live Q replacement"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"samples":samples,"cadence":cadence,"ranged_awareness":ranged,"full_range_encounters":full_range_encounters,"method":"isolated real Godot combat with base weapons, 8 HP, finite stamina, paired stationary/retreat policies, fixed 60Hz; separate passive dummy traces compare theoretical confirmed-hit readiness only; not human balance or live Q replacement"}
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):
 			var folder:=arg.trim_prefix("--output=")
 			DirAccess.make_dir_recursive_absolute(folder)
 			var file:=FileAccess.open(folder.path_join("spacing.json"),FileAccess.WRITE)
 			if file!=null: file.store_string(JSON.stringify(proof,"\t"))
-	print("CARLOS_INTEGRATED_SPACING ",JSON.stringify({"checks":checks,"errors":errors,"encounters":samples.size(),"cadence":cadence.size(),"ranged":ranged.size()}))
+	print("CARLOS_INTEGRATED_SPACING ",JSON.stringify({"checks":checks,"errors":errors,"encounters":samples.size(),"cadence":cadence.size(),"ranged":ranged.size(),"full_range_encounters":full_range_encounters.size()}))
 	quit(0 if errors.is_empty() else 1)

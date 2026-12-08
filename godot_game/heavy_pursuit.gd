@@ -23,6 +23,15 @@ static func can_start(kind: StringName,gap: float,away_speed: float) -> bool:
 	var p: Dictionary=DATA[kind]
 	return gap>=p.min_gap and gap<=p.max_gap and away_speed>=28.0
 
+# A wounded defender can use its existing announced rush to close a
+# visible ranged gap even when the shooter stands still. The wider
+# activation band does not change the rush travel, contact or recovery.
+const RANGED_START_MAX: Dictionary={&"bear":180.0,&"armored":150.0}
+
+static func can_close_ranged_gap(kind: StringName,gap: float) -> bool:
+	if not RANGED_START_MAX.has(kind): return false
+	return gap>=float(DATA[kind].min_gap) and gap<=float(RANGED_START_MAX[kind])
+
 static func valid(threat: Dictionary) -> bool:
 	if not active(threat): return true
 	var p: Dictionary=DATA[threat.kind]
