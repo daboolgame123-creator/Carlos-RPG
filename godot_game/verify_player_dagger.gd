@@ -184,7 +184,7 @@ func arena() -> void:
 	observations.append({"legacy_front_damage":2,"legacy_side_facing_damage":2,"legacy_back_damage":3,"ordinary_back_damage":1,"mastery_xp":c.progression.state.masteries[&"dagger"].xp})
 	settle(c)
 	var origin:=p.position
-	place(far,origin+Vector2(40,0),Vector2.LEFT)
+	place(far,origin+Vector2(48,0),Vector2.LEFT)
 	place(near,origin+Vector2(-50,0),Vector2.RIGHT)
 	place(side,origin+Vector2(0,60),Vector2.DOWN)
 	await physics_frame; await physics_frame
@@ -215,7 +215,10 @@ func arena() -> void:
 	expect(far.hp==hp-1 and c.special.dagger_active(),"first physical blade contact")
 	far.actor.facing=Vector2.RIGHT
 	c.tick(0.14)
-	expect(far.hp==hp-3 and c.dagger_focus_recovering() and absf(p.position.x-origin.x-Dagger.MAX_TRAVEL)<0.25,"second blade uses actual rear position")
+	expect(far.hp==hp-3,"second blade uses actual rear position")
+	expect(c.dagger_focus_recovering(),"second blade enters recovery")
+	expect(absf(p.position.x-origin.x-Dagger.MAX_TRAVEL)<0.25,"unblocked approach travel: "+str(p.position.x-origin.x))
+	observations.append({"arena_approach":p.position.x-origin.x,"arena_second_damage":hp-1-far.hp,"arena_recovering":c.dagger_focus_recovering()})
 	expect(c.progression.state.masteries[&"dagger"].xp==xp+30 and near.hp==2 and side.hp==4,"exact new mastery, no side/rear splash")
 	settle(c)
 	expect(far.hp==hp-3,"no duplicate contact")
