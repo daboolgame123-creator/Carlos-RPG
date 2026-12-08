@@ -3,6 +3,7 @@ extends RefCounted
 ## The existing resource pool is the only authority for spending stamina.
 ## One elapsed clock drives contact, recovery and the sampled visual pose.
 const Resources = preload("res://combat_resources.gd")
+const Sweep = preload("res://sword_sweep.gd")
 const BUFFER_SECONDS := 0.16
 const FOCUS := 4
 # Provisional recovery-only cancel windows. Contact has already happened.
@@ -73,8 +74,8 @@ static func _aim_ok(aim: Vector2) -> bool:
 static func _period_ok(period: float) -> bool:
 	return is_finite(period) and period>0.0 and period<=1.0
 
-func _begin(move: int, aim: Vector2, period: float) -> void:
-	state={"version":1,"move":move,"elapsed":0.0,"period":period,"aim":aim.normalized()}
+func _begin(move: int, aim: Vector2, period: float,version:=1) -> void:
+	state={"version":version,"move":move,"elapsed":0.0,"period":period,"aim":aim.normalized()}
 	_buffered=false
 	_next_aim=Vector2.ZERO
 
@@ -101,7 +102,7 @@ func request_focus(aim: Vector2, period: float, pool: Resources) -> StringName:
 	if not _aim_ok(aim) or not _period_ok(period): return &"invalid"
 	if active(): return &"busy"
 	if not pool.spend_stamina(cost(FOCUS)): return &"stamina_low"
-	_begin(FOCUS,aim,period)
+	_begin(FOCUS,aim,period,Sweep.VERSION)
 	return &"started"
 
 func advance(delta: float, pool: Resources) -> Array[Dictionary]:
@@ -121,7 +122,7 @@ func advance(delta: float, pool: Resources) -> Array[Dictionary]:
 		state.elapsed=after
 		left=maxf(0.0,left-consumed)
 		if before<contact and after>=contact:
-			events.append({"type":&"impact","move":move,"aim":state.aim})
+			events.append({"type":&"impact","move":move,"aim":state.aim,"version":state.version})
 		if after<total: break
 		var queued:=_buffered
 		var aim:=_next_aim
@@ -147,15 +148,18 @@ func restore(data: Variant) -> bool:
 	return true
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size()!=5 or data.get("version")!=1: return false
+	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Sweep.VERSION]: return false
 	if typeof(data.get("move"))!=TYPE_INT or data.move<0 or data.move>FOCUS: return false
+	if data.version==Sweep.VERSION and data.move!=FOCUS: return false
 	for key in ["period","elapsed"]:
 		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
 	if not data.get("aim") is Vector2 or not data.aim.is_finite(): return false
 	if data.move==0: return data==idle()
 	return _period_ok(float(data.period)) and data.elapsed>=0.0 and data.elapsed<duration(data.move,data.period) and absf(data.aim.length()-1.0)<0.001
 
-static func sample_pose(move: int, aim: Vector2, progress_value: float) -> Dictionary:
+static func sample_pose(move: int, aim: Vector2, progress_value: float,version:=1) -> Dictionary:
+	if move==FOCUS and version==Sweep.VERSION:
+		return Sweep.sample(aim,clampf(progress_value,0.0,1.0),float(MOVES[FOCUS-1].contact))
 	# Same contact fraction as advance(). Draw actual body/hand/weapon offsets;
 	# no circles, ground telegraphs, extra hit clock or collision transform.
 	var d:=aim.normalized() if _aim_ok(aim) else Vector2.DOWN

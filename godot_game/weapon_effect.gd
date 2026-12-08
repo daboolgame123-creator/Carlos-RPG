@@ -59,6 +59,8 @@ func _draw() -> void:
 		if pose.has("axe_heavy"): axe_pose=pose
 		if pose.has("spear_focused"): spear_pose=pose
 		if pose.has("dagger_focused"): dagger_pose=pose
+		if pose.has("sweep_aim") and _weapon==&"sword":
+			_draw_sword_sweep(pose)
 		if pose.action!=&"idle":
 			hand=pose.hand
 			angle=pose.weapon_angle
@@ -115,3 +117,25 @@ func _draw() -> void:
 					draw_colored_polygon(PackedVector2Array([tip+Vector2(3,0),tip+Vector2(-2,-2),tip+Vector2(-2,2)]),GOLD if bow_pose.red else STEEL)
 	draw_set_transform(Vector2.ZERO)
 
+
+# The preview and fading contact arc use the actual equipped reach, not an
+# independent damage timer. No full circle and no new dynamic cave lights.
+func _draw_sword_sweep(pose: Dictionary) -> void:
+	var aim: Vector2=pose.sweep_aim
+	var phase: float=pose.sweep_phase
+	var contact: float=pose.sweep_contact
+	var radius:=idle_reach
+	var start:=aim.angle()-PI*0.5
+	var finish:=aim.angle()+PI*0.5
+	var alpha:=0.25+0.30*smoothstep(0.0,contact,phase) if phase<contact else 0.85*(1.0-smoothstep(contact,0.92,phase))
+	var edge:=Color(0.18,0.15,0.12,alpha*0.9)
+	var light:=Color(1.0,0.88,0.55,alpha)
+	var width:=1.5 if phase<contact else 4.0
+	draw_arc(Vector2.ZERO,radius,start,finish,32,edge,width+2.0)
+	draw_arc(Vector2.ZERO,radius,start,finish,32,light,width)
+	if phase<contact:
+		for angle in [start,finish]:
+			var dir:=Vector2.from_angle(angle)
+			draw_line(dir*(radius-5.0),dir*radius,light,2.0)
+	else:
+		draw_arc(Vector2.ZERO,maxf(1.0,radius-5.0),start,finish,32,Color(1.0,0.96,0.82,alpha*0.45),2.0)

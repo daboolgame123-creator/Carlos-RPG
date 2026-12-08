@@ -49,6 +49,7 @@ var sword_duration:=0.24
 var sword_aim:=Vector2.DOWN
 var equipped_view: StringName=&"sword"
 var _combo_move:=0
+var _combo_version:=1
 var _combo_progress:=0.0
 var _combo_aim:=Vector2.ZERO
 # Presentation-only contact hold; never part of a saved or gameplay clock.
@@ -80,9 +81,10 @@ func set_combat_presentation(weapon: StringName,attack_time: float,duration: flo
 	queue_redraw()
 	combat_pose_changed.emit()
 
-func set_sword_combo_presentation(move: int, progress_value: float, aim: Vector2) -> void:
+func set_sword_combo_presentation(move: int, progress_value: float, aim: Vector2,version:=1) -> void:
 	if move!=_combo_move and move!=_sword_contact_move: clear_sword_contact()
-	if move==_combo_move and progress_value==_combo_progress and aim==_combo_aim: return
+	if move==_combo_move and progress_value==_combo_progress and aim==_combo_aim and version==_combo_version: return
+	_combo_version=version
 	_combo_move=move
 	_combo_progress=progress_value
 	_combo_aim=aim
@@ -147,7 +149,7 @@ func combat_pose() -> Dictionary:
 	if equipped_view==&"spear" and _spear_action!=&"": return Pose.spear(_spear_action,_spear_aim,_spear_progress)
 	if equipped_view==&"dagger" and _dagger_action!=&"": return Pose.dagger(_dagger_action,_dagger_aim,_dagger_progress)
 	if special_family!=&"": return Pose.sample(Pose.SPECIAL,special_direction,special_progress)
-	if equipped_view==&"sword" and _combo_move>0: return SwordCombo.sample_pose(_combo_move,_combo_aim,_combo_progress)
+	if equipped_view==&"sword" and _combo_move>0: return SwordCombo.sample_pose(_combo_move,_combo_aim,_combo_progress,_combo_version)
 	if equipped_view==&"sword" and sword_time>0.0: return Pose.sample(Pose.SWORD,sword_aim,1.0-sword_time/maxf(0.001,sword_duration))
 	if swing>0.0 and equipped_view in [&"sword",&"axe",&"spear"]: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
 	return Pose.sample(Pose.IDLE,facing,0.0)

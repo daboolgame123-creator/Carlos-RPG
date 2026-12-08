@@ -218,6 +218,7 @@ var special := Special.new()
 const Resources = preload("res://combat_resources.gd")
 var resources := Resources.new()
 const SwordCombo = preload("res://sword_combo.gd")
+const SwordSweep = preload("res://sword_sweep.gd")
 var sword_combo := SwordCombo.new()
 
 func resource_rejected() -> void:
@@ -287,14 +288,18 @@ func _advance_sword_combo(delta: float) -> void:
 				if player.hp<=0 or player.mounted or weapon_id!=&"sword" or armory.equipped_family()!=&"sword": continue
 				var profile:=weapon_profile(&"sword")
 				profile.damage=Weapons.hit_damage(profile,SwordCombo.damage_factor(event.move))
-				# Focus is a narrower forward strike, not the old all-around attack.
-				# Keep the equipped sword's physical reach and ordinary armor rules.
-				if event.move==SwordCombo.FOCUS: profile.cone=maxf(0.65,profile.cone)
+				# Old committed focus saves finish their original narrow attack.
+				# New Q uses the front half-circle, one authoritative contact.
+				var sweep: bool=event.move==SwordCombo.FOCUS and event.version==SwordSweep.VERSION
+				if event.move==SwordCombo.FOCUS: profile.cone=0.0 if sweep else maxf(0.65,profile.cone)
 				player.facing=event.aim
 				player.strike(profile.range)
 				# The authoritative combo pose replaces the old independent swing animation.
 				player.swing=0.0
-				_resolve_melee(&"sword",event.aim,profile,false,event.move>=3,event.move if event.move<SwordCombo.FOCUS else 0)
+				if sweep:
+					_resolve_sword_sweep(event.aim,profile)
+				else:
+					_resolve_melee(&"sword",event.aim,profile,false,event.move>=3,event.move if event.move<SwordCombo.FOCUS else 0)
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:
@@ -343,7 +348,7 @@ func focus_preparing() -> bool:
 	return sword_focus_active() and sword_combo.state.elapsed<SwordCombo.contact_time(SwordCombo.FOCUS,sword_combo.state.period)
 
 func special_title() -> String:
-	if weapon_id==&"sword" and not special.active(): return "ضربة مركزة"
+	if weapon_id==&"sword" and not special.active(): return "ضربة مركزة · قوس النصل"
 	return Special.DATA.get(weapon_id,{}).get("title","")
 
 func cancel_sword_focus() -> void:
@@ -398,7 +403,7 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	if special.active(): special_t=1.0-float(special.state.remaining)/float(Special.DATA[special.state.family].windup)
 	var attack_time: float=_effect.time_left if _effect._attack==&"sword" else 0.0
 	player.set_combat_presentation(weapon_id,attack_time,_effect._duration,_effect._direction,special_t,roll_t)
-	player.set_sword_combo_presentation(sword_combo.state.move,sword_combo.progress(),sword_combo.state.aim)
+	player.set_sword_combo_presentation(sword_combo.state.move,sword_combo.progress(),sword_combo.state.aim,sword_combo.state.version)
 	# Derived from the authoritative pending/special/effect clocks. No new
 	# timer or persisted presentation state, including on save restore.
 	if weapon_id==&"bow" and special.active() and special.state.family==&"bow":
@@ -1305,6 +1310,55 @@ func _launch_arrow(aim: Vector2, profile: Dictionary) -> void:
 	arrow.reset_physics_interpolation()
 	_shots.append(arrow)
 	hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
+
+# Take the eligible contact set before pushing anyone. Each target is
+# damaged once by the existing progression/armor path; no wall bonus.
+func _resolve_sword_sweep(aim: Vector2,profile: Dictionary) -> void:
+	var targets: Array[Dictionary]=[]
+	var origin:=player.global_position
+	for threat in all_threats():
+		var actor: MonsterActor=threat.actor
+		if not is_instance_valid(actor) or actor.hp<=0 or not same_space(origin,actor.global_position): continue
+		if SwordSweep.contains(actor.global_position-origin,aim,profile.range) and not _blocked(origin,actor.global_position):
+			targets.append(threat)
+	for threat in targets:
+		var actor: MonsterActor=threat.actor
+		if not is_instance_valid(actor) or actor.hp<=0: continue
+		if damage_threat(threat,actor,profile.damage,&"sword",origin,false,true) and actor.hp>0 and not road_claims.has(threat.id):
+			var direction: Vector2=(actor.global_position-origin).normalized()
+			_push_sword_target(threat,actor,direction if not direction.is_zero_approx() else aim)
+
+func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector2) -> void:
+	# One contact displacement, not an unsaved velocity/status timer. The
+	# terrain and leash bound every step; bodies cannot cross solid walls.
+	# Preserve enemy attack clocks: displacement is not a poise break.
+	var distance:=SwordSweep.push_distance(threat.kind)
+	if distance<=0.0 or direction.is_zero_approx(): return
+	var home: Vector2=threat.home
+	var leash: float=SPECIES[threat.kind].leash
+	var unit:=direction.normalized()
+	var left:=distance
+	while left>0.000001:
+		var travel:=minf(left,SwordSweep.STEP)
+		var motion:=unit*travel
+		var point:=actor.global_position+motion
+		if not TERRITORIES[threat.region].has_point(point) or point.distance_to(home)>leash: break
+		if threat.region==Cave.REGION_ID and not Cave.contains_floor(point): break
+		if actor.test_move(actor.global_transform,motion): break
+		# Other monsters do not normally collide with each other. For
+		# shoves, avoid pushing their feet into another live actor.
+		var occupied:=false
+		for other in all_threats():
+			if other.id==threat.id or not is_instance_valid(other.actor) or other.actor.hp<=0: continue
+			var gap: float=other.actor.global_position.distance_to(point)
+			if gap<actor.body_radius+other.actor.body_radius and gap<other.actor.global_position.distance_to(actor.global_position):
+				occupied=true
+				break
+		if occupied: break
+		actor.move_and_collide(motion)
+		left-=travel
+	threat.position=actor.global_position
+	actor.queue_redraw()
 
 func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false,sword_move:=0) -> void:
 	var nearest: Dictionary = {}
