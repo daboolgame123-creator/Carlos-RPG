@@ -185,18 +185,15 @@ func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true)
 	elif broken: caption="انكسر الدفاع"
 	if _guard_label.text!=caption: _guard_label.text=caption
 
-func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1,free_to_act:=true) -> void:
-	_special_card.visible=not title.is_empty()
-	if title.is_empty(): return
+func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1) -> void:
+	# The compact world-space view owns momentum presentation. Do not
+	# duplicate it in the HUD; conventional timer presentation is unchanged.
+	_special_card.visible=not title.is_empty() and momentum<0
+	if not _special_card.visible: return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
 	var caption := ((_pad_key(&"special")+" · ") if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
-	if momentum>=0:
-		_special_bar.value=clampf(float(momentum)/100.0,0.0,1.0)
-		var key:=_pad_key(&"special") if controller_mode else "Q"
-		caption=key+" · زخم %d%%" % momentum
-		if active: caption=key+" · تنفيذ القدرة"
-		elif momentum>=100: caption=key+(" · تحمّل قليل" if not affordable else (" · الزخم جاهز" if free_to_act else " · استعادة"))
 	if _special_label.text!=caption: _special_label.text=caption
+
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 	_health.max_value = max_hp

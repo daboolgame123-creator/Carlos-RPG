@@ -44,6 +44,8 @@ const Special = preload("res://player_special.gd")
 const Spear = preload("res://spear_action.gd")
 const PlayerAim = preload("res://player_aim.gd")
 var _aim:=PlayerAim.new()
+const MomentumMeter=preload("res://momentum_meter.gd")
+var _momentum_view:=MomentumMeter.new()
 const Controller=preload("res://player_controller.gd")
 var _pad:=Controller.new()
 const PadBindings=preload("res://controller_bindings.gd")
@@ -195,6 +197,7 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	player.add_child(_momentum_view)
 	add_child(_aim)
 	_cave_player_light = CaveInterior.make_light(Vector2(0,-8),Color("#f0c9a5"),0.55,1.2)
 	_cave_player_light.enabled = false
@@ -374,10 +377,17 @@ func _sync_aim_marker() -> void:
 	var locked: Vector2=dodge.state.direction if dodge.active() else combat.committed_heading()
 	_aim.sync_marker(player.global_position+Combat.AIM_OFFSET,locked if not locked.is_zero_approx() else _aim_heading(player.facing),not locked.is_zero_approx())
 
+func _sync_momentum_meter() -> void:
+	if not combat.momentum.enabled or not _aim_allowed() or combat.special_title().is_empty():
+		_momentum_view.hide()
+		return
+	_momentum_view.sync_charge(combat.momentum.points,player)
+
 func _physics_process(delta: float) -> void:
 	if not _controller_gameplay(): _pad.suspend()
 	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		_aim.clear()
+		_momentum_view.hide()
 		return
 	if not _aim_allowed(): _aim.clear()
 	var direction := Vector2.ZERO
@@ -558,7 +568,9 @@ func _world_step(delta: float, combat_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	# Hide even while physics is paused or a modal is opened.
-	if not _aim_allowed(): _aim.clear()
+	if not _aim_allowed():
+		_aim.clear()
+		_momentum_view.hide()
 	if not _controller_gameplay(): _pad.suspend()
 	_poll_save()
 	_sync_pad_menu()
@@ -1402,7 +1414,8 @@ func _update_context(discover := true) -> void:
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
 	hud.show_dodge(dodge.active(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
 	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
-	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1,combat.can_switch_weapon() and combat._attack_cooldown<=0.0)
+	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1)
+	_sync_momentum_meter()
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
 		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
@@ -1451,6 +1464,7 @@ func _return_to_village() -> void:
 	player.hp = player.max_hp
 	_update_environment()
 	_activate_player_camera()
+	_sync_momentum_meter()
 	hud.notify("أعادتك الإصابة إلى عين السنديان.")
 
 func _open_work(profession: StringName) -> void:

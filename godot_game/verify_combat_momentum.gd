@@ -2,6 +2,8 @@ extends "res://verify_integrated_spacing.gd"
 const Momentum=preload("res://combat_momentum.gd")
 const Resources=preload("res://combat_resources.gd")
 const Projectile=preload("res://projectile.gd")
+const Meter=preload("res://momentum_meter.gd")
+const MeterPose=preload("res://combat_pose.gd")
 var charge_results: Array[Dictionary]=[]
 
 func model_check() -> void:
@@ -147,6 +149,48 @@ func restore_disk(n: Node,label: String) -> Node:
 	expect(restored.load_result.ok and restored._snapshot.capture(restored)==saved,label+" exact resumed state")
 	return restored
 
+func view_probe() -> void:
+	var n:=disk_game()
+	expect(not n._momentum_view.visible and n.hud._special_card.visible,"default timer HUD only")
+	expect(n._momentum_view.get_parent()==n.player and n._momentum_view.material.light_mode==CanvasItemMaterial.LIGHT_MODE_UNSHADED,"meter follows actor, unshaded")
+	expect(n.combat.set_momentum_mode(true),"view fixture opt in")
+	n._update_context(false)
+	expect(n._momentum_view.visible and not n.hud._special_card.visible and n._momentum_view.fill_width()==0,"empty overhead meter only")
+	for points in [8,35,53,99,100]:
+		n.combat.momentum.points=points
+		var before: Dictionary=n._snapshot.capture(n)
+		n._sync_momentum_meter()
+		n._sync_momentum_meter()
+		expect(n._momentum_view.displayed_points==points and n._momentum_view.fill_width()==floori(float(points)*18.0/100.0),"pixel fill "+str(points))
+		expect(n._momentum_view.fill_color()==(Meter.READY if points==100 else Meter.CHARGE),"ready color "+str(points))
+		expect(n._snapshot.capture(n)==before,"presentation leaves snapshot unchanged")
+	var idle:=Meter.anchor_for(MeterPose.sample(MeterPose.IDLE,Vector2.RIGHT,0.0),false)
+	var jump:=Meter.anchor_for(MeterPose.hammer(&"hammer_leap",Vector2.RIGHT,0.5),false)
+	expect(idle==Vector2(0,-38) and jump.y<idle.y-8.0,"stable idle anchor and lifted hammer leap")
+	for heading: Vector2 in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+		for i in range(11):
+			var pose:=MeterPose.sample(MeterPose.ROLL,heading,float(i)/10.0)
+			var at:=Meter.anchor_for(pose,false)
+			expect(at.is_finite() and at.x==0.0 and at.y<=-38.0,"upright roll anchor")
+	n._open_session_menu()
+	await full_step(n,1)
+	expect(not n._momentum_view.visible and n.combat.momentum.points==100,"pause hides without losing charge")
+	n._resume_session()
+	await full_step(n,1)
+	expect(n._momentum_view.visible and n._momentum_view.displayed_points==100,"resume restores overhead meter")
+	# Presentation-only horse gate fixture; no simulation or save while
+	# temporarily changing the flag.
+	n.mount.state.mounted=true
+	n._sync_momentum_meter()
+	expect(not n._momentum_view.visible and n.combat.momentum.points==100,"mounted meter hidden")
+	n.mount.state.mounted=false
+	n._sync_momentum_meter()
+	expect(n._momentum_view.visible,"dismounted meter visible")
+	expect(n.combat.set_momentum_mode(false),"return timer from rest")
+	n._update_context(false)
+	expect(not n._momentum_view.visible and n.hud._special_card.visible and n.hud._special_bar.value==1.0,"original timer restored")
+	n.free(); await process_frame
+
 func live_save(rate: int) -> void:
 	var n:=disk_game()
 	n._pad_focus=true
@@ -167,6 +211,7 @@ func live_save(rate: int) -> void:
 	n.player.facing=Vector2.UP
 	n._activate_player_camera()
 	await full_step(n,2)
+	expect(n._momentum_view.visible and not n.hud._special_card.visible,"cave overhead meter only x"+str(rate))
 	# Known partial-meter fixture; actual arrow launches and lands once.
 	n.combat.momentum.award(&"sword")
 	n.combat.momentum.award(&"spear")
@@ -186,10 +231,12 @@ func live_save(rate: int) -> void:
 		n=await restore_disk(n,"arrow-flight")
 		t=n.combat.threats[4]
 		expect(n.combat.momentum.enabled and n.combat.momentum.points==35,"partial meter preserved in flight")
+		expect(n._momentum_view.visible and n._momentum_view.displayed_points==35 and not n.hud._special_card.visible,"overhead rebuilt from saved charge")
 	for i in range(36):
 		await full_step(n,1)
 		if n.combat._shots.is_empty(): break
 	expect(t.hp<hp and n.combat.momentum.points==53,"one ordinary arrow award across save x"+str(rate))
+	expect(n._momentum_view.visible and n._momentum_view.displayed_points==53,"actual arrow contact updates overhead x"+str(rate))
 	await full_step(n,35)
 	expect(n.combat.momentum.points==53,"no duplicate award or passive charge x"+str(rate))
 	# Compare actual RT input against Q. Gauge is set full only for this
@@ -200,7 +247,7 @@ func live_save(rate: int) -> void:
 	trigger.axis=JOY_AXIS_TRIGGER_RIGHT; trigger.axis_value=0.9; trigger.device=0
 	n._input(trigger)
 	await full_step(n,1)
-	expect(n.combat.special.active() and n.combat.momentum.points==0 and n.hud.controller_mode and n.hud._special_bar.value==0.0,"RT consumes meter and displays zero x"+str(rate))
+	expect(n.combat.special.active() and n.combat.momentum.points==0 and n.hud.controller_mode and n._momentum_view.visible and n._momentum_view.fill_width()==0 and not n.hud._special_card.visible,"RT consumes overhead meter and displays zero x"+str(rate))
 	if rate==1:
 		n=await restore_disk(n,"active-focused-bow")
 		expect(n.combat.special.active() and n.combat.momentum.enabled and n.combat.momentum.points==0,"committed Q save cannot refund charge")
@@ -209,6 +256,7 @@ func live_save(rate: int) -> void:
 	n.combat.momentum.points=42
 	n._return_to_village()
 	expect(n.combat.momentum.enabled and n.combat.momentum.points==0,"defeat loses charge but retains mode")
+	expect(n._momentum_view.visible and n._momentum_view.displayed_points==0,"defeat refreshes overhead meter")
 	n._open_developer_panel()
 	n._developer_option(&"stamina")
 	expect(not n.combat.momentum.enabled and n.combat.momentum.points==0,"training automatically returns to timer")
@@ -220,11 +268,12 @@ func live_save(rate: int) -> void:
 
 func run() -> void:
 	model_check()
+	await view_probe()
 	for family in FAMILIES: await family_probe(family)
 	await cleave_and_switch()
 	for mode in ["claimed","training","wall"]: await exclusion_probe(mode)
 	for rate in [1,2,4]: await live_save(rate)
-	var proof: Dictionary={"checks":checks,"errors":errors,"charge_results":charge_results,"method":"real ordinary hits, finite stamina, all five special abilities, capped cleaves, misses/walls/claimed/training exclusions, legacy and active saves, real F8 menu/RT event, x1/x2/x4"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"charge_results":charge_results,"method":"real ordinary hits, finite stamina, all five special abilities, capped cleaves, misses/walls/claimed/training exclusions, legacy and active saves, real F8 menu/RT event, overhead pixel fill, pose anchoring, pause/mount visibility, timer HUD parity, x1/x2/x4"}
 	print("CARLOS_COMBAT_MOMENTUM ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):
