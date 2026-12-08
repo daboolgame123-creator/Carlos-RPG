@@ -521,7 +521,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor._warn_time = data.pose.warning.time
 			actor._warn_duration = data.pose.warning.duration
 			actor._warn_aim = data.pose.warning.aim
-			actor.show_guard((data.kind == &"armored" and data.windup <= 0.0 and data.cooldown <= 0.35) or (not game.combat.road_claims.has(data.id) and preload("res://goblin_tactics.gd").guard_window(data)))
+			actor.show_pursuit(data)
+			actor.show_guard((data.kind == &"armored" and not Combat.HeavyPursuit.active(data) and data.windup <= 0.0 and data.cooldown <= 0.35) or (not game.combat.road_claims.has(data.id) and preload("res://goblin_tactics.gd").guard_window(data)))
 			if data.kind==&"goblin":
 				actor.show_evade(-1.0 if game.combat.road_claims.has(data.id) else preload("res://goblin_tactics.gd").evade_progress(data))
 				actor.show_stagger(game.combat.goblin_poise.remaining(data.id) if game.combat.goblin_poise.phase(data.id)==&"stagger" and not game.combat.road_claims.has(data.id) else 0.0)
@@ -844,6 +845,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 		for key in ["cooldown", "windup", "lunge", "step_clock"]:
 			if not _num(threat[key], 0, 1000000000.0):
 				return false
+		if not Combat.HeavyPursuit.valid(threat): return false
 		if threat.kind == &"guardian":
 			if not preload("res://guardian_tactics.gd").valid(threat,Combat.SPECIES[&"guardian"]): return false
 		if threat.kind==&"goblin":

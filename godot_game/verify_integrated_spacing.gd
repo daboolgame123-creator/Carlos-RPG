@@ -6,6 +6,10 @@ const Actor=preload("res://actor.gd")
 const Combat=preload("res://combat.gd")
 const Weapons=preload("res://weapons.gd")
 const Special=preload("res://player_special.gd")
+const Pursuit=preload("res://heavy_pursuit.gd")
+const Scene=preload("res://game.tscn")
+const Store=preload("res://save_store.gd")
+const Adapter=preload("res://guild_combat_adapter.gd")
 const DT:=1.0/60.0
 const WALK:=108.0
 const HOME:=Vector2(2400,300)
@@ -267,7 +271,150 @@ func awareness_boundaries() -> void:
 		expect(not t.engaged and enemy.position.distance_to(HOME)<3.0,"withdrawal returns to home "+str(kind))
 		x.scene.free(); await process_frame
 
+func pursuit_case(kind: StringName,policy: String) -> void:
+	var base: Dictionary=Combat.SPECIES[kind]
+	var spec: Dictionary=Pursuit.DATA[kind]
+	var gap:=45.0 if kind==&"bear" else 40.0
+	var x:=fixture(&"sword",kind,gap)
+	var c: Node=x.combat
+	var p: Actor=x.player
+	var t: Dictionary=x.enemy
+	var enemy: Node=t.actor
+	await physics_frame; await physics_frame
+	p.drive(Vector2.RIGHT,WALK,DT)
+	c.tick(DT)
+	expect(Pursuit.active(t) and t.windup==spec.tell and t.lunge==0.0 and t.aim==Vector2.RIGHT,"retreat triggers full locked tell "+str(kind)+":"+policy)
+	expect(enemy.pursuit_phase==&"load" and not enemy.uses_ground_warning() and not enemy.guarding,"physical tell not floor arc")
+	expect(p.hp==8 and enemy.position==HOME,"no damage or travel at start")
+	if policy=="wall":
+		var wall:=StaticBody2D.new()
+		wall.collision_layer=1; wall.collision_mask=0
+		wall.position=HOME+Vector2(24,-6)
+		var collision:=CollisionShape2D.new()
+		var shape:=RectangleShape2D.new()
+		shape.size=Vector2(4,80)
+		collision.shape=shape; wall.add_child(collision); x.scene.add_child(wall)
+		await physics_frame; await physics_frame
+	if policy=="stun":
+		c._apply_hammer_stun(t,enemy)
+		expect(not Pursuit.active(t) and enemy.pursuit_phase==&"" and t.windup==0.0 and t.lunge==0.0 and c.hammer_stuns.has(t.id),"hammer interruption clears commitment")
+		x.scene.free(); await process_frame
+		return
+	if policy=="claim":
+		var adapter:=Adapter.new()
+		adapter.configure(c)
+		expect(adapter.claim_threat(t.id,77) and not Pursuit.active(t) and enemy.pursuit_phase==&"" and t.windup==0.0 and t.lunge==0.0,"ownership handoff clears local attack")
+		adapter.release_threat(t.id)
+		expect(not c.road_claims.has(t.id) and not t.engaged,"road release clean")
+		x.scene.free(); await process_frame
+		return
+	var saw_rush:=false
+	var bounded:=true
+	var no_early_hit:=true
+	var frames:=0
+	var locked:=true
+	for i in range(90):
+		var previous: Vector2=enemy.position
+		var direction:=Vector2.DOWN if policy=="side" else Vector2.RIGHT
+		p.drive(direction,WALK if policy!="wall" else 0.0,DT)
+		c.tick(DT)
+		frames+=1
+		bounded=bounded and enemy.position.distance_to(HOME)<=float(base.leash)+0.25 and previous.distance_to(enemy.position)<=float(spec.speed)*DT+0.25
+		locked=locked and t.aim==Vector2.RIGHT and absf(enemy.position.y-HOME.y)<0.2
+		if t.windup>0.0 or t.lunge>0.0: no_early_hit=no_early_hit and p.hp==8
+		if t.lunge>0.0: saw_rush=true
+		await physics_frame
+		if Pursuit.active(t) and t.cooldown>0.0: break
+	expect(saw_rush and bounded and locked and no_early_hit,"real movement and no tracking or early contact "+str(kind)+":"+policy)
+	expect(Pursuit.active(t) and t.cooldown>0.0 and enemy.pursuit_phase==&"recover","full recovery after hit or miss "+str(kind)+":"+policy)
+	if policy=="back":
+		expect(p.hp==8-int(base.damage),"straight walk backward no longer always safe "+str(kind))
+	else:
+		expect(p.hp==8,"side dodge or wall prevents damage "+str(kind)+":"+policy)
+	if policy=="wall": expect(enemy.position.x<HOME.x+24.0,"wall stops charge")
+	var end: Vector2=enemy.position
+	var health:=p.hp
+	# Remain at a legal distance; direct fixture positioning isolates recovery.
+	p.position=end+Vector2(20,0)
+	for i in range(24):
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+	expect(enemy.position.distance_to(end)<0.2 and p.hp==health and t.cooldown>0.0,"recovery provides guaranteed opening "+str(kind)+":"+policy)
+	if kind==&"armored":
+		expect(c.damage_threat(t,enemy,2,&"sword",p.position) and enemy.hp==int(base.hp)-2,"armored shield lowered throughout recovery")
+	var record: Dictionary={"enemy":kind,"policy":policy,"damage_received":8-p.hp,"travel":end.distance_to(HOME),"frames":frames,"recovery_left":t.cooldown}
+	print("CARLOS_HEAVY_PURSUIT ",JSON.stringify(record))
+	x.scene.free(); await process_frame
+
+func disk_game(state: Dictionary={}) -> Node:
+	var n=Scene.instantiate()
+	n.boot_mode=&"fresh" if state.is_empty() else &"resume"
+	n.incoming_snapshot=state
+	n.persistence_enabled=false
+	root.add_child(n)
+	n.set_process(false); n.set_physics_process(false); n.clock.set_process(false)
+	return n
+
+func pursuit_save() -> void:
+	var n:=disk_game()
+	n.stream.ensure_region(&"forest")
+	var t: Dictionary=n.combat.threats[1]
+	expect(t.kind==&"bear" and is_instance_valid(t.actor),"real bear save fixture")
+	n.player.position=t.home+Vector2(45,0)
+	n._update_context()
+	n._activate_player_camera()
+	await physics_frame; await physics_frame
+	t.engaged=true
+	n.combat._start_heavy_pursuit(t,t.actor,Combat.SPECIES[&"bear"],Vector2.RIGHT,DT)
+	var saved: Dictionary=n._snapshot.capture(n)
+	expect(n._snapshot.validate(saved).ok,"committed real bear tell save valid")
+	var invalid:=saved.duplicate(true)
+	invalid.combat.threats[1].lunge=0.5
+	expect(not n._snapshot.validate(invalid).ok,"reject contradictory tell plus movement")
+	invalid=saved.duplicate(true)
+	invalid.combat.threats[1].windup=8.0
+	expect(not n._snapshot.validate(invalid).ok,"reject oversized tell")
+	invalid=saved.duplicate(true)
+	invalid.combat.threats[1].engaged=false
+	expect(not n._snapshot.validate(invalid).ok,"reject non-engaged pursuit")
+	var store=Store.new(n._snapshot.validate,"user://saves/tests/heavy-pursuit")
+	var written: Dictionary=store.write(saved)
+	var readback: Dictionary=store.read()
+	expect(written.ok and readback.ok and readback.state==saved,"real tell disk parity")
+	if not readback.ok:
+		n.free(); await process_frame
+		return
+	n.free(); await process_frame
+	n=disk_game(readback.state)
+	t=n.combat.threats[1]
+	expect(n.load_result.ok and n._snapshot.capture(n)==saved and t.actor.pursuit_phase==&"load" and t.aim==Vector2.RIGHT,"restored tell/pose exactly")
+	# Advance the committed timeline to a moving state; no input or
+	# artificial damage is needed. Geometry may end the rush on next tick.
+	for i in range(60):
+		n.combat._tick_threat(t,t.actor,DT)
+		await physics_frame
+		if t.lunge>0.0: break
+	expect(t.lunge>0.0 and t.actor.pursuit_phase==&"rush","restored tell transitions into locked movement")
+	saved=n._snapshot.capture(n)
+	expect(n._snapshot.validate(saved).ok,"moving pursuit save valid")
+	store=Store.new(n._snapshot.validate,"user://saves/tests/heavy-pursuit-moving")
+	written=store.write(saved); readback=store.read()
+	expect(written.ok and readback.ok and readback.state==saved,"moving pursuit disk parity")
+	if readback.ok:
+		n.free(); await process_frame
+		n=disk_game(readback.state)
+		t=n.combat.threats[1]
+		expect(n.load_result.ok and n._snapshot.capture(n)==saved and t.actor.pursuit_phase==&"rush","restore moving pursuit exactly")
+		n.combat.set_region_active(&"forest",false)
+		expect(not Pursuit.active(t) and t.lunge==0.0 and t.windup==0.0,"unload clears pursuit")
+	expect(n.world_audit().valid,"pursuit does not modify world accounting")
+	n.free(); await process_frame
+
 func run() -> void:
+	for kind in [&"bear",&"armored"]:
+		for policy in ["back","side","wall","stun","claim"]: await pursuit_case(kind,policy)
+	await pursuit_save()
 	for family in FAMILIES:
 		for kind in ENEMIES:
 			for kite in [false,true]:

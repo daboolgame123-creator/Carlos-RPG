@@ -74,6 +74,7 @@ func _test_refresh_cooldown() -> void:
 		special.reset()
 const ArcherTactics = preload("res://archer_tactics.gd")
 const GuardianTactics = preload("res://guardian_tactics.gd")
+const HeavyPursuit=preload("res://heavy_pursuit.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
@@ -187,6 +188,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			clear_spear_bleed(threat.id)
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
+			clear_heavy_pursuit(threat)
 			if threat.kind==&"goblin" and threat.step_clock in [GoblinTactics.RUSH,GoblinTactics.CHAIN_PENDING]:
 				threat.step_clock=GoblinTactics.LEGACY
 				threat.cooldown=0.0
@@ -703,6 +705,7 @@ func _apply_hammer_stun(threat: Dictionary,actor: MonsterActor) -> void:
 	var duration:=Hammer.stun_duration(threat.kind)
 	if duration<=0.0 or threat.hp<=0 or road_claims.has(threat.id) or hammer_stuns.has(threat.id): return
 	hammer_stuns[threat.id]=duration
+	clear_heavy_pursuit(threat)
 	threat.windup=0.0
 	threat.cooldown=0.0
 	threat.lunge=0.0
@@ -1395,6 +1398,7 @@ func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) ->
 func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) -> void:
 	# Suppress only player-facing local attacks, not road/guild combat.
 	# Movement remains independent; the other switch can freeze it.
+	clear_heavy_pursuit(threat)
 	threat.windup=0.0
 	threat.lunge=0.0
 	threat.cooldown=0.0
@@ -1451,10 +1455,11 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
 
 	threat.cooldown = maxf(0.0, threat.cooldown - delta)
-	if threat.kind == &"armored": actor.show_guard(threat.windup <= 0.0 and threat.cooldown <= 0.35)
+	if threat.kind == &"armored": actor.show_guard(not HeavyPursuit.active(threat) and threat.windup <= 0.0 and threat.cooldown <= 0.35)
 	if not eligible:
 		_return_home(threat, actor, profile.speed, delta)
 		return false
+	if HeavyPursuit.active(threat): return _tick_heavy_pursuit(threat,actor,profile,delta)
 	if threat.lunge > 0.0:
 		return _wolf_lunge(threat, actor, profile, delta)
 	if threat.windup > 0.0:
@@ -1475,6 +1480,11 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		return false
 
 	threat.engaged = true
+	if threat.cooldown<=0.0 and HeavyPursuit.can_start(threat.kind,sqrt(distance),player.velocity.dot(facing)):
+		# A visible retreat, not a button or prediction, opens this option.
+		# The declared path is still limited by actual geometry each tick.
+		_start_heavy_pursuit(threat,actor,profile,facing,delta)
+		return false
 	var within_reach: bool = distance <= profile.reach * profile.reach
 	if threat.kind == &"archer" and distance < 90.0 * 90.0:
 		# A corner is not permanent immunity: retreat if possible, otherwise
@@ -1491,6 +1501,95 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	threat.position = actor.global_position
 	return false
 
+
+func clear_heavy_pursuit(threat: Dictionary) -> void:
+	if not HeavyPursuit.active(threat): return
+	threat.step_clock=0.0
+	threat.windup=0.0
+	threat.lunge=0.0
+	threat.cooldown=0.0
+	if is_instance_valid(threat.actor):
+		var actor: MonsterActor=threat.actor
+		var profile: Dictionary=SPECIES[threat.kind]
+		actor.warning_range=profile.reach
+		actor.warning_cone=profile.cone
+		actor.show_warning(0.0,1.0,threat.aim)
+		actor.show_pursuit(threat)
+		actor.show_guard(false)
+
+func _start_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionary,heading: Vector2,delta: float) -> void:
+	var attack:=HeavyPursuit.profile(threat.kind,base)
+	threat.step_clock=HeavyPursuit.MODE
+	threat.windup=attack.tell
+	threat.lunge=0.0
+	threat.cooldown=0.0
+	threat.aim=heading
+	actor.facing=heading
+	actor.show_guard(false)
+	actor.warning_range=attack.reach
+	actor.warning_cone=attack.cone
+	actor.drive(Vector2.ZERO,0.0,delta)
+	actor.show_warning(threat.windup,attack.tell,heading)
+	actor.show_pursuit(threat)
+	threat.position=actor.global_position
+
+func _tick_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionary,delta: float) -> bool:
+	var attack:=HeavyPursuit.profile(threat.kind,base)
+	var spec: Dictionary=HeavyPursuit.DATA[threat.kind]
+	var heading: Vector2=threat.aim
+	actor.facing=heading
+	actor.show_guard(false)
+	if threat.windup>0.0:
+		threat.windup=maxf(0.0,threat.windup-delta)
+		if threat.windup<=HeavyPursuit.EPS: threat.windup=0.0
+		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.show_warning(threat.windup,attack.tell,heading)
+		if threat.windup==0.0: threat.lunge=spec.travel
+		actor.show_pursuit(threat)
+		threat.position=actor.global_position
+		return false
+	if threat.lunge>0.0:
+		var time:=minf(delta,float(threat.lunge))
+		var amount:=float(spec.speed)*time
+		var target:=player.global_position
+		var offset:=target-actor.global_position
+		var clearance:=actor.body_radius+7.0
+		# Stop short of the actual body only if it lies in our path.
+		# No lateral correction, no turning to follow the player.
+		var ahead:=offset.dot(heading)
+		var lateral:=absf(offset.cross(heading))
+		var stopped:=false
+		if ahead>=0.0 and lateral<clearance:
+			var free:=maxf(0.0,ahead-sqrt(maxf(0.0,clearance*clearance-lateral*lateral)))
+			if free<=amount:
+				amount=free
+				stopped=true
+		var motion:=heading*amount
+		var destination:=actor.global_position+motion
+		var blocked: bool=not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>float(base.leash) or actor.test_move(actor.global_transform,motion)
+		if blocked: amount=0.0
+		actor.drive(heading if amount>0.0 else Vector2.ZERO,amount/maxf(delta,HeavyPursuit.EPS),delta)
+		actor.facing=heading
+		actor.running=actor.moving and amount>0.0
+		threat.position=actor.global_position
+		threat.lunge=maxf(0.0,float(threat.lunge)-delta)
+		if stopped or blocked or threat.lunge<=HeavyPursuit.EPS:
+			threat.lunge=0.0
+			threat.cooldown=attack.cooldown
+			actor.running=false
+			var hit:=false
+			if not blocked: hit=_impact(threat,actor,attack)
+			actor.show_pursuit(threat)
+			return hit
+		actor.show_pursuit(threat)
+		return false
+	# A full committed recovery is stationary, exposed and interruptible
+	# by the existing hammer stun. No immediate chained pursuit.
+	actor.drive(Vector2.ZERO,0.0,delta)
+	threat.position=actor.global_position
+	if threat.cooldown<=HeavyPursuit.EPS: clear_heavy_pursuit(threat)
+	else: actor.show_pursuit(threat)
+	return false
 
 func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, delta: float) -> bool:
 	var aim: Vector2 = threat.aim
@@ -1571,6 +1670,7 @@ func player_threatened() -> bool:
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
+	clear_heavy_pursuit(threat)
 	if threat.kind==&"goblin":
 		goblin_decisions.erase(threat.id)
 		actor.show_guard(false)
@@ -1792,7 +1892,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	if before <= 0 or amount <= 0:
 		return false
 	var armor_contact:=false
-	if not pierce_guard and threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
+	if not pierce_guard and threat.kind == &"armored" and not HeavyPursuit.active(threat) and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
 		var position: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 		var facing: Vector2 = actor.facing if is_instance_valid(actor) else threat.aim
 		if (source - position).normalized().dot(facing) > 0.5:
@@ -1823,6 +1923,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
 	if after==0:
+		clear_heavy_pursuit(threat)
 		clear_hammer_stun(threat.id)
 		clear_spear_bleed(threat.id)
 	elif bleed_on_hit and not armor_contact and after<before and is_instance_valid(actor):
@@ -1939,12 +2040,14 @@ func _spawn(threat: Dictionary) -> void:
 	if actor.physical_archer:
 		profile=ArcherTactics.profile(threat.step_clock,SPECIES[&"archer"])
 		actor.show_evade(ArcherTactics.evade_progress(threat))
+	if HeavyPursuit.active(threat): profile=HeavyPursuit.profile(threat.kind,profile)
+	actor.show_pursuit(threat)
 	actor.body_radius = profile.radius
 	actor.warning_range = profile.reach
 	actor.warning_cone = profile.cone
 	actor.max_hp = profile.hp
 	actor.hp = threat.hp
-	actor.guarding = (threat.kind == &"armored" and threat.windup <= 0.0 and threat.cooldown <= 0.35) or (not road_claims.has(threat.id) and GoblinTactics.guard_window(threat))
+	actor.guarding = (threat.kind == &"armored" and not HeavyPursuit.active(threat) and threat.windup <= 0.0 and threat.cooldown <= 0.35) or (not road_claims.has(threat.id) and GoblinTactics.guard_window(threat))
 	if threat.kind==&"goblin" and not road_claims.has(threat.id):
 		actor.show_evade(GoblinTactics.evade_progress(threat))
 		actor.show_stagger(goblin_poise.remaining(threat.id) if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER else 0.0)

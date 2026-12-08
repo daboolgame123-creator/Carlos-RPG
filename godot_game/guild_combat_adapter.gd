@@ -39,6 +39,7 @@ func claim_threat(id: StringName, owner: int) -> bool:
 	_combat.goblin_poise.clear(id)
 	_combat.goblin_decisions.erase(id)
 	var threat:=_find(id)
+	_combat.clear_heavy_pursuit(threat)
 	if threat.kind==&"goblin" and is_instance_valid(threat.actor):
 		threat.actor.show_stagger(0.0)
 	return true
@@ -84,6 +85,7 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 	var threat := _find(id)
 	if threat.is_empty() or not _combat.road_claims.has(id):
 		return
+	_combat.clear_heavy_pursuit(threat)
 	for key in ["position", "cooldown", "windup", "aim", "engaged"]:
 		if state.has(key):
 			threat[key] = state[key]
@@ -126,6 +128,7 @@ func release_threat(id: StringName) -> void:
 	_combat.goblin_decisions.erase(id)
 	var threat := _find(id)
 	if not threat.is_empty():
+		_combat.clear_heavy_pursuit(threat)
 		threat.windup = 0.0
 		threat.lunge = 0.0
 		threat.engaged = false

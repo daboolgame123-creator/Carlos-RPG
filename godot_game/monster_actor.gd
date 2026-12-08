@@ -8,6 +8,7 @@ const DAMAGE_LAYER := 8
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const ArcherTactics = preload("res://archer_tactics.gd")
 const GuardianTactics = preload("res://guardian_tactics.gd")
+const HeavyPursuit=preload("res://heavy_pursuit.gd")
 
 var kind: StringName = &"wolf"
 # Derived from region/species on spawn, not saved presentation state.
@@ -17,6 +18,15 @@ var warning_range := 26.0
 var warning_cone := 0.45
 var loot_visible := false
 var guarding := false
+var pursuit_phase: StringName=&""
+var pursuit_progress:=0.0
+
+func show_pursuit(threat: Dictionary) -> void:
+	var sample:=HeavyPursuit.pose(threat)
+	if pursuit_phase==sample.phase and is_equal_approx(pursuit_progress,sample.progress): return
+	pursuit_phase=sample.phase
+	pursuit_progress=sample.progress
+	queue_redraw()
 var evade_progress:=-1.0
 var stagger_remaining:=0.0
 var hammer_stun_remaining:=0.0
@@ -134,7 +144,7 @@ func enable_warning_contrast() -> void:
 			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
-	return kind not in [&"goblin",&"guardian"] and not physical_archer
+	return kind not in [&"goblin",&"guardian"] and not physical_archer and pursuit_phase==&""
 
 
 func _ready() -> void:
@@ -328,6 +338,9 @@ func _draw_goblin() -> void:
 	elif physical_archer:
 		var bow_pose:=archer_pose()
 		body_transform(bow_pose.body,bow_pose.angle,bow_pose.scale)
+	elif kind==&"armored" and pursuit_phase!=&"":
+		var lean:= -0.12*pursuit_progress if pursuit_phase==&"load" else (0.18 if pursuit_phase==&"rush" else 0.10*(1.0-pursuit_progress))
+		body_transform(facing*lean*12.0,lean*facing.x,Vector2(1.0,1.0-absf(lean)*0.6))
 	else: body_transform()
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var green := _flash_color(Color("#91aa62"))
@@ -351,7 +364,19 @@ func _draw_goblin() -> void:
 	_pix(3, -22, 2, 2, OUTLINE)
 	if kind == &"armored":
 		_pix(-5, -17, 11, 9, _flash_color(Color("#798a93")))
-		draw_circle(facing * 10.0 + Vector2(0, -12 if guarding else -5), 6.0, Color("#b9a46a") if guarding else Color("#68716c"))
+		var shield_offset:=10.0
+		var shield_height:=-12.0 if guarding else -5.0
+		if pursuit_phase==&"load":
+			shield_offset=lerpf(10.0,4.0,pursuit_progress)
+			shield_height=-14.0
+		elif pursuit_phase==&"rush":
+			shield_offset=16.0
+			shield_height=-11.0
+		elif pursuit_phase==&"recover": shield_offset=lerpf(15.0,10.0,pursuit_progress)
+		var shield:=facing*shield_offset+Vector2(0,shield_height)
+		draw_circle(shield,6.0,Color("#b9a46a") if guarding or pursuit_phase in [&"load",&"rush"] else Color("#68716c"))
+		if pursuit_phase==&"load":
+			draw_rect(Rect2(shield.round()+Vector2(-2,-2),Vector2(4,3)),AMBER if pursuit_progress<0.72 else DANGER)
 		return
 	if kind == &"archer":
 		if physical_archer:
@@ -533,7 +558,9 @@ func _draw_bear() -> void:
 	var bob := 2 if moving and stride < 12.0 else 0
 	var brown := _flash_color(Color("#98694e"))
 	var side := -1.0 if facing.x < 0.0 else 1.0
-	body_transform(Vector2.ZERO, 0.0, Vector2(side, 1))
+	var crouch:=pursuit_progress if pursuit_phase==&"load" else (0.30*(1.0-pursuit_progress) if pursuit_phase==&"recover" else 0.0)
+	var thrust:=1.0 if pursuit_phase==&"rush" else 0.0
+	body_transform(-facing*4.0*crouch+facing*4.0*thrust+Vector2(0,5.0*crouch),side*(0.10*thrust-0.12*crouch),Vector2(side*(1.0+0.12*thrust),1.0-0.23*crouch))
 	_pix(-19, -21 - bob, 32, 19, OUTLINE)
 	_pix(-16, -24 - bob, 27, 17, brown.darkened(0.12))
 	_pix(-14, -22 - bob, 23, 9, brown)
@@ -546,6 +573,7 @@ func _draw_bear() -> void:
 	_pix(15, -16, 8, 6, Color("#c5a17e"))
 	_pix(13, -20, 2, 2, OUTLINE)
 	_pix(21, -15, 2, 3, OUTLINE)
+	if pursuit_phase==&"load": _pix(13,-20,3,2,AMBER if pursuit_progress<0.72 else DANGER)
 	draw_set_transform(Vector2.ZERO)
 
 
