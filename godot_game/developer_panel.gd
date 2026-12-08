@@ -20,6 +20,7 @@ var _poise_label: Label
 var _buttons: Dictionary={}
 var _action_buttons: Array[Button]=[]
 var _grant_button: Button
+var _momentum_button: Button
 
 func _ready() -> void:
 	layer=41
@@ -53,8 +54,10 @@ func _ready() -> void:
 		_action_buttons.append(skin._button(panel,Rect2(x,y,170,25),destinations[index][1],func(): action_requested.emit(id)))
 	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إحياء أعداء المنطقة",func(): action_requested.emit(&"revive")))
 	_action_buttons.append(skin._button(panel,Rect2(12,273,170,28),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
-	_grant_button=skin._button(panel,Rect2(186,273,344,28),"إضافة أسلحة الاختبار إلى الحقيبة",func(): action_requested.emit(&"grant_weapons"))
+	_grant_button=skin._button(panel,Rect2(186,273,170,28),"إضافة أسلحة الاختبار",func(): action_requested.emit(&"grant_weapons"))
 	_action_buttons.append(_grant_button)
+	_momentum_button=skin._button(panel,Rect2(360,273,170,28),"القدرة: مؤقت",func(): action_requested.emit(&"momentum"))
+	_action_buttons.append(_momentum_button)
 	_status=skin._label(panel,Rect2(12,303,518,32),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
 	_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var readout:=Control.new()
@@ -87,4 +90,7 @@ func refresh(options: Dictionary,message: String,busy:=false) -> void:
 		button.add_theme_color_override("font_color",Color("#b6e69a") if enabled else Hud.GOLD)
 		button.disabled=busy
 	for button in _action_buttons: button.disabled=busy
+	var momentum: bool=get_parent().combat.momentum.enabled
+	_momentum_button.text="القدرة: زخم تجريبي" if momentum else "القدرة: مؤقت"
+	_momentum_button.add_theme_color_override("font_color",Color("#b6e69a") if momentum else Hud.GOLD)
 	_status.text=message

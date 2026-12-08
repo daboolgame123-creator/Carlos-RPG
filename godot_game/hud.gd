@@ -144,11 +144,17 @@ func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true)
 	elif broken: caption="انكسر الدفاع"
 	if _guard_label.text!=caption: _guard_label.text=caption
 
-func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true) -> void:
+func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1,free_to_act:=true) -> void:
 	_special_card.visible=not title.is_empty()
 	if title.is_empty(): return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
 	var caption := ("RT · " if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
+	if momentum>=0:
+		_special_bar.value=clampf(float(momentum)/100.0,0.0,1.0)
+		var key:="RT" if controller_mode else "Q"
+		caption=key+" · زخم %d%%" % momentum
+		if active: caption=key+" · تنفيذ القدرة"
+		elif momentum>=100: caption=key+(" · تحمّل قليل" if not affordable else (" · الزخم جاهز" if free_to_act else " · استعادة"))
 	if _special_label.text!=caption: _special_label.text=caption
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:

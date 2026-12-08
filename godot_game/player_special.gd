@@ -33,8 +33,8 @@ func active() -> bool:
 
 # Sword focus uses the combo timeline; this model retains only its shared Q
 # recovery clock. The legacy active sword shape remains readable from disk.
-func start_cooldown() -> bool:
-	if state.cooldown>0.0: return false
+func start_cooldown(replace_recovery:=false) -> bool:
+	if active() or (state.cooldown>0.0 and not replace_recovery): return false
 	state=idle()
 	state.cooldown=COOLDOWN
 	return true
@@ -60,8 +60,8 @@ static func duration(family: StringName,version: int) -> float:
 func windup() -> float:
 	return duration(state.family,state.version)
 
-func begin(family: StringName, direction: Vector2,version:=1) -> bool:
-	if state.cooldown>0.0 or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
+func begin(family: StringName, direction: Vector2,version:=1,replace_recovery:=false) -> bool:
+	if active() or (state.cooldown>0.0 and not replace_recovery) or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
 	if version!=1 and not (version==Hammer.VERSION and family==&"axe") and not (Spear.is_flurry_version(version) and family==&"spear") and not (version==Dagger.VERSION and family==&"dagger") and not (version==BOW_PIERCE_VERSION and family==&"bow"): return false
 	var length:=duration(family,version)
 	state={"version":version,"remaining":length,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}

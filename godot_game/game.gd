@@ -850,8 +850,13 @@ func _refresh_poise_readout() -> void:
 func _developer_option(id: StringName) -> void:
 	if not developer_panel.is_open() or developer_busy or not DeveloperPanel.OPTIONS.has(id): return
 	developer_options[id]=not developer_options.get(id,false)
+	var was_momentum: bool=combat.momentum.enabled
 	combat.apply_test_options(developer_options)
 	_update_inventory()
+	_update_context(false)
+	if was_momentum and not combat.momentum.enabled:
+		developer_panel.refresh(developer_options,"أوقف خيار التدريب الزخم وأعاد المؤقت.")
+		return
 	developer_panel.refresh(developer_options,"تم تحديث الخيار." if not cave_playtest else "تم تحديث الخيار · جلسة دون حفظ.")
 	_refresh_poise_readout()
 
@@ -859,10 +864,18 @@ func _developer_action(id: StringName) -> void:
 	if not developer_panel.is_open() or developer_busy: return
 	match id:
 		&"close": developer_panel.close()
+		&"momentum":
+			if not combat.set_momentum_mode(not combat.momentum.enabled):
+				developer_panel.refresh(developer_options,"أوقف خيارات التدريب وانتظر انتهاء الهجوم والسهام.")
+				return
+			_update_context(false)
+			developer_panel.refresh(developer_options,"الزخم: يبدأ من الصفر ويُشحن بالإصابات العادية." if combat.momentum.enabled else "عادت القدرة إلى المؤقت المعتاد.")
 		&"reset":
 			developer_options.clear()
 			combat.apply_test_options(developer_options)
+			combat.momentum.set_enabled(false)
 			_update_inventory()
+			_update_context(false)
 			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
 			_refresh_poise_readout()
 		&"grant_weapons":
@@ -1342,7 +1355,7 @@ func _update_context(discover := true) -> void:
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
 	hud.show_dodge(dodge.active(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
 	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
-	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)))
+	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1,combat.can_switch_weapon() and combat._attack_cooldown<=0.0)
 	if _pad.using_pad:
 		hint=hint.replace("G أو E","A").replace("E أو H","A أو D-pad ↓").replace("E ","A ").replace("T ","X ").replace("H ","D-pad ↓ ")
 	if hint != _hint:
@@ -1350,6 +1363,7 @@ func _update_context(discover := true) -> void:
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	combat.momentum.points=0
 	combat.resources.reset()
 	_sprint_exhausted=false
 	combat.special.reset()

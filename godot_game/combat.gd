@@ -61,6 +61,8 @@ func apply_test_options(options: Dictionary) -> void:
 	test_enemy_attacks=options.get(&"enemy_attacks",false)
 	test_enemy_motion=options.get(&"enemy_motion",false)
 	test_no_cooldown=options.get(&"cooldown",false)
+	# Training is intentionally incompatible with the comparison mode.
+	if momentum.enabled and momentum_training(): momentum.set_enabled(false)
 	_test_refresh_cooldown()
 	if test_enemy_attacks:
 		goblin_decisions.clear()
@@ -221,6 +223,8 @@ const Guard = preload("res://player_guard.gd")
 var guard := Guard.new()
 const Special = preload("res://player_special.gd")
 var special := Special.new()
+const Momentum=preload("res://combat_momentum.gd")
+var momentum:=Momentum.new()
 const Resources = preload("res://combat_resources.gd")
 var resources := Resources.new()
 const SwordCombo = preload("res://sword_combo.gd")
@@ -391,7 +395,7 @@ func _advance_sword_combo(delta: float) -> void:
 				if sweep:
 					_resolve_sword_sweep(event.aim,profile)
 				else:
-					_resolve_melee(&"sword",event.aim,profile,false,event.move>=3,event.move if event.move<SwordCombo.FOCUS else 0)
+					_resolve_melee(&"sword",event.aim,profile,false,event.move>=3,event.move if event.move<SwordCombo.FOCUS else 0,event.move<SwordCombo.FOCUS)
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:
@@ -470,15 +474,35 @@ func special_profile(family: StringName) -> Dictionary:
 	if family==&"dagger": profile.back_bonus=Special.DAGGER_BACK_BONUS
 	return profile
 
+func momentum_training() -> bool:
+	return test_enemy_survive or test_enemy_attacks or test_enemy_motion or test_no_cooldown or resources.test_stamina or resources.test_mana or player.test_no_death
+
+func set_momentum_mode(enabled: bool) -> bool:
+	if momentum.enabled==enabled: return true
+	# Do not relabel a committed action or a projectile already in flight.
+	if player.hp<=0 or player.mounted or player.dodging or not can_switch_weapon() or _attack_cooldown>0.0 or not _shots.is_empty(): return false
+	if enabled and momentum_training(): return false
+	momentum.set_enabled(enabled)
+	return true
+
+func _momentum_contact_allowed(threat: Dictionary) -> bool:
+	return momentum.enabled and player.hp>0 and not momentum_training() and not road_claims.has(threat.id)
+
 func begin_special(aim: Vector2) -> bool:
 	if player.mounted or player.hp<=0 or not Special.DATA.has(weapon_id) or armory.equipped_family()!=weapon_id or not can_switch_weapon() or _attack_cooldown>0.0: return false
 	_test_refresh_cooldown()
-	if special.state.cooldown>0.0: return false
+	if momentum.enabled:
+		if not momentum.ready() or momentum_training():
+			last_error=&"momentum_low"
+			rejected.emit(last_error)
+			return false
+	elif special.state.cooldown>0.0: return false
 	if weapon_id==&"sword":
 		var outcome:=sword_combo.request_focus(aim,weapon_profile(weapon_id).cooldown,resources)
 		if outcome==&"stamina_low": resource_rejected()
 		if outcome!=&"started": return false
-		special.start_cooldown()
+		special.start_cooldown(momentum.enabled)
+		if momentum.enabled: momentum.consume()
 		_start_sword_stroke(sword_combo.state.aim)
 		_attack_cooldown=sword_combo.remaining()
 		sync_combat_presentation()
@@ -488,8 +512,9 @@ func begin_special(aim: Vector2) -> bool:
 		resource_rejected()
 		return false
 	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else (Dagger.VERSION if weapon_id==&"dagger" else (Special.BOW_PIERCE_VERSION if weapon_id==&"bow" else 1)))
-	if not special.begin(weapon_id,aim,version): return false
+	if not special.begin(weapon_id,aim,version,momentum.enabled): return false
 	resources.spend_stamina(cost)
+	if momentum.enabled: momentum.consume()
 	player.facing=special.state.direction
 	player_attacked.emit()
 	if weapon_id==&"bow": hit_audio.trigger(CombatAudio.ARCHER_CHARGE)
@@ -1699,18 +1724,18 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		weapon=Spear.finish_profile(weapon)
 		player.strike(weapon.range)
 		player.swing=0.0
-		_resolve_melee(id,aim,weapon)
+		_resolve_melee(id,aim,weapon,false,false,0,true)
 		return
 	if id==&"axe" and Hammer.finish_effect(_effect._attack,_effect._duration):
 		weapon=Hammer.finish_profile(weapon)
 		player.strike(weapon.range)
 		player.swing=0.0
-		_resolve_melee(id,aim,weapon,false,true)
+		_resolve_melee(id,aim,weapon,false,true,0,true)
 		return
 	if id == &"bow":
 		_launch_arrow(aim,weapon)
 		return
-	_resolve_melee(id,aim,weapon)
+	_resolve_melee(id,aim,weapon,false,false,0,true)
 
 func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false) -> void:
 	var arrow := Projectile.new()
@@ -1774,7 +1799,16 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 	threat.position=actor.global_position
 	actor.queue_redraw()
 
-func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false,sword_move:=0) -> void:
+# Capture actual HP loss only at this synchronous contact. This helper
+# is also used for ordinary cleaves, whose caller awards once in total.
+func _melee_contact(threat: Dictionary,actor: MonsterActor,amount: int,family: StringName,pierce_guard: bool,heavy: bool,sword_move: int,ordinary: bool) -> bool:
+	var eligible:=ordinary and _momentum_contact_allowed(threat)
+	var before:=actor.hp
+	_damage(threat,actor,amount,family,player.global_position,pierce_guard,heavy,sword_move)
+	return eligible and actor.hp<before
+
+func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false,sword_move:=0,ordinary:=false) -> void:
+	var confirmed:=false
 	var nearest: Dictionary = {}
 	var nearest_distance := INF
 	for threat in all_threats():
@@ -1791,7 +1825,8 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 					nearest_distance = offset.length_squared()
 					nearest = threat
 			else:
-				_damage(threat, actor, weapon.damage, id, player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
+				var hit:=_melee_contact(threat,actor,weapon.damage,id,pierce_guard,heavy or id==&"axe",sword_move,ordinary)
+				confirmed=hit or confirmed
 	if not nearest.is_empty():
 		var amount: int=weapon.damage
 		# Only a focused spear profile carries tip metadata. Evaluate the
@@ -1812,7 +1847,8 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 		if weapon.get("bleed",false):
 			damage_threat(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy,sword_move,true)
 		else:
-			_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
+			confirmed=_melee_contact(nearest,nearest.actor,amount,id,pierce_guard,heavy or id==&"axe",sword_move,ordinary) or confirmed
+	if confirmed: momentum.award(id)
 
 
 # Only a real arrow contact which removed HP can alert slow defenders
@@ -1820,8 +1856,10 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 # damage origin as the player's position; the shooter must actually be
 # visible and within the bounded response radius at contact.
 func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction: Vector2,focused: bool) -> void:
+	var eligible:=not focused and _momentum_contact_allowed(threat)
 	var before:=actor.hp
 	_damage(threat,actor,amount,&"bow",actor.global_position-direction*32.0,false,focused)
+	if eligible and actor.hp<before: momentum.award(&"bow")
 	if not edge_defender(threat.kind) or actor.hp<=0 or actor.hp>=before or test_enemy_attacks or road_claims.has(threat.id) or player.hp<=0: return
 	var target:=player.global_position
 	var radius:=response_radius(threat)

@@ -124,6 +124,7 @@ func capture(game: Node) -> Dictionary:
 	# Held physical input is never written as a timed action. Old guard
 	# extensions are validated on read and retired without refunding stamina.
 	if game.combat.special.state.cooldown>0.0: extensions[&"special"]=game.combat.special.state.duplicate()
+	if game.combat.momentum.enabled: extensions[&"momentum"]=game.combat.momentum.capture()
 	if not game.combat.resources.full(): extensions[&"combat_resources"]=game.combat.resources.state.duplicate()
 	if game.combat.sword_combo.active(): extensions[&"sword_combo"]=game.combat.sword_combo.capture()
 	var poise: Dictionary=game.combat.goblin_poise.capture()
@@ -180,6 +181,8 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_GUARD_INVALID")
 	if state.extensions.has(&"special") and not Special.validate(state.extensions[&"special"]):
 		return _bad("SNAPSHOT_SPECIAL_INVALID")
+	if state.extensions.has(&"momentum") and not Combat.Momentum.valid(state.extensions[&"momentum"]):
+		return _bad("SNAPSHOT_MOMENTUM_INVALID")
 	if state.extensions.has(&"combat_resources") and not Resources.validate(state.extensions[&"combat_resources"]):
 		return _bad("SNAPSHOT_COMBAT_RESOURCES_INVALID")
 	if state.extensions.has(&"sword_combo"):
@@ -322,7 +325,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -370,7 +373,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -404,6 +407,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.player.show_dodge(game.dodge.active())
 	game.combat.guard.reset()
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
+	game.combat.momentum.restore(state.extensions.get(&"momentum",{}))
 	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
 	game.combat.discard_spear_buffer()
