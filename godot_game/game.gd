@@ -46,6 +46,11 @@ const PlayerAim = preload("res://player_aim.gd")
 var _aim:=PlayerAim.new()
 const Controller=preload("res://player_controller.gd")
 var _pad:=Controller.new()
+const PadBindings=preload("res://controller_bindings.gd")
+const ControllerSettings=preload("res://controller_settings_panel.gd")
+var controller_settings:=ControllerSettings.new()
+# Tests may inject an isolated config path; normal sessions share one local preference.
+var controller_settings_path:=""
 var _pad_focus:=true
 const ControllerMenu=preload("res://controller_menu.gd")
 var _pad_menu:=ControllerMenu.new()
@@ -305,12 +310,21 @@ func _ready() -> void:
 	_save_store = SaveStore.new(_snapshot.validate, save_directory)
 	add_child(session_menu)
 	session_menu.action_requested.connect(_session_action)
+	add_child(controller_settings)
+	controller_settings.apply_requested.connect(_apply_controller_bindings)
+	controller_settings.closed.connect(_controller_settings_closed)
 	add_child(developer_panel)
 	developer_panel.option_requested.connect(_developer_option)
 	developer_panel.action_requested.connect(_developer_action)
 	var automated := DisplayServer.get_name() == "headless" or "--verify" in arguments or "--benchmark" in arguments
 	if automated and not test_persistence_override:
 		persistence_enabled = false
+	if not automated and controller_settings_path.is_empty(): controller_settings_path=PadBindings.PATH
+	if not controller_settings_path.is_empty():
+		var loaded:=PadBindings.read(controller_settings_path)
+		_pad.set_bindings(loaded.bindings)
+		if not loaded.ok: hud.notify("تعذّر قراءة إعدادات اليد؛ استُخدم التوزيع الافتراضي.")
+	hud.set_controller_bindings(_pad.bindings)
 	if boot_mode == &"resume":
 		load_result = _snapshot.apply_validated(self, incoming_snapshot)
 		if load_result.ok:
@@ -638,6 +652,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # game actions, not a parallel combat implementation.
 # Select one visible UI scope; never navigate through a lower CanvasLayer.
 func _actual_menu_root() -> Control:
+	if controller_settings.is_open(): return controller_settings._overlay
 	if developer_panel.is_open(): return developer_panel._overlay
 	if session_menu.is_open(): return session_menu._overlay
 	if mount_panel.is_open(): return mount_panel._overlay
@@ -832,7 +847,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _dismiss_current() -> void:
-	if developer_panel.is_open():
+	if controller_settings.is_open(): controller_settings.back()
+	elif developer_panel.is_open():
 		if not developer_busy: developer_panel.close()
 	elif session_menu.is_open():
 		if session_menu._confirm_new: session_menu.cancel_new()
@@ -1381,7 +1397,12 @@ func _update_context(discover := true) -> void:
 	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1,combat.can_switch_weapon() and combat._attack_cooldown<=0.0)
 	if _pad.using_pad:
-		hint=hint.replace("G أو E","A").replace("E أو H","A أو D-pad ↓").replace("E ","A ").replace("T ","X ").replace("H ","D-pad ↓ ")
+		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
+		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
+		var talk:=PadBindings.label_for(_pad.bindings,&"talk")
+		var quick:=PadBindings.label_for(_pad.bindings,&"quick_menu")
+		hint=hint.replace("G أو E","{interact}").replace("E أو H","{interact} أو {horse}").replace("E ","{interact} ").replace("T ","{talk} ").replace("H ","{horse} ").replace("N  أخبار","{quick}  أخبار")
+		hint=hint.replace("{interact}",interact).replace("{horse}",horse).replace("{talk}",talk).replace("{quick}",quick)
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
@@ -1511,7 +1532,7 @@ func world_audit() -> Dictionary:
 		"horse": {"source": &"finite_oak_horse", "count": 1, "owner": mount.state.owner}}
 
 func _modal_open() -> bool:
-	return _pad_quick or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return _pad_quick or controller_settings.is_open() or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _player_in_combat() -> bool:
 	if combat.player_threatened(): return true
@@ -1809,6 +1830,29 @@ func _finish_pad_session_action(action: StringName) -> void:
 	_pad_session_pending=false
 	_session_action(action)
 
+func _open_controller_settings() -> void:
+	if not session_menu.is_open() or session_menu._confirm_new: return
+	_discard_pad_intent()
+	_aim.clear()
+	controller_settings.open(_pad.bindings)
+	_sync_pad_menu()
+
+func _controller_settings_closed() -> void:
+	_discard_pad_intent()
+	_sync_pad_menu()
+
+func _apply_controller_bindings(data: Dictionary) -> void:
+	if not controller_settings.is_open(): return
+	var ok:=PadBindings.write(controller_settings_path,data)
+	if ok:
+		_discard_pad_intent()
+		_aim.clear()
+		_pad.set_bindings(data)
+		hud.set_controller_bindings(_pad.bindings)
+		_hint=""
+	controller_settings.applied(ok)
+	_sync_pad_menu()
+
 func _session_action(action: StringName) -> void:
 	if _pad_session_pending: return
 	if _pad_confirming and action in [&"new",&"continue"]:
@@ -1821,6 +1865,7 @@ func _session_action(action: StringName) -> void:
 		return
 	if action not in [&"quit",&"quit_without_save"]: session_menu.cancel_pad_exit()
 	match action:
+		&"settings": _open_controller_settings()
 		&"tools":
 			if session_started:
 				_resume_session()
@@ -1863,6 +1908,8 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	replacement.cave_playtest = cave_playtest
 	replacement.test_persistence_override = test_persistence_override
 	replacement.save_directory = save_directory
+	replacement.controller_settings_path=controller_settings_path
+	replacement._pad.set_bindings(_pad.bindings)
 	get_parent().add_child(replacement)
 	if not replacement.load_result.ok:
 		session_menu.feedback(_save_error_text(replacement.load_result.error))

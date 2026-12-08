@@ -20,6 +20,7 @@ var _cave_playtest := false
 var _exit_without_save := false
 var _name: LineEdit
 var _tools: Button
+var _settings: Button
 var _has_save:=false
 var _base_message:=""
 var _pad_exit_armed:=false
@@ -56,7 +57,8 @@ func _ready() -> void:
 	_name.placeholder_text = "اسم شخصيتك البشرية"
 	_name.text = "كارلوس"
 	_name.hide()
-	_tools=_skin._button(panel,Rect2(12,228,278,25),"أدوات الاختبار · F8",func(): action_requested.emit(&"tools"))
+	_tools=_skin._button(panel,Rect2(155,228,135,25),"أدوات الاختبار · F8",func(): action_requested.emit(&"tools"))
+	_settings=_skin._button(panel,Rect2(12,228,135,25),"إعدادات التحكم",func(): action_requested.emit(&"settings"))
 	_tools.hide()
 	_overlay.hide()
 
@@ -73,6 +75,7 @@ func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=f
 	_save.show()
 	_continue.show()
 	_tools.visible=in_session
+	_settings.show()
 	_exit_without_save = false
 	Feedback.button(_resume, &"" if in_session else &"no_session")
 	Feedback.button(_save, &"" if in_session and not _cave_playtest else &"no_session")
@@ -130,6 +133,7 @@ func _request_new() -> void:
 		_continue.hide()
 		_save.hide()
 		_tools.hide()
+		_settings.hide()
 		_quit.text="رجوع"
 		_new.text = "أنشئ الشخصية"
 		_message.text = "اختر اسم شخصيتك للاختبار؛ لن تتغير خانة الحفظ الأصلية." if _cave_playtest else "اختر اسمك أدناه؛ إنسان بلا فئة ثابتة. سيصبح العالم الجديد خانة المتابعة عند حفظه."

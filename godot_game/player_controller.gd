@@ -1,6 +1,8 @@
 extends RefCounted
 ## Single local player using normalized Xbox/SDL events. No InputMap
 ## mutation or synthetic keyboard events; UI and gameplay stay separate.
+const Bindings=preload("res://controller_bindings.gd")
+var bindings: Dictionary=Bindings.DEFAULT.duplicate()
 const DEADZONE:=0.22
 const TRIGGER_ON:=0.55
 const TRIGGER_OFF:=0.35
@@ -55,6 +57,25 @@ func disconnected(id: int) -> bool:
 	_menu_latches={0:false,1:false}
 	return true
 
+func set_bindings(data: Dictionary) -> bool:
+	if not Bindings.valid(data): return false
+	suspend()
+	bindings=data.duplicate()
+	return true
+
+func _release(code: int) -> void:
+	var action:=Bindings.action_for(bindings,code)
+	if action==&"guard": guard_held=false
+	if action==&"run": run_held=false
+
+func _press(code: int) -> StringName:
+	var action:=Bindings.action_for(bindings,code)
+	if action==&"guard": guard_held=true
+	if action==&"run":
+		run_held=true
+		return &""
+	return action
+
 func observe(event: InputEvent,gameplay: bool) -> StringName:
 	if not (event is InputEventJoypadMotion or event is InputEventJoypadButton): return &""
 	if device!=-1 and event.device!=device: return &""
@@ -68,11 +89,13 @@ func observe(event: InputEvent,gameplay: bool) -> StringName:
 			device=event.device
 		if axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 			var down: bool=_triggers.get(axis,false)
-			if down and value<=TRIGGER_OFF: _triggers[axis]=false
+			if down and value<=TRIGGER_OFF:
+				_triggers[axis]=false
+				_release(Bindings.TRIGGER_BASE+axis)
 			if not down and value>=TRIGGER_ON:
 				_triggers[axis]=true
 				using_pad=true
-				if gameplay: return &"special" if axis==JOY_AXIS_TRIGGER_RIGHT else &"dodge"
+				if gameplay: return _press(Bindings.TRIGGER_BASE+axis)
 			return &""
 		match axis:
 			JOY_AXIS_LEFT_X: left_raw.x=value
@@ -105,8 +128,7 @@ func observe(event: InputEvent,gameplay: bool) -> StringName:
 	var down: bool=_buttons.get(button,false)
 	_buttons[button]=event.pressed
 	if not event.pressed:
-		if button==JOY_BUTTON_LEFT_SHOULDER: guard_held=false
-		if button==JOY_BUTTON_LEFT_STICK: run_held=false
+		_release(button)
 		return &""
 	if down: return &""
 	using_pad=true
@@ -120,19 +142,4 @@ func observe(event: InputEvent,gameplay: bool) -> StringName:
 			JOY_BUTTON_DPAD_UP: return &"menu_up"
 			JOY_BUTTON_DPAD_DOWN: return &"menu_down"
 		return &""
-	match button:
-		JOY_BUTTON_B: return &"quick_menu"
-		JOY_BUTTON_RIGHT_SHOULDER: return &"attack"
-		JOY_BUTTON_LEFT_SHOULDER:
-			guard_held=true
-			return &"guard"
-		JOY_BUTTON_LEFT_STICK: run_held=true
-		JOY_BUTTON_A: return &"interact"
-		JOY_BUTTON_X: return &"talk"
-		JOY_BUTTON_Y: return &"equipment"
-		JOY_BUTTON_BACK: return &"atlas"
-		JOY_BUTTON_DPAD_LEFT: return &"previous_weapon"
-		JOY_BUTTON_DPAD_RIGHT: return &"next_weapon"
-		JOY_BUTTON_DPAD_UP: return &"progression"
-		JOY_BUTTON_DPAD_DOWN: return &"mount"
-	return &""
+	return _press(button)

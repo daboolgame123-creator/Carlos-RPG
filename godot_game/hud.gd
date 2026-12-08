@@ -39,6 +39,8 @@ var _root: Control
 var _chrome: Control
 var _help_card: Panel
 var controller_mode:=false
+const PadBindings=preload("res://controller_bindings.gd")
+var _controller_bindings: Dictionary=PadBindings.DEFAULT.duplicate()
 var _help_rows: Array[Label]=[]
 const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","F3 · الأداء    F5 · حفظ","F11 · ملء الشاشة / نافذة"]
 const PAD_HELP: Array[String]=["العصا اليسرى · حركة","العصا اليمنى · تصويب","RB · هجوم     RT · قدرة","LT · مراوغة    LB · صد","L3 · جري (اضغط باستمرار)","A · تفاعل     X · حديث","Y · حقيبة    View · أطلس","D-pad ← → · تبديل سلاح","D-pad ↑ ↓ · تطور / حصان","Menu · استراحة    B · أدوات / رجوع"]
@@ -122,15 +124,48 @@ func show_resources(stamina: float,mana: float) -> void:
 	if _stamina_number.text!=stamina_text: _stamina_number.text=stamina_text
 	if _mana_number.text!=mana_text: _mana_number.text=mana_text
 
+func _pad_key(action: StringName) -> String:
+	return PadBindings.label_for(_controller_bindings,action)
+
+func set_controller_bindings(data: Dictionary) -> void:
+	if not PadBindings.valid(data): return
+	_controller_bindings=data.duplicate()
+	_refresh_controller_help()
+
 func set_controller_mode(enabled: bool) -> void:
 	if controller_mode==enabled: return
 	controller_mode=enabled
-	var lines:=PAD_HELP if enabled else KEY_HELP
+	_refresh_controller_help()
+
+func _refresh_controller_help() -> void:
+	var lines: Array[String]=KEY_HELP
+	if controller_mode:
+		lines=[
+			"العصا اليسرى · حركة","العصا اليمنى · تصويب",
+			"%s · هجوم     %s · قدرة"%[_pad_key(&"attack"),_pad_key(&"special")],
+			"%s · مراوغة    %s · صد"%[_pad_key(&"dodge"),_pad_key(&"guard")],
+			"%s · جري (اضغط باستمرار)"%_pad_key(&"run"),
+			"%s · تفاعل     %s · حديث"%[_pad_key(&"interact"),_pad_key(&"talk")],
+			"%s · حقيبة    %s · أطلس"%[_pad_key(&"equipment"),_pad_key(&"atlas")],
+			"%s / %s · تبديل سلاح"%[_pad_key(&"previous_weapon"),_pad_key(&"next_weapon")],
+			"%s / %s · تطور / حصان"%[_pad_key(&"progression"),_pad_key(&"mount")],
+			"Menu · استراحة   %s · أدوات"%_pad_key(&"quick_menu"),
+		]
 	for i in _help_rows.size(): _help_rows[i].text=lines[i]
+	if _dock_buttons.is_empty(): return
+	_dock_buttons[&"equipment"].tooltip_text="الحقيبة والعتاد · "+(_pad_key(&"equipment") if controller_mode else "I")+"\n"+_goods.text
+	_dock_buttons[&"atlas"].tooltip_text="أطلس الطريق · "+(_pad_key(&"atlas") if controller_mode else "M")
+	_dock_buttons[&"guild"].tooltip_text="النقابة · "+(_pad_key(&"quick_menu") if controller_mode else "G")
+	_dock_buttons[&"news"].tooltip_text="أخبار السوق · "+(_pad_key(&"quick_menu") if controller_mode else "N")
+	_dock_buttons[&"session"].tooltip_text="الحفظ والقائمة · "+("Menu" if controller_mode else "Esc")
+	_dock_buttons[&"progression"].tooltip_text="تطور الشخصية · "+(_pad_key(&"progression") if controller_mode else "C")
+	_dock_buttons[&"mount"].tooltip_text="الحصان والتنقل · "+(_pad_key(&"mount") if controller_mode else "H")
+	_dock_buttons[&"mount"].text=_pad_key(&"mount").replace("D-pad ","D") if controller_mode else "H"
+
 
 func show_dodge(active: bool, affordable:=true) -> void:
 	# No timer or countdown: only the action and whether stamina can fund it.
-	var key:="LT" if controller_mode else "V"
+	var key:=_pad_key(&"dodge") if controller_mode else "V"
 	var caption := ("مراوغة · " if affordable else "تحمّل قليل · ")+key
 	if active: caption="مراوغة · حركة"
 	if _dodge_label.text!=caption: _dodge_label.text=caption
@@ -138,7 +173,7 @@ func show_dodge(active: bool, affordable:=true) -> void:
 func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
 	_guard_card.visible=sword
 	if not sword: return
-	var key:="LB" if controller_mode else "F"
+	var key:=_pad_key(&"guard") if controller_mode else "F"
 	var caption := "صد "+key+" · جاهز" if affordable else "تحمّل قليل · "+key
 	if active: caption="صد · مستمر"
 	elif broken: caption="انكسر الدفاع"
@@ -148,10 +183,10 @@ func show_special(title: String,active: bool,cooldown: float,maximum: float,affo
 	_special_card.visible=not title.is_empty()
 	if title.is_empty(): return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := ("RT · " if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
+	var caption := ((_pad_key(&"special")+" · ") if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
 	if momentum>=0:
 		_special_bar.value=clampf(float(momentum)/100.0,0.0,1.0)
-		var key:="RT" if controller_mode else "Q"
+		var key:=_pad_key(&"special") if controller_mode else "Q"
 		caption=key+" · زخم %d%%" % momentum
 		if active: caption=key+" · تنفيذ القدرة"
 		elif momentum>=100: caption=key+(" · تحمّل قليل" if not affordable else (" · الزخم جاهز" if free_to_act else " · استعادة"))
@@ -168,7 +203,7 @@ func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
 
 func show_goods(summary: String) -> void:
 	_goods.text = summary
-	_dock_buttons[&"equipment"].tooltip_text = "الحقيبة والعتاد · I\n" + summary
+	_dock_buttons[&"equipment"].tooltip_text = "الحقيبة والعتاد · "+(_pad_key(&"equipment") if controller_mode else "I")+"\n"+summary
 	_update_balance()
 
 
@@ -182,7 +217,7 @@ func show_weapon(title: String) -> void:
 func show_progression(character_name: String, track: Dictionary) -> void:
 	_level = track.level
 	_player_name.text = "%s · %d" % [character_name, track.level]
-	_player_name.tooltip_text = "%s · المستوى %d · الخبرة %d / %d · التطور C" % [character_name, track.level, track.xp, track.needed]
+	_player_name.tooltip_text = "%s · المستوى %d · الخبرة %d / %d · التطور %s" % [character_name, track.level, track.xp, track.needed,_pad_key(&"progression") if controller_mode else "C"]
 	_experience.max_value = track.needed
 	_experience.value = track.xp
 	_experience.tooltip_text = "الخبرة %d / %d" % [track.xp, track.needed]
