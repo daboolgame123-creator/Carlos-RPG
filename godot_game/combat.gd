@@ -485,7 +485,7 @@ func begin_special(aim: Vector2) -> bool:
 	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
-	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else (Dagger.VERSION if weapon_id==&"dagger" else 1))
+	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else (Dagger.VERSION if weapon_id==&"dagger" else (Special.BOW_PIERCE_VERSION if weapon_id==&"bow" else 1)))
 	if not special.begin(weapon_id,aim,version): return false
 	resources.spend_stamina(cost)
 	player.facing=special.state.direction
@@ -504,12 +504,14 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	# Derived from the authoritative pending/special/effect clocks. No new
 	# timer or persisted presentation state, including on save restore.
 	if weapon_id==&"bow" and special.active() and special.state.family==&"bow":
-		player.set_bow_presentation(&"archer_red_draw",special.state.direction,special_t)
+		player.set_bow_presentation(&"bow_pierce_draw" if special.bow_pierce_active() else &"archer_red_draw",special.state.direction,special_t)
 	elif weapon_id==&"bow" and _pending_weapon==&"bow":
 		player.set_bow_presentation(&"archer_draw",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
 	elif weapon_id==&"bow" and _effect._attack==&"bow" and _effect.time_left>0.0:
 		var release_duration:=maxf(0.001,_effect._duration-_effect._tell)
-		player.set_bow_presentation(&"archer_red_release" if _effect._tell==0.0 else &"archer_release",_effect._direction,1.0-_effect.time_left/release_duration)
+		var action: StringName=&"archer_release"
+		if _effect._tell==0.0: action=&"bow_pierce_release" if is_equal_approx(_effect._duration,0.30) else &"archer_red_release"
+		player.set_bow_presentation(action,_effect._direction,1.0-_effect.time_left/release_duration)
 	else:
 		player.set_bow_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"axe" and special.active() and special.state.family==&"axe":
@@ -566,9 +568,11 @@ func _resolve_special(family: StringName, aim: Vector2,version:=1) -> void:
 	if family==&"bow":
 		# Launch exactly one physical projectile at committed contact, not
 		# a melee ray, a hit during windup or an instant target selection.
-		_launch_arrow(aim,profile)
-		_attack_cooldown=Special.BOW_RECOVERY
-		_effect.begin(&"bow",aim,Special.BOW_RECOVERY,0.0,profile.range)
+		var piercing:=version==Special.BOW_PIERCE_VERSION
+		_launch_arrow(aim,profile,piercing)
+		var recovery:=0.30 if piercing else Special.BOW_RECOVERY
+		_attack_cooldown=recovery
+		_effect.begin(&"bow",aim,recovery,0.0,profile.range)
 		return
 	player.strike(profile.range)
 	_resolve_melee(family,aim,profile,Special.DATA[family].pierce_guard,true)
@@ -1594,8 +1598,9 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		return
 	_resolve_melee(id,aim,weapon)
 
-func _launch_arrow(aim: Vector2, profile: Dictionary) -> void:
+func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false) -> void:
 	var arrow := Projectile.new()
+	arrow.piercing=piercing
 	arrow.direction=aim
 	arrow.damage=profile.damage
 	arrow.speed=profile.speed
@@ -1696,17 +1701,53 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 			_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
 
 
+# At most two different contacts. A saved first threat ID is enough
+# to reconstruct its exclusion RID after restore or region respawn.
+func _step_piercing_arrow(shot: Projectile,delta: float) -> void:
+	var remaining:=minf(shot.speed*delta,shot.range_left)
+	var excluded: Array[RID]=[]
+	if shot.pierced_id!=&"":
+		for threat in all_threats():
+			if threat.id==shot.pierced_id and is_instance_valid(threat.actor) and is_instance_valid(threat.actor._hurtbox):
+				excluded.append(threat.actor._hurtbox.get_rid())
+				break
+	for attempt in range(2):
+		if shot.finished or remaining<=0.000001: break
+		var before:=shot.global_position
+		var hit:=shot.advance_piercing(remaining,excluded)
+		remaining=maxf(0.0,remaining-before.distance_to(shot.global_position))
+		if not hit is MonsterActor: break
+		var found:=false
+		for threat in all_threats():
+			if threat.actor!=hit or hit.hp<=0: continue
+			if threat.id==shot.pierced_id: break
+			found=true
+			var first:=shot.pierced_id==&""
+			var amount:=shot.damage if first else maxi(1,floori(shot.damage*0.5))
+			_damage(threat,hit,amount,&"bow",hit.global_position-shot.direction*32.0,false,true)
+			if not first:
+				shot.finished=true
+			else:
+				shot.pierced_id=threat.id
+				shot.queue_redraw()
+				if is_instance_valid(hit._hurtbox): excluded.append(hit._hurtbox.get_rid())
+			break
+		if not found: shot.finished=true
+
 func _step_projectiles(delta: float) -> void:
 	for index in range(_shots.size() - 1, -1, -1):
 		var shot := _shots[index]
 		if not same_space(player.global_position,shot.global_position):
 			_shots.remove_at(index); shot.queue_free(); continue
-		var hit := shot.advance(delta)
-		if hit is MonsterActor:
-			for threat in all_threats():
-				if threat.actor == hit and hit.hp > 0:
-					_damage(threat, hit, shot.damage, &"bow", hit.global_position - shot.direction * 32.0,false,shot.speed==Projectile.FOCUSED_SPEED)
-					break
+		if shot.piercing:
+			_step_piercing_arrow(shot,delta)
+		else:
+			var hit := shot.advance(delta)
+			if hit is MonsterActor:
+				for threat in all_threats():
+					if threat.actor == hit and hit.hp > 0:
+						_damage(threat, hit, shot.damage, &"bow", hit.global_position - shot.direction * 32.0,false,shot.speed==Projectile.FOCUSED_SPEED)
+						break
 		if shot.finished:
 			_shots.remove_at(index)
 			shot.queue_free()

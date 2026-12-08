@@ -17,6 +17,8 @@ const ARCHER_DRAW:=&"archer_draw"
 const ARCHER_RELEASE:=&"archer_release"
 const ARCHER_RED_DRAW:=&"archer_red_draw"
 const ARCHER_RED_RELEASE:=&"archer_red_release"
+const BOW_PIERCE_DRAW:=&"bow_pierce_draw"
+const BOW_PIERCE_RELEASE:=&"bow_pierce_release"
 const ARCHER_KICK:=&"archer_kick"
 const ARCHER_KICK_IMPACT:=&"archer_kick_impact"
 const ARCHER_EVADE:=&"archer_evade"
@@ -27,10 +29,11 @@ static func archer(action: StringName,aim: Vector2,progress: float) -> Dictionar
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var t:=clampf(progress,0.0,1.0)
 	var side:=d.orthogonal()
-	var center:=Vector2(0,-12)
-	var red:=action in [ARCHER_RED_DRAW,ARCHER_RED_RELEASE]
-	var drawing:=action in [ARCHER_DRAW,ARCHER_RED_DRAW]
-	var release:=action in [ARCHER_RELEASE,ARCHER_RED_RELEASE]
+	var kneel:=smoothstep(0.0,0.36,t) if action==BOW_PIERCE_DRAW else (1.0-smoothstep(0.0,1.0,t) if action==BOW_PIERCE_RELEASE else 0.0)
+	var center:=Vector2(0,-12+3.0*kneel)
+	var red:=action in [ARCHER_RED_DRAW,ARCHER_RED_RELEASE,BOW_PIERCE_DRAW,BOW_PIERCE_RELEASE]
+	var drawing:=action in [ARCHER_DRAW,ARCHER_RED_DRAW,BOW_PIERCE_DRAW]
+	var release:=action in [ARCHER_RELEASE,ARCHER_RED_RELEASE,BOW_PIERCE_RELEASE]
 	var kicking:=action in [ARCHER_KICK,ARCHER_KICK_IMPACT]
 	var evading:=action==ARCHER_EVADE
 	var pull:=smoothstep(0.0,0.84,t) if drawing else 0.0
@@ -41,7 +44,7 @@ static func archer(action: StringName,aim: Vector2,progress: float) -> Dictionar
 	var foot:=Vector2(2,-1)
 	if action==ARCHER_KICK: foot=Vector2(2,-5)+d*lerpf(3.0,7.0,smoothstep(0.0,1.0,t))
 	elif action==ARCHER_KICK_IMPACT: foot=Vector2(2,-4)+d*lerpf(19.0,4.0,smoothstep(0.0,1.0,t))
-	var crouch:=sin(PI*t) if evading else 0.0
+	var crouch:=sin(PI*t) if evading else kneel
 	return {"action":action,"aim":d,"bow":bow,"string":string,"hand":hand,"tip_a":bow-d*4.0+side*10.0,"tip_b":bow-d*4.0-side*10.0,"arrow_tip":bow+d*(10.0 if red else 6.0),"progress":t,"nocked":drawing,"red":red,"kick":kicking,"foot":foot,"body":Vector2(0,3.0*crouch),"angle":-d.x*0.20*crouch,"scale":Vector2(1.0,1.0-0.13*crouch)}
 
 

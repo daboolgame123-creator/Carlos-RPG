@@ -4,6 +4,7 @@ extends RefCounted
 const Hammer=preload("res://hammer_action.gd")
 const Spear=preload("res://spear_action.gd")
 const Dagger=preload("res://dagger_action.gd")
+const BOW_PIERCE_VERSION:=6
 const COOLDOWN := 3.0
 const EPS := 0.000001
 const BOW_RECOVERY := 0.25
@@ -18,7 +19,7 @@ const DAGGER_BACK_BONUS := 1
 const DATA := {
 	&"sword":{"title":"دائرة النصل","windup":0.35,"reach_bonus":12.0,"cone":-1.0,"bonus":0,"single":false,"pierce_guard":false},
 	&"axe":{"title":"سحق الأرض","windup":0.40,"reach_bonus":5.0,"cone":0.82,"bonus":1,"single":true,"pierce_guard":true},
-	&"bow":{"title":"سهم مركز","windup":0.65,"reach_bonus":24.0,"cone":1.0,"bonus":2,"single":true,"pierce_guard":false},
+	&"bow":{"title":"سهم مركز · اختراق","windup":0.65,"reach_bonus":24.0,"cone":1.0,"bonus":2,"single":true,"pierce_guard":false},
 	&"spear":{"title":"طعنات متتابعة","windup":0.32,"reach_bonus":12.0,"cone":0.98,"bonus":1,"single":true,"pierce_guard":false},
 	&"dagger":{"title":"اندفاع النصلين","windup":0.18,"reach_bonus":4.0,"cone":0.75,"bonus":1,"single":true,"pierce_guard":false},
 }
@@ -44,6 +45,9 @@ func hammer_active() -> bool:
 func spear_active() -> bool:
 	return active() and state.family==&"spear" and Spear.is_flurry_version(state.version)
 
+func bow_pierce_active() -> bool:
+	return active() and state.family==&"bow" and state.version==BOW_PIERCE_VERSION
+
 func dagger_active() -> bool:
 	return active() and state.family==&"dagger" and state.version==Dagger.VERSION
 
@@ -58,7 +62,7 @@ func windup() -> float:
 
 func begin(family: StringName, direction: Vector2,version:=1) -> bool:
 	if state.cooldown>0.0 or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
-	if version!=1 and not (version==Hammer.VERSION and family==&"axe") and not (Spear.is_flurry_version(version) and family==&"spear") and not (version==Dagger.VERSION and family==&"dagger"): return false
+	if version!=1 and not (version==Hammer.VERSION and family==&"axe") and not (Spear.is_flurry_version(version) and family==&"spear") and not (version==Dagger.VERSION and family==&"dagger") and not (version==BOW_PIERCE_VERSION and family==&"bow"): return false
 	var length:=duration(family,version)
 	state={"version":version,"remaining":length,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}
 	return true
@@ -94,12 +98,12 @@ func advance(delta: float) -> Dictionary:
 	return impact
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Hammer.VERSION,Spear.VERSION,Spear.SLOW_VERSION,Dagger.VERSION]: return false
+	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Hammer.VERSION,Spear.VERSION,Spear.SLOW_VERSION,Dagger.VERSION,BOW_PIERCE_VERSION]: return false
 	for key in ["remaining","cooldown"]:
 		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
 	if not data.get("direction") is Vector2 or not data.direction.is_finite(): return false
 	if typeof(data.get("family"))!=TYPE_STRING_NAME or data.remaining<0.0 or data.cooldown<=0.0 or data.cooldown>COOLDOWN: return false
 	if data.remaining==0.0: return data.version==1 and data.family==&"" and data.direction==Vector2.ZERO
-	if not DATA.has(data.family) or (data.version==Hammer.VERSION and data.family!=&"axe") or (Spear.is_flurry_version(data.version) and data.family!=&"spear") or (data.version==Dagger.VERSION and data.family!=&"dagger"): return false
+	if not DATA.has(data.family) or (data.version==Hammer.VERSION and data.family!=&"axe") or (Spear.is_flurry_version(data.version) and data.family!=&"spear") or (data.version==Dagger.VERSION and data.family!=&"dagger") or (data.version==BOW_PIERCE_VERSION and data.family!=&"bow"): return false
 	var windup:=duration(data.family,data.version)
 	return data.remaining<=windup and absf(data.direction.length()-1.0)<0.001 and absf(data.cooldown-data.remaining-(COOLDOWN-windup))<0.00001

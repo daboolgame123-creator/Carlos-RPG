@@ -104,7 +104,9 @@ func capture(game: Node) -> Dictionary:
 		"pending_time": game.combat._pending_time, "effect": _fields(game.combat._effect, EFFECT_FIELDS),
 		"shots": [], "threats": []}
 	for shot in game.combat._shots:
-		combat.shots.append(_fields(shot, SHOT_FIELDS))
+		var data:=_fields(shot,SHOT_FIELDS)
+		if shot.piercing: data.pierced_id=shot.pierced_id
+		combat.shots.append(data)
 	for threat in game.combat.threats:
 		var saved := _fields(threat, THREAT_FIELDS)
 		saved.pose = {}
@@ -244,6 +246,11 @@ func validate(state: Dictionary) -> Dictionary:
 	var health: int = 8 + growth.attributes[&"vitality"] * 2 if state.extensions.has(&"progression") else 8
 	var arrow_profile: Dictionary=Progression.profile_for(growth,&"bow") if state.extensions.has(&"progression") else Weapons.DATA[&"bow"]
 	for shot in state.combat.shots:
+		if shot.has("pierced_id") and shot.pierced_id!=&"":
+			var known:=false
+			for threat in all_threats:
+				if threat.id==shot.pierced_id: known=true; break
+			if not known: return _bad("SNAPSHOT_PROJECTILE_PIERCE_TARGET_INVALID")
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
 		var max_damage: int=arrow_profile.damage+(Special.DATA[&"bow"].bonus if focused else 0)
 		if shot.damage>max_damage:
@@ -480,6 +487,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for data in state.combat.shots:
 		var shot := Projectile.new()
 		_restore(shot, data)
+		shot.piercing=data.has("pierced_id")
 		game.combat.add_child(shot)
 		shot.reset_physics_interpolation()
 		game.combat._shots.append(shot)
@@ -804,10 +812,13 @@ func _combat_valid(data: Variant) -> bool:
 		if not _num(effect[key], 0, 300.0):
 			return false
 	for shot in data.shots:
-		if not _shape(shot,SHOT_FIELDS) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
+		if not shot is Dictionary: return false
+		var fields: Array=SHOT_FIELDS+[ "pierced_id" ] if shot.has("pierced_id") else SHOT_FIELDS
+		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
 			or not _direction(shot.direction) or shot.speed not in [Projectile.NORMAL_SPEED,Projectile.FOCUSED_SPEED] or shot.finished!=false:
 			return false
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
+		if shot.has("pierced_id") and (not focused or typeof(shot.pierced_id)!=TYPE_STRING_NAME): return false
 		if not _num(shot.range_left,0,306.0 if focused else 282.0) or not _integer(shot.damage,7 if focused else 5) or shot.damage<(4 if focused else 2):
 			return false
 	return _threats_valid(data.threats, _threat_templates)

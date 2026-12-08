@@ -47,7 +47,7 @@ func timing(rate: int) -> void:
 	await step(n,24)
 	Input.action_release(&"move_left"); Input.action_release(&"run")
 	pose=n.player.combat_pose()
-	expect(pose.action==Pose.ARCHER_RED_DRAW and pose.red and pose.nocked and pose.bow_pull>9.0,"focused draw pose")
+	expect(pose.action==Pose.BOW_PIERCE_DRAW and pose.red and pose.nocked and pose.bow_pull>9.0 and pose.body.y>2.5,"focused draw pose")
 	expect(n.player.position.is_equal_approx(origin) and n.combat.special.state.direction==Vector2.RIGHT and not n.dodge.active() and n.combat._shots.is_empty(),"charge moved/retargeted/fired early")
 	expect(is_equal_approx(n.combat.resources.state.stamina,80.0) and not n.combat.can_switch_weapon(),"charge duplicate cost or switching")
 	if rate==1:
@@ -57,27 +57,29 @@ func timing(rate: int) -> void:
 	await step(n,13)
 	expect(n.combat.special.active() and n.combat._shots.is_empty(),"early focus release")
 	await step(n,1)
-	expect(not n.combat.special.active() and n.combat._shots.size()==1 and n.player.combat_pose().action==Pose.ARCHER_RED_RELEASE,"focused release timing")
+	expect(not n.combat.special.active() and n.combat._shots.size()==1 and n.player.combat_pose().action==Pose.BOW_PIERCE_RELEASE,"focused release timing")
 	if not n.combat._shots.is_empty():
 		var arrow: Node=n.combat._shots[0]
-		expect(arrow.speed==Projectile.FOCUSED_SPEED and arrow.damage==4 and arrow.direction==Vector2.RIGHT and arrow.range_left>260.0,"focused arrow definition")
+		expect(arrow.speed==Projectile.FOCUSED_SPEED and arrow.damage==4 and arrow.direction==Vector2.RIGHT and arrow.range_left>260.0 and arrow.piercing and arrow.pierced_id==&"","focused arrow definition")
 	expect(n.combat._attack_cooldown>0.0 and not n.combat.can_switch_weapon(),"no release recovery")
 	press(n,KEY_SPACE)
 	await step(n,1)
 	expect(n.combat._shots.size()==1 and n.combat.resources.state.stamina>=80.0,"release recovery bypass")
 	if rate==1:
 		var flight: Dictionary=n._snapshot.capture(n)
-		for variant in range(4):
+		for variant in range(6):
 			var bad: Dictionary=flight.duplicate(true)
 			match variant:
 				0: bad.combat.shots[0].speed=461.0
 				1: bad.combat.shots[0].damage=5
 				2: bad.combat.shots[0].speed=Projectile.NORMAL_SPEED
 				3: bad.combat.shots[0].range_left=300.0
+				4: bad.combat.shots[0].pierced_id=&"unknown"
+				5: bad.combat.shots[0].pierced_id=42
 			expect(not n._snapshot.validate(bad).ok,"forged focused arrow accepted "+str(variant))
 		n=await roundtrip(n,"08e2a-bow-flight")
 		expect(n._snapshot.capture(n)==flight and n.combat._shots.size()==1,"focused airborne exact restore")
-	await step(n,16)
+	await step(n,19)
 	expect(n.combat.equip(&"axe"),"recovery should permit switch")
 	var cooldown: float=n.combat.special.state.cooldown
 	press(n,KEY_Q); await step(n,1)
@@ -112,8 +114,10 @@ func collision_arena() -> void:
 		c.road_claims[c.threats[i].id]=1
 	var front: Dictionary=c.threats[0]
 	var rear: Dictionary=c.threats[1]
+	var third: Dictionary=c.threats[2]
 	place(front,p.position+Vector2(70,0))
 	place(rear,p.position+Vector2(140,0))
+	place(third,p.position+Vector2(210,0))
 	var wall:=StaticBody2D.new()
 	wall.collision_layer=1; wall.collision_mask=0
 	wall.position=p.position+Vector2(35,-12)
@@ -131,16 +135,93 @@ func collision_arena() -> void:
 	for i in 180: c.tick(1.0/60.0)
 	expect(c.begin_special(Vector2.RIGHT),"clear charge")
 	for i in 90: c.tick(1.0/60.0)
-	expect(front.hp==2 and rear.hp==10 and c._shots.is_empty(),"focused arrow did not hit only first target")
+	expect(front.hp==2 and rear.hp==8 and third.hp==4 and c._shots.is_empty(),"piercing arrow hits first full, second half, never third")
 	c.attack(Vector2.RIGHT)
 	for i in 45: c.tick(1.0/60.0)
-	expect(front.hp==0 and rear.hp==10,"ordinary projectile damage after focus")
+		expect(front.hp==0 and rear.hp==8 and third.hp==4,"ordinary projectile stops at first target")
+	for i in 180: c.tick(1.0/60.0)
+	# Another wall placed after the surviving first target. The second
+	# target must not be struck, even with a large physics step.
+	var barrier:=StaticBody2D.new()
+	barrier.collision_layer=1; barrier.collision_mask=0
+	barrier.position=p.position+Vector2(180,-12)
+	var barrier_shape:=CollisionShape2D.new()
+	var barrier_rect:=RectangleShape2D.new(); barrier_rect.size=Vector2(4,40)
+	barrier_shape.shape=barrier_rect; barrier.add_child(barrier_shape); scene.add_child(barrier)
+	await physics_frame; await physics_frame
+	expect(c.begin_special(Vector2.RIGHT),"wall after first target")
+	c.tick(0.65)
+	expect(rear.hp==4 and third.hp==4 and c._shots.is_empty(),"piercing stops at wall after contact")
+	barrier.free(); await physics_frame; await physics_frame
+	for i in 180: c.tick(1.0/60.0)
+	expect(c.special.begin(&"bow",Vector2.RIGHT,1) and c.resources.spend_stamina(20.0),"legacy focused fixture")
+	c.tick(0.65)
+	expect(rear.hp==0 and third.hp==4 and c._shots.is_empty(),"legacy focused projectile remains first-hit only")
 	scene.free(); await process_frame
 
+func live_disk(rate: int) -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"bow"),"owned bow for penetration")
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact(); await step(n,2)
+	n.clock.rate=rate
+	var front: Dictionary=n.combat.threats[4]
+	var rear: Dictionary={}
+	for enemy in n.combat.all_threats():
+		if enemy.id==Cave.ARCHER_ID: rear=enemy; break
+	if rear.is_empty() or not is_instance_valid(rear.actor):
+		expect(false,"active cave archer fixture")
+		n.free(); await process_frame; return
+	n.combat.test_enemy_motion=true
+	n.combat.test_enemy_attacks=true
+	n.combat.test_enemy_survive=true
+	n.player.position=front.actor.position+Vector2(0,64)
+	place(rear,front.actor.position+Vector2(0,-64))
+	n.player.facing=Vector2.UP
+	n._activate_player_camera()
+	await step(n,2)
+	var hp1: int=front.hp
+	var hp2: int=rear.hp
+	press(n,KEY_Q)
+	await step(n,38)
+	expect(front.hp==hp1 and rear.hp==hp2 and n.combat._shots.is_empty(),"no pre-release damage")
+	for i in range(12):
+		if front.hp<hp1: break
+		await step(n,1)
+	expect(front.hp==hp1-4 and rear.hp==hp2,"first full damage before second")
+	if n.combat._shots.size()!=1:
+		expect(false,"first contact continues in flight")
+		n.free(); await process_frame; return
+	var shot: Node=n.combat._shots[0]
+	expect(shot.piercing and shot.pierced_id==front.id,"stable first hit identity")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		var bad: Dictionary=saved.duplicate(true)
+		bad.combat.shots[0].pierced_id=&"forged_target"
+		expect(not n._snapshot.validate(bad).ok,"unknown pierced ID rejected")
+		n=await roundtrip(n,"bow-after-first-penetration")
+		front=n.combat.threats[4]
+		for enemy in n.combat.all_threats():
+			if enemy.id==Cave.ARCHER_ID: rear=enemy; break
+		n.combat.test_enemy_motion=true
+		n.combat.test_enemy_attacks=true
+		n.combat.test_enemy_survive=true
+		expect(n._snapshot.capture(n)==saved and n.combat._shots[0].pierced_id==front.id,"exact saved flight and hit identity")
+	await step(n,30)
+	expect(front.hp==hp1-4 and rear.hp==hp2-2 and n.combat._shots.is_empty(),"no repeat first, half second, projectile removed")
+	await step(n,190)
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok and n.combat.resources.full(),"post-flight ledger and resource recovery")
+	observations.append({"rate":rate,"first_damage":hp1-front.hp,"second_damage":hp2-rear.hp})
+	n.free(); await process_frame
+
 func run() -> void:
-	for rate in [1,2,4]: await timing(rate)
+	for rate in [1,2,4]:
+		await timing(rate)
+		await live_disk(rate)
 	await collision_arena()
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real Q/normal input; fixed real-time ticks; real swept projectile collision; disk restore; no human visual acceptance"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real Q/normal input; versioned kneeling and legacy bow; bounded two-target swept collision; wall before/after first; saved first target identity and live disk resume"}
 	print("CARLOS_PLAYER_BOW ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

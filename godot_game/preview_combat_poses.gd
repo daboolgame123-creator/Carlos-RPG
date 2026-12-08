@@ -286,10 +286,10 @@ func preview_player_bow() -> void:
 	await step(45)
 	world.player.facing=Vector2.RIGHT
 	press(KEY_Q); await step(25)
-	if world.player.combat_pose().action!=Pose.ARCHER_RED_DRAW: errors.append("player focus draw missing")
+	if world.player.combat_pose().action!=Pose.BOW_PIERCE_DRAW: errors.append("player kneeling focus draw missing")
 	await shot("35-player-focused-bow-draw")
 	await step(15)
-	if world.player.combat_pose().action!=Pose.ARCHER_RED_RELEASE: errors.append("player focused release missing")
+	if world.player.combat_pose().action!=Pose.BOW_PIERCE_RELEASE: errors.append("player piercing release missing")
 	await shot("36-player-focused-bow-release")
 
 func preview_player_axe() -> void:
