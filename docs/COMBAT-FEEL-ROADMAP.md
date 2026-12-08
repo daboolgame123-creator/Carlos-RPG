@@ -2,7 +2,7 @@
 
 Baseline: a828efffeafbdd42b5ed81168dedfeb2f399083f; targeted 47821541991 and Windows 47821542090 passed. Preserve the old branch and saves for comparison. Do not merge without owner approval.
 
-Vision: responsive, fluid action combat with the weight and impact of Souls-inspired attacks, without Souls-like strict commitment on every normal attack. Fast weapons and enemies remain fast. Readable anticipation, rapid contact, meaningful reaction, recovery and freedom to move. World simulation remains independent. Keep Arabic UI and modest local hardware requirements.
+Vision: responsive, fluid action combat with the weight and impact of Souls-inspired attacks, without Souls-like strict commitment on every normal attack. Fast weapons and enemies remain fast. Readable anticipation, rapid contact, meaningful reaction, recovery and freedom to move. World simulation remains independent. Keep Arabic UI. Owner clarification (2026-12-08): Carlos RPG targets all PC hardware tiers (low, medium and high), not exclusively low/medium hardware. Support lower-end hardware through optimization and future scalable graphics settings, without making it the project's quality ceiling. Preserve ambitious visual quality for stronger hardware and consistent authoritative gameplay across settings. See [the binding owner decision](../godot_game/AGENTS.md#قرار-المالك--فئات-الحواسيب-8-ديسمبر-2026). No official minimum requirements, FPS guarantees or implemented presets are implied by this policy.
 
 ## Staged implementation
 1. Combat feel: normal sword vs goblin pilot first, animation, sound, local contact cue, freedom of movement. Human comparison against baseline required before broad tuning.
