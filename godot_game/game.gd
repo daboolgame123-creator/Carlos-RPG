@@ -392,7 +392,11 @@ func _physics_process(delta: float) -> void:
 	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active()
 	if legacy_special_this_frame:
 		player.facing=combat.special.state.direction
-		if combat.special.state.family==&"dagger":
+		if combat.special.dagger_active():
+			# The short committed approach is integrated by combat.tick.
+			direction=Vector2.ZERO
+			speed=0.0
+		elif combat.special.state.family==&"dagger":
 			speed*=Special.DAGGER_MOVE_FACTOR
 		elif combat.special.spear_active():
 			speed*=Spear.MOVE_FACTOR

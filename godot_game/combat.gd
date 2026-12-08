@@ -225,6 +225,7 @@ const SwordCombo = preload("res://sword_combo.gd")
 const SwordSweep = preload("res://sword_sweep.gd")
 const Hammer=preload("res://hammer_action.gd")
 const Spear=preload("res://spear_action.gd")
+const Dagger=preload("res://dagger_action.gd")
 var hammer_stuns: Dictionary={}
 var spear_bleeds: Dictionary={}
 # A deliberate second press is uncommitted intent, never serialized.
@@ -431,7 +432,7 @@ func spear_movement_factor() -> float:
 # Dagger's normal attack is immediate and has a 0.15s effect. Focus
 # uses a distinct 0.20s recovery in that same saved effect timeline.
 func dagger_focus_recovering() -> bool:
-	return weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0 and is_equal_approx(_effect._duration,Special.DAGGER_RECOVERY)
+	return weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0 and (is_equal_approx(_effect._duration,Special.DAGGER_RECOVERY) or is_equal_approx(_effect._duration,Dagger.RECOVERY))
 
 func sword_movement_factor() -> float:
 	return SwordCombo.movement_factor(sword_combo.state.move,sword_combo.progress())
@@ -484,7 +485,7 @@ func begin_special(aim: Vector2) -> bool:
 	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
-	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else 1)
+	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else (Dagger.VERSION if weapon_id==&"dagger" else 1))
 	if not special.begin(weapon_id,aim,version): return false
 	resources.spend_stamina(cost)
 	player.facing=special.state.direction
@@ -539,9 +540,11 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	else:
 		player.set_spear_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"dagger" and special.active() and special.state.family==&"dagger":
-		player.set_dagger_presentation(&"dagger_focus_load",special.state.direction,special_t)
+		player.set_dagger_presentation(&"dagger_rush" if special.dagger_active() else &"dagger_focus_load",special.state.direction,special_t)
 	elif weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0:
-		player.set_dagger_presentation(&"dagger_focus_recover" if dagger_focus_recovering() else &"dagger_strike",_effect._direction,1.0-_effect.time_left/maxf(0.001,_effect._duration))
+		var action: StringName=&"dagger_strike"
+		if dagger_focus_recovering(): action=&"dagger_pair_recover" if is_equal_approx(_effect._duration,Dagger.RECOVERY) else &"dagger_focus_recover"
+		player.set_dagger_presentation(action,_effect._direction,1.0-_effect.time_left/maxf(0.001,_effect._duration))
 	else:
 		player.set_dagger_presentation(&"",Vector2.ZERO,0.0)
 
@@ -603,6 +606,40 @@ func _advance_hammer_leap(delta: float) -> void:
 		left-=amount
 	player.facing=heading
 	player.queue_redraw()
+
+# Physical approach on the existing special clock. Small swept steps
+# obey the player's terrain/monster collision mask and space boundaries.
+func _advance_dagger_approach(delta: float) -> void:
+	if not special.dagger_active() or player.hp<=0 or player.mounted or weapon_id!=&"dagger": return
+	var remaining: float=special.state.remaining
+	var left:=Dagger.SPEED*Dagger.approach_time(remaining,maxf(0.0,remaining-delta))
+	var heading: Vector2=special.state.direction
+	var scene:=get_parent()
+	var stream: Variant=scene.get("stream") if scene!=null else null
+	while left>Dagger.EPS:
+		var amount:=minf(2.0,left)
+		var motion:=heading*amount
+		var point:=player.global_position+motion
+		if not same_space(point,player.global_position): break
+		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
+		if stream!=null and stream.region_at(point).id!=stream.region_at(player.global_position).id: break
+		if player.test_move(player.global_transform,motion): break
+		player.move_and_collide(motion)
+		left-=amount
+	player.face_aim(heading)
+
+func _resolve_dagger_rush(aim: Vector2,hits: Array) -> void:
+	if player.hp<=0 or player.mounted or weapon_id!=&"dagger" or armory.equipped_family()!=&"dagger": return
+	for index in hits:
+		var profile:=special_profile(&"dagger")
+		profile.damage=Dagger.damage_part(profile.damage,index)
+		if index==1: profile.erase("back_bonus")
+		player.face_aim(aim)
+		_resolve_melee(&"dagger",aim,profile,false,false)
+		if index==2:
+			_attack_cooldown=Dagger.RECOVERY
+			_effect.begin(&"dagger",aim,Dagger.RECOVERY,0.0,profile.range)
+			player.swing=0.0
 
 # Resolve the current nearest physical target on the locked heading at each contact.
 func _resolve_spear_flurry(aim: Vector2,hits: Array) -> void:
@@ -737,9 +774,11 @@ func tick(delta: float) -> bool:
 	elif _attack_cooldown<=0.0:
 		spear_first_tail=false
 	_advance_hammer_leap(delta)
+	_advance_dagger_approach(delta)
 	var committed := special.advance(delta)
 	if not committed.is_empty():
 		if Spear.is_flurry_version(committed.version): _resolve_spear_flurry(committed.direction,committed.hits)
+		elif committed.version==Dagger.VERSION: _resolve_dagger_rush(committed.direction,committed.hits)
 		else: _resolve_special(committed.family,committed.direction,committed.version)
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)

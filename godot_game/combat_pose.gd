@@ -2,6 +2,7 @@ extends RefCounted
 ## Visual poses sampled from authoritative action clocks, never a second hit clock.
 ## Offsets are in the original small pixel-art scale.
 const Spear=preload("res://spear_action.gd")
+const Dagger=preload("res://dagger_action.gd")
 const IDLE := &"idle"
 const SWORD := &"sword"
 const ROLL := &"roll"
@@ -244,6 +245,7 @@ static func spear_flurry(aim: Vector2,progress: float) -> Dictionary:
 # pose pulls the elbow back before its committed contact. No visual timer
 # decides damage or moves the collision body.
 static func dagger(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	if action in [&"dagger_rush",&"dagger_pair_recover",&"dagger_strike",IDLE]: return dagger_pair(action,aim,progress)
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var p:=sample(IDLE,d,0.0)
@@ -265,6 +267,65 @@ static func dagger(action: StringName,aim: Vector2,progress: float) -> Dictionar
 	p.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+arc)*reach
 	p.weapon_angle=d.angle()+arc
 	p.angle=arc*0.08
+	return p
+
+# Two actual hand anchors drive both blades. For new Q, the first and
+# second extensions peak at the authoritative contact boundaries.
+static func dagger_pair(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var t:=clampf(progress,0.0,1.0)
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var side:=d.orthogonal()
+	var p:=sample(IDLE,d,0.0)
+	p.action=action
+	p.dagger_pair=true
+	p.dagger_focused=action in [&"dagger_rush",&"dagger_pair_recover"]
+	var first:=8.0
+	var second:=5.0
+	var first_side:=5.0
+	var second_side:=-6.0
+	var shift:=0.0
+	var angle1:=0.15
+	var angle2:=-0.55
+	if action==&"dagger_strike":
+		var settle:=smoothstep(0.0,1.0,t)
+		first=lerpf(13.0,8.0,settle)
+		angle1=lerpf(0.0,0.15,settle)+sin(PI*t)*0.5
+		shift=1.4*(1.0-settle)
+	elif action==&"dagger_rush":
+		var time:=t*Dagger.DURATION
+		if time<=Dagger.PREPARE:
+			var pull:=smoothstep(0.0,Dagger.PREPARE,time)
+			first=lerpf(8.0,-3.0,pull)
+			second=lerpf(5.0,-2.0,pull)
+			shift=-2.0*pull
+			angle1=lerpf(0.15,0.7,pull)
+			angle2=lerpf(-0.55,-0.9,pull)
+		elif time<=Dagger.FIRST:
+			var thrust:=smoothstep(Dagger.PREPARE,Dagger.FIRST,time)
+			first=lerpf(-3.0,18.0,thrust)
+			second=lerpf(-2.0,2.0,thrust)
+			shift=lerpf(-2.0,4.0,thrust)
+			angle1=lerpf(0.7,0.0,thrust)
+			angle2=lerpf(-0.9,-0.6,thrust)
+		else:
+			var follow:=smoothstep(Dagger.FIRST,Dagger.DURATION,time)
+			first=lerpf(18.0,4.0,follow)
+			second=lerpf(2.0,19.0,follow)
+			shift=lerpf(4.0,5.0,follow)
+			angle1=lerpf(0.0,0.5,follow)
+			angle2=lerpf(-0.6,0.0,follow)
+	elif action==&"dagger_pair_recover":
+		var settle:=smoothstep(0.0,1.0,t)
+		first=lerpf(4.0,8.0,settle)
+		second=lerpf(19.0,5.0,settle)
+		shift=5.0*(1.0-settle)
+		angle1=lerpf(0.5,0.15,settle)
+		angle2=lerpf(0.0,-0.55,settle)
+	p.body=d*shift
+	p.hand=Vector2(0,-11)+d*first+side*first_side
+	p.support_hand=Vector2(0,-11)+d*second+side*second_side
+	p.weapon_angle=d.angle()+angle1
+	p.offhand_angle=d.angle()+angle2
 	return p
 
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:

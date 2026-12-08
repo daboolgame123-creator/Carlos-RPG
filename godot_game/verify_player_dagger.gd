@@ -1,6 +1,7 @@
 extends "res://verify_cave_guardian.gd"
 const Pose=preload("res://combat_pose.gd")
 const Special=preload("res://player_special.gd")
+const Dagger=preload("res://dagger_action.gd")
 const Actor=preload("res://actor.gd")
 const Growth=preload("res://progression.gd")
 var observations: Array[Dictionary]=[]
@@ -28,7 +29,7 @@ func timing(rate: int) -> void:
 	await step(n,2)
 	press(n,KEY_SPACE); await step(n,1)
 	var pose: Dictionary=n.player.combat_pose()
-	expect(pose.action==&"dagger_strike" and not pose.dagger_focused and not pose.has("support_hand"),"fast one-handed strike")
+	expect(pose.action==&"dagger_strike" and not pose.dagger_focused and pose.dagger_pair and pose.has("support_hand"),"fast strike with two visible blades")
 	expect(n.combat._pending_weapon==&"" and is_equal_approx(n.combat.resources.state.stamina,96.0),"normal dagger commitment")
 	press(n,KEY_SPACE); await step(n,1)
 	expect(is_equal_approx(n.combat.resources.state.stamina,96.0),"ordinary cooldown double charged")
@@ -54,21 +55,29 @@ func timing(rate: int) -> void:
 	await step(n,5)
 	Input.action_release(&"move_left"); Input.action_release(&"run")
 	pose=n.player.combat_pose()
-	var moved: float=origin.x-n.player.position.x
-	expect(pose.action==&"dagger_focus_load" and pose.dagger_focused and pose.hand.x<5.0,"focused preparation pose")
-	expect(absf(moved-5.0*n.progression.walk_speed()*Special.DAGGER_MOVE_FACTOR/60.0)<0.2,"focused dagger movement")
+	expect(pose.action==&"dagger_rush" and pose.dagger_focused and pose.dagger_pair and pose.hand.x<5.0,"paired preparation pose")
+	expect(n.player.position.distance_to(origin)<0.1,"no movement during preparation")
 	expect(n.player.facing==Vector2.RIGHT and n.combat.special.state.direction==Vector2.RIGHT and not n.player.running and not n.dodge.active(),"focused aim or sprint/roll bypass")
 	expect(is_equal_approx(n.combat.resources.state.stamina,88.0) and not n.combat.can_switch_weapon(),"focus duplicate cost or switch")
 	if rate==1:
 		var saved: Dictionary=n._snapshot.capture(n)
 		n=await roundtrip(n,"08e2d-dagger-focus")
 		expect(n._snapshot.capture(n)==saved and n.player.combat_pose()==pose,"focus windup restore")
-	await step(n,4)
-	expect(n.combat.special.active(),"early focused contact")
-	await step(n,1)
+	await step(n,6)
+	expect(n.combat.special.dagger_active() and n.player.position.x>origin.x,"physical approach before contact")
+	if rate==1:
+		var approaching: Dictionary=n._snapshot.capture(n)
+		var old_pose: Dictionary=n.player.combat_pose()
+		n=await roundtrip(n,"dagger-mid-approach")
+		expect(n._snapshot.capture(n)==approaching and n.player.combat_pose()==old_pose,"approach resume keeps physical progress")
+	await step(n,5)
+	expect(n.combat.special.dagger_active() and n.player.combat_pose().action==&"dagger_rush","first contact retains action")
+	await step(n,9)
+	var moved: float=n.player.position.x-origin.x
 	pose=n.player.combat_pose()
-	expect(not n.combat.special.active() and n.combat.dagger_focus_recovering() and pose.action==&"dagger_focus_recover","Q contact and recovery")
-	expect(is_equal_approx(n.combat._attack_cooldown,Special.DAGGER_RECOVERY),"recovery clock")
+	expect(absf(moved-Dagger.MAX_TRAVEL)<0.25,"exact unblocked approach distance")
+	expect(not n.combat.special.active() and n.combat.dagger_focus_recovering() and pose.action==&"dagger_pair_recover","Q second contact and recovery")
+	expect(is_equal_approx(n.combat._attack_cooldown,Dagger.RECOVERY),"recovery clock")
 	if rate==1:
 		var saved: Dictionary=n._snapshot.capture(n)
 		n=await roundtrip(n,"08e2d-dagger-recovery")
@@ -79,7 +88,7 @@ func timing(rate: int) -> void:
 	expect(n.dodge.active() and n.combat._attack_cooldown>0.0 and n.player.combat_pose().roll and is_equal_approx(n.combat.resources.state.stamina,70.0),"post-contact dodge cost or cooldown")
 	await step(n,190)
 	expect(n.combat.resources.full() and n.combat.can_switch_weapon() and n.world_audit().valid,"resource recovery and audit")
-	observations.append({"rate":rate,"normal_cost":4,"focused_cost":12,"focused_walk_displacement":moved,"focused_windup":0.18,"focused_recovery":0.20})
+	observations.append({"rate":rate,"normal_cost":4,"focused_cost":12,"focused_approach_displacement":moved,"focused_duration":Dagger.DURATION,"focused_recovery":Dagger.RECOVERY})
 	n.free(); await process_frame
 
 func place(t: Dictionary,position: Vector2,heading: Vector2) -> void:
@@ -90,6 +99,14 @@ func place(t: Dictionary,position: Vector2,heading: Vector2) -> void:
 
 func settle(c: Node) -> void:
 	for i in 190: c.tick(1.0/60.0)
+
+func legacy_q(c: Node,aim: Vector2) -> bool:
+	if not c.special.begin(&"dagger",aim,1): return false
+	if not c.resources.spend_stamina(12.0): return false
+	c.player.facing=aim
+	c.sync_special_view()
+	c.sync_combat_presentation()
+	return true
 
 func arena() -> void:
 	# Isolated deterministic geometry fixture. No ownership/HP injection
@@ -124,28 +141,28 @@ func arena() -> void:
 	var rect:=RectangleShape2D.new(); rect.size=Vector2(4,60)
 	shape.shape=rect; wall.add_child(shape); scene.add_child(wall)
 	await physics_frame; await physics_frame
-	expect(c.begin_special(Vector2.RIGHT),"blocked focus")
+	expect(legacy_q(c,Vector2.RIGHT),"blocked focus")
 	c.tick(0.17)
 	expect(near.hp==6 and far.hp==10 and side.hp==4,"damage before commitment contact")
 	c.tick(0.01)
 	expect(near.hp==6 and far.hp==10 and side.hp==4 and c.progression.state.masteries[&"dagger"].xp==0,"blocked hit awarded damage")
 	wall.free(); await physics_frame; await physics_frame
 	settle(c)
-	expect(c.begin_special(Vector2.RIGHT),"front focus")
+	expect(legacy_q(c,Vector2.RIGHT),"front focus")
 	c.tick(0.18)
 	expect(near.hp==4 and far.hp==10 and side.hp==4,"front focus wrong damage or nearest selection")
 	expect(c.progression.state.masteries[&"dagger"].xp==20,"front damage attribution")
 	settle(c)
 	place(near,p.position+Vector2(21,0),Vector2.UP)
 	await physics_frame; await physics_frame
-	expect(c.begin_special(Vector2.RIGHT),"side facing focus")
+	expect(legacy_q(c,Vector2.RIGHT),"side facing focus")
 	c.tick(0.18)
 	expect(near.hp==2 and far.hp==10 and side.hp==4,"side-facing target received rear bonus")
 	settle(c)
 	place(near,p.position+Vector2(-22,0),Vector2.RIGHT)
 	place(far,p.position+Vector2(22,0),Vector2.LEFT)
 	await physics_frame; await physics_frame
-	expect(c.begin_special(Vector2.RIGHT),"turning target focus")
+	expect(legacy_q(c,Vector2.RIGHT),"turning target focus")
 	c.tick(0.17)
 	expect(far.hp==10,"focus struck early")
 	# Turn the actual actor during preparation: its facing at contact
@@ -161,16 +178,132 @@ func arena() -> void:
 	settle(c)
 	place(far,p.position+Vector2(31,0),Vector2.RIGHT)
 	await physics_frame; await physics_frame
-	expect(c.begin_special(Vector2.RIGHT),"miss fixture")
+	expect(legacy_q(c,Vector2.RIGHT),"miss fixture")
 	c.tick(0.18)
 	expect(far.hp==6 and near.hp==2 and side.hp==4 and c.progression.state.masteries[&"dagger"].xp==80,"range/cone/rear miss awarded damage")
-	observations.append({"front_damage":2,"side_facing_damage":2,"back_damage":3,"ordinary_back_damage":1,"mastery_xp":c.progression.state.masteries[&"dagger"].xp})
+	observations.append({"legacy_front_damage":2,"legacy_side_facing_damage":2,"legacy_back_damage":3,"ordinary_back_damage":1,"mastery_xp":c.progression.state.masteries[&"dagger"].xp})
+	settle(c)
+	var origin:=p.position
+	place(far,origin+Vector2(40,0),Vector2.LEFT)
+	place(near,origin+Vector2(-50,0),Vector2.RIGHT)
+	place(side,origin+Vector2(0,60),Vector2.DOWN)
+	await physics_frame; await physics_frame
+	var hp: int=far.hp
+	var xp: int=c.progression.state.masteries[&"dagger"].xp
+	var barrier:=StaticBody2D.new()
+	barrier.collision_layer=1
+	barrier.collision_mask=0
+	barrier.position=origin+Vector2(12,0)
+	var barrier_shape:=CollisionShape2D.new()
+	var barrier_rect:=RectangleShape2D.new()
+	barrier_rect.size=Vector2(4,60)
+	barrier_shape.shape=barrier_rect
+	barrier.add_child(barrier_shape)
+	scene.add_child(barrier)
+	await physics_frame; await physics_frame
+	expect(c.begin_special(Vector2.RIGHT),"new blocked rush")
+	c.tick(Dagger.DURATION)
+	expect(p.position.x-origin.x<4.0 and far.hp==hp and c.progression.state.masteries[&"dagger"].xp==xp,"wall stops approach and both contacts")
+	barrier.free(); await physics_frame; await physics_frame
+	settle(c)
+	p.position=origin
+	await physics_frame; await physics_frame
+	expect(c.begin_special(Vector2.RIGHT),"new directed rush")
+	c.tick(0.27)
+	expect(far.hp==hp and p.position.x>origin.x and p.position.x-origin.x<Dagger.MAX_TRAVEL,"real approach and no premature hit")
+	c.tick(0.01)
+	expect(far.hp==hp-1 and c.special.dagger_active(),"first physical blade contact")
+	far.actor.facing=Vector2.RIGHT
+	c.tick(0.14)
+	expect(far.hp==hp-3 and c.dagger_focus_recovering() and absf(p.position.x-origin.x-Dagger.MAX_TRAVEL)<0.25,"second blade uses actual rear position")
+	expect(c.progression.state.masteries[&"dagger"].xp==xp+30 and near.hp==2 and side.hp==4,"exact new mastery, no side/rear splash")
+	settle(c)
+	expect(far.hp==hp-3,"no duplicate contact")
+	p.position=origin
+	place(far,origin+Vector2(80,0),Vector2.LEFT)
+	await physics_frame; await physics_frame
+	expect(c.begin_special(Vector2.RIGHT),"new miss")
+	c.tick(Dagger.DURATION)
+	expect(far.hp==hp-3 and absf(p.position.x-origin.x-Dagger.MAX_TRAVEL)<0.25,"no homing or extra range")
 	scene.free(); await process_frame
 
+func model() -> void:
+	var m:=Special.new()
+	expect(m.begin(&"dagger",Vector2.RIGHT,Dagger.VERSION) and Special.validate(m.state),"new special version")
+	expect(m.advance(0.27).is_empty(),"no early contact in model")
+	expect(m.advance(0.01).get("hits",[])==[1],"first contact in model")
+	var saved: Dictionary=m.state.duplicate()
+	expect(Special.validate(saved),"valid mid-rush save")
+	var bad: Dictionary=saved.duplicate()
+	bad.family=&"spear"
+	expect(not Special.validate(bad),"reject forged dagger family")
+	var resumed:=Special.new()
+	resumed.state=saved
+	expect(resumed.advance(0.14).get("hits",[])==[2] and not resumed.active(),"resume second only")
+	expect(resumed.advance(0.1).is_empty(),"no third")
+	m.reset()
+	expect(m.begin(&"dagger",Vector2.UP,Dagger.VERSION) and m.advance(Dagger.DURATION).get("hits",[])==[1,2],"large delta crosses both contacts")
+	m.reset()
+	expect(m.begin(&"dagger",Vector2.RIGHT,1) and Special.validate(m.state) and m.advance(0.18).get("version")==1,"legacy single contact retained")
+	expect(absf(Dagger.approach_time(Dagger.DURATION,0.0)*Dagger.SPEED-Dagger.MAX_TRAVEL)<0.001,"bounded approach clock")
+	for aim in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+		var idle:=Pose.dagger(Pose.IDLE,aim,0.0)
+		var start:=Pose.dagger(&"dagger_rush",aim,0.0)
+		var first:=Pose.dagger(&"dagger_rush",aim,Dagger.FIRST/Dagger.DURATION)
+		var second:=Pose.dagger(&"dagger_rush",aim,1.0)
+		var recover:=Pose.dagger(&"dagger_pair_recover",aim,0.0)
+		var end:=Pose.dagger(&"dagger_pair_recover",aim,1.0)
+		for key in ["hand","support_hand","body"]:
+			expect(idle[key].distance_to(start[key])<0.001,"paired windup continuity "+key)
+			expect(second[key].distance_to(recover[key])<0.001,"paired contact continuity "+key)
+			expect(end[key].distance_to(idle[key])<0.001,"paired settle continuity "+key)
+		expect((first.hand-first.support_hand).dot(aim)>12.0 and (second.support_hand-second.hand).dot(aim)>12.0,"alternate visible hands")
+
+func live_contacts(rate: int) -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"dagger"),"owned dual dagger")
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact(); await step(n,2)
+	n.clock.rate=rate
+	var enemy: Dictionary=n.combat.threats[4]
+	n.player.position=enemy.actor.position+Vector2(0,32)
+	n.player.facing=Vector2.UP
+	n._activate_player_camera()
+	n.combat.test_enemy_motion=true
+	n.combat.test_enemy_attacks=true
+	n.combat.test_enemy_survive=true
+	var hp: int=enemy.hp
+	var origin: Vector2=n.player.position
+	press(n,KEY_Q); await step(n,16)
+	expect(enemy.hp==hp and n.combat.special.dagger_active(),"no early real contact")
+	await step(n,1)
+	expect(enemy.hp==hp-1 and n.combat.special.dagger_active(),"first actual hit")
+	var travel: float=n.player.position.distance_to(origin)
+	expect(travel>0.0 and travel<=Dagger.MAX_TRAVEL+0.1,"physical travel bounded by enemy")
+	if rate==1:
+		var state: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"dagger-first-actual-contact")
+		enemy=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true; n.combat.test_enemy_survive=true
+		expect(n._snapshot.capture(n)==state and enemy.hp==hp-1,"first contact exact resume")
+	await step(n,8)
+	expect(enemy.hp==hp-1,"no early second actual hit")
+	await step(n,1)
+	expect(enemy.hp==hp-2 and n.combat.dagger_focus_recovering(),"second actual hit, front not rear")
+	expect(is_equal_approx(n.combat.resources.state.stamina,88.0),"single Q charge")
+	await step(n,190)
+	expect(enemy.hp==hp-2 and n.world_audit().valid and n.combat.resources.full(),"no repeated actual damage or ledger change")
+	n.free(); await process_frame
+
 func run() -> void:
-	for rate in [1,2,4]: await timing(rate)
+	model()
+	for rate in [1,2,4]:
+		await timing(rate)
+		await live_contacts(rate)
 	await arena()
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"actual shop, queued input, real-time movement, disk restore and physical nearest-target contact; facing at impact determines focused back bonus"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"actual shop, dual hand poses, versioned legacy and new special, collision-limited approach, two physical contacts, x1/x2/x4 and mid-contact disk restore"}
 	print("CARLOS_PLAYER_DAGGER ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

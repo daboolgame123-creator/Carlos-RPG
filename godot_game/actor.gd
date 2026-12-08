@@ -152,6 +152,7 @@ func combat_pose() -> Dictionary:
 	if equipped_view==&"sword" and _combo_move>0: return SwordCombo.sample_pose(_combo_move,_combo_aim,_combo_progress,_combo_version)
 	if equipped_view==&"sword" and sword_time>0.0: return Pose.sample(Pose.SWORD,sword_aim,1.0-sword_time/maxf(0.001,sword_duration))
 	if swing>0.0 and equipped_view in [&"sword",&"axe",&"spear"]: return Pose.sample(Pose.SWORD,attack_facing,1.0-swing/0.24)
+	if equipped_view==&"dagger": return Pose.dagger(Pose.IDLE,facing,0.0)
 	return Pose.sample(Pose.IDLE,facing,0.0)
 
 # Begin only on a confirmed ordinary sword contact. Multiple targets in
@@ -436,7 +437,7 @@ func _draw_person(pose: Dictionary = {}) -> void:
 	_pix(-4, -25 - lift, 8, 7, face)
 	_pix(-4, -17 - lift, 8, 10, cloth)
 	_pix(-7, -15 - lift, 3, 7, cloth.darkened(0.17))
-	if pose.is_empty() or pose.action==Pose.IDLE:
+	if pose.is_empty() or (pose.action==Pose.IDLE and not pose.has("dagger_pair")):
 		_pix(4, -15 - lift, 3, 7, cloth.darkened(0.17))
 	_pix(-4, -16 - lift, 8, 2, light)
 	_pix(-4, -10 - lift, 8, 2, Color("#805a41"))
@@ -454,7 +455,7 @@ func _draw_person(pose: Dictionary = {}) -> void:
 	if role == ROLE_PLAYER:
 		_pix(-6, -29 - lift, 12, 3, Color("#5c3042"))
 		_pix(-4, -31 - lift, 8, 2, Color("#904a51"))
-		if not pose.is_empty() and pose.action!=Pose.IDLE:
+		if not pose.is_empty() and (pose.action!=Pose.IDLE or pose.has("dagger_pair")):
 			# The moving hand is the same anchor used by the held blade.
 			var local_hand: Vector2=(Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()*pose.hand).round()
 			var shoulder:=Vector2(3,-15-lift)

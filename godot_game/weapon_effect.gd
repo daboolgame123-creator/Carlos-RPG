@@ -62,7 +62,7 @@ func _draw() -> void:
 		if pose.has("dagger_focused"): dagger_pose=pose
 		if pose.has("sweep_aim") and _weapon==&"sword":
 			_draw_sword_sweep(pose)
-		if pose.action!=&"idle":
+		if pose.action!=&"idle" or pose.has("dagger_pair"):
 			hand=pose.hand
 			angle=pose.weapon_angle
 		else:
@@ -85,11 +85,12 @@ func _draw() -> void:
 			draw_rect(Rect2(29,-2,4,4),GOLD)
 		&"dagger":
 			var blade_length:=clampf(idle_reach-14.0,11.0,17.0)
-			draw_rect(Rect2(-4,-2,6,4),OUTLINE)
-			draw_rect(Rect2(-3,-1,4,2),WOOD)
-			draw_rect(Rect2(0,-3,2,6),GOLD)
-			draw_colored_polygon(PackedVector2Array([Vector2(1,-2.5),Vector2(blade_length-3,-2.5),Vector2(blade_length,0),Vector2(blade_length-3,2.5),Vector2(1,2.5)]),OUTLINE)
-			draw_colored_polygon(PackedVector2Array([Vector2(2,-1.5),Vector2(blade_length-3,-1.5),Vector2(blade_length-1,0),Vector2(blade_length-3,1.5),Vector2(2,1.5)]),GOLD if dagger_pose.get("dagger_focused",false) else STEEL)
+			var tint: Color=GOLD if dagger_pose.get("dagger_focused",false) else STEEL
+			if dagger_pose.get("dagger_pair",false):
+				draw_set_transform(dagger_pose.support_hand.round(),dagger_pose.offhand_angle)
+				_draw_dagger_blade(blade_length,tint)
+				draw_set_transform(hand.round(),angle)
+			_draw_dagger_blade(blade_length,tint)
 		&"sword":
 			draw_rect(Rect2(-2, -2, sword_length() + 4.0, 4), OUTLINE)
 			draw_rect(Rect2(2, -1, sword_length(), 2), STEEL)
@@ -121,6 +122,13 @@ func _draw() -> void:
 					draw_colored_polygon(PackedVector2Array([tip+Vector2(3,0),tip+Vector2(-2,-2),tip+Vector2(-2,2)]),GOLD if bow_pose.red else STEEL)
 	draw_set_transform(Vector2.ZERO)
 
+
+func _draw_dagger_blade(blade_length: float,tint: Color) -> void:
+	draw_rect(Rect2(-4,-2,6,4),OUTLINE)
+	draw_rect(Rect2(-3,-1,4,2),WOOD)
+	draw_rect(Rect2(0,-3,2,6),GOLD)
+	draw_colored_polygon(PackedVector2Array([Vector2(1,-2.5),Vector2(blade_length-3,-2.5),Vector2(blade_length,0),Vector2(blade_length-3,2.5),Vector2(1,2.5)]),OUTLINE)
+	draw_colored_polygon(PackedVector2Array([Vector2(2,-1.5),Vector2(blade_length-3,-1.5),Vector2(blade_length-1,0),Vector2(blade_length-3,1.5),Vector2(2,1.5)]),tint)
 
 # The preview and fading contact arc use the actual equipped reach, not an
 # independent damage timer. No full circle and no new dynamic cave lights.
