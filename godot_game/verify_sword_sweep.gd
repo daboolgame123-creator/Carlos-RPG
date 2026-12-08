@@ -77,7 +77,10 @@ func arena() -> void:
 	var blocked:=target(c,&"blocked",&"goblin",origin+Vector2(20,-28))
 	var heavy:=target(c,&"heavy",&"bear",origin+Vector2(1,-36))
 	var claimed:=target(c,&"claimed",&"goblin",origin+Vector2(32,20))
-	var boss:=target(c,&"boss",&"guardian",origin+Vector2(36,-10))
+	# Keep the boss behind the front target's outward path. A boss at
+	# (36,-10) overlaps that path and correctly blocks the shove before
+	# the wall, so it cannot serve as an isolated terrain test.
+	var boss:=target(c,&"boss",&"guardian",origin+Vector2(20,-10))
 	c.road_claims[claimed.id]=1
 	c.road_claims[boss.id]=1
 	var wall_before:=wall(scene,origin+Vector2(10,-14),Vector2(6,7))
