@@ -288,6 +288,14 @@ func _ready() -> void:
 	home = position
 	queue_redraw()
 
+func face_aim(heading: Vector2) -> void:
+	if not heading.is_finite() or heading.is_zero_approx(): return
+	var next:=heading.normalized()
+	if facing.is_equal_approx(next): return
+	facing=next
+	queue_redraw()
+	if role==ROLE_PLAYER: combat_pose_changed.emit()
+
 func drive(direction: Vector2, speed: float, delta: float) -> void:
 	if test_freeze_movement:
 		direction=Vector2.ZERO

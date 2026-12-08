@@ -42,6 +42,8 @@ const Guard = preload("res://player_guard.gd")
 var _guard_pending := false
 const Special = preload("res://player_special.gd")
 const Spear = preload("res://spear_action.gd")
+const PlayerAim = preload("res://player_aim.gd")
+var _aim:=PlayerAim.new()
 var _special_pending := false
 const Resources = preload("res://combat_resources.gd")
 var _sprint_exhausted := false
@@ -179,6 +181,7 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	add_child(_aim)
 	_cave_player_light = CaveInterior.make_light(Vector2(0,-8),Color("#f0c9a5"),0.55,1.2)
 	_cave_player_light.enabled = false
 	player.add_child(_cave_player_light)
@@ -320,9 +323,32 @@ func _ready() -> void:
 	if persistence_enabled:
 		get_tree().auto_accept_quit = false
 
+# Only gameplay pointer input activates independent aim. Keyboard-only
+# movement retains the previous facing and heading behavior.
+func _aim_allowed() -> bool:
+	return session_started and not _modal_open() and _cave_loading_phase==0 and not mount.state.mounted and player.hp>0 and economy.player_job.is_empty()
+
+func _aim_heading(fallback: Vector2) -> Vector2:
+	if not _aim_allowed(): return fallback
+	return _aim.heading(get_canvas_transform(),player.global_position+Combat.AIM_OFFSET,player.facing if _aim.active else fallback)
+
+func _normal_attack_heading() -> Vector2:
+	# Clicks keep their exact event direction. Space uses live aim.
+	if not _attack_direction.is_zero_approx(): return _attack_direction
+	return _aim_heading(player.facing) if _aim.active else Vector2.ZERO
+
+func _sync_aim_marker() -> void:
+	if not _aim_allowed():
+		_aim.clear()
+		return
+	var locked: Vector2=dodge.state.direction if dodge.active() else combat.committed_heading()
+	_aim.sync_marker(player.global_position+Combat.AIM_OFFSET,locked if not locked.is_zero_approx() else _aim_heading(player.facing),not locked.is_zero_approx())
+
 func _physics_process(delta: float) -> void:
 	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
+		_aim.clear()
 		return
+	if not _aim_allowed(): _aim.clear()
 	var direction := Vector2.ZERO
 	var speed := progression.walk_speed()
 	var wants_sprint:=Input.is_action_pressed(&"run")
@@ -354,13 +380,13 @@ func _physics_process(delta: float) -> void:
 					combat.commit_roll_cancel()
 	var dodging_this_frame: bool = dodge.active()
 	if wants_guard and guard_allowed and not dodging_this_frame and not combat.guard.active() and not combat.guard.broken and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
-		var heading: Vector2=player.facing if direction.is_zero_approx() else direction
+		var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
 		if not combat.begin_guard(heading) and guard_pressed and not combat.resources.can_spend_stamina(Resources.GUARD_COST): combat.resource_rejected()
 	var guarding_this_frame: bool=combat.guard.active()
 	if _special_pending:
 		_special_pending=false
 		if dodge_allowed and not guarding_this_frame and not dodging_this_frame:
-			var heading: Vector2=player.facing if direction.is_zero_approx() else direction
+			var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
 			combat.begin_special(heading)
 	var legacy_special_this_frame: bool=combat.special.active()
 	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active()
@@ -385,7 +411,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_pending and combat.weapon_id in [&"sword",&"bow",&"axe",&"spear"] and not _interact_pending:
 		_attack_pending=false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
-			combat.attack(_attack_direction)
+			combat.attack(_normal_attack_heading())
 		_attack_direction=Vector2.ZERO
 	var sword_this_frame: bool=combat.sword_combo.active()
 	if sword_this_frame:
@@ -431,8 +457,13 @@ func _physics_process(delta: float) -> void:
 	if _attack_pending:
 		_attack_pending = false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
-			combat.attack(_attack_direction)
+			combat.attack(_normal_attack_heading())
 		_attack_direction = Vector2.ZERO
+	# Translation is independent of facing. Committed aim wins over the
+	# live pointer; dodging keeps its travel direction.
+	if _aim.active and _aim_allowed() and not dodging_this_frame:
+		var locked: Vector2=combat.committed_heading()
+		player.face_aim(locked if not locked.is_zero_approx() else _aim_heading(player.facing))
 	# A modal/work interaction must not start an uncommitted follow-up.
 	if _modal_open() or not economy.player_job.is_empty():
 		combat.sword_combo.discard_buffer()
@@ -449,6 +480,7 @@ func _physics_process(delta: float) -> void:
 		_return_to_village()
 	player.show_sword_guard(combat.guard.active(),combat.guard.state.direction)
 	if recovery.advance(player, delta, _player_in_combat()): _update_inventory()
+	_sync_aim_marker()
 	_update_context()
 
 func _world_step(delta: float, combat_delta: float) -> void:
@@ -485,6 +517,8 @@ func _world_step(delta: float, combat_delta: float) -> void:
 	economic_recovery.advance(clock.hours)
 
 func _process(delta: float) -> void:
+	# Hide even while physics is paused or a modal is opened.
+	if not _aim_allowed(): _aim.clear()
 	_poll_save()
 	if developer_busy: return
 	if _cave_loading_phase!=0:
@@ -513,12 +547,16 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		return
+	if event is InputEventMouseMotion:
+		if _aim_allowed(): _aim.observe(event.position)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if not _modal_open():
+			if _aim_allowed(): _aim.observe(event.position)
 			# Use the click event position, not a later cursor sample. This
 			# also makes real mouse-event regression fixtures deterministic.
 			var click_world: Vector2=get_canvas_transform().affine_inverse()*event.position
-			_attack_direction = (click_world - player.position - Vector2(0, -12)).normalized()
+			_attack_direction = (click_world - player.position - Combat.AIM_OFFSET).normalized()
 			_attack_pending = true
 		return
 	if event.is_action_pressed(&"interact"):
@@ -536,6 +574,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"talk"):
 		_talk_cave_contact()
 	elif event.is_action_pressed(&"attack") and not event.is_echo():
+		_attack_direction=Vector2.ZERO
 		_attack_pending = true
 	elif event.is_action_pressed(&"equipment"):
 		_toggle_equipment()
@@ -570,6 +609,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.notify("حُفظ العالم." if result.ok else _save_error_text(result.error))
 
 func _input(event: InputEvent) -> void:
+	# Observe motion over passive HUD chrome, but only unhandled clicks
+	# commit an attack (UI clicks do not attack).
+	if event is InputEventMouseMotion and is_node_ready() and _aim_allowed(): _aim.observe(event.position)
 	# Available from the main menu, in play and from modal panels.
 	if event.is_action_pressed(&"toggle_fullscreen") and not event.is_echo():
 		if DisplayServer.get_name()!="headless":
@@ -618,6 +660,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _open_developer_panel() -> void:
+	_aim.clear()
 	combat.sword_combo.discard_buffer()
 	combat.discard_hammer_buffer()
 	_interact_pending=false
@@ -756,6 +799,7 @@ func _developer_travel(id: StringName) -> void:
 	dodge.cancel()
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_aim.clear()
 	_attack_pending=false
 	_attack_direction=Vector2.ZERO
 	_interact_pending=false
@@ -1143,6 +1187,7 @@ func _return_to_village() -> void:
 	_dodge_pending=false
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_aim.clear()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
 	mount.on_defeat()
@@ -1463,6 +1508,7 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 	_dodge_pending=false
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_aim.clear()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
 	if not stream.ensure_region(CaveInterior.REGION_ID if enter else &"hollow",prepared): return false
@@ -1514,6 +1560,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	_aim.clear()
 	developer_panel.close()
 	if _cave_loading_phase!=0: _end_cave_loading()
 	combat.sword_combo.discard_buffer()
@@ -1775,6 +1822,11 @@ func _request_quit() -> void:
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT and is_node_ready():
+		_aim.clear()
+		_attack_pending=false
+		_attack_direction=Vector2.ZERO
+		_special_pending=false
+		_dodge_pending=false
 		_guard_pending=false
 		combat.guard.reset()
 		player.show_sword_guard(false,Vector2.ZERO)

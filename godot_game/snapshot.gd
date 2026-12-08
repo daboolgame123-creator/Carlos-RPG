@@ -463,6 +463,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._interact_pending = false
 	game._attack_pending = false
 	game._attack_direction = Vector2.ZERO
+	game._aim.clear()
 	# Scene callbacks may reset old actor state while unloading. The old actors
 	# have already been removed, and restored models are bound only afterwards.
 	var region: Resource = game.stream.region_at(game.player.position)

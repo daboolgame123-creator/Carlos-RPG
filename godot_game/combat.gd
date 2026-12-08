@@ -270,6 +270,16 @@ func begin_guard(aim: Vector2) -> bool:
 	if not resources.can_spend_stamina(Resources.GUARD_COST): return false
 	return guard.begin(aim)
 
+# Heading of an actual committed action, never a later pointer sample.
+# The held guard keeps its initial direction until released.
+func committed_heading() -> Vector2:
+	if guard.active(): return guard.state.direction
+	if special.active(): return special.state.direction
+	if sword_combo.active(): return sword_combo.state.aim
+	if _pending_weapon!=&"": return _pending_direction
+	if is_instance_valid(_effect) and _effect.time_left>0.0 and _effect._attack==weapon_id: return _effect._direction
+	return Vector2.ZERO
+
 func can_switch_weapon() -> bool:
 	return hammer_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
