@@ -1,6 +1,5 @@
 extends "res://verify_integrated_spacing.gd"
 const Momentum=preload("res://combat_momentum.gd")
-const Cave=preload("res://cave_interior.gd")
 const Resources=preload("res://combat_resources.gd")
 const Projectile=preload("res://projectile.gd")
 var charge_results: Array[Dictionary]=[]
