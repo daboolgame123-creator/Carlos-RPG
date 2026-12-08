@@ -51,22 +51,30 @@ static func swapped(data: Dictionary,action: StringName,code: int) -> Dictionary
 	result[other]=previous
 	return result
 
+static func defaults(ok:=true) -> Dictionary:
+	return {"ok":ok,"bindings":DEFAULT.duplicate(),"movement_facing":false,"aim_assist":false}
+
 static func read(path: String) -> Dictionary:
-	if path.is_empty() or not FileAccess.file_exists(path): return {"ok":true,"bindings":DEFAULT.duplicate()}
+	if path.is_empty() or not FileAccess.file_exists(path): return defaults()
 	var config:=ConfigFile.new()
 	if config.load(path)!=OK or config.get_value("controller","version",-1)!=VERSION:
-		return {"ok":false,"bindings":DEFAULT.duplicate()}
+		return defaults(false)
 	var data: Variant=config.get_value("controller","bindings",{})
-	if not valid(data): return {"ok":false,"bindings":DEFAULT.duplicate()}
-	return {"ok":true,"bindings":data.duplicate()}
+	# Optional v1 keys; legacy controller files retain their mapping.
+	var movement: Variant=config.get_value("controller","movement_facing",false)
+	var assist: Variant=config.get_value("controller","aim_assist",false)
+	if not valid(data) or typeof(movement)!=TYPE_BOOL or typeof(assist)!=TYPE_BOOL: return defaults(false)
+	return {"ok":true,"bindings":data.duplicate(),"movement_facing":movement,"aim_assist":assist}
 
-static func write(path: String,data: Dictionary) -> bool:
+static func write(path: String,data: Dictionary,movement_facing:=false,aim_assist:=false) -> bool:
 	if not valid(data): return false
 	# Empty path is deliberately in-memory only (isolated tests).
 	if path.is_empty(): return true
 	var config:=ConfigFile.new()
 	config.set_value("controller","version",VERSION)
 	config.set_value("controller","bindings",data)
+	config.set_value("controller","movement_facing",movement_facing)
+	config.set_value("controller","aim_assist",aim_assist)
 	var temp:=path+".tmp"
 	if config.save(temp)!=OK: return false
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(path))!=OK:

@@ -466,10 +466,18 @@ func binding_model() -> void:
 	expect(Bindings.read(path).bindings==defaults,"missing file defaults")
 	expect(Bindings.write(path,data),"write isolated settings")
 	var loaded:=Bindings.read(path)
-	expect(loaded.ok and loaded.bindings==data,"settings disk parity")
+	expect(loaded.ok and loaded.bindings==data and not loaded.movement_facing and not loaded.aim_assist,"settings disk parity")
+	expect(Bindings.write(path,data,true,true),"write optional aim preferences")
+	loaded=Bindings.read(path)
+	expect(loaded.ok and loaded.bindings==data and loaded.movement_facing and loaded.aim_assist,"aim preferences disk parity")
 	expect(not Bindings.write(path,forged) and Bindings.read(path).bindings==data,"invalid write retains valid file")
 	expect(Bindings.write(path,defaults) and Bindings.read(path).bindings==defaults,"reset overwrites existing settings")
 	var config:=ConfigFile.new()
+	config.set_value("controller","version",Bindings.VERSION)
+	config.set_value("controller","bindings",data)
+	expect(config.save(path)==OK and Bindings.read(path).ok and Bindings.read(path).bindings==data and not Bindings.read(path).movement_facing,"legacy v1 settings without aim keys")
+	config.set_value("controller","aim_assist","yes")
+	expect(config.save(path)==OK and not Bindings.read(path).ok and Bindings.read(path).bindings==defaults,"invalid aim setting falls back")
 	config.set_value("controller","version",Bindings.VERSION+1)
 	config.set_value("controller","bindings",data)
 	expect(config.save(path)==OK and not Bindings.read(path).ok and Bindings.read(path).bindings==defaults,"unknown settings version falls back")
@@ -509,11 +517,17 @@ func binding_play() -> void:
 	tap(n,JOY_BUTTON_A)
 	n._pad_menu._select(n.controller_settings._choices[JOY_BUTTON_X])
 	tap(n,JOY_BUTTON_A)
+	n._pad_menu._select(n.controller_settings._mode)
+	tap(n,JOY_BUTTON_A)
+	n._pad_menu._select(n.controller_settings._assist)
+	tap(n,JOY_BUTTON_A)
+	expect(n.controller_settings._draft_movement and n.controller_settings._draft_assist and not n._pad.movement_facing and not n._pad.aim_assist,"aim settings are draft only")
 	n._pad_menu._select(n.controller_settings._apply)
 	tap(n,JOY_BUTTON_A)
 	var expected: Dictionary=Bindings.swapped(Bindings.DEFAULT,&"attack",JOY_BUTTON_A)
 	expected=Bindings.swapped(expected,&"special",JOY_BUTTON_X)
 	expect(n._pad.bindings==expected and Bindings.read(file).bindings==expected and n.controller_settings._apply.disabled,"Apply saves and commits exact mapping")
+	expect(n._pad.movement_facing and n._pad.aim_assist and Bindings.read(file).movement_facing and Bindings.read(file).aim_assist,"Apply saves both aim options")
 	expect(n.hud._help_rows[2].text.contains("A · هجوم") and n.hud._help_rows[2].text.contains("X · قدرة"),"help reflects new mapping")
 	expect(n._snapshot.capture(n)==before and n.world_audit().valid,"preferences independent from world save")
 	tap(n,JOY_BUTTON_B)
@@ -540,6 +554,7 @@ func binding_play() -> void:
 	restored.set_process(false); restored.set_physics_process(false); restored.clock.set_process(false)
 	restored._pad_focus=true
 	expect(restored.load_result.ok and restored._pad.bindings==expected and restored._snapshot.capture(restored)==save,"preferences reload across actual scene/world restore")
+	expect(restored._pad.movement_facing and restored._pad.aim_assist,"aim preferences reload without world changes")
 	tap(restored,JOY_BUTTON_START)
 	restored._pad_menu._select(restored.session_menu._settings)
 	tap(restored,JOY_BUTTON_A)
@@ -549,20 +564,80 @@ func binding_play() -> void:
 	restored._pad_menu._select(restored.controller_settings._apply)
 	tap(restored,JOY_BUTTON_A)
 	expect(restored._pad.bindings==Bindings.DEFAULT and Bindings.read(file).bindings==Bindings.DEFAULT,"restore defaults persisted")
+	expect(not restored._pad.movement_facing and not restored._pad.aim_assist and not Bindings.read(file).aim_assist,"reset restores independent manual aim")
 	restored.free(); await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+
+func facing_play() -> void:
+	var n=game()
+	n._pad_focus=true
+	n.player.position=Vector2(1000,306)
+	n._activate_player_camera()
+	n._pad.set_aim_options(true,false)
+	await step(n,2)
+	axis(n,JOY_AXIS_LEFT_X,-1.0)
+	await step(n,2)
+	expect(n.player.facing.dot(Vector2.LEFT)>0.99 and n._aim.visible,"movement-facing left stick")
+	axis(n,JOY_AXIS_RIGHT_X,1.0)
+	await step(n,2)
+	expect(n.player.facing.dot(Vector2.RIGHT)>0.99,"right stick overrides movement-facing")
+	axis(n,JOY_AXIS_RIGHT_X,0.0)
+	await step(n,2)
+	expect(n.player.facing.dot(Vector2.LEFT)>0.99,"release right returns to movement-facing")
+	axis(n,JOY_AXIS_LEFT_X,0.0)
+	tap(n,JOY_BUTTON_RIGHT_SHOULDER)
+	await step(n,1)
+	expect(n.combat.committed_heading().dot(Vector2.LEFT)>0.99,"neutral retains deliberate facing for attack")
+	axis(n,JOY_AXIS_LEFT_X,1.0)
+	await step(n,1)
+	expect(n.combat.committed_heading().dot(Vector2.LEFT)>0.99,"movement-facing cannot redirect committed attack")
+	axis(n,JOY_AXIS_LEFT_X,0.0)
+	await step(n,180)
+	expect(n.player.facing.dot(Vector2.RIGHT)>0.99,"next attack can aim differently")
+	n.free(); await process_frame
+
+func aim_assist_play() -> void:
+	for enabled in [false,true]:
+		var n=game()
+		n._pad_focus=true
+		n.armory.grant_test_weapons()
+		expect(n.combat.equip(&"bow"),"aim assist bow")
+		n.stream.ensure_region(&"hollow")
+		n.player.position=Cave.OUTSIDE_PORTAL
+		n._interact(); await step(n,2)
+		var enemy: Dictionary=n.combat.threats[4]
+		n.player.position=enemy.actor.position+Vector2(0,32)
+		n._activate_player_camera()
+		n.combat.test_enemy_motion=true
+		n.combat.test_enemy_attacks=true
+		n.combat.test_enemy_survive=true
+		n._pad.set_aim_options(false,enabled)
+		await step(n,2)
+		var raw:=Vector2.UP.rotated(deg_to_rad(6.0))
+		axis(n,JOY_AXIS_RIGHT_X,raw.x)
+		axis(n,JOY_AXIS_RIGHT_Y,raw.y)
+		tap(n,JOY_BUTTON_RIGHT_SHOULDER)
+		await step(n,1)
+		var desired:=Vector2.UP if enabled else raw
+		expect(n.combat.committed_heading().dot(desired)>0.9999,"optional assist applied only on commitment "+str(enabled))
+		axis(n,JOY_AXIS_RIGHT_X,1.0)
+		await step(n,1)
+		expect(n.combat.committed_heading().dot(desired)>0.9999,"bow commitment unaffected by later input "+str(enabled))
+		n.free(); await process_frame
 
 func run() -> void:
 	model()
 	binding_model()
 	await binding_play()
+	await facing_play()
+	await aim_assist_play()
 	await startup_menu()
 	await menu_model()
 	await menu_play()
 	for family in [&"sword",&"axe",&"spear",&"bow",&"dagger"]: await family_check(family)
 	await boundaries()
 	for rate in [1,2,4]: await cave_and_save(rate)
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"method":"synthetic native Joypad events routed through gameplay input; analog deadzone, all five families, trigger edges, mode switching, focus and disconnect, pause and save; real modal focus, disabled controls, item lists, owned transactions and HUD navigation; complete gameplay button swaps, trigger holds, fixed menu safety, draft/apply/reset, local config reload, invalid preferences and unchanged world saves; not hardware acceptance"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"method":"synthetic native Joypad events routed through gameplay input; analog deadzone, all five families, trigger edges, mode switching, focus and disconnect, pause and save; real modal focus, disabled controls, item lists, owned transactions and HUD navigation; complete gameplay button swaps, trigger holds, fixed menu safety, draft/apply/reset, local config reload, invalid preferences and unchanged world saves; optional movement-facing with right override, optional bow assistance at commitment; not hardware acceptance"}
 	print("CARLOS_PLAYER_CONTROLLER ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

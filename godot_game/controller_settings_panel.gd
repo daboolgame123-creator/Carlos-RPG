@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Fixed menu navigation. Choose a destination from visible buttons
 ## rather than capturing a raw press (A/B remain usable in every state).
-signal apply_requested(bindings: Dictionary)
+signal apply_requested(bindings: Dictionary,movement_facing: bool,aim_assist: bool)
 signal closed
 const Bindings=preload("res://controller_bindings.gd")
 const Hud=preload("res://hud.gd")
@@ -18,6 +18,12 @@ var _selected: StringName=&""
 var _apply: Button
 var _reset: Button
 var _back: Button
+var _mode: Button
+var _assist: Button
+var _draft_movement:=false
+var _draft_assist:=false
+var _original_movement:=false
+var _original_assist:=false
 
 func _ready() -> void:
 	layer=41
@@ -32,10 +38,12 @@ func _ready() -> void:
 	_skin._label(panel,Rect2(10,5,572,27),"إعدادات يد التحكم",18,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_message=_skin._label(panel,Rect2(10,34,572,39),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
 	_message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_mode=_skin._button(panel,Rect2(10,75,284,26),"",_toggle_mode)
+	_assist=_skin._button(panel,Rect2(298,75,284,26),"",_toggle_assist)
 	_actions_box=Control.new()
 	panel.add_child(_actions_box)
-	_actions_box.position=Vector2(10,78)
-	_actions_box.size=Vector2(572,209)
+	_actions_box.position=Vector2(10,105)
+	_actions_box.size=Vector2(572,181)
 	_choices_box=Control.new()
 	panel.add_child(_choices_box)
 	_choices_box.position=_actions_box.position
@@ -43,10 +51,10 @@ func _ready() -> void:
 	for i in Bindings.ACTIONS.size():
 		var action: StringName=Bindings.ACTIONS[i]
 		var x:=float(i%2)*288.0
-		var y:=float(i >> 1)*29.0
-		_rows[action]=_skin._button(_actions_box,Rect2(x,y,284,26),"",_select_action.bind(action))
+		var y:=float(i >> 1)*25.0
+		_rows[action]=_skin._button(_actions_box,Rect2(x,y,284,23),"",_select_action.bind(action))
 		var code: int=Bindings.DEFAULT[action]
-		_choices[code]=_skin._button(_choices_box,Rect2(x,y,284,26),"",_choose.bind(code))
+		_choices[code]=_skin._button(_choices_box,Rect2(x,y,284,23),"",_choose.bind(code))
 	_reset=_skin._button(panel,Rect2(10,289,182,27),"استعادة الافتراضي",_reset_draft)
 	_apply=_skin._button(panel,Rect2(205,289,182,27),"حفظ التغييرات",_apply_draft)
 	_back=_skin._button(panel,Rect2(400,289,182,27),"رجوع · B",back)
@@ -56,9 +64,13 @@ func _ready() -> void:
 func is_open() -> bool:
 	return is_instance_valid(_overlay) and _overlay.visible
 
-func open(bindings: Dictionary) -> void:
+func open(bindings: Dictionary,movement_facing:=false,aim_assist:=false) -> void:
 	_original=bindings.duplicate()
 	_draft=bindings.duplicate()
+	_original_movement=movement_facing
+	_draft_movement=movement_facing
+	_original_assist=aim_assist
+	_draft_assist=aim_assist
 	_selected=&""
 	_overlay.show()
 	_refresh()
@@ -69,7 +81,11 @@ func _refresh(message: String="") -> void:
 	_choices_box.visible=choosing
 	_reset.visible=not choosing
 	_apply.visible=not choosing
-	_apply.disabled=_draft==_original
+	_mode.visible=not choosing
+	_assist.visible=not choosing
+	_mode.text="التوجيه: حركة + تصويب" if _draft_movement else "التوجيه: مستقل"
+	_assist.text="مساعدة القوس والرمح: تشغيل" if _draft_assist else "مساعدة القوس والرمح: إيقاف"
+	_apply.disabled=_draft==_original and _draft_movement==_original_movement and _draft_assist==_original_assist
 	for action in Bindings.ACTIONS:
 		var row: Button=_rows[action]
 		row.text="%s · %s"%[Bindings.TITLES[action],Bindings.label_for(_draft,action)]
@@ -90,16 +106,29 @@ func _choose(code: int) -> void:
 	_selected=&""
 	_refresh("تغييرات غير محفوظة. اختر حفظ التغييرات لتطبيقها.")
 
+func _toggle_mode() -> void:
+	_draft_movement=not _draft_movement
+	_refresh("توجّه بالحركة عند ترك العصا اليمنى؛ التصويب باليمنى له الأولوية." if _draft_movement else "التصويب المستقل يحتفظ باتجاه العصا اليمنى بعد تركها.")
+
+func _toggle_assist() -> void:
+	_draft_assist=not _draft_assist
+	_refresh("مساعدة تجريبية خفيفة للقوس والرمح فقط؛ لا استهداف خلف الجدران." if _draft_assist else "التصويب اليدوي دون مساعدة.")
+
 func _reset_draft() -> void:
 	_draft=Bindings.DEFAULT.duplicate()
-	_refresh("استُعيد التوزيع الافتراضي في المسودة. احفظ لتطبيقه.")
+	_draft_movement=false
+	_draft_assist=false
+	_refresh("استُعيدت الإعدادات الافتراضية في المسودة. احفظ لتطبيقها.")
 
 func _apply_draft() -> void:
-	if Bindings.valid(_draft): apply_requested.emit(_draft.duplicate())
+	if Bindings.valid(_draft): apply_requested.emit(_draft.duplicate(),_draft_movement,_draft_assist)
 
 func applied(ok: bool) -> void:
-	if ok: _original=_draft.duplicate()
-	_refresh("حُفظ توزيع الأزرار." if ok else "تعذّر حفظ الإعدادات؛ بقي التوزيع السابق فعالًا.")
+	if ok:
+		_original=_draft.duplicate()
+		_original_movement=_draft_movement
+		_original_assist=_draft_assist
+	_refresh("حُفظت إعدادات يد التحكم." if ok else "تعذّر حفظ الإعدادات؛ بقيت الإعدادات السابقة فعالة.")
 
 func back() -> void:
 	if _selected!=&"":

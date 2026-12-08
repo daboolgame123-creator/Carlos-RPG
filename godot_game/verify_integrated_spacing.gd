@@ -479,7 +479,47 @@ func ranged_save() -> void:
 	expect(n.world_audit().valid,"alert has no world accounting effect")
 	n.free(); await process_frame
 
+func aim_assist_geometry() -> void:
+	var raw:=Vector2.LEFT.rotated(deg_to_rad(6.0))
+	var x:=fixture(&"bow",&"bear",125.0)
+	var c: Node=x.combat
+	var t: Dictionary=x.enemy
+	await physics_frame; await physics_frame
+	expect(c.assisted_heading(raw).dot(Vector2.LEFT)>0.9999,"bow correction within eight degrees")
+	expect(c.assisted_heading(Vector2.RIGHT)==Vector2.RIGHT,"no target behind the player")
+	var off:=Vector2.LEFT.rotated(deg_to_rad(12.0))
+	expect(c.assisted_heading(off)==off,"bow ignores targets outside narrow cone")
+	c.road_claims[t.id]=1
+	expect(c.assisted_heading(raw)==raw,"no assist toward claimed threat")
+	c.road_claims.erase(t.id)
+	var wall:=StaticBody2D.new()
+	wall.collision_layer=1; wall.collision_mask=0
+	wall.position=HOME+Vector2(60,-6)
+	var collision:=CollisionShape2D.new()
+	var shape:=RectangleShape2D.new()
+	shape.size=Vector2(6,64)
+	collision.shape=shape; wall.add_child(collision); x.scene.add_child(wall)
+	await physics_frame; await physics_frame
+	expect(c.assisted_heading(raw)==raw,"terrain blocks aim assistance")
+	x.scene.free(); await physics_frame
+	x=fixture(&"bow",&"bear",300.0)
+	await physics_frame; await physics_frame
+	expect(x.combat.assisted_heading(raw)==raw,"assist does not extend bow range")
+	x.scene.free(); await physics_frame
+	x=fixture(&"spear",&"bear",50.0)
+	await physics_frame; await physics_frame
+	expect(x.combat.assisted_heading(raw)==raw,"spear retains already valid manual aim")
+	var narrow:=Vector2.LEFT.rotated(deg_to_rad(24.0))
+	var corrected: Vector2=x.combat.assisted_heading(narrow)
+	expect(absf(narrow.angle_to(corrected))<=deg_to_rad(8.01) and corrected.dot(Vector2.LEFT)>0.94,"spear correction bounded at edge of native cone")
+	x.scene.free(); await physics_frame
+	x=fixture(&"sword",&"bear",30.0)
+	await physics_frame; await physics_frame
+	expect(x.combat.assisted_heading(raw)==raw,"broad melee never snaps to targets")
+	x.scene.free(); await physics_frame
+
 func run() -> void:
+	await aim_assist_geometry()
 	for kind in [&"bear",&"armored"]:
 		for policy in ["back","side","wall","stun","claim"]: await pursuit_case(kind,policy)
 	await pursuit_save()

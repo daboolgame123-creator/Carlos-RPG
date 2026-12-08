@@ -3,6 +3,8 @@ extends RefCounted
 ## mutation or synthetic keyboard events; UI and gameplay stay separate.
 const Bindings=preload("res://controller_bindings.gd")
 var bindings: Dictionary=Bindings.DEFAULT.duplicate()
+var movement_facing:=false
+var aim_assist:=false
 const DEADZONE:=0.22
 const TRIGGER_ON:=0.55
 const TRIGGER_OFF:=0.35
@@ -30,7 +32,16 @@ func movement() -> Vector2:
 	return radial(left_raw) if using_pad and not left_blocked else Vector2.ZERO
 
 func aim() -> Vector2:
-	return radial(right_raw).normalized() if using_pad and not right_blocked else Vector2.ZERO
+	if not using_pad: return Vector2.ZERO
+	var right:=radial(right_raw) if not right_blocked else Vector2.ZERO
+	if not right.is_zero_approx(): return right.normalized()
+	# Optional movement-facing; deliberate right-stick tilt still wins.
+	return movement().normalized() if movement_facing else Vector2.ZERO
+
+func set_aim_options(movement_mode: bool,assist: bool) -> void:
+	suspend()
+	movement_facing=movement_mode
+	aim_assist=assist
 
 func suspend() -> void:
 	left_blocked=not radial(left_raw).is_zero_approx()

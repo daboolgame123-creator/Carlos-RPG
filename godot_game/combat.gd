@@ -380,6 +380,38 @@ func can_switch_weapon() -> bool:
 	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and dagger_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
+# Optional controller-only correction at the input request. No homing or
+# extra reach. The existing hit tests remain authoritative.
+func assisted_heading(heading: Vector2) -> Vector2:
+	if weapon_id not in [&"bow",&"spear"] or not heading.is_finite() or heading.is_zero_approx() or player.hp<=0: return heading
+	var unit:=heading.normalized()
+	var bow:=weapon_id==&"bow"
+	var profile:=weapon_profile(weapon_id)
+	var reach:=float(profile.range)
+	var max_turn:=deg_to_rad(8.0)
+	var cone:=0.0 if bow else acos(clampf(float(profile.cone),-1.0,1.0))
+	var origin: Vector2=player.global_position+(AIM_OFFSET if bow else Vector2.ZERO)
+	var best_angle:=INF
+	var best_distance:=INF
+	for threat in all_threats():
+		var actor: MonsterActor=threat.actor
+		if not is_instance_valid(actor) or actor.hp<=0 or threat.hp<=0 or road_claims.has(threat.id): continue
+		if not same_space(player.global_position,actor.global_position): continue
+		var center: Vector2=actor.global_position
+		if bow: center+=Vector2(0,-17) if threat.kind==&"guardian" else AIM_OFFSET
+		var offset:=center-origin
+		var distance:=offset.length()
+		if distance<=0.001 or distance>reach: continue
+		var angle:=unit.angle_to(offset/distance)
+		if absf(angle)>max_turn+cone: continue
+		if absf(angle)>absf(best_angle) or (is_equal_approx(absf(angle),absf(best_angle)) and distance>=best_distance): continue
+		if _blocked(origin,center): continue
+		best_angle=angle
+		best_distance=distance
+	if not is_finite(best_angle): return heading
+	if not bow and absf(best_angle)<=cone: return heading
+	return unit.rotated(clampf(best_angle,-max_turn,max_turn))
+
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	if guard.active() or special.active(): return
 	if player.mounted:

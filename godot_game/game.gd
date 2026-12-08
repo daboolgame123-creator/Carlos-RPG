@@ -323,8 +323,10 @@ func _ready() -> void:
 	if not controller_settings_path.is_empty():
 		var loaded:=PadBindings.read(controller_settings_path)
 		_pad.set_bindings(loaded.bindings)
+		_pad.set_aim_options(loaded.movement_facing,loaded.aim_assist)
 		if not loaded.ok: hud.notify("تعذّر قراءة إعدادات اليد؛ استُخدم التوزيع الافتراضي.")
 	hud.set_controller_bindings(_pad.bindings)
+	hud.set_controller_aim_mode(_pad.movement_facing)
 	if boot_mode == &"resume":
 		load_result = _snapshot.apply_validated(self, incoming_snapshot)
 		if load_result.ok:
@@ -354,6 +356,11 @@ func _aim_allowed() -> bool:
 func _aim_heading(fallback: Vector2) -> Vector2:
 	if not _aim_allowed(): return fallback
 	return _aim.heading(get_canvas_transform(),player.global_position+Combat.AIM_OFFSET,player.facing if _aim.active else fallback)
+
+func _assist_pad_attack(heading: Vector2) -> Vector2:
+	# Resolve once at action request in the physics tick, not during flight.
+	if not _pad.using_pad or not _pad.aim_assist or not _aim_allowed(): return heading
+	return combat.assisted_heading(heading)
 
 func _normal_attack_heading() -> Vector2:
 	# Clicks keep their exact event direction. Space uses live aim.
@@ -411,7 +418,7 @@ func _physics_process(delta: float) -> void:
 		_special_pending=false
 		if dodge_allowed and not guarding_this_frame and not dodging_this_frame:
 			var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
-			combat.begin_special(heading)
+			combat.begin_special(_assist_pad_attack(heading))
 	var legacy_special_this_frame: bool=combat.special.active()
 	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active()
 	if legacy_special_this_frame:
@@ -439,7 +446,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_pending and combat.weapon_id in [&"sword",&"bow",&"axe",&"spear",&"dagger"] and not _interact_pending:
 		_attack_pending=false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
-			combat.attack(_normal_attack_heading())
+			combat.attack(_assist_pad_attack(_normal_attack_heading()))
 		_attack_direction=Vector2.ZERO
 	var sword_this_frame: bool=combat.sword_combo.active()
 	if sword_this_frame:
@@ -488,7 +495,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_pending:
 		_attack_pending = false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
-			combat.attack(_normal_attack_heading())
+			combat.attack(_assist_pad_attack(_normal_attack_heading()))
 		_attack_direction = Vector2.ZERO
 	# Translation is independent of facing. Committed aim wins over the
 	# live pointer; dodging keeps its travel direction.
@@ -1834,21 +1841,23 @@ func _open_controller_settings() -> void:
 	if not session_menu.is_open() or session_menu._confirm_new: return
 	_discard_pad_intent()
 	_aim.clear()
-	controller_settings.open(_pad.bindings)
+	controller_settings.open(_pad.bindings,_pad.movement_facing,_pad.aim_assist)
 	_sync_pad_menu()
 
 func _controller_settings_closed() -> void:
 	_discard_pad_intent()
 	_sync_pad_menu()
 
-func _apply_controller_bindings(data: Dictionary) -> void:
+func _apply_controller_bindings(data: Dictionary,movement_facing:=false,aim_assist:=false) -> void:
 	if not controller_settings.is_open(): return
-	var ok:=PadBindings.write(controller_settings_path,data)
+	var ok:=PadBindings.write(controller_settings_path,data,movement_facing,aim_assist)
 	if ok:
 		_discard_pad_intent()
 		_aim.clear()
 		_pad.set_bindings(data)
+		_pad.set_aim_options(movement_facing,aim_assist)
 		hud.set_controller_bindings(_pad.bindings)
+		hud.set_controller_aim_mode(_pad.movement_facing)
 		_hint=""
 	controller_settings.applied(ok)
 	_sync_pad_menu()

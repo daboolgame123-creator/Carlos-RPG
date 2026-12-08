@@ -39,6 +39,7 @@ var _root: Control
 var _chrome: Control
 var _help_card: Panel
 var controller_mode:=false
+var _movement_facing:=false
 const PadBindings=preload("res://controller_bindings.gd")
 var _controller_bindings: Dictionary=PadBindings.DEFAULT.duplicate()
 var _help_rows: Array[Label]=[]
@@ -132,6 +133,10 @@ func set_controller_bindings(data: Dictionary) -> void:
 	_controller_bindings=data.duplicate()
 	_refresh_controller_help()
 
+func set_controller_aim_mode(movement_facing: bool) -> void:
+	_movement_facing=movement_facing
+	_refresh_controller_help()
+
 func set_controller_mode(enabled: bool) -> void:
 	if controller_mode==enabled: return
 	controller_mode=enabled
@@ -141,7 +146,8 @@ func _refresh_controller_help() -> void:
 	var lines: Array[String]=KEY_HELP
 	if controller_mode:
 		lines=[
-			"العصا اليسرى · حركة","العصا اليمنى · تصويب",
+			"العصا اليسرى · حركة وتوجيه" if _movement_facing else "العصا اليسرى · حركة",
+			"العصا اليمنى · أولوية التصويب" if _movement_facing else "العصا اليمنى · تصويب",
 			"%s · هجوم     %s · قدرة"%[_pad_key(&"attack"),_pad_key(&"special")],
 			"%s · مراوغة    %s · صد"%[_pad_key(&"dodge"),_pad_key(&"guard")],
 			"%s · جري (اضغط باستمرار)"%_pad_key(&"run"),
