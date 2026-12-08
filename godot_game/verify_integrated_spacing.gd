@@ -62,6 +62,7 @@ func movement_factor(c: Node) -> float:
 	if c._pending_weapon==&"bow": factor*=0.65
 	factor*=c.axe_movement_factor()
 	factor*=c.spear_movement_factor()
+	factor*=c.dagger_movement_factor()
 	return factor
 
 # Same inputs every six ticks; actual engine decides which attacks commit.
@@ -69,6 +70,7 @@ func movement_factor(c: Node) -> float:
 # Restrict it to the original territory so this tests combat, not escape.
 func encounter(family: StringName,kind: StringName,kite: bool) -> Dictionary:
 	var base: Dictionary=Weapons.DATA[family]
+	if family==&"dagger": base=Combat.Dagger.normal_profile(base)
 	var profile: Dictionary=Combat.SPECIES[kind]
 	var initial:=minf(float(base.range)*0.80,75.0)
 	var desired:=minf(float(base.range)*0.88,100.0)

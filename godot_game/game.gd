@@ -422,7 +422,7 @@ func _physics_process(delta: float) -> void:
 		speed=Dodge.SPEED*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	# A new normal sword stroke begins before movement so its slowdown applies
 	# on the commitment frame as well. Keep E/portal interaction priority.
-	if _attack_pending and combat.weapon_id in [&"sword",&"bow",&"axe",&"spear"] and not _interact_pending:
+	if _attack_pending and combat.weapon_id in [&"sword",&"bow",&"axe",&"spear",&"dagger"] and not _interact_pending:
 		_attack_pending=false
 		if not special_this_frame and not guarding_this_frame and not dodging_this_frame and not _modal_open():
 			combat.attack(_normal_attack_heading())
@@ -436,9 +436,11 @@ func _physics_process(delta: float) -> void:
 	speed*=axe_factor
 	var spear_factor: float=combat.spear_movement_factor() if not dodging_this_frame else 1.0
 	speed*=spear_factor
+	var dagger_factor: float=combat.dagger_movement_factor() if not dodging_this_frame else 1.0
+	speed*=dagger_factor
 	var sprinting:=false
 	var run_cost:=Resources.SPRINT_PER_SECOND*delta
-	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and axe_factor>=1.0 and spear_factor>=1.0 and not direction.is_zero_approx():
+	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and axe_factor>=1.0 and spear_factor>=1.0 and dagger_factor>=1.0 and not direction.is_zero_approx():
 		if combat.resources.can_spend_stamina(run_cost):
 			speed=progression.run_speed()
 			sprinting=true
@@ -457,6 +459,7 @@ func _physics_process(delta: float) -> void:
 	if bow_draw_this_frame: player.facing=combat._pending_direction
 	if axe_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"axe" else combat._effect._direction
 	if spear_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"spear" else combat._effect._direction
+	if dagger_factor<1.0: player.face_aim(combat.committed_heading())
 	if sprinting and player.position.distance_to(previous_position)>0.04:
 		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)
@@ -483,6 +486,7 @@ func _physics_process(delta: float) -> void:
 		combat.sword_combo.discard_buffer()
 		combat.discard_hammer_buffer()
 		combat.discard_spear_buffer()
+		combat.discard_dagger_buffer()
 
 	for step in clock.rate:
 		_world_step(delta, delta if step == 0 else 0.0)
@@ -852,6 +856,7 @@ func _open_developer_panel() -> void:
 	combat.sword_combo.discard_buffer()
 	combat.discard_hammer_buffer()
 	combat.discard_spear_buffer()
+	combat.discard_dagger_buffer()
 	_interact_pending=false
 	_attack_pending=false
 	_attack_direction=Vector2.ZERO
@@ -1781,6 +1786,7 @@ func _open_session_menu(message := "") -> void:
 	combat.sword_combo.discard_buffer()
 	combat.discard_hammer_buffer()
 	combat.discard_spear_buffer()
+	combat.discard_dagger_buffer()
 	mount_panel.close()
 	clock.set_process(false)
 	_interact_pending = false
@@ -2063,6 +2069,7 @@ func _notification(what: int) -> void:
 		_pad.suspend()
 		_aim.clear()
 		combat.discard_spear_buffer()
+		combat.discard_dagger_buffer()
 		_attack_pending=false
 		_attack_direction=Vector2.ZERO
 		_special_pending=false

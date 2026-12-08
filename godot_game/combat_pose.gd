@@ -248,7 +248,7 @@ static func spear_flurry(aim: Vector2,progress: float) -> Dictionary:
 # pose pulls the elbow back before its committed contact. No visual timer
 # decides damage or moves the collision body.
 static func dagger(action: StringName,aim: Vector2,progress: float) -> Dictionary:
-	if action in [&"dagger_rush",&"dagger_pair_recover",&"dagger_strike",IDLE]: return dagger_pair(action,aim,progress)
+	if action in [&"dagger_rush",&"dagger_pair_recover",&"dagger_strike",&"dagger_left_strike",&"dagger_crosscut",IDLE]: return dagger_pair(action,aim,progress)
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var p:=sample(IDLE,d,0.0)
@@ -291,9 +291,38 @@ static func dagger_pair(action: StringName,aim: Vector2,progress: float) -> Dict
 	var angle2:=-0.55
 	if action==&"dagger_strike":
 		var settle:=smoothstep(0.0,1.0,t)
-		first=lerpf(13.0,8.0,settle)
+		first=lerpf(18.0,8.0,settle)
 		angle1=lerpf(0.0,0.15,settle)+sin(PI*t)*0.5
-		shift=1.4*(1.0-settle)
+		shift=2.0*(1.0-settle)
+	elif action==&"dagger_left_strike":
+		var settle:=smoothstep(0.0,1.0,t)
+		first=lerpf(5.0,8.0,settle)
+		second=lerpf(19.0,5.0,settle)
+		angle2=lerpf(0.0,-0.55,settle)-sin(PI*t)*0.5
+		shift=2.0*(1.0-settle)
+	elif action==&"dagger_crosscut":
+		var time:=t*Dagger.THIRD_DURATION
+		if time<Dagger.THIRD_TELL:
+			# Show the actual short load and then both blades cutting
+			# inward; the inward crossing peaks at the contact clock.
+			var load_weight:=smoothstep(0.0,Dagger.THIRD_TELL*0.5,time)
+			var strike_weight:=smoothstep(Dagger.THIRD_TELL*0.5,Dagger.THIRD_TELL,time)
+			first=lerpf(lerpf(8.0,-1.0,load_weight),17.0,strike_weight)
+			second=lerpf(lerpf(5.0,-1.0,load_weight),17.0,strike_weight)
+			first_side=lerpf(lerpf(5.0,10.0,load_weight),-3.0,strike_weight)
+			second_side=lerpf(lerpf(-6.0,-10.0,load_weight),3.0,strike_weight)
+			angle1=lerpf(lerpf(0.15,0.8,load_weight),-0.55,strike_weight)
+			angle2=lerpf(lerpf(-0.55,-0.8,load_weight),0.55,strike_weight)
+			shift=lerpf(-2.0*load_weight,3.0,strike_weight)
+		else:
+			var settle:=smoothstep(Dagger.THIRD_TELL,Dagger.THIRD_DURATION,time)
+			first=lerpf(17.0,8.0,settle)
+			second=lerpf(17.0,5.0,settle)
+			first_side=lerpf(-3.0,5.0,settle)
+			second_side=lerpf(3.0,-6.0,settle)
+			angle1=lerpf(-0.55,0.15,settle)
+			angle2=lerpf(0.55,-0.55,settle)
+			shift=3.0*(1.0-settle)
 	elif action==&"dagger_rush":
 		var time:=t*Dagger.DURATION
 		if time<=Dagger.PREPARE:

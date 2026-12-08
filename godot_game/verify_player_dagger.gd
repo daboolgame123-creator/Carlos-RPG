@@ -300,13 +300,127 @@ func live_contacts(rate: int) -> void:
 	expect(enemy.hp==hp-2 and n.world_audit().valid and n.combat.resources.full(),"no repeated actual damage or ledger change")
 	n.free(); await process_frame
 
+# Actual native input and real hitboxes at 30px (outside old 25px).
+# Use the existing passive fixture switches only to hold geometry still;
+# the independent momentum suite measures real unassisted hit awards.
+func combo_live(rate: int) -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"dagger"),"owned dagger combo")
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact(); await step(n,2)
+	n.clock.rate=rate
+	var t: Dictionary=n.combat.threats[4]
+	n.player.position=t.actor.position+Vector2(0,30)
+	n.player.facing=Vector2.UP
+	n._activate_player_camera()
+	n.combat.test_enemy_motion=true
+	n.combat.test_enemy_attacks=true
+	await step(n,2)
+	var hp: int=t.hp
+	var base: Dictionary=n.combat.weapon_profile(&"dagger")
+	expect(is_equal_approx(float(base.range),25.0) and is_equal_approx(float(Dagger.normal_profile(base).range),32.0) and n.combat.special_profile(&"dagger").range==base.range+Special.DATA[&"dagger"].reach_bonus,"ordinary reach only, focused unchanged")
+	press(n,KEY_SPACE); await step(n,1)
+	var pose: Dictionary=n.player.combat_pose()
+	expect(t.hp==hp-1 and n.combat.dagger_stroke()==1 and pose.action==&"dagger_strike","first right-hand contact at new reach x"+str(rate))
+	expect((pose.hand-pose.support_hand).dot(Vector2.UP)>8.0 and is_equal_approx(n.combat.resources.state.stamina,96.0),"right blade and single cost")
+	await step(n,6)
+	press(n,KEY_SPACE); await step(n,1)
+	expect(not n.combat.dagger_buffer_aim.is_zero_approx() and t.hp==hp-1 and is_equal_approx(n.combat.resources.state.stamina,96.0),"late input uncommitted until next stroke")
+	for i in range(12):
+		if n.combat.dagger_stroke()==2: break
+		await step(n,1)
+	pose=n.player.combat_pose()
+	expect(t.hp==hp-2 and n.combat.dagger_stroke()==2 and pose.action==&"dagger_left_strike" and (pose.support_hand-pose.hand).dot(Vector2.UP)>8.0,"left blade genuine second contact x"+str(rate))
+	expect(is_equal_approx(n.combat.resources.state.stamina,92.0),"second cost four")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"dagger-second-normal")
+		t=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true
+		expect(n._snapshot.capture(n)==saved and n.player.combat_pose()==pose and n.combat.dagger_buffer_aim.is_zero_approx(),"second stroke exact resume without buffered input")
+	await step(n,7)
+	press(n,KEY_SPACE); await step(n,1)
+	for i in range(15):
+		if n.combat.dagger_stroke()==3: break
+		await step(n,1)
+	pose=n.player.combat_pose()
+	expect(n.combat.dagger_stroke()==3 and n.combat._pending_weapon==&"dagger" and pose.action==&"dagger_crosscut" and t.hp==hp-2,"third commits preparation before contact x"+str(rate))
+	expect(is_equal_approx(n.combat.resources.state.stamina,86.0) and not n.combat.can_roll_during_attack() and not n.combat.can_switch_weapon(),"third pays six, locked until contact")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		var forged:=saved.duplicate(true)
+		forged.combat.pending_direction=Vector2.DOWN
+		expect(not n._snapshot.validate(forged).ok,"invalid third aim rejected")
+		forged=saved.duplicate(true)
+		forged.combat.pending_time=0.19
+		expect(not n._snapshot.validate(forged).ok,"invalid third timing rejected")
+		n=await roundtrip(n,"dagger-third-windup")
+		t=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true
+		expect(n._snapshot.capture(n)==saved and n.player.combat_pose()==pose and t.hp==hp-2,"third committed preparation exact resume")
+	press(n,KEY_V); await step(n,4)
+	expect(not n.dodge.active() and t.hp==hp-2 and is_equal_approx(n.combat.resources.state.stamina,86.0),"cannot skip third preparation")
+	await step(n,1)
+	expect(t.hp==hp-4 and n.combat._pending_weapon==&"" and n.combat.can_roll_during_attack(),"third crosses both blades, one two-damage contact")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"dagger-third-recovery")
+		t=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true
+		expect(n._snapshot.capture(n)==saved and t.hp==hp-4,"third contact does not replay on disk resume")
+	press(n,KEY_V); await step(n,1)
+	expect(n.dodge.active() and is_equal_approx(n.combat.resources.state.stamina,68.0),"dodge available immediately after committed contact")
+	await step(n,190)
+	expect(t.hp==hp-4 and n.combat.resources.full() and n.world_audit().valid,"no automatic fourth or duplicate, world audit")
+	observations.append({"rate":rate,"combo_damage":hp-t.hp,"combo_stamina":14,"ordinary_reach":32,"third_tell":Dagger.THIRD_TELL})
+	n.free(); await process_frame
+
+func combo_release() -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"dagger"),"dagger release fixture")
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.RIGHT
+	await step(n,2)
+	press(n,KEY_SPACE); await step(n,14)
+	expect(n.combat.dagger_stroke()==0 and n.combat.dagger_chain_tail>0.0,"forgiving link after visible recovery")
+	press(n,KEY_SPACE); await step(n,1)
+	expect(n.combat.dagger_stroke()==2 and is_equal_approx(n.combat.resources.state.stamina,92.0),"later deliberate press uses left blade")
+	await step(n,25)
+	expect(n.combat.dagger_stroke()==0 and n.combat.dagger_chain_tail==0.0 and is_equal_approx(n.combat.resources.state.stamina,92.0),"stop after two, no auto-finisher")
+	press(n,KEY_SPACE); await step(n,7)
+	expect(n.combat.dagger_stroke()==1,"expired sequence restarts right")
+	press(n,KEY_SPACE); await step(n,1)
+	expect(not n.combat.dagger_buffer_aim.is_zero_approx(),"queued optional left stroke")
+	press(n,KEY_V); await step(n,1)
+	expect(n.dodge.active() and n.combat.dagger_buffer_aim.is_zero_approx() and n.combat.dagger_chain_tail==0.0,"roll discards uncommitted continuation")
+	await step(n,22)
+	expect(n.combat.dagger_stroke()==0 and n.combat.resources.state.stamina>=70.0,"no buffered hit after roll")
+	await step(n,190)
+	expect(n.combat.resources.full(),"full recovery")
+	# Third cannot borrow stamina or create a free hit.
+	n.combat.resources.state.stamina=13.0
+	press(n,KEY_SPACE); await step(n,7)
+	press(n,KEY_SPACE); await step(n,1)
+	for i in range(12):
+		if n.combat.dagger_stroke()==2: break
+		await step(n,1)
+	await step(n,7)
+	press(n,KEY_SPACE); await step(n,22)
+	expect(n.combat.dagger_stroke()==0 and n.combat.dagger_buffer_aim.is_zero_approx() and is_equal_approx(n.combat.resources.state.stamina,5.0),"unfunded finisher rejected without cost or contact")
+	n.free(); await process_frame
+
 func run() -> void:
 	model()
+	await combo_release()
 	for rate in [1,2,4]:
 		await timing(rate)
 		await live_contacts(rate)
+		await combo_live(rate)
 	await arena()
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"actual shop, dual hand poses, versioned legacy and new special, collision-limited approach, two physical contacts, x1/x2/x4 and mid-contact disk restore"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"actual shop, dual hand poses, versioned legacy and new special, collision-limited approach, two physical special contacts, three deliberate ordinary contacts at increased reach, two-hand poses, cost/recovery/roll cancellation, x1/x2/x4 and committed disk restore"}
 	print("CARLOS_PLAYER_DAGGER ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

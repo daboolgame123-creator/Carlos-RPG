@@ -221,6 +221,7 @@ func equip(id: StringName) -> bool:
 		return false
 	discard_hammer_buffer()
 	discard_spear_buffer()
+	discard_dagger_buffer()
 	weapon_id = armory.equipped_family()
 	_effect.advance(0.0, weapon_id, player.facing)
 	sync_combat_presentation()
@@ -305,6 +306,55 @@ func _start_spear_finish() -> void:
 	player_attacked.emit()
 	sync_combat_presentation()
 
+# The next press is intent, never persisted or paid before commitment.
+var dagger_buffer_aim:=Vector2.ZERO
+var dagger_chain_tail:=0.0
+
+func discard_dagger_buffer() -> void:
+	dagger_buffer_aim=Vector2.ZERO
+	dagger_chain_tail=0.0
+
+func dagger_stroke() -> int:
+	return Dagger.stroke(_effect._attack,_effect._duration) if weapon_id==&"dagger" and is_instance_valid(_effect) and _effect.time_left>0.0 else 0
+
+func dagger_movement_factor() -> float:
+	var index:=dagger_stroke()
+	return Dagger.THIRD_MOVE if index==3 else (Dagger.MOVE_FACTOR if index>0 else 1.0)
+
+func _dagger_buffer_open() -> bool:
+	var index:=dagger_stroke()
+	return index in [1,2] and _pending_weapon==&"" and not player.dodging and _effect.time_left<=_effect._duration*Dagger.BUFFER_FRACTION
+
+func _start_dagger_stroke(index: int,aim: Vector2) -> bool:
+	if player.hp<=0 or player.mounted or player.dodging or guard.active() or special.active() or weapon_id!=&"dagger" or armory.equipped_family()!=&"dagger" or _pending_weapon!=&"": return false
+	var cost:=Dagger.THIRD_COST if index==3 else Resources.normal_attack_cost(&"dagger")
+	if not resources.spend_stamina(cost):
+		resource_rejected()
+		return false
+	var profile:=Dagger.normal_profile(weapon_profile(&"dagger"),index)
+	player.face_aim(aim)
+	_attack_cooldown=profile.cooldown
+	dagger_chain_tail=float(profile.cooldown)+Dagger.LINK_TAIL if index<3 else 0.0
+	_effect.begin(&"dagger",aim,profile.animation,profile.windup,profile.range)
+	player_attacked.emit()
+	if profile.windup>0.0:
+		_pending_weapon=&"dagger"
+		_pending_direction=aim
+		_pending_time=profile.windup
+	else:
+		player.strike(profile.range)
+		player.swing=0.0
+		_resolve_melee(&"dagger",aim,profile,false,false,0,true)
+	sync_combat_presentation()
+	return true
+
+func _advance_dagger_buffer() -> void:
+	if dagger_buffer_aim.is_zero_approx() or _effect.time_left>Dagger.EPS or _pending_weapon!=&"": return
+	var index:=Dagger.stroke(_effect._attack,_effect._duration)
+	var aim:=dagger_buffer_aim
+	discard_dagger_buffer()
+	if index in [1,2]: _start_dagger_stroke(index+1,aim)
+
 var sword_combo := SwordCombo.new()
 
 func resource_rejected() -> void:
@@ -327,7 +377,7 @@ func committed_heading() -> Vector2:
 	return Vector2.ZERO
 
 func can_switch_weapon() -> bool:
-	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and dagger_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
@@ -349,6 +399,17 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 			_start_sword_stroke(aim)
 			_attack_cooldown=sword_combo.remaining()
 			sync_combat_presentation()
+		return
+	if weapon_id==&"dagger":
+		var previous:=Dagger.stroke(_effect._attack,_effect._duration)
+		if _attack_cooldown>0.0:
+			if dagger_buffer_aim.is_zero_approx() and (_dagger_buffer_open() or (previous in [1,2] and dagger_chain_tail>0.0 and _effect.time_left<=Dagger.EPS)):
+				dagger_buffer_aim=aim
+			return
+		if not can_switch_weapon(): return
+		var index:=previous+1 if previous in [1,2] and dagger_chain_tail>0.0 else 1
+		discard_dagger_buffer()
+		_start_dagger_stroke(index,aim)
 		return
 	if _attack_cooldown>0.0:
 		if _hammer_buffer_open() and hammer_buffer_aim.is_zero_approx(): hammer_buffer_aim=aim
@@ -411,6 +472,7 @@ func can_roll_during_attack() -> bool:
 func commit_roll_cancel() -> void:
 	discard_hammer_buffer()
 	discard_spear_buffer()
+	discard_dagger_buffer()
 	# Called only after a valid, funded roll starts. Do not refund stamina,
 	# rewind damage or shorten the original remaining attack cooldown.
 	if not sword_combo.can_roll_cancel(): return
@@ -520,6 +582,7 @@ func begin_special(aim: Vector2) -> bool:
 		return false
 	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else (Dagger.VERSION if weapon_id==&"dagger" else (Special.BOW_PIERCE_VERSION if weapon_id==&"bow" else 1)))
 	if not special.begin(weapon_id,aim,version,momentum.enabled): return false
+	discard_dagger_buffer()
 	resources.spend_stamina(cost)
 	if momentum.enabled: momentum.consume()
 	player.facing=special.state.direction
@@ -579,6 +642,9 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 		player.set_dagger_presentation(&"dagger_rush" if special.dagger_active() else &"dagger_focus_load",special.state.direction,special_t)
 	elif weapon_id==&"dagger" and _effect._attack==&"dagger" and _effect.time_left>0.0:
 		var action: StringName=&"dagger_strike"
+		var index:=dagger_stroke()
+		if index==2: action=&"dagger_left_strike"
+		elif index==3: action=&"dagger_crosscut"
 		if dagger_focus_recovering(): action=&"dagger_pair_recover" if is_equal_approx(_effect._duration,Dagger.RECOVERY) else &"dagger_focus_recover"
 		player.set_dagger_presentation(action,_effect._direction,1.0-_effect.time_left/maxf(0.001,_effect._duration))
 	else:
@@ -812,6 +878,8 @@ func tick(delta: float) -> bool:
 		_start_spear_finish()
 	elif _attack_cooldown<=0.0:
 		spear_first_tail=false
+	dagger_chain_tail=maxf(0.0,dagger_chain_tail-delta)
+	_advance_dagger_buffer()
 	_advance_hammer_leap(delta)
 	_advance_dagger_approach(delta)
 	var committed := special.advance(delta)
@@ -1735,8 +1803,9 @@ func _can_retreat(threat: Dictionary, actor: MonsterActor, facing: Vector2, delt
 func sync_weapon_view() -> void:
 	if weapon_id == &"": return
 	var profile := weapon_profile(weapon_id)
+	# Keep blade size the same, extend only the ordinary strike contact.
 	_effect.set_reach(profile.range)
-	player.strike_reach = profile.range
+	player.strike_reach = Dagger.normal_profile(profile).range if weapon_id==&"dagger" else profile.range
 
 func player_threatened() -> bool:
 	for threat in all_threats():
@@ -1787,6 +1856,12 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 
 func _resolve_attack(id: StringName, aim: Vector2) -> void:
 	var weapon: Dictionary = weapon_profile(id)
+	if id==&"dagger" and Dagger.stroke(_effect._attack,_effect._duration)==3:
+		weapon=Dagger.normal_profile(weapon,3)
+		player.strike(weapon.range)
+		player.swing=0.0
+		_resolve_melee(id,aim,weapon,false,false,0,true)
+		return
 	if id==&"spear" and Spear.finish_effect(_effect._attack,_effect._duration):
 		weapon=Spear.finish_profile(weapon)
 		player.strike(weapon.range)
@@ -2099,6 +2174,7 @@ func _clear_attacks() -> void:
 	for id in spear_bleeds.keys(): clear_spear_bleed(id)
 	discard_hammer_buffer()
 	discard_spear_buffer()
+	discard_dagger_buffer()
 	player.clear_sword_contact()
 	if sword_combo.active():
 		sword_combo.reset()
