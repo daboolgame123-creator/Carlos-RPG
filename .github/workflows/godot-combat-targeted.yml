@@ -114,6 +114,12 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-aim-01'
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_aim.gd -- "--output=$PWD/combat-proof/aim"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Xbox analog movement, combat, input boundaries and saves
+        if: github.ref_name == 'feature/godot-08d5-combat-feel'
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-controller-01A'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_player_controller.gd -- "--output=$PWD/combat-proof/controller"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify player spear spacing, thrust contacts and disk parity
         if: startsWith(github.ref_name, 'feature/godot-08d5-')
         run: |

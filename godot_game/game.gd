@@ -44,6 +44,9 @@ const Special = preload("res://player_special.gd")
 const Spear = preload("res://spear_action.gd")
 const PlayerAim = preload("res://player_aim.gd")
 var _aim:=PlayerAim.new()
+const Controller=preload("res://player_controller.gd")
+var _pad:=Controller.new()
+var _pad_focus:=true
 var _special_pending := false
 const Resources = preload("res://combat_resources.gd")
 var _sprint_exhausted := false
@@ -163,6 +166,7 @@ const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
 	_bind_input()
+	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
 	armory = combat.armory
 	armory.configure(trade, _weapon_trade_allowed, combat.can_switch_weapon)
@@ -345,16 +349,17 @@ func _sync_aim_marker() -> void:
 	_aim.sync_marker(player.global_position+Combat.AIM_OFFSET,locked if not locked.is_zero_approx() else _aim_heading(player.facing),not locked.is_zero_approx())
 
 func _physics_process(delta: float) -> void:
+	if not _controller_gameplay(): _pad.suspend()
 	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		_aim.clear()
 		return
 	if not _aim_allowed(): _aim.clear()
 	var direction := Vector2.ZERO
 	var speed := progression.walk_speed()
-	var wants_sprint:=Input.is_action_pressed(&"run")
+	var wants_sprint:=_pad.run_held if _pad.using_pad else Input.is_action_pressed(&"run")
 	if not wants_sprint: _sprint_exhausted=false
 	if not _modal_open():
-		direction = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		direction = _pad.movement() if _pad.using_pad else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if mount.state.mounted: speed = Mount.SPEED
 	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
 	var guard_allowed: bool = dodge_allowed and combat.weapon_id==&"sword" and armory.equipped_family()==&"sword"
@@ -363,7 +368,7 @@ func _physics_process(delta: float) -> void:
 		combat.sync_special_view()
 	if combat.sword_focus_active() and (not dodge_allowed or combat.weapon_id!=&"sword"):
 		combat.cancel_sword_focus()
-	var wants_guard:=Input.is_action_pressed(&"guard") or _guard_pending
+	var wants_guard:=(_pad.guard_held if _pad.using_pad else Input.is_action_pressed(&"guard")) or _guard_pending
 	var guard_pressed:=_guard_pending
 	_guard_pending=false
 	if not wants_guard: combat.guard.reset()
@@ -372,7 +377,7 @@ func _physics_process(delta: float) -> void:
 	if _dodge_pending:
 		_dodge_pending=false
 		if dodge_allowed and combat.can_roll_during_attack():
-			var heading: Vector2 = player.facing if direction.is_zero_approx() else direction
+			var heading: Vector2 = (_aim_heading(player.facing) if _pad.using_pad else player.facing) if direction.is_zero_approx() else direction
 			if dodge.state.cooldown<=0.0:
 				if not combat.resources.can_spend_stamina(Resources.DODGE_COST): combat.resource_rejected()
 				elif dodge.begin(heading):
@@ -524,6 +529,7 @@ func _world_step(delta: float, combat_delta: float) -> void:
 func _process(delta: float) -> void:
 	# Hide even while physics is paused or a modal is opened.
 	if not _aim_allowed(): _aim.clear()
+	if not _controller_gameplay(): _pad.suspend()
 	_poll_save()
 	if developer_busy: return
 	if _cave_loading_phase!=0:
@@ -550,12 +556,17 @@ func _process(delta: float) -> void:
 			_save_async()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton: return
+	if event is InputEventKey and event.pressed and not event.is_echo(): _leave_controller()
 	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		return
 	if event is InputEventMouseMotion:
+		if _pad.using_pad and event.relative.length()<2.0: return
+		_leave_controller()
 		if _aim_allowed(): _aim.observe(event.position)
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_leave_controller()
 		if not _modal_open():
 			if _aim_allowed(): _aim.observe(event.position)
 			# Use the click event position, not a later cursor sample. This
@@ -613,10 +624,101 @@ func _unhandled_input(event: InputEvent) -> void:
 			var result := save_now()
 			hud.notify("حُفظ العالم." if result.ok else _save_error_text(result.error))
 
+# Controller is a second input adapter for the same authoritative
+# game actions, not a parallel combat implementation.
+func _controller_gameplay() -> bool:
+	return _pad_focus and session_started and not _modal_open() and _cave_loading_phase==0 and player.hp>0
+
+func _discard_pad_intent() -> void:
+	_pad.suspend()
+	_attack_pending=false
+	_attack_direction=Vector2.ZERO
+	_interact_pending=false
+	_special_pending=false
+	_dodge_pending=false
+	_guard_pending=false
+
+func _leave_controller() -> void:
+	if not _pad.using_pad: return
+	_discard_pad_intent()
+	_pad.use_keyboard()
+	_aim.clear()
+	hud.set_controller_mode(false)
+
+func _joy_connection_changed(id: int,connected: bool) -> void:
+	if connected or not is_node_ready(): return
+	var was_pad:=_pad.using_pad
+	if not _pad.disconnected(id): return
+	if was_pad:
+		_discard_pad_intent()
+		_aim.clear()
+		combat.guard.reset()
+		player.show_sword_guard(false,Vector2.ZERO)
+		hud.set_controller_mode(false)
+
+func _cycle_owned_weapon(step: int) -> void:
+	if not _aim_allowed() or dodge.active() or not combat.can_switch_weapon(): return
+	var families: Array[StringName]=Weapons.IDS
+	var start:=families.find(combat.weapon_id)
+	if start<0: start=-1 if step>0 else 0
+	for offset in range(1,families.size()+1):
+		var family:=families[posmod(start+step*offset,families.size())]
+		if armory.preferred_item(family)!=&"":
+			if family!=combat.weapon_id: _equip(family)
+			return
+
+func _controller_event(event: InputEvent) -> void:
+	if not _pad_focus: return
+	var was_pad:=_pad.using_pad
+	var allowed:=_controller_gameplay()
+	var action:=_pad.observe(event,allowed)
+	if not _pad.using_pad: return
+	if not was_pad:
+		_aim.clear()
+		hud.set_controller_mode(true)
+	if action==&"dismiss" or action==&"back":
+		if _cave_loading_phase==0:
+			_discard_pad_intent()
+			_dismiss_current()
+		return
+	if not allowed:
+		_pad.suspend()
+		return
+	if _aim_allowed() and not _pad.aim().is_zero_approx():
+		_aim.observe_direction(_pad.aim())
+	match action:
+		&"attack":
+			if _aim_allowed():
+				var move:=_pad.movement()
+				_attack_direction=_aim_heading(player.facing if move.is_zero_approx() else move.normalized())
+				_attack_pending=true
+		&"special":
+			if _aim_allowed(): _special_pending=true
+		&"dodge":
+			if _aim_allowed(): _dodge_pending=true
+		&"guard":
+			if _aim_allowed(): _guard_pending=true
+		&"interact": _interact_pending=true
+		&"talk": _talk_cave_contact()
+		&"equipment": _toggle_equipment()
+		&"atlas": _toggle_atlas()
+		&"progression": _toggle_progression()
+		&"mount": _toggle_mount_panel()
+		&"previous_weapon": _cycle_owned_weapon(-1)
+		&"next_weapon": _cycle_owned_weapon(1)
+	if not _controller_gameplay(): _discard_pad_intent()
+
 func _input(event: InputEvent) -> void:
+	if not is_node_ready(): return
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		_controller_event(event)
+		get_viewport().set_input_as_handled()
+		return
+	if (event is InputEventKey and event.pressed and not event.is_echo()) or (event is InputEventMouseButton and event.pressed) or (event is InputEventMouseMotion and event.relative.length()>=2.0):
+		_leave_controller()
 	# Observe motion over passive HUD chrome, but only unhandled clicks
 	# commit an attack (UI clicks do not attack).
-	if event is InputEventMouseMotion and is_node_ready() and _aim_allowed(): _aim.observe(event.position)
+	if event is InputEventMouseMotion and not _pad.using_pad and _aim_allowed(): _aim.observe(event.position)
 	# Available from the main menu, in play and from modal panels.
 	if event.is_action_pressed(&"toggle_fullscreen") and not event.is_echo():
 		if DisplayServer.get_name()!="headless":
@@ -639,32 +741,27 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"dismiss"):
-		if session_menu.is_open():
-			if session_started:
-				_resume_session()
-		elif mount_panel.is_open():
-			mount_panel.close()
-		elif news_panel.is_open():
-			news_panel.close()
-		elif progression_panel.is_open():
-			progression_panel.close()
-		elif guild_panel.is_open():
-			guild_panel.close()
-		elif livelihood.is_open():
-			livelihood.close()
-		elif equipment.is_open():
-			equipment.close()
-		elif atlas.is_open():
-			atlas.close()
-		elif hud.is_market_open():
-			hud.close_market()
-		elif hud.close_help():
-			pass
-		elif session_started:
-			_open_session_menu()
+		_dismiss_current()
 		get_viewport().set_input_as_handled()
 
+func _dismiss_current() -> void:
+	if developer_panel.is_open():
+		if not developer_busy: developer_panel.close()
+	elif session_menu.is_open():
+		if session_started: _resume_session()
+	elif mount_panel.is_open(): mount_panel.close()
+	elif news_panel.is_open(): news_panel.close()
+	elif progression_panel.is_open(): progression_panel.close()
+	elif guild_panel.is_open(): guild_panel.close()
+	elif livelihood.is_open(): livelihood.close()
+	elif equipment.is_open(): equipment.close()
+	elif atlas.is_open(): atlas.close()
+	elif hud.is_market_open(): hud.close_market()
+	elif hud.close_help(): pass
+	elif session_started: _open_session_menu()
+
 func _open_developer_panel() -> void:
+	_pad.suspend()
 	_aim.clear()
 	combat.sword_combo.discard_buffer()
 	combat.discard_hammer_buffer()
@@ -805,6 +902,7 @@ func _developer_travel(id: StringName) -> void:
 	dodge.cancel()
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_pad.suspend()
 	_aim.clear()
 	_attack_pending=false
 	_attack_direction=Vector2.ZERO
@@ -1177,6 +1275,8 @@ func _update_context(discover := true) -> void:
 	hud.show_dodge(dodge.active(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
 	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)))
+	if _pad.using_pad:
+		hint=hint.replace("G أو E","A").replace("E أو H","A أو D-pad ↓").replace("E ","A ").replace("T ","X ").replace("H ","D-pad ↓ ")
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
@@ -1193,6 +1293,7 @@ func _return_to_village() -> void:
 	_dodge_pending=false
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_pad.suspend()
 	_aim.clear()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
@@ -1414,6 +1515,7 @@ func _begin_cave_loading(enter: bool) -> bool:
 		return false
 	_cave_loading_enter=enter
 	_cave_loading_phase=1
+	_pad.suspend()
 	_cave_loading_presented=false
 	_cave_loading_started_usec=Time.get_ticks_usec()
 	_cave_loading_first_frame_usec=0
@@ -1514,6 +1616,7 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 	_dodge_pending=false
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_pad.suspend()
 	_aim.clear()
 	_attack_pending = false
 	_attack_direction = Vector2.ZERO
@@ -1566,6 +1669,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	_pad.suspend()
 	_aim.clear()
 	developer_panel.close()
 	if _cave_loading_phase!=0: _end_cave_loading()
@@ -1828,7 +1932,10 @@ func _request_quit() -> void:
 	get_tree().quit()
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_WINDOW_FOCUS_IN: _pad_focus=true
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT and is_node_ready():
+		_pad_focus=false
+		_pad.suspend()
 		_aim.clear()
 		combat.discard_spear_buffer()
 		_attack_pending=false

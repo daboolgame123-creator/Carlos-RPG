@@ -19,6 +19,9 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/vsync/vsync_mode=0
 
+[input_devices]
+joypads/ignore_joypad_on_unfocused_application=true
+
 [physics]
 common/physics_ticks_per_second=60
 common/physics_interpolation=true

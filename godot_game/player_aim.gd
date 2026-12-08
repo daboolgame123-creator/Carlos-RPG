@@ -5,6 +5,8 @@ const MARKER_DISTANCE:=33.0
 const DEADZONE:=3.0
 var active:=false
 var screen_position:=Vector2.ZERO
+var directional:=false
+var stick_heading:=Vector2.ZERO
 var committed:=false
 
 func _ready() -> void:
@@ -17,10 +19,20 @@ func _ready() -> void:
 func observe(point: Vector2) -> void:
 	if not point.is_finite(): return
 	screen_position=point
+	directional=false
+	stick_heading=Vector2.ZERO
+	active=true
+
+func observe_direction(value: Vector2) -> void:
+	if not value.is_finite() or value.is_zero_approx(): return
+	directional=true
+	stick_heading=value.normalized()
 	active=true
 
 func clear() -> void:
 	active=false
+	directional=false
+	stick_heading=Vector2.ZERO
 	screen_position=Vector2.ZERO
 	if committed:
 		committed=false
@@ -29,6 +41,7 @@ func clear() -> void:
 
 func heading(canvas: Transform2D,origin: Vector2,fallback: Vector2) -> Vector2:
 	if not active: return fallback
+	if directional: return stick_heading
 	var offset:=canvas.affine_inverse()*screen_position-origin
 	if not offset.is_finite() or offset.length_squared()<DEADZONE*DEADZONE: return fallback
 	return offset.normalized()

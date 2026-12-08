@@ -38,6 +38,10 @@ var _font := SystemFont.new()
 var _root: Control
 var _chrome: Control
 var _help_card: Panel
+var controller_mode:=false
+var _help_rows: Array[Label]=[]
+const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","F3 · الأداء    F5 · حفظ","F11 · ملء الشاشة / نافذة"]
+const PAD_HELP: Array[String]=["العصا اليسرى · حركة","العصا اليمنى · تصويب","RB · هجوم     RT · قدرة","LT · مراوغة    LB · صد","L3 · جري (اضغط باستمرار)","A · تفاعل     X · حديث","Y · حقيبة    View · أطلس","D-pad ← → · تبديل سلاح","D-pad ↑ ↓ · تطور / حصان","Menu · استراحة    B · رجوع"]
 var _dock_buttons: Dictionary[StringName, Button] = {}
 var _place: Label
 var _clock: Label
@@ -118,16 +122,24 @@ func show_resources(stamina: float,mana: float) -> void:
 	if _stamina_number.text!=stamina_text: _stamina_number.text=stamina_text
 	if _mana_number.text!=mana_text: _mana_number.text=mana_text
 
+func set_controller_mode(enabled: bool) -> void:
+	if controller_mode==enabled: return
+	controller_mode=enabled
+	var lines:=PAD_HELP if enabled else KEY_HELP
+	for i in _help_rows.size(): _help_rows[i].text=lines[i]
+
 func show_dodge(active: bool, affordable:=true) -> void:
 	# No timer or countdown: only the action and whether stamina can fund it.
-	var caption := "مراوغة · V" if affordable else "تحمّل قليل · V"
+	var key:="LT" if controller_mode else "V"
+	var caption := ("مراوغة · " if affordable else "تحمّل قليل · ")+key
 	if active: caption="مراوغة · حركة"
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
 func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
 	_guard_card.visible=sword
 	if not sword: return
-	var caption := "صد F · جاهز" if affordable else "تحمّل قليل · F"
+	var key:="LB" if controller_mode else "F"
+	var caption := "صد "+key+" · جاهز" if affordable else "تحمّل قليل · "+key
 	if active: caption="صد · مستمر"
 	elif broken: caption="انكسر الدفاع"
 	if _guard_label.text!=caption: _guard_label.text=caption
@@ -136,7 +148,7 @@ func show_special(title: String,active: bool,cooldown: float,maximum: float,affo
 	_special_card.visible=not title.is_empty()
 	if title.is_empty(): return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
-	var caption := "Q · "+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
+	var caption := ("RT · " if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
 	if _special_label.text!=caption: _special_label.text=caption
 
 func show_status(hp: int, max_hp: int, copper: int, ore: int) -> void:
@@ -360,16 +372,8 @@ func _build_controls() -> void:
 	_dock_buttons[&"help"] = help
 	_help_card = _panel(_chrome, Rect2(420, 122, 212, 196), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
-	_label(_help_card, Rect2(8, 23, 196, 15), "WASD / الأسهم · حركة", 10, TEXT)
-	_label(_help_card, Rect2(8, 39, 196, 15), "Shift · جري     E · تفاعل", 10, TEXT)
-	_label(_help_card, Rect2(8, 55, 196, 15), "زر أيسر أو Space · هجوم", 10, TEXT)
-	_label(_help_card, Rect2(8, 71, 196, 15), "1–5 · تجهيز عائلة مملوكة", 10, TEXT)
-	_label(_help_card, Rect2(8, 87, 196, 15), "T · الحديث مع بعض السكان", 10, TEXT)
-	_label(_help_card, Rect2(8, 103, 196, 15), "زر أيمن أو V · مراوغة", 10, TEXT)
-	_label(_help_card, Rect2(8,119,196,15),"F · صد أمامي بالسيف",10,TEXT)
-	_label(_help_card, Rect2(8,135,196,15),"Q · قدرة السلاح المجهز",10,TEXT)
-	_label(_help_card, Rect2(8, 151, 196, 18), "F3 · الأداء    F5 · حفظ", 10, MUTED)
-	_label(_help_card, Rect2(8, 169, 196, 18), "F11 · ملء الشاشة / نافذة", 10, TEXT)
+	for i in KEY_HELP.size():
+		_help_rows.append(_label(_help_card,Rect2(8,23+i*16,196,15),KEY_HELP[i],10,TEXT))
 	_help_card.hide()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)

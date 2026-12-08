@@ -1,0 +1,114 @@
+extends RefCounted
+## Single local player using normalized Xbox/SDL events. No InputMap
+## mutation or synthetic keyboard events; UI and gameplay stay separate.
+const DEADZONE:=0.22
+const TRIGGER_ON:=0.55
+const TRIGGER_OFF:=0.35
+var device:=-1
+var using_pad:=false
+var left_raw:=Vector2.ZERO
+var right_raw:=Vector2.ZERO
+var left_blocked:=false
+var right_blocked:=false
+var guard_held:=false
+var run_held:=false
+var _buttons: Dictionary={}
+var _triggers: Dictionary={}
+
+static func radial(raw: Vector2) -> Vector2:
+	if not raw.is_finite(): return Vector2.ZERO
+	var magnitude:=raw.length()
+	if magnitude<=DEADZONE: return Vector2.ZERO
+	return raw.normalized()*clampf((magnitude-DEADZONE)/(1.0-DEADZONE),0.0,1.0)
+
+func movement() -> Vector2:
+	return radial(left_raw) if using_pad and not left_blocked else Vector2.ZERO
+
+func aim() -> Vector2:
+	return radial(right_raw).normalized() if using_pad and not right_blocked else Vector2.ZERO
+
+func suspend() -> void:
+	left_blocked=not radial(left_raw).is_zero_approx()
+	right_blocked=not radial(right_raw).is_zero_approx()
+	guard_held=false
+	run_held=false
+
+func use_keyboard() -> void:
+	suspend()
+	using_pad=false
+
+func disconnected(id: int) -> bool:
+	if device!=id: return false
+	device=-1
+	using_pad=false
+	left_raw=Vector2.ZERO
+	right_raw=Vector2.ZERO
+	left_blocked=false
+	right_blocked=false
+	guard_held=false
+	run_held=false
+	_buttons.clear()
+	_triggers.clear()
+	return true
+
+func observe(event: InputEvent,gameplay: bool) -> StringName:
+	if not (event is InputEventJoypadMotion or event is InputEventJoypadButton): return &""
+	if device!=-1 and event.device!=device: return &""
+	if event is InputEventJoypadMotion:
+		if not is_finite(event.axis_value): return &""
+		var value:=clampf(event.axis_value,-1.0,1.0)
+		var axis: int=event.axis
+		if axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y,JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]: return &""
+		if device==-1:
+			if absf(value)<=DEADZONE: return &""
+			device=event.device
+		if axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+			var down: bool=_triggers.get(axis,false)
+			if down and value<=TRIGGER_OFF: _triggers[axis]=false
+			if not down and value>=TRIGGER_ON:
+				_triggers[axis]=true
+				using_pad=true
+				if gameplay: return &"special" if axis==JOY_AXIS_TRIGGER_RIGHT else &"dodge"
+			return &""
+		match axis:
+			JOY_AXIS_LEFT_X: left_raw.x=value
+			JOY_AXIS_LEFT_Y: left_raw.y=value
+			JOY_AXIS_RIGHT_X: right_raw.x=value
+			JOY_AXIS_RIGHT_Y: right_raw.y=value
+		if radial(left_raw).is_zero_approx(): left_blocked=false
+		if radial(right_raw).is_zero_approx(): right_blocked=false
+		var raw:=left_raw if axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] else right_raw
+		var blocked:=left_blocked if axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] else right_blocked
+		if not radial(raw).is_zero_approx() and not blocked:
+			using_pad=true
+			if not gameplay: suspend()
+		return &""
+	if device==-1:
+		if not event.pressed: return &""
+		device=event.device
+	var button: int=event.button_index
+	var down: bool=_buttons.get(button,false)
+	_buttons[button]=event.pressed
+	if not event.pressed:
+		if button==JOY_BUTTON_LEFT_SHOULDER: guard_held=false
+		if button==JOY_BUTTON_LEFT_STICK: run_held=false
+		return &""
+	if down: return &""
+	using_pad=true
+	if button==JOY_BUTTON_START: return &"dismiss"
+	if not gameplay: return &"back" if button==JOY_BUTTON_B else &""
+	match button:
+		JOY_BUTTON_RIGHT_SHOULDER: return &"attack"
+		JOY_BUTTON_LEFT_SHOULDER:
+			guard_held=true
+			return &"guard"
+		JOY_BUTTON_LEFT_STICK: run_held=true
+		JOY_BUTTON_A: return &"interact"
+		JOY_BUTTON_X: return &"talk"
+		JOY_BUTTON_Y: return &"equipment"
+		JOY_BUTTON_BACK: return &"atlas"
+		JOY_BUTTON_DPAD_LEFT: return &"previous_weapon"
+		JOY_BUTTON_DPAD_RIGHT: return &"next_weapon"
+		JOY_BUTTON_DPAD_UP: return &"progression"
+		JOY_BUTTON_DPAD_DOWN: return &"mount"
+	return &""
