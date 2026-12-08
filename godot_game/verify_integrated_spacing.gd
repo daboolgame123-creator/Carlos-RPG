@@ -171,11 +171,12 @@ func cadence_probe(family: StringName) -> Dictionary:
 	x.scene.free(); await process_frame
 	return result
 
-# Directly expose the present gap between detection and leash, including
-# a shot from beyond leash. Do not change awareness or force engagement.
-func ranged_probe(kind: StringName,within_leash: bool) -> Dictionary:
+# Repeat the exact six baseline probes, plus a deliberate far escape
+# beyond the bounded response band. No teleporting the enemy.
+func ranged_probe(kind: StringName,band: String) -> Dictionary:
 	var profile: Dictionary=Combat.SPECIES[kind]
-	var distance: float=(float(profile.detect)+float(profile.leash))*0.5 if within_leash else float(profile.leash)+16.0
+	var distance: float=(float(profile.detect)+float(profile.leash))*0.5 if band=="inside" else float(profile.leash)+16.0
+	if band=="far": distance=float(profile.leash)+float(profile.reach)+20.0
 	var x:=fixture(&"bow",kind,distance)
 	var c: Node=x.combat
 	var p: Actor=x.player
@@ -184,16 +185,87 @@ func ranged_probe(kind: StringName,within_leash: bool) -> Dictionary:
 	await physics_frame; await physics_frame
 	c.attack(Vector2.LEFT)
 	var engaged:=false
+	var max_travel:=0.0
 	for i in range(90):
 		p.drive(Vector2.ZERO,0.0,DT)
 		c.tick(DT)
 		engaged=engaged or t.engaged
+		max_travel=maxf(max_travel,enemy.position.distance_to(HOME))
 		await physics_frame
-	var result: Dictionary={"enemy":kind,"distance":distance,"inside_leash":within_leash,"damage":int(profile.hp)-enemy.hp,"ever_engaged":engaged,"enemy_travel":enemy.position.distance_to(HOME),"player_damage":8-p.hp}
+	var result: Dictionary={"enemy":kind,"distance":distance,"inside_leash":band=="inside","band":band,"damage":int(profile.hp)-enemy.hp,"ever_engaged":engaged,"enemy_travel":enemy.position.distance_to(HOME),"max_travel":max_travel,"player_damage":8-p.hp}
 	expect(result.damage>0 and result.damage<=2,"real ordinary ranged contact outside detect "+str(kind))
-	expect(p.hp>=0,"ranged probe bounded")
+	expect(p.hp>=0 and max_travel<=float(profile.leash)+0.25,"original physical leash respected "+str(kind))
+	if band=="far":
+		expect(not engaged and max_travel<0.2,"far player can still disengage "+str(kind))
+	else:
+		expect(engaged and max_travel>5.0,"confirmed hit prompts actual pursuit "+str(kind)+":"+band)
 	x.scene.free(); await process_frame
 	return result
+
+func awareness_boundaries() -> void:
+	for mode in ["miss","wall","claimed","focused","unhit"]:
+		var x:=fixture(&"bow",&"bear",125.0)
+		var c: Node=x.combat
+		var p: Actor=x.player
+		var t: Dictionary=x.enemy
+		var enemy: Node=t.actor
+		if mode=="claimed": c.road_claims[t.id]=1
+		if mode=="wall":
+			var wall:=StaticBody2D.new()
+			wall.collision_layer=1; wall.collision_mask=0
+			wall.position=HOME+Vector2(60,-6)
+			var collision:=CollisionShape2D.new()
+			var shape:=RectangleShape2D.new()
+			shape.size=Vector2(6,64)
+			collision.shape=shape; wall.add_child(collision); x.scene.add_child(wall)
+		await physics_frame; await physics_frame
+		if mode=="focused":
+			expect(c.begin_special(Vector2.LEFT),"focused alert fixture")
+		elif mode!="unhit":
+			c.attack(Vector2.RIGHT if mode=="miss" else Vector2.LEFT)
+		var engaged:=false
+		for i in range(100):
+			p.drive(Vector2.ZERO,0.0,DT)
+			c.tick(DT)
+			engaged=engaged or t.engaged
+			await physics_frame
+		if mode=="focused":
+			expect(enemy.hp==6 and engaged and enemy.position.distance_to(HOME)>5.0,"focused projectile alerts on real contact")
+		elif mode=="claimed":
+			expect(enemy.hp==8 and not engaged and enemy.position.distance_to(HOME)<0.2,"road-owned threat not locally alerted")
+		else:
+			expect(enemy.hp==10 and not engaged and enemy.position.distance_to(HOME)<0.2,"no awareness without hit: "+mode)
+		x.scene.free(); await process_frame
+	# Give an alerted defender time to reach the actual edge, then
+	# withdraw beyond its response band. Never change its home.
+	for kind in [&"bear",&"slime",&"armored"]:
+		var profile: Dictionary=Combat.SPECIES[kind]
+		var x:=fixture(&"bow",kind,float(profile.leash)+16.0)
+		var c: Node=x.combat
+		var p: Actor=x.player
+		var t: Dictionary=x.enemy
+		var enemy: Node=t.actor
+		await physics_frame; await physics_frame
+		c.attack(Vector2.LEFT)
+		var maximum:=0.0
+		var warned:=false
+		for i in range(480):
+			if p.hp<=0: break
+			p.drive(Vector2.ZERO,0.0,DT)
+			c.tick(DT)
+			maximum=maxf(maximum,enemy.position.distance_to(HOME))
+			warned=warned or t.windup>0.0
+			await physics_frame
+		expect(maximum<=float(profile.leash)+0.25 and t.home==HOME,"long defense stays within leash "+str(kind))
+		expect(warned,"defender can threaten player at edge "+str(kind))
+		p.position=HOME+Vector2(float(profile.leash)+float(profile.reach)+48.0,0)
+		await physics_frame
+		for i in range(300):
+			p.drive(Vector2.ZERO,0.0,DT)
+			c.tick(DT)
+			await physics_frame
+		expect(not t.engaged and enemy.position.distance_to(HOME)<3.0,"withdrawal returns to home "+str(kind))
+		x.scene.free(); await process_frame
 
 func run() -> void:
 	for family in FAMILIES:
@@ -206,11 +278,12 @@ func run() -> void:
 		cadence.append(row)
 		print("CARLOS_MOMENTUM_CADENCE ",JSON.stringify(row))
 	for kind in [&"bear",&"slime",&"armored"]:
-		for inside in [true,false]:
-			var row: Dictionary=await ranged_probe(kind,inside)
+		for band in ["inside","edge","far"]:
+			var row: Dictionary=await ranged_probe(kind,band)
 			ranged.append(row)
 			print("CARLOS_RANGED_AWARENESS ",JSON.stringify(row))
-	expect(samples.size()==50 and cadence.size()==5 and ranged.size()==6,"complete matrix")
+	await awareness_boundaries()
+	expect(samples.size()==50 and cadence.size()==5 and ranged.size()==9,"complete matrix")
 	var proof: Dictionary={"checks":checks,"errors":errors,"samples":samples,"cadence":cadence,"ranged_awareness":ranged,"method":"isolated real Godot combat with base weapons, 8 HP, finite stamina, paired stationary/retreat policies, fixed 60Hz; separate passive dummy traces compare theoretical confirmed-hit readiness only; not human balance or live Q replacement"}
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

@@ -1424,6 +1424,16 @@ func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) ->
 	actor.queue_redraw()
 	threat.position=actor.global_position
 
+# These slow species can defend the edge of their own territory, but
+# their feet never leave the original leash. Keep the existing engaged
+# flag/health as the authority; no new save state or endless pursuit.
+static func edge_defender(kind: StringName) -> bool:
+	return kind in [&"slime",&"bear",&"armored"]
+
+static func response_radius(threat: Dictionary) -> float:
+	var profile: Dictionary=SPECIES[threat.kind]
+	return float(profile.leash)+float(profile.reach) if edge_defender(threat.kind) else float(profile.leash)
+
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
 	if threat.kind == &"goblin": return _tick_goblin(threat,actor,delta)
@@ -1433,7 +1443,11 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var target := player.global_position
 	var offset := target - actor.global_position
 	var distance := offset.length_squared()
-	var eligible: bool = same_space(target,actor.global_position) and territory.has_point(target) and target.distance_squared_to(threat.home) <= profile.leash * profile.leash
+	# A wounded, already alerted defender can answer within one melee
+	# reach of its leash. Unalerted enemies keep their old detection.
+	var edge_alert:=edge_defender(threat.kind) and threat.engaged and threat.hp<profile.hp
+	var limit: float=response_radius(threat) if edge_alert else profile.leash
+	var eligible: bool = same_space(target,actor.global_position) and territory.has_point(target) and target.distance_squared_to(threat.home) <= limit*limit
 	var facing := offset.normalized() if not offset.is_zero_approx() else actor.facing
 
 	threat.cooldown = maxf(0.0, threat.cooldown - delta)
@@ -1455,7 +1469,7 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 			return false
 		return _impact(threat, actor, profile)
 
-	var detection: float = profile.leash if threat.engaged else profile.detect
+	var detection: float = limit if threat.engaged else profile.detect
 	if distance > detection * detection or _blocked(actor.global_position, target):
 		_return_home(threat, actor, profile.speed, delta)
 		return false
@@ -1701,6 +1715,21 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 			_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
 
 
+# Only a real arrow contact which removed HP can alert slow defenders
+# outside the usual detection range. Do not use a projectile's synthetic
+# damage origin as the player's position; the shooter must actually be
+# visible and within the bounded response radius at contact.
+func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction: Vector2,focused: bool) -> void:
+	var before:=actor.hp
+	_damage(threat,actor,amount,&"bow",actor.global_position-direction*32.0,false,focused)
+	if not edge_defender(threat.kind) or actor.hp<=0 or actor.hp>=before or test_enemy_attacks or road_claims.has(threat.id) or player.hp<=0: return
+	var target:=player.global_position
+	var radius:=response_radius(threat)
+	if not same_space(target,actor.global_position) or not TERRITORIES[threat.region].has_point(target): return
+	if target.distance_to(threat.home)>radius or target.distance_to(actor.global_position)>radius: return
+	if _blocked(actor.global_position,target): return
+	threat.engaged=true
+
 # At most two different contacts. A saved first threat ID is enough
 # to reconstruct its exclusion RID after restore or region respawn.
 func _step_piercing_arrow(shot: Projectile,delta: float) -> void:
@@ -1724,7 +1753,7 @@ func _step_piercing_arrow(shot: Projectile,delta: float) -> void:
 			found=true
 			var first:=shot.pierced_id==&""
 			var amount:=shot.damage if first else maxi(1,floori(shot.damage*0.5))
-			_damage(threat,hit,amount,&"bow",hit.global_position-shot.direction*32.0,false,true)
+			_arrow_damage(threat,hit,amount,shot.direction,true)
 			if not first:
 				shot.finished=true
 			else:
@@ -1746,7 +1775,7 @@ func _step_projectiles(delta: float) -> void:
 			if hit is MonsterActor:
 				for threat in all_threats():
 					if threat.actor == hit and hit.hp > 0:
-						_damage(threat, hit, shot.damage, &"bow", hit.global_position - shot.direction * 32.0,false,shot.speed==Projectile.FOCUSED_SPEED)
+						_arrow_damage(threat,hit,shot.damage,shot.direction,shot.speed==Projectile.FOCUSED_SPEED)
 						break
 		if shot.finished:
 			_shots.remove_at(index)
