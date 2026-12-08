@@ -41,11 +41,11 @@ func hammer_active() -> bool:
 	return active() and state.family==&"axe" and state.version==Hammer.VERSION
 
 func spear_active() -> bool:
-	return active() and state.family==&"spear" and state.version==Spear.VERSION
+	return active() and state.family==&"spear" and Spear.is_flurry_version(state.version)
 
 static func duration(family: StringName,version: int) -> float:
 	if version==Hammer.VERSION: return Hammer.WINDUP
-	if version==Spear.VERSION: return Spear.DURATION
+	if Spear.is_flurry_version(version): return Spear.duration(version)
 	return float(DATA[family].windup)
 
 func windup() -> float:
@@ -53,7 +53,7 @@ func windup() -> float:
 
 func begin(family: StringName, direction: Vector2,version:=1) -> bool:
 	if state.cooldown>0.0 or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
-	if version!=1 and not (version==Hammer.VERSION and family==&"axe") and not (version==Spear.VERSION and family==&"spear"): return false
+	if version!=1 and not (version==Hammer.VERSION and family==&"axe") and not (Spear.is_flurry_version(version) and family==&"spear"): return false
 	var length:=duration(family,version)
 	state={"version":version,"remaining":length,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}
 	return true
@@ -74,8 +74,8 @@ func advance(delta: float) -> Dictionary:
 	if active():
 		var previous: float=state.remaining
 		state.remaining=maxf(0.0,previous-delta)
-		if state.family==&"spear" and state.version==Spear.VERSION:
-			var hits:=Spear.contacts(previous,state.remaining)
+		if state.family==&"spear" and Spear.is_flurry_version(state.version):
+			var hits:=Spear.contacts(previous,state.remaining,state.version)
 			if not hits.is_empty(): impact={"family":state.family,"direction":state.direction,"version":state.version,"hits":hits}
 			if state.remaining<=EPS: cancel()
 		elif state.remaining<=EPS:
@@ -85,12 +85,12 @@ func advance(delta: float) -> Dictionary:
 	return impact
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Hammer.VERSION,Spear.VERSION]: return false
+	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Hammer.VERSION,Spear.VERSION,Spear.SLOW_VERSION]: return false
 	for key in ["remaining","cooldown"]:
 		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
 	if not data.get("direction") is Vector2 or not data.direction.is_finite(): return false
 	if typeof(data.get("family"))!=TYPE_STRING_NAME or data.remaining<0.0 or data.cooldown<=0.0 or data.cooldown>COOLDOWN: return false
 	if data.remaining==0.0: return data.version==1 and data.family==&"" and data.direction==Vector2.ZERO
-	if not DATA.has(data.family) or (data.version==Hammer.VERSION and data.family!=&"axe") or (data.version==Spear.VERSION and data.family!=&"spear"): return false
+	if not DATA.has(data.family) or (data.version==Hammer.VERSION and data.family!=&"axe") or (Spear.is_flurry_version(data.version) and data.family!=&"spear"): return false
 	var windup:=duration(data.family,data.version)
 	return data.remaining<=windup and absf(data.direction.length()-1.0)<0.001 and absf(data.cooldown-data.remaining-(COOLDOWN-windup))<0.00001

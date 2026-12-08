@@ -45,6 +45,8 @@ func timing(rate: int) -> void:
 	press(n,KEY_V); press(n,KEY_Q); press(n,KEY_SPACE)
 	await step(n,1)
 	expect(n.combat._pending_weapon==&"spear" and not n.combat.special.active() and not n.dodge.active(),"normal commitment bypass")
+	expect(not n.combat.spear_buffer_aim.is_zero_approx(),"second press buffered without early cost")
+	n.combat.discard_spear_buffer()
 	await step(n,1)
 	expect(n.combat._pending_weapon==&"" and n.player.combat_pose().action==&"spear_recover","normal contact tick")
 	expect(is_equal_approx(n.combat.resources.state.stamina,91.0),"normal double charge")
@@ -67,11 +69,11 @@ func timing(rate: int) -> void:
 		var saved: Dictionary=n._snapshot.capture(n)
 		n=await roundtrip(n,"08e2c-spear-focus")
 		expect(n._snapshot.capture(n)==saved and n.player.combat_pose()==pose,"Q load restore")
-	await step(n,8)
+	await step(n,13)
 	expect(n.combat.special.spear_active(),"early focused contact")
 	await step(n,1)
 	expect(n.combat.special.spear_active() and n.player.combat_pose().action==&"spear_flurry","first contact retains committed flurry")
-	await step(n,19)
+	await step(n,25)
 	pose=n.player.combat_pose()
 	expect(n.combat.spear_focus_recovering() and not n.combat.special.active() and pose.action==&"spear_focus_recover" and pose.hand.x>30.0,"Q contact pose")
 	expect(is_equal_approx(n.combat._attack_cooldown,Special.SPEAR_RECOVERY),"Q recovery clock")
@@ -86,11 +88,12 @@ func timing(rate: int) -> void:
 	Input.action_release(&"move_left"); Input.action_release(&"run")
 	var recover_distance: float=origin.x-n.player.position.x
 	expect(absf(recover_distance-6.0*n.progression.walk_speed()*0.80/60.0)<0.2 and not n.player.running and n.player.facing==Vector2.RIGHT,"Q recovery walking")
-	expect(absf(n.combat.resources.state.stamina-84.0)<0.05 and not n.combat.can_switch_weapon(),"Q recovery attack or switch")
+	var expected_stamina:=82.0+(53.0/60.0-0.60)*20.0
+	expect(absf(n.combat.resources.state.stamina-expected_stamina)<0.05 and not n.combat.can_switch_weapon(),"Q recovery attack or switch")
 	# Unlike the heavy axe, allow a funded roll after spear contact.
 	# The original cooldown must remain; no refund or repeated hit.
 	press(n,KEY_V); await step(n,1)
-	expect(n.dodge.active() and absf(n.combat.resources.state.stamina-66.0)<0.05,"post-contact escape not funded correctly")
+	expect(n.dodge.active() and absf(n.combat.resources.state.stamina-(expected_stamina-18.0))<0.05,"post-contact escape not funded correctly")
 	expect(n.combat._attack_cooldown>0.0 and n.player.combat_pose().roll,"roll bypassed attack recovery")
 	await step(n,180)
 	expect(n.combat.resources.full() and n.combat.can_switch_weapon() and n.world_audit().valid,"recovery or world audit")
@@ -193,7 +196,16 @@ func model_flurry() -> void:
 	expect(model.advance(1.0).is_empty(),"no repeat")
 	model.reset()
 	expect(model.begin(&"spear",Vector2.RIGHT,Spear.VERSION),"large-delta start")
-	expect(model.advance(0.60).get("hits",[])==[1,2,3],"large-delta contacts all once")
+	expect(model.advance(0.60).get("hits",[])==[1,2,3],"historical v3 large-delta contacts all once")
+	model.reset()
+	expect(model.begin(&"spear",Vector2.RIGHT,Spear.SLOW_VERSION) and Special.validate(model.state),"new v4 slow commitment")
+	expect(model.advance(0.36).is_empty(),"no early v4 contact")
+	expect(model.advance(0.004).get("hits",[])==[1],"v4 first contact")
+	expect(model.advance(0.208).get("hits",[])==[2],"v4 second contact")
+	expect(model.advance(0.208).get("hits",[])==[3] and not model.active(),"v4 third contact")
+	model.reset()
+	expect(model.begin(&"spear",Vector2.RIGHT,Spear.SLOW_VERSION),"v4 large-delta start")
+	expect(model.advance(0.78).get("hits",[])==[1,2,3],"v4 all contacts exactly once")
 	for aim in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN,Vector2(1,1).normalized()]:
 		var first:=Pose.spear(&"spear_flurry",aim,0.28/Spear.DURATION)
 		var retract:=Pose.spear(&"spear_flurry",aim,0.345/Spear.DURATION)
@@ -220,7 +232,7 @@ func flurry_disk(rate: int) -> void:
 	n.combat.test_enemy_attacks=true
 	n.combat.test_enemy_survive=true
 	var hp: int=enemy.hp
-	press(n,KEY_Q); await step(n,16)
+	press(n,KEY_Q); await step(n,21)
 	expect(enemy.hp==hp and n.combat.spear_bleeds.is_empty(),"no damage before first x"+str(rate))
 	await step(n,1)
 	expect(enemy.hp==hp-1 and n.combat.special.spear_active() and is_equal_approx(float(n.combat.spear_bleeds.get(enemy.id,0.0)),Spear.BLEED_DURATION),"first real thrust plus bleed")
@@ -238,13 +250,13 @@ func flurry_disk(rate: int) -> void:
 		n.combat.test_enemy_attacks=true
 		n.combat.test_enemy_survive=true
 		expect(enemy.hp==hp-1 and enemy.actor.spear_bleed_remaining>0.0 and n._snapshot.capture(n)==saved,"resume first contact without replay")
-	await step(n,9)
+	await step(n,12)
 	expect(enemy.hp==hp-1,"second not early")
 	await step(n,1)
 	expect(enemy.hp==hp-2 and float(n.combat.spear_bleeds.get(enemy.id,0.0))<Spear.BLEED_DURATION,"second contact no bleed refresh")
-	await step(n,9)
+	await step(n,12)
 	expect(enemy.hp==hp-4 and not n.combat.special.active() and n.combat.spear_focus_recovering(),"third stronger contact")
-	await step(n,25)
+	await step(n,19)
 	expect(enemy.hp==hp-4,"no premature periodic damage")
 	await step(n,1)
 	expect(enemy.hp==hp-5,"first periodic point")
@@ -291,30 +303,153 @@ func flurry_geometry() -> void:
 	shape.shape=rect; wall.add_child(shape); scene.add_child(wall)
 	await physics_frame; await physics_frame
 	expect(c.begin_special(Vector2.RIGHT),"new wall Q")
-	c.tick(0.60)
+	c.tick(0.78)
 	expect(front.hp==10 and stone.hp==18 and rear.hp==6 and c.spear_bleeds.is_empty(),"all three blocked by wall")
 	wall.free(); await physics_frame; await physics_frame
 	settle(c)
 	expect(c.begin_special(Vector2.RIGHT),"new independent contact Q")
-	c.tick(0.28)
+	c.tick(0.364)
 	expect(front.hp==9 and stone.hp==18 and rear.hp==6 and c.spear_bleeds.has(front.id),"nearest single target")
 	place(front,p.position+Vector2(0,80))
-	c.tick(0.16)
+	c.tick(0.208)
 	expect(front.hp==9 and stone.hp==17 and c.spear_bleeds.size()==1,"second reevaluates physical position, boss immune")
-	c.tick(0.16)
+	c.tick(0.208)
 	expect(stone.hp==14 and rear.hp==6,"tip finisher, rear untouched")
 	c.clear_spear_bleed(front.id)
 	expect(c.spear_bleeds.is_empty() and front.actor.spear_bleed_remaining==0.0,"clear presentation and status")
+	settle(c)
+	place(front,p.position+Vector2(76,0))
+	place(stone,p.position+Vector2(100,0))
+	await physics_frame; await physics_frame
+	var before: int=front.hp
+	c.attack(Vector2.RIGHT)
+	c.tick(0.12)
+	expect(front.hp==before,"first thrust cannot reach 76")
+	c.attack(Vector2.RIGHT)
+	c.tick(0.18)
+	expect(c.spear_finish_active() and c._pending_weapon==&"spear","second starts at visible end")
+	c.attack(Vector2.LEFT)
+	c.tick(0.19)
+	expect(front.hp==before-3 and rear.hp==6 and c.spear_bleeds.is_empty(),"second reaches 76, single target, no bleed or third")
+	settle(c)
+	expect(front.hp==before-3 and c.spear_buffer_aim==Vector2.ZERO,"no automatic third")
 	scene.free(); await process_frame
+
+func click(n: Node,aim: Vector2) -> void:
+	var event:=InputEventMouseButton.new()
+	event.button_index=MOUSE_BUTTON_LEFT
+	event.pressed=true
+	event.position=n.get_canvas_transform()*(n.player.position+Combat.AIM_OFFSET+aim*100.0)
+	n._unhandled_input(event)
+
+func combo_disk(rate: int) -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"spear"),"combo owned spear")
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact(); await step(n,2)
+	n.clock.rate=rate
+	var enemy: Dictionary=n.combat.threats[4]
+	n.player.position=enemy.actor.position+Vector2(0,32)
+	n._activate_player_camera()
+	n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true; n.combat.test_enemy_survive=true
+	var hp: int=enemy.hp
+	click(n,Vector2.UP); await step(n,4)
+	expect(enemy.hp==hp,"first not early")
+	click(n,Vector2.UP); await step(n,1)
+	expect(n.combat.spear_buffer_aim.dot(Vector2.UP)>0.99 and is_equal_approx(n.combat.resources.state.stamina,91.0),"early second queued free")
+	await step(n,3)
+	expect(enemy.hp==hp-2,"first actual contact")
+	if rate==1:
+		var queued: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"spear-uncommitted-second")
+		enemy=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true; n.combat.test_enemy_survive=true
+		expect(n._snapshot.capture(n)==queued and n.combat.spear_buffer_aim==Vector2.ZERO,"no saved input")
+		click(n,Vector2.UP); await step(n,1)
+	var waited:=0
+	for i in range(12):
+		if n.combat.spear_finish_active(): break
+		expect(n.player.combat_pose().action==&"spear_recover","no idle gap inside requested chain")
+		await step(n,1)
+		waited+=1
+	expect(n.combat.spear_finish_active() and n.player.combat_pose().action==&"spear_finish_load" and waited<=10,"two clicks chain immediately")
+	if not n.combat.spear_finish_active():
+		n.free(); await process_frame; return
+	expect(is_equal_approx(n.combat.resources.state.stamina,80.0),"second costs exactly 11")
+	var origin: Vector2=n.player.position
+	Input.action_press(&"move_down")
+	click(n,Vector2.RIGHT); await step(n,4)
+	Input.action_release(&"move_down")
+	expect(n.player.position.y>origin.y and n.player.facing.dot(Vector2.UP)>0.99 and n.combat.spear_buffer_aim==Vector2.ZERO,"retreat and no retarget/third")
+	if rate==1:
+		var committed: Dictionary=n._snapshot.capture(n)
+		var bad: Dictionary=committed.duplicate(true)
+		bad.combat.pending_direction=Vector2.RIGHT
+		expect(not n._snapshot.validate(bad).ok,"forged committed second direction")
+		bad=committed.duplicate(true); bad.combat.pending_time+=0.01
+		expect(not n._snapshot.validate(bad).ok,"forged committed clock")
+		var pose: Dictionary=n.player.combat_pose()
+		n=await roundtrip(n,"spear-committed-second")
+		enemy=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true; n.combat.test_enemy_survive=true
+		expect(n._snapshot.capture(n)==committed and n.player.combat_pose()==pose,"exact committed pose and cost")
+	await step(n,6)
+	expect(enemy.hp==hp-2,"second not early")
+	await step(n,1)
+	expect(enemy.hp==hp-5 and n.player.combat_pose().action==&"spear_finish_recover" and n.combat.spear_bleeds.is_empty(),"second contact no bleed")
+	if rate==1:
+		var after: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"spear-second-recovery")
+		enemy=n.combat.threats[4]
+		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true; n.combat.test_enemy_survive=true
+		expect(n._snapshot.capture(n)==after,"second contact save no replay")
+	await step(n,180)
+	expect(enemy.hp==hp-5 and n.combat.resources.full() and n.combat.can_switch_weapon() and n.world_audit().valid,"exactly two contacts and recovery")
+	n.free(); await process_frame
+
+func combo_pose() -> void:
+	for aim in [Vector2.RIGHT,Vector2.UP,Vector2.LEFT,Vector2.DOWN]:
+		var first:=Pose.spear(&"spear_recover",aim,1.0)
+		var start:=Pose.spear(&"spear_finish_load",aim,0.0)
+		var contact:=Pose.spear(&"spear_finish_load",aim,1.0)
+		var recovery:=Pose.spear(&"spear_finish_recover",aim,0.0)
+		for key in ["hand","support_hand","body"]:
+			expect(first[key].distance_to(start[key])<0.001,"ordinary join "+key)
+			expect(contact[key].distance_to(recovery[key])<0.001,"extended contact join "+key)
+		expect((contact.hand-first.hand).dot(aim)>25.0,"extended thrust distinguishable")
+
+func late_and_unfunded() -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"spear"),"late fixture")
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.RIGHT
+	await step(n,2)
+	press(n,KEY_SPACE); await step(n,22)
+	expect(not n.combat.spear_finish_active() and n.combat._effect.time_left<=Spear.EPS and n.combat._attack_cooldown>0.0,"single attack no automatic second")
+	press(n,KEY_SPACE); await step(n,1)
+	expect(n.combat.spear_finish_active() and is_equal_approx(n.combat.resources.state.stamina,80.0),"late deliberate press accepted")
+	await step(n,180)
+	var resources=n.combat.resources
+	expect(resources.spend_stamina(85.0),"unfunded fixture")
+	press(n,KEY_SPACE); await step(n,3)
+	press(n,KEY_SPACE); await step(n,25)
+	expect(not n.combat.spear_finish_active() and n.combat.spear_buffer_aim==Vector2.ZERO and is_equal_approx(resources.state.stamina,6.0),"unfunded follow-up no extra cost")
+	n.free(); await process_frame
 
 func run() -> void:
 	model_flurry()
+	combo_pose()
 	for rate in [1,2,4]:
 		await timing(rate)
 		await flurry_disk(rate)
+		await combo_disk(rate)
+	await late_and_unfunded()
 	await arena()
 	await flurry_geometry()
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real shop and input, three independent contacts, bounded bleed, active and periodic disk resume, legacy spear geometry and mastery, new wall and retarget rejection"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real shop and input, three independent contacts, bounded bleed, active and periodic disk resume, legacy spear geometry and mastery, two-click spear combo, old/new Q clocks, wall and retarget rejection"}
 	print("CARLOS_PLAYER_SPEAR ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

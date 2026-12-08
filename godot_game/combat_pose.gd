@@ -160,6 +160,7 @@ static func hammer(action: StringName,aim: Vector2,progress: float) -> Dictionar
 # extension is visual only; combat supplies the true range and hit.
 static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	if action==&"spear_flurry": return spear_flurry(aim,progress)
+	if action in [&"spear_finish_load",&"spear_finish_recover"]: return spear_finish(action,aim,progress)
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var focused:=action in [&"spear_focus_load",&"spear_focus_recover"]
@@ -177,6 +178,31 @@ static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary
 		extension=lerpf(34.0 if focused else 23.0,9.0,settle)
 		p.body=d*(4.0 if focused else 2.5)*(1.0-settle)
 	p.hand=Vector2(0,-11)+d*extension
+	p.support_hand=p.hand-d*8.0
+	p.weapon_angle=d.angle()
+	return p
+
+# Normal follow-up starts at the previous neutral recovery pose, draws
+# back and fully extends at committed contact. No movement of collision body.
+static func spear_finish(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var p:=sample(IDLE,d,0.0)
+	p.action=action
+	p.spear_focused=false
+	var extension:=9.0
+	var shift:=0.0
+	if action==&"spear_finish_load":
+		var pull:=smoothstep(0.0,0.55,t)
+		var thrust:=smoothstep(0.55,1.0,t)
+		extension=lerpf(lerpf(9.0,-5.0,pull),35.0,thrust)
+		shift=lerpf(-3.0*pull,5.0,thrust)
+	else:
+		var settle:=smoothstep(0.10,1.0,t)
+		extension=lerpf(35.0,9.0,settle)
+		shift=5.0*(1.0-settle)
+	p.hand=Vector2(0,-11)+d*extension
+	p.body=d*shift
 	p.support_hand=p.hand-d*8.0
 	p.weapon_angle=d.angle()
 	return p

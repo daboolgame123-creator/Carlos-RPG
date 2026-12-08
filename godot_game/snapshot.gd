@@ -166,6 +166,8 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_COMBAT_INVALID")
 	if not preload("res://hammer_action.gd").valid_finish(state.combat):
 		return _bad("SNAPSHOT_HAMMER_FINISH_INVALID")
+	if not preload("res://spear_action.gd").valid_finish(state.combat):
+		return _bad("SNAPSHOT_SPEAR_FINISH_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	if state.extensions.has(&"recovery") and not Recovery.validate(state.extensions[&"recovery"]):
@@ -397,6 +399,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
 	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
+	game.combat.discard_spear_buffer()
 	game.combat.goblin_poise.states=state.extensions.get(&"goblin_poise",{}).duplicate(true)
 	game.combat.hammer_stuns=state.extensions.get(&"hammer_stuns",{}).duplicate()
 	game.combat.spear_bleeds=state.extensions.get(&"spear_bleeds",{}).duplicate()

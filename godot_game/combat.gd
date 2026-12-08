@@ -209,6 +209,7 @@ func equip(id: StringName) -> bool:
 	if not armory.equip(id):
 		return false
 	discard_hammer_buffer()
+	discard_spear_buffer()
 	weapon_id = armory.equipped_family()
 	_effect.advance(0.0, weapon_id, player.facing)
 	sync_combat_presentation()
@@ -259,6 +260,37 @@ func _start_hammer_finish() -> void:
 	player_attacked.emit()
 	sync_combat_presentation()
 
+# Spear input buffer is transient, independent of the hammer.
+var spear_buffer_aim:=Vector2.ZERO
+var spear_first_tail:=false
+
+func discard_spear_buffer() -> void:
+	spear_buffer_aim=Vector2.ZERO
+	spear_first_tail=false
+
+func spear_finish_active() -> bool:
+	return weapon_id==&"spear" and is_instance_valid(_effect) and _effect.time_left>0.0 and Spear.finish_effect(_effect._attack,_effect._duration)
+
+func _spear_buffer_open() -> bool:
+	return weapon_id==&"spear" and _attack_cooldown>0.0 and _pending_weapon in [&"", &"spear"] and _effect._attack==&"spear" and _effect._tell>0.0 and (_effect.time_left>0.0 or spear_first_tail) and not Spear.finish_effect(_effect._attack,_effect._duration) and not player.dodging
+
+func _start_spear_finish() -> void:
+	var aim:=spear_buffer_aim
+	discard_spear_buffer()
+	if aim.is_zero_approx() or player.hp<=0 or player.mounted or player.dodging or guard.active() or special.active() or weapon_id!=&"spear" or armory.equipped_family()!=&"spear" or _pending_weapon!=&"": return
+	if not resources.spend_stamina(Spear.FINISH_COST):
+		resource_rejected()
+		return
+	var profile:=Spear.finish_profile(weapon_profile(&"spear"))
+	player.face_aim(aim)
+	_attack_cooldown=profile.cooldown
+	_pending_weapon=&"spear"
+	_pending_direction=aim
+	_pending_time=profile.windup
+	_effect.begin(&"spear",aim,profile.animation,profile.windup,profile.range)
+	player_attacked.emit()
+	sync_combat_presentation()
+
 var sword_combo := SwordCombo.new()
 
 func resource_rejected() -> void:
@@ -281,7 +313,7 @@ func committed_heading() -> Vector2:
 	return Vector2.ZERO
 
 func can_switch_weapon() -> bool:
-	return hammer_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
+	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
@@ -306,14 +338,17 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		return
 	if _attack_cooldown>0.0:
 		if _hammer_buffer_open() and hammer_buffer_aim.is_zero_approx(): hammer_buffer_aim=aim
+		if _spear_buffer_open() and spear_buffer_aim.is_zero_approx(): spear_buffer_aim=aim
 		return
 	discard_hammer_buffer()
+	discard_spear_buffer()
 	if not resources.spend_stamina(Resources.normal_attack_cost(weapon_id)):
 		resource_rejected()
 		return
 	player.facing = aim
 	_attack_cooldown = weapon.cooldown
 	hammer_first_tail=weapon_id==&"axe"
+	spear_first_tail=weapon_id==&"spear"
 	player_attacked.emit()
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
 	sync_combat_presentation()
@@ -361,6 +396,7 @@ func can_roll_during_attack() -> bool:
 
 func commit_roll_cancel() -> void:
 	discard_hammer_buffer()
+	discard_spear_buffer()
 	# Called only after a valid, funded roll starts. Do not refund stamina,
 	# rewind damage or shorten the original remaining attack cooldown.
 	if not sword_combo.can_roll_cancel(): return
@@ -388,6 +424,7 @@ func spear_focus_recovering() -> bool:
 	return weapon_id==&"spear" and _effect._attack==&"spear" and _effect._tell==0.0 and _effect.time_left>0.0
 
 func spear_movement_factor() -> float:
+	if spear_finish_active(): return Spear.FINISH_MOVE
 	if weapon_id==&"spear" and (_pending_weapon==&"spear" or spear_focus_recovering()): return 0.80
 	return 1.0
 
@@ -447,7 +484,7 @@ func begin_special(aim: Vector2) -> bool:
 	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
-	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.VERSION if weapon_id==&"spear" else 1)
+	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.SLOW_VERSION if weapon_id==&"spear" else 1)
 	if not special.begin(weapon_id,aim,version): return false
 	resources.spend_stamina(cost)
 	player.facing=special.state.direction
@@ -495,10 +532,10 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	if weapon_id==&"spear" and special.active() and special.state.family==&"spear":
 		player.set_spear_presentation(&"spear_flurry" if special.spear_active() else &"spear_focus_load",special.state.direction,special_t)
 	elif weapon_id==&"spear" and _pending_weapon==&"spear":
-		player.set_spear_presentation(&"spear_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
+		player.set_spear_presentation(&"spear_finish_load" if spear_finish_active() else &"spear_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
 	elif weapon_id==&"spear" and _effect._attack==&"spear" and _effect.time_left>0.0:
 		var settle:=maxf(0.001,_effect._duration-_effect._tell)
-		player.set_spear_presentation(&"spear_focus_recover" if spear_focus_recovering() else &"spear_recover",_effect._direction,1.0-_effect.time_left/settle)
+		player.set_spear_presentation(&"spear_finish_recover" if spear_finish_active() else (&"spear_focus_recover" if spear_focus_recovering() else &"spear_recover"),_effect._direction,1.0-_effect.time_left/settle)
 	else:
 		player.set_spear_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"dagger" and special.active() and special.state.family==&"dagger":
@@ -695,10 +732,14 @@ func tick(delta: float) -> bool:
 		_start_hammer_finish()
 	elif _attack_cooldown<=0.0:
 		hammer_first_tail=false
+	if not spear_buffer_aim.is_zero_approx() and _pending_weapon==&"" and _effect.time_left<=Spear.EPS:
+		_start_spear_finish()
+	elif _attack_cooldown<=0.0:
+		spear_first_tail=false
 	_advance_hammer_leap(delta)
 	var committed := special.advance(delta)
 	if not committed.is_empty():
-		if committed.version==Spear.VERSION: _resolve_spear_flurry(committed.direction,committed.hits)
+		if Spear.is_flurry_version(committed.version): _resolve_spear_flurry(committed.direction,committed.hits)
 		else: _resolve_special(committed.family,committed.direction,committed.version)
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)
@@ -1497,6 +1538,12 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 
 func _resolve_attack(id: StringName, aim: Vector2) -> void:
 	var weapon: Dictionary = weapon_profile(id)
+	if id==&"spear" and Spear.finish_effect(_effect._attack,_effect._duration):
+		weapon=Spear.finish_profile(weapon)
+		player.strike(weapon.range)
+		player.swing=0.0
+		_resolve_melee(id,aim,weapon)
+		return
 	if id==&"axe" and Hammer.finish_effect(_effect._attack,_effect._duration):
 		weapon=Hammer.finish_profile(weapon)
 		player.strike(weapon.range)
@@ -1735,6 +1782,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 func _clear_attacks() -> void:
 	for id in spear_bleeds.keys(): clear_spear_bleed(id)
 	discard_hammer_buffer()
+	discard_spear_buffer()
 	player.clear_sword_contact()
 	if sword_combo.active():
 		sword_combo.reset()

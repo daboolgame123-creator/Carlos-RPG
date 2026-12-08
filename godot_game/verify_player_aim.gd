@@ -90,7 +90,7 @@ func retreat_and_save(rate: int) -> void:
 	point(n,Vector2.UP)
 	Input.action_press(&"move_down")
 	key(n,KEY_Q)
-	await step(n,17)
+	await step(n,22)
 	release_all()
 	expect(enemy.hp==hp-1 and n.player.position.y>origin.y and n.combat.special.state.direction.dot(Vector2.UP)>0.99,"retreat and hit enemy with Q x"+str(rate))
 	expect(n.player.facing.dot(Vector2.UP)>0.99 and n._aim.visible,"real retreat visual facing")
@@ -103,7 +103,7 @@ func retreat_and_save(rate: int) -> void:
 		n.combat.test_enemy_attacks=true
 		n.combat.test_enemy_survive=true
 		point(n,Vector2.RIGHT)
-	await step(n,19)
+	await step(n,25)
 	expect(enemy.hp<=hp-4 and n.combat.spear_focus_recovering() and n.player.facing.dot(Vector2.UP)>0.99,"saved Q contacts retain aim x"+str(rate))
 	await step(n,200)
 	expect(n.world_audit().valid,"retreat did not alter ledger")
