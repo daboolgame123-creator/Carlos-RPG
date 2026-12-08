@@ -47,6 +47,9 @@ var _aim:=PlayerAim.new()
 const Controller=preload("res://player_controller.gd")
 var _pad:=Controller.new()
 var _pad_focus:=true
+const ControllerMenu=preload("res://controller_menu.gd")
+var _pad_menu:=ControllerMenu.new()
+var _pad_quick:=false
 var _special_pending := false
 const Resources = preload("res://combat_resources.gd")
 var _sprint_exhausted := false
@@ -323,7 +326,7 @@ func _ready() -> void:
 	_update_context(boot_mode != &"resume" or not load_result.get("ok",false))
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
-	hud.set_modal_active(_modal_open())
+	hud.set_modal_active(_modal_open() and not _pad_quick)
 	if persistence_enabled:
 		get_tree().auto_accept_quit = false
 
@@ -531,11 +534,12 @@ func _process(delta: float) -> void:
 	if not _aim_allowed(): _aim.clear()
 	if not _controller_gameplay(): _pad.suspend()
 	_poll_save()
+	_sync_pad_menu()
 	if developer_busy: return
 	if _cave_loading_phase!=0:
 		_poll_cave_loading()
 		return
-	hud.set_modal_active(_modal_open())
+	hud.set_modal_active(_modal_open() and not _pad_quick)
 	if not session_started:
 		developer_panel.show_poise_readout(false,"")
 		return
@@ -626,6 +630,50 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Controller is a second input adapter for the same authoritative
 # game actions, not a parallel combat implementation.
+# Select one visible UI scope; never navigate through a lower CanvasLayer.
+func _actual_menu_root() -> Control:
+	if developer_panel.is_open(): return developer_panel._overlay
+	if session_menu.is_open(): return session_menu._overlay
+	if mount_panel.is_open(): return mount_panel._overlay
+	if progression_panel.is_open(): return progression_panel._overlay
+	if guild_panel.is_open(): return guild_panel._overlay
+	if news_panel.is_open(): return news_panel._overlay
+	if livelihood.is_open(): return livelihood._overlay
+	if equipment.is_open(): return equipment._overlay
+	if atlas.is_open(): return atlas._overlay
+	if hud.is_market_open(): return hud._market
+	return null
+
+func _sync_pad_menu() -> void:
+	if not _pad.using_pad or not _pad_focus or _cave_loading_phase!=0 or developer_busy:
+		_pad_menu.clear()
+		return
+	var panel:=_actual_menu_root()
+	if panel!=null: _pad_quick=false
+	elif _pad_quick: panel=hud._chrome
+	var preferred: Control=null
+	if panel==session_menu._overlay:
+		if session_started and not session_menu._resume.disabled: preferred=session_menu._resume
+		elif not session_menu._continue.disabled: preferred=session_menu._continue
+		else: preferred=session_menu._new
+	elif panel==equipment._overlay: preferred=equipment._items
+	elif panel==atlas._overlay: preferred=atlas._picker
+	elif panel==hud._chrome: preferred=hud._dock_buttons.get(&"equipment")
+	_pad_menu.sync(panel,preferred)
+
+func _close_pad_quick() -> void:
+	_pad_quick=false
+	_pad_menu.clear()
+	hud.close_help()
+
+func _open_pad_quick() -> void:
+	if not _controller_gameplay(): return
+	_discard_pad_intent()
+	_aim.clear()
+	_pad_quick=true
+	hud.set_modal_active(false)
+	_sync_pad_menu()
+
 func _controller_gameplay() -> bool:
 	return _pad_focus and session_started and not _modal_open() and _cave_loading_phase==0 and player.hp>0
 
@@ -642,6 +690,7 @@ func _leave_controller() -> void:
 	if not _pad.using_pad: return
 	_discard_pad_intent()
 	_pad.use_keyboard()
+	_close_pad_quick()
 	_aim.clear()
 	hud.set_controller_mode(false)
 
@@ -651,6 +700,7 @@ func _joy_connection_changed(id: int,connected: bool) -> void:
 	if not _pad.disconnected(id): return
 	if was_pad:
 		_discard_pad_intent()
+		_close_pad_quick()
 		_aim.clear()
 		combat.guard.reset()
 		player.show_sword_guard(false,Vector2.ZERO)
@@ -676,17 +726,31 @@ func _controller_event(event: InputEvent) -> void:
 	if not was_pad:
 		_aim.clear()
 		hud.set_controller_mode(true)
+	if _cave_loading_phase!=0 or developer_busy: return
 	if action==&"dismiss" or action==&"back":
-		if _cave_loading_phase==0:
-			_discard_pad_intent()
-			_dismiss_current()
+		_discard_pad_intent()
+		if _pad_quick:
+			_close_pad_quick()
+			if action==&"dismiss" and session_started: _open_session_menu()
+		else: _dismiss_current()
+		_sync_pad_menu()
 		return
 	if not allowed:
 		_pad.suspend()
+		_sync_pad_menu()
+		match action:
+			&"menu_left": _pad_menu.move(Vector2.LEFT)
+			&"menu_right": _pad_menu.move(Vector2.RIGHT)
+			&"menu_up": _pad_menu.move(Vector2.UP)
+			&"menu_down": _pad_menu.move(Vector2.DOWN)
+			&"menu_confirm": _pad_menu.confirm()
+		# New/continue may replace this session inside the callback.
+		if is_inside_tree(): _sync_pad_menu()
 		return
 	if _aim_allowed() and not _pad.aim().is_zero_approx():
 		_aim.observe_direction(_pad.aim())
 	match action:
+		&"quick_menu": _open_pad_quick()
 		&"attack":
 			if _aim_allowed():
 				var move:=_pad.movement()
@@ -706,7 +770,9 @@ func _controller_event(event: InputEvent) -> void:
 		&"mount": _toggle_mount_panel()
 		&"previous_weapon": _cycle_owned_weapon(-1)
 		&"next_weapon": _cycle_owned_weapon(1)
-	if not _controller_gameplay(): _discard_pad_intent()
+	if not _controller_gameplay():
+		_discard_pad_intent()
+		_sync_pad_menu()
 
 func _input(event: InputEvent) -> void:
 	if not is_node_ready(): return
@@ -761,6 +827,7 @@ func _dismiss_current() -> void:
 	elif session_started: _open_session_menu()
 
 func _open_developer_panel() -> void:
+	_close_pad_quick()
 	_pad.suspend()
 	_aim.clear()
 	combat.sword_combo.discard_buffer()
@@ -902,6 +969,7 @@ func _developer_travel(id: StringName) -> void:
 	dodge.cancel()
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_close_pad_quick()
 	_pad.suspend()
 	_aim.clear()
 	_attack_pending=false
@@ -1293,6 +1361,7 @@ func _return_to_village() -> void:
 	_dodge_pending=false
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_close_pad_quick()
 	_pad.suspend()
 	_aim.clear()
 	_attack_pending = false
@@ -1404,7 +1473,7 @@ func world_audit() -> Dictionary:
 		"horse": {"source": &"finite_oak_horse", "count": 1, "owner": mount.state.owner}}
 
 func _modal_open() -> bool:
-	return developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return _pad_quick or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _player_in_combat() -> bool:
 	if combat.player_threatened(): return true
@@ -1515,6 +1584,7 @@ func _begin_cave_loading(enter: bool) -> bool:
 		return false
 	_cave_loading_enter=enter
 	_cave_loading_phase=1
+	_close_pad_quick()
 	_pad.suspend()
 	_cave_loading_presented=false
 	_cave_loading_started_usec=Time.get_ticks_usec()
@@ -1616,6 +1686,7 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 	_dodge_pending=false
 	player.show_dodge(false)
 	combat.clear_boundary_attacks()
+	_close_pad_quick()
 	_pad.suspend()
 	_aim.clear()
 	_attack_pending = false
@@ -1669,6 +1740,7 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	_close_pad_quick()
 	_pad.suspend()
 	_aim.clear()
 	developer_panel.close()
@@ -1935,6 +2007,7 @@ func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_IN: _pad_focus=true
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT and is_node_ready():
 		_pad_focus=false
+		_close_pad_quick()
 		_pad.suspend()
 		_aim.clear()
 		combat.discard_spear_buffer()

@@ -41,7 +41,7 @@ var _help_card: Panel
 var controller_mode:=false
 var _help_rows: Array[Label]=[]
 const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","F3 · الأداء    F5 · حفظ","F11 · ملء الشاشة / نافذة"]
-const PAD_HELP: Array[String]=["العصا اليسرى · حركة","العصا اليمنى · تصويب","RB · هجوم     RT · قدرة","LT · مراوغة    LB · صد","L3 · جري (اضغط باستمرار)","A · تفاعل     X · حديث","Y · حقيبة    View · أطلس","D-pad ← → · تبديل سلاح","D-pad ↑ ↓ · تطور / حصان","Menu · استراحة    B · رجوع"]
+const PAD_HELP: Array[String]=["العصا اليسرى · حركة","العصا اليمنى · تصويب","RB · هجوم     RT · قدرة","LT · مراوغة    LB · صد","L3 · جري (اضغط باستمرار)","A · تفاعل     X · حديث","Y · حقيبة    View · أطلس","D-pad ← → · تبديل سلاح","D-pad ↑ ↓ · تطور / حصان","Menu · استراحة    B · أدوات / رجوع"]
 var _dock_buttons: Dictionary[StringName, Button] = {}
 var _place: Label
 var _clock: Label

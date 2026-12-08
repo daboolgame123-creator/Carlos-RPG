@@ -96,8 +96,17 @@ func observe(event: InputEvent,gameplay: bool) -> StringName:
 	if down: return &""
 	using_pad=true
 	if button==JOY_BUTTON_START: return &"dismiss"
-	if not gameplay: return &"back" if button==JOY_BUTTON_B else &""
+	if not gameplay:
+		match button:
+			JOY_BUTTON_B: return &"back"
+			JOY_BUTTON_A: return &"menu_confirm"
+			JOY_BUTTON_DPAD_LEFT: return &"menu_left"
+			JOY_BUTTON_DPAD_RIGHT: return &"menu_right"
+			JOY_BUTTON_DPAD_UP: return &"menu_up"
+			JOY_BUTTON_DPAD_DOWN: return &"menu_down"
+		return &""
 	match button:
+		JOY_BUTTON_B: return &"quick_menu"
 		JOY_BUTTON_RIGHT_SHOULDER: return &"attack"
 		JOY_BUTTON_LEFT_SHOULDER:
 			guard_held=true

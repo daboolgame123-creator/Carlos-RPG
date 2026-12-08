@@ -1,6 +1,7 @@
 extends "res://verify_cave_guardian.gd"
 const Controller=preload("res://player_controller.gd")
 const Aim=preload("res://player_aim.gd")
+const Menu=preload("res://controller_menu.gd")
 var observations: Array[Dictionary]=[]
 
 func axis_event(axis: int,value: float,device:=0) -> InputEventJoypadMotion:
@@ -52,7 +53,8 @@ func model() -> void:
 	p.observe(axis_event(JOY_AXIS_LEFT_X,0.61),true)
 	expect(p.movement().is_equal_approx(Vector2(0.5,0)),"neutral rearmed")
 	expect(p.observe(button_event(JOY_BUTTON_B,true),false)==&"back","modal back")
-	expect(p.observe(button_event(JOY_BUTTON_A,true),false)==&"","modal interact blocked")
+	expect(p.observe(button_event(JOY_BUTTON_A,true),false)==&"menu_confirm","modal A is confirm, not interact")
+	expect(p.observe(button_event(JOY_BUTTON_DPAD_LEFT,true),false)==&"menu_left","modal direction, not weapon switching")
 	expect(p.disconnected(0) and not p.using_pad and p.device==-1 and p.movement()==Vector2.ZERO,"disconnect clears state")
 	var a:=Aim.new()
 	a.observe_direction(Vector2(0,-0.7))
@@ -215,12 +217,133 @@ func cave_and_save(rate: int) -> void:
 	observations.append({"rate":rate,"retreat_distance":n.player.position.distance_to(origin),"damage":hp-enemy.hp})
 	n.free(); await process_frame
 
+func menu_model() -> void:
+	var panel:=Control.new()
+	panel.size=Vector2(400,250)
+	root.add_child(panel)
+	var first:=Button.new()
+	first.position=Vector2(20,20); first.size=Vector2(80,30); panel.add_child(first)
+	var disabled:=Button.new()
+	disabled.position=Vector2(120,20); disabled.size=Vector2(80,30); disabled.disabled=true; panel.add_child(disabled)
+	var last:=Button.new()
+	last.position=Vector2(220,20); last.size=Vector2(80,30); panel.add_child(last)
+	var list:=ItemList.new()
+	list.position=Vector2(220,80); list.size=Vector2(100,100); panel.add_child(list)
+	for title in ["one","blocked","three"]: list.add_item(title)
+	list.set_item_disabled(1,true)
+	list.select(0)
+	var activated: Array[int]=[0,0]
+	first.pressed.connect(func() -> void: activated[0]+=1)
+	last.pressed.connect(func() -> void: activated[1]+=1)
+	var n:=Menu.new()
+	await process_frame
+	n.sync(panel,first)
+	expect(n.current==first and n.ring.visible and disabled not in n.choices(),"enabled scoped selection and visible ring")
+	expect(n.move(Vector2.RIGHT) and n.current==last,"direction skips disabled")
+	expect(n.confirm() and activated==[0,1],"confirm invokes exactly selected button")
+	expect(n.move(Vector2.DOWN) and n.current==list,"direction reaches list")
+	expect(n.move(Vector2.DOWN) and list.get_selected_items()==PackedInt32Array([2]),"list skips disabled row")
+	expect(n.move(Vector2.UP) and list.get_selected_items()==PackedInt32Array([0]),"list reverse")
+	list.hide()
+	n.sync(panel)
+	expect(n.current!=list and n.ring.visible,"hidden target automatically replaced")
+	last.disabled=true
+	n.sync(panel)
+	expect(n.current==first and disabled not in n.choices() and last not in n.choices(),"newly disabled buttons excluded")
+	panel.hide(); n.sync(panel)
+	expect(n.root==null and n.current==null and n.ring==null,"closed scope clears focus")
+	panel.free(); await process_frame
+
+func menu_play() -> void:
+	var n=game()
+	n._pad_focus=true
+	n.clock.hours=7.7
+	n.player.position=Vector2(354,274)
+	n.residents[&"salma"].unbind()
+	n.residents[&"salma"].position=n.residents[&"salma"].definition.route[-1]
+	n.residents[&"salma"]._waypoint=n.residents[&"salma"].definition.route.size()-1
+	var before_copper: int=n.trade.player[&"copper"]
+	var merchant_copper: int=n.trade.villages[&"oak"].merchant_copper
+	tap(n,JOY_BUTTON_Y)
+	expect(n.equipment.is_open() and n._pad_menu.root==n.equipment._overlay and n._pad_menu.current==n.equipment._items,"Y opens focused inventory")
+	expect(n._pad_menu.ring.visible and n.equipment._equip_button not in n._pad_menu.choices(),"current equipped button disabled")
+	tap(n,JOY_BUTTON_DPAD_UP)
+	expect(n._pad_menu.current==n.equipment._tabs[&"oak"],"direction from owned list reaches merchant tab")
+	tap(n,JOY_BUTTON_A)
+	expect(n.equipment._owner==&"oak" and n.trade.player[&"copper"]==before_copper,"tab confirm does not buy")
+	n.equipment.select_item(&"oak_sword")
+	expect(not n.equipment._buy_button.disabled,"legal item purchase available")
+	# Focus fixture is deliberate; all activation still enters via native A.
+	n._pad_menu._select(n.equipment._buy_button)
+	n._input(button_event(JOY_BUTTON_A,true))
+	expect(n.armory.state.owners[&"oak_sword"]==&"player" and n.trade.player[&"copper"]==before_copper-12 and n.trade.villages[&"oak"].merchant_copper==merchant_copper+12,"controller uses actual purchase and finite ledger")
+	var cash: int=n.trade.player[&"copper"]
+	n._input(button_event(JOY_BUTTON_A,true))
+	n._input(button_event(JOY_BUTTON_A,false))
+	expect(n.trade.player[&"copper"]==cash and n.economy.ledger[-1].details.item==&"oak_sword","held confirm no duplicate transaction")
+	n._pad_menu._select(n.equipment._tabs[&"player"])
+	tap(n,JOY_BUTTON_A)
+	expect(n.equipment._owner==&"player","owned tab")
+	n._pad_menu._select(n.equipment._items)
+	var old: StringName=n.armory.state.equipped
+	if n.equipment._selected!=&"oak_sword":
+		tap(n,JOY_BUTTON_DPAD_DOWN)
+	expect(n.equipment._selected==&"oak_sword" and n.armory.state.equipped==old,"selecting item does not equip automatically")
+	n._pad_menu._select(n.equipment._equip_button)
+	tap(n,JOY_BUTTON_A)
+	expect(n.armory.state.equipped==&"oak_sword","explicit equip uses existing callback")
+	tap(n,JOY_BUTTON_B)
+	expect(not n.equipment.is_open() and n._pad_menu.root==null,"B closes inventory and clears selection")
+	tap(n,JOY_BUTTON_BACK)
+	expect(n.atlas.is_open() and n._pad_menu.root==n.atlas._overlay,"atlas focus isolated")
+	expect(n.hud._speed_button not in n._pad_menu.choices(),"hidden HUD cannot receive menu confirmation")
+	if n.atlas._picker.item_count>0 and not n.atlas._picker.is_item_disabled(0):
+		n._pad_menu._select(n.atlas._picker)
+		tap(n,JOY_BUTTON_A)
+		expect(n.atlas._selected!=&"","atlas selection callback")
+	tap(n,JOY_BUTTON_B)
+	tap(n,JOY_BUTTON_DPAD_UP)
+	expect(n.progression_panel.is_open() and n._pad_menu.root==n.progression_panel._overlay,"progression scoped")
+	expect(n.progression_panel._confirm not in n._pad_menu.choices(),"no points without selection cannot confirm")
+	tap(n,JOY_BUTTON_B)
+	tap(n,JOY_BUTTON_DPAD_DOWN)
+	expect(n.mount_panel.is_open() and n._pad_menu.root==n.mount_panel._overlay,"horse panel scoped")
+	tap(n,JOY_BUTTON_B)
+	tap(n,JOY_BUTTON_B)
+	expect(n._pad_quick and n._modal_open() and n._pad_menu.root==n.hud._chrome,"B opens HUD command navigation")
+	var origin: Vector2=n.player.position
+	axis(n,JOY_AXIS_LEFT_X,1.0)
+	tap(n,JOY_BUTTON_RIGHT_SHOULDER)
+	await step(n,2)
+	expect(n.player.position.distance_to(origin)<0.1 and n.combat._attack_cooldown<=0.0,"HUD focus suppresses combat and movement")
+	axis(n,JOY_AXIS_LEFT_X,0.0)
+	var rate: int=n.clock.rate
+	n._pad_menu._select(n.hud._speed_button)
+	tap(n,JOY_BUTTON_A)
+	expect(n.clock.rate!=rate and n._pad_quick,"HUD speed uses original action")
+	n._pad_menu._select(n.hud._dock_buttons[&"equipment"])
+	tap(n,JOY_BUTTON_A)
+	expect(n.equipment.is_open() and not n._pad_quick and n._pad_menu.root==n.equipment._overlay,"HUD to modal transfers scope")
+	tap(n,JOY_BUTTON_B)
+	tap(n,JOY_BUTTON_START)
+	expect(n.session_menu.is_open() and n._pad_menu.current==n.session_menu._resume,"pause defaults to safe resume")
+	tap(n,JOY_BUTTON_A)
+	expect(not n.session_menu.is_open() and n._pad_menu.root==null,"A resumes, does not interact")
+	tap(n,JOY_BUTTON_B)
+	var saved: Dictionary=n._snapshot.capture(n)
+	expect(n._snapshot.validate(saved).ok and n.world_audit().valid,"menu navigation preserves save and world ledger")
+	n=await roundtrip(n,"controller-menu")
+	expect(not n._pad.using_pad and not n._pad_quick and n._pad_menu.root==null and n._snapshot.capture(n)==saved,"UI focus not persisted")
+	n.free(); await process_frame
+
 func run() -> void:
 	model()
+	await menu_model()
+	await menu_play()
 	for family in [&"sword",&"axe",&"spear",&"bow",&"dagger"]: await family_check(family)
 	await boundaries()
 	for rate in [1,2,4]: await cave_and_save(rate)
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"method":"synthetic native Joypad events routed through gameplay input; analog deadzone, all five families, trigger edges, mode switching, focus and disconnect, pause and save; not hardware acceptance"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"method":"synthetic native Joypad events routed through gameplay input; analog deadzone, all five families, trigger edges, mode switching, focus and disconnect, pause and save; real modal focus, disabled controls, item lists, owned transactions and HUD navigation; not hardware acceptance"}
 	print("CARLOS_PLAYER_CONTROLLER ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):
