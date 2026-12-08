@@ -644,7 +644,7 @@ func _developer_action(id: StringName) -> void:
 			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
 			_refresh_poise_readout()
 		&"grant_weapons":
-			var added:=armory.grant_test_weapons()
+			var added: int=armory.grant_test_weapons()
 			_update_inventory()
 			var note: String="أضيفت %d أسلحة إلى الحقيبة دون شراء." % added if added>0 else "جميع أنواع الأسلحة متاحة في حقيبتك."
 			if cave_playtest: note+=" · جلسة دون حفظ."

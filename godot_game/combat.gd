@@ -183,6 +183,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 		if active and not is_instance_valid(actor) and (lifecycle == null or lifecycle.spawned(threat.id)):
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
+			clear_hammer_stun(threat.id)
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
 			if threat.kind==&"goblin" and threat.step_clock in [GoblinTactics.RUSH,GoblinTactics.CHAIN_PENDING]:
@@ -219,6 +220,8 @@ const Resources = preload("res://combat_resources.gd")
 var resources := Resources.new()
 const SwordCombo = preload("res://sword_combo.gd")
 const SwordSweep = preload("res://sword_sweep.gd")
+const Hammer=preload("res://hammer_action.gd")
+var hammer_stuns: Dictionary={}
 var sword_combo := SwordCombo.new()
 
 func resource_rejected() -> void:
@@ -322,7 +325,9 @@ func axe_focus_recovering() -> bool:
 func axe_movement_factor() -> float:
 	if weapon_id!=&"axe": return 1.0
 	if _pending_weapon==&"axe": return 0.55
-	if axe_focus_recovering(): return 0.45
+	if axe_focus_recovering():
+		if is_equal_approx(_effect._duration,Hammer.RECOVERY) and _effect.time_left>Hammer.RECOVERY-Hammer.PLANTED: return 0.0
+		return 0.45
 	if _effect._attack==&"axe" and _effect.time_left>0.0: return 0.75
 	return 1.0
 
@@ -389,7 +394,7 @@ func begin_special(aim: Vector2) -> bool:
 	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
-	if not special.begin(weapon_id,aim): return false
+	if not special.begin(weapon_id,aim,Hammer.VERSION if weapon_id==&"axe" else 1): return false
 	resources.spend_stamina(cost)
 	player.facing=special.state.direction
 	player_attacked.emit()
@@ -400,7 +405,7 @@ func begin_special(aim: Vector2) -> bool:
 
 func sync_combat_presentation(roll_t:=0.0) -> void:
 	var special_t:=0.0
-	if special.active(): special_t=1.0-float(special.state.remaining)/float(Special.DATA[special.state.family].windup)
+	if special.active(): special_t=1.0-float(special.state.remaining)/special.windup()
 	var attack_time: float=_effect.time_left if _effect._attack==&"sword" else 0.0
 	player.set_combat_presentation(weapon_id,attack_time,_effect._duration,_effect._direction,special_t,roll_t)
 	player.set_sword_combo_presentation(sword_combo.state.move,sword_combo.progress(),sword_combo.state.aim,sword_combo.state.version)
@@ -416,12 +421,20 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	else:
 		player.set_bow_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"axe" and special.active() and special.state.family==&"axe":
-		player.set_axe_presentation(&"axe_focus_load",special.state.direction,special_t)
+		if special.hammer_active():
+			var remaining: float=special.state.remaining
+			if remaining>Hammer.LEAP:
+				player.set_axe_presentation(&"hammer_load",special.state.direction,1.0-(remaining-Hammer.LEAP)/Hammer.LOAD)
+			else:
+				player.set_axe_presentation(&"hammer_leap",special.state.direction,1.0-remaining/Hammer.LEAP)
+		else:
+			player.set_axe_presentation(&"axe_focus_load",special.state.direction,special_t)
 	elif weapon_id==&"axe" and _pending_weapon==&"axe":
 		player.set_axe_presentation(&"axe_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
 	elif weapon_id==&"axe" and _effect._attack==&"axe" and _effect.time_left>0.0:
 		var settle:=maxf(0.001,_effect._duration-_effect._tell)
-		player.set_axe_presentation(&"axe_focus_recover" if axe_focus_recovering() else &"axe_recover",_effect._direction,1.0-_effect.time_left/settle)
+		var action: StringName=&"hammer_land" if axe_focus_recovering() and is_equal_approx(_effect._duration,Hammer.RECOVERY) else (&"axe_focus_recover" if axe_focus_recovering() else &"axe_recover")
+		player.set_axe_presentation(action,_effect._direction,1.0-_effect.time_left/settle)
 	else:
 		player.set_axe_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"spear" and special.active() and special.state.family==&"spear":
@@ -444,14 +457,17 @@ func sync_special_view() -> void:
 	if special.active():
 		var family: StringName=special.state.family
 		var profile := special_profile(family)
-		player.show_special(family,special.state.direction,profile.range,profile.cone)
+		player.show_special(family,special.state.direction,Hammer.RADIUS if special.hammer_active() else float(profile.range),-1.0 if special.hammer_active() else float(profile.cone))
 	else:
 		player.show_special(&"",Vector2.ZERO,0.0,0.0)
 
-func _resolve_special(family: StringName, aim: Vector2) -> void:
+func _resolve_special(family: StringName, aim: Vector2,version:=1) -> void:
 	if player.hp<=0 or player.mounted or family!=weapon_id or armory.equipped_family()!=family: return
 	var profile := special_profile(family)
 	player.facing=aim
+	if family==&"axe" and version==Hammer.VERSION:
+		_resolve_hammer_slam(aim,profile)
+		return
 	if family==&"bow":
 		# Launch exactly one physical projectile at committed contact, not
 		# a melee ray, a hit during windup or an instant target selection.
@@ -474,6 +490,71 @@ func _resolve_special(family: StringName, aim: Vector2) -> void:
 		_effect.begin(&"dagger",aim,Special.DAGGER_RECOVERY,0.0,profile.range)
 		player.swing=0.0
 
+# The leap is physical, on the existing special clock; no invulnerability,
+# teleport, target snap, or additional saved movement timer.
+func _advance_hammer_leap(delta: float) -> void:
+	if not special.hammer_active() or player.hp<=0 or player.mounted or weapon_id!=&"axe": return
+	var remaining: float=special.state.remaining
+	var left:=Hammer.SPEED*Hammer.leap_time(remaining,maxf(0.0,remaining-delta))
+	var heading: Vector2=special.state.direction
+	var scene:=get_parent()
+	var stream: Variant=scene.get("stream") if scene!=null else null
+	while left>Hammer.EPS:
+		var amount:=minf(2.0,left)
+		var motion:=heading*amount
+		var point:=player.global_position+motion
+		if not same_space(point,player.global_position): break
+		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
+		if stream!=null and stream.region_at(point).id!=stream.region_at(player.global_position).id: break
+		if player.test_move(player.global_transform,motion): break
+		player.move_and_collide(motion)
+		left-=amount
+	player.facing=heading
+	player.queue_redraw()
+
+func clear_hammer_stun(id: StringName) -> void:
+	if not hammer_stuns.has(id): return
+	hammer_stuns.erase(id)
+	for threat in all_threats():
+		if threat.id==id and is_instance_valid(threat.actor):
+			threat.actor.show_hammer_stun(0.0)
+			break
+
+func _apply_hammer_stun(threat: Dictionary,actor: MonsterActor) -> void:
+	var duration:=Hammer.stun_duration(threat.kind)
+	if duration<=0.0 or threat.hp<=0 or road_claims.has(threat.id) or hammer_stuns.has(threat.id): return
+	hammer_stuns[threat.id]=duration
+	threat.windup=0.0
+	threat.cooldown=0.0
+	threat.lunge=0.0
+	threat.step_clock=0.0
+	threat.engaged=true
+	actor.velocity=Vector2.ZERO
+	actor.moving=false
+	actor.running=false
+	actor.swing=0.0
+	actor.stride=0.0
+	actor.show_warning(0.0,1.0,threat.aim)
+	actor.show_guard(false)
+	actor.show_evade(-1.0)
+	actor.show_hammer_stun(duration)
+
+func _resolve_hammer_slam(aim: Vector2,profile: Dictionary) -> void:
+	var origin:=player.global_position
+	# Radial contact is centered on the actual collision-limited landing.
+	# Do not hit through walls or move the boss or guild-owned encounter.
+	for threat in all_threats():
+		var actor: MonsterActor=threat.actor
+		if not is_instance_valid(actor) or actor.hp<=0 or not same_space(origin,actor.global_position): continue
+		if origin.distance_squared_to(actor.global_position)>Hammer.RADIUS*Hammer.RADIUS or _blocked(origin,actor.global_position): continue
+		if damage_threat(threat,actor,profile.damage,&"axe",origin,true,true) and actor.hp>0:
+			_apply_hammer_stun(threat,actor)
+	player.strike(Hammer.RADIUS)
+	player.swing=0.0
+	_attack_cooldown=Hammer.RECOVERY
+	_effect.begin(&"axe",aim,Hammer.RECOVERY,0.0,Hammer.RADIUS)
+	hit_audio.trigger(CombatAudio.HAMMER_SLAM)
+
 func tick(delta: float) -> bool:
 	# Age visual reactions once per combat tick, even for stationary/claimed
 	# targets. Never advance them with the multiplied world simulation.
@@ -481,6 +562,13 @@ func tick(delta: float) -> bool:
 	player.advance_hit_feedback(delta)
 	for target in all_threats():
 		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
+		if hammer_stuns.has(target.id):
+			var left:=float(hammer_stuns[target.id])-delta
+			if left<=Hammer.EPS or target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
+				clear_hammer_stun(target.id)
+			else:
+				hammer_stuns[target.id]=left
+				target.actor.show_hammer_stun(left)
 		if target.kind==&"goblin":
 			if target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
 				goblin_poise.clear(target.id)
@@ -499,8 +587,9 @@ func tick(delta: float) -> bool:
 		if _pending_time <= 0.0:
 			_resolve_attack(_pending_weapon, _pending_direction)
 			_pending_weapon = &""
+	_advance_hammer_leap(delta)
 	var committed := special.advance(delta)
-	if not committed.is_empty(): _resolve_special(committed.family,committed.direction)
+	if not committed.is_empty(): _resolve_special(committed.family,committed.direction,committed.version)
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)
 	_step_projectiles(delta)
@@ -517,6 +606,10 @@ func tick(delta: float) -> bool:
 			if threat.kind==&"goblin":
 				actor.show_guard(false)
 				actor.show_evade(-1.0)
+			continue
+		if hammer_stuns.has(threat.id):
+			actor.drive(Vector2.ZERO,0.0,delta)
+			threat.position=actor.global_position
 			continue
 		actor.test_freeze_movement=test_enemy_motion
 		if test_enemy_attacks:
@@ -1449,6 +1542,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
+	if after==0: clear_hammer_stun(threat.id)
 	if threat.kind==&"goblin" and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS:
 		if after==0: _poise_last_contact.erase(threat.id)
 		elif armor_contact: _poise_last_contact[threat.id]="صدّ الضربة: لا تراكم."
@@ -1484,7 +1578,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 				actor.show_stagger(GoblinPoise.STAGGER_TIME)
 				hit_audio.trigger_stagger()
 				_poise_last_contact[threat.id]="انكسر التوازن وأُلغي الهجوم."
-			elif goblin_poise.phase(threat.id)!=GoblinPoise.STAGGER and GoblinTactics.can_remember_hit(threat.step_clock):
+			elif not hammer_stuns.has(threat.id) and goblin_poise.phase(threat.id)!=GoblinPoise.STAGGER and GoblinTactics.can_remember_hit(threat.step_clock):
 				threat.lunge=GoblinTactics.HIT_MEMORY
 	if after==0 and threat.kind==&"archer" and threat.region==Cave.REGION_ID:
 		threat.lunge=0.0
@@ -1601,6 +1695,7 @@ func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector
 	return result
 
 func respawn_threat(threat: Dictionary, generation: int) -> void:
+	clear_hammer_stun(threat.id)
 	goblin_poise.clear(threat.id)
 	goblin_decisions.erase(threat.id)
 	var old: Variant = threat.actor

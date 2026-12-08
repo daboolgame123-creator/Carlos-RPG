@@ -313,13 +313,16 @@ func preview_player_axe() -> void:
 	await step(55)
 	world.player.facing=Vector2.RIGHT
 	press(KEY_Q); await step(18)
-	if world.player.combat_pose().action!=&"axe_focus_load": errors.append("focused axe load missing")
-	await shot("39-player-axe-focus-load")
-	await step(6)
-	if world.player.combat_pose().action!=&"axe_focus_recover": errors.append("focused axe recovery missing")
-	await shot("40-player-axe-focus-contact")
+	if world.player.combat_pose().action!=&"hammer_load": errors.append("hammer load missing")
+	await shot("39-player-hammer-load")
+	await step(16)
+	if world.player.combat_pose().action!=&"hammer_leap": errors.append("hammer leap missing")
+	await shot("39b-player-hammer-leap")
+	await step(8)
+	if world.player.combat_pose().action!=&"hammer_land": errors.append("hammer landing missing")
+	await shot("40-player-hammer-impact")
 	await step(11)
-	await shot("41-player-axe-focus-recovery")
+	await shot("41-player-hammer-recovery")
 
 func preview_player_spear() -> void:
 	world.free()

@@ -58,6 +58,7 @@ static func goblin_brace(aim: Vector2) -> Dictionary:
 # overhead blow. The preparation ends at the actual combat contact;
 # recovery samples the follow-through, never a second collision.
 static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	if action in [&"hammer_load",&"hammer_leap",&"hammer_land"]: return hammer(action,aim,progress)
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var heavy:=action in [&"axe_focus_load",&"axe_focus_recover"]
@@ -80,6 +81,37 @@ static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	p.angle=arc*0.10
 	p.weapon_angle=d.angle()+arc
 	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*5.0
+	return p
+
+# New hammer pose phases, sampled from the same committed Q clock.
+static func hammer(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var p:=sample(IDLE,d,0.0)
+	p.action=action
+	p.axe_heavy=true
+	var arc:=0.0
+	if action==&"hammer_load":
+		var load:=smoothstep(0.0,1.0,t)
+		p.body=-d*3.0*load+Vector2(0,3.0*load)
+		p.scale=Vector2(1.0,1.0-0.08*load)
+		arc=-2.05*load
+		p.hand=Vector2(0,-12)-d*4.0*load+Vector2(0,-8.0*load)
+	elif action==&"hammer_leap":
+		var height:=12.0*sin(PI*t)
+		var land:=smoothstep(0.55,1.0,t)
+		p.body=Vector2(0,-height)+d*2.0
+		arc=lerpf(-2.05,0.35,land)
+		p.hand=Vector2(0,-20-height)+d*lerpf(-4.0,12.0,land)+Vector2(0,16.0*land)
+	else:
+		var settle:=smoothstep(0.0,1.0,t)
+		arc=0.35*(1.0-settle)
+		p.body=d*3.0*(1.0-settle)+Vector2(0,4.0*(1.0-settle))
+		p.hand=Vector2(0,-11)+d*lerpf(14.0,9.0,settle)+Vector2(0,7.0*(1.0-settle))
+		p.hammer_landing=t
+	p.weapon_angle=d.angle()+arc
+	p.angle=arc*0.09
+	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*7.0
 	return p
 
 # The spear is a linear two-handed thrust, rather than a sword sweep.

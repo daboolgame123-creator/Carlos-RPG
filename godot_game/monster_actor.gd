@@ -19,6 +19,32 @@ var loot_visible := false
 var guarding := false
 var evade_progress:=-1.0
 var stagger_remaining:=0.0
+var hammer_stun_remaining:=0.0
+var _hammer_stun_cue: Node2D
+
+func show_hammer_stun(remaining: float) -> void:
+	if hammer_stun_remaining==remaining: return
+	hammer_stun_remaining=remaining
+	if remaining>0.0 and not is_instance_valid(_hammer_stun_cue):
+		_hammer_stun_cue=Node2D.new()
+		var ink:=CanvasItemMaterial.new()
+		ink.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_hammer_stun_cue.material=ink
+		_hammer_stun_cue.z_index=2
+		add_child(_hammer_stun_cue)
+		_hammer_stun_cue.draw.connect(_draw_hammer_stun_cue)
+	if is_instance_valid(_hammer_stun_cue):
+		_hammer_stun_cue.visible=remaining>0.0 and hp>0
+		_hammer_stun_cue.queue_redraw()
+	queue_redraw()
+
+func _draw_hammer_stun_cue() -> void:
+	# Gold diamonds above the body (not the compressed poise pose).
+	for i in range(3):
+		var p:=Vector2(-9.0+9.0*i,-36.0-2.0*sin(hammer_stun_remaining*8.0+float(i)))
+		_hammer_stun_cue.draw_circle(p,3.2,Color("#392a20"))
+		_hammer_stun_cue.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-3),p+Vector2(2,0),p+Vector2(0,3),p+Vector2(-2,0)]),Color("#ffdf78"))
+
 var _stagger_cue: Node2D
 
 func show_stagger(remaining: float) -> void:

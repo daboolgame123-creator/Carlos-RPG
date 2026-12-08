@@ -12,6 +12,7 @@ const GUARDIAN_SLAM:=&"guardian_slam"
 const SWORD_EDGE:=&"sword_edge"
 const SWORD_FINISH:=&"sword_finish"
 const STAGGER_BREAK:=&"stagger_break"
+const HAMMER_SLAM:=&"hammer_slam"
 var stagger_events:=0
 var last_kind: StringName=&""
 var last_sample: StringName=&""
@@ -29,6 +30,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	elif kind==SWORD_EDGE: duration=0.095
 	elif kind==SWORD_FINISH: duration=0.135
 	elif kind==STAGGER_BREAK: duration=0.21
+	elif kind==HAMMER_SLAM: duration=0.24
 	var count:=roundi(duration*RATE)
 	var bytes:=PackedByteArray()
 	bytes.resize(count*2)
@@ -57,6 +59,8 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 				wave=0.48*sin(TAU*(210.0*t-420.0*t*t))+exp(-65.0*t)*(0.34*noise+0.18*sin(TAU*1050.0*t))
 			SWORD_FINISH:
 				wave=0.64*sin(TAU*(115.0*t-180.0*t*t))+exp(-48.0*t)*(0.25*noise+0.16*sin(TAU*760.0*t))
+			HAMMER_SLAM:
+				wave=0.78*sin(TAU*(78.0*t-115.0*t*t))+exp(-25.0*t)*0.32*noise
 			STAGGER_BREAK:
 				# Short low crack with a descending wooden/metal body;
 				# additive, never replace the existing sword hit sample.
@@ -77,7 +81,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	return stream
 
 func _ready() -> void:
-	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH,STAGGER_BREAK]:
+	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH,STAGGER_BREAK,HAMMER_SLAM]:
 		_remaining[kind]=0.0
 		if DisplayServer.get_name()=="headless": continue
 		var voice:=AudioStreamPlayer.new()

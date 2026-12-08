@@ -57,6 +57,7 @@ func _draw() -> void:
 		if pose.roll: return
 		if pose.has("bow_pull"): bow_pose=pose
 		if pose.has("axe_heavy"): axe_pose=pose
+		if pose.has("hammer_landing"): _draw_hammer_impact(float(pose.hammer_landing))
 		if pose.has("spear_focused"): spear_pose=pose
 		if pose.has("dagger_focused"): dagger_pose=pose
 		if pose.has("sweep_aim") and _weapon==&"sword":
@@ -142,3 +143,16 @@ func _draw_sword_sweep(pose: Dictionary) -> void:
 			draw_line(dir*(radius-5.0),dir*radius,light,2.0)
 	else:
 		draw_arc(Vector2.ZERO,maxf(1.0,radius-5.0),start,finish,32,Color(1.0,0.96,0.82,alpha*0.45),2.0)
+
+# The landing ring appears only during the planted interval, so its center
+# is the real impact point. No lingering player-following damage circle.
+func _draw_hammer_impact(t: float) -> void:
+	if t>=0.26: return
+	var radius:=_reach
+	var alpha:=0.90*(1.0-t/0.26)
+	draw_arc(Vector2.ZERO,radius,0.0,TAU,40,Color(0.15,0.12,0.10,alpha),5.0)
+	draw_arc(Vector2.ZERO,radius,0.0,TAU,40,Color(1.0,0.77,0.39,alpha),2.0)
+	draw_arc(Vector2.ZERO,radius*lerpf(0.42,0.96,t/0.26),0.0,TAU,32,Color(1.0,0.9,0.62,alpha*0.6),2.0)
+	for i in range(8):
+		var d:=Vector2.from_angle(float(i)*TAU/8.0)
+		draw_line(d*radius*0.18,d*radius*0.65,Color(0.26,0.18,0.13,alpha),2.0)

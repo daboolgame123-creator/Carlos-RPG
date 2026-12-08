@@ -126,6 +126,7 @@ func capture(game: Node) -> Dictionary:
 	if game.combat.sword_combo.active(): extensions[&"sword_combo"]=game.combat.sword_combo.capture()
 	var poise: Dictionary=game.combat.goblin_poise.capture()
 	if not poise.is_empty(): extensions[&"goblin_poise"]=poise
+	if not game.combat.hammer_stuns.is_empty(): extensions[&"hammer_stuns"]=game.combat.hammer_stuns.duplicate()
 	extensions[&"mount"] = game.mount.state.duplicate()
 	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
@@ -205,6 +206,8 @@ func validate(state: Dictionary) -> Dictionary:
 		all_threats.append_array(lifecycle.extra)
 	if state.extensions.has(&"goblin_poise") and not preload("res://goblin_poise.gd").valid(state.extensions[&"goblin_poise"],all_threats):
 		return _bad("SNAPSHOT_GOBLIN_POISE_INVALID")
+	if state.extensions.has(&"hammer_stuns") and not preload("res://hammer_action.gd").valid_stuns(state.extensions[&"hammer_stuns"],all_threats):
+		return _bad("SNAPSHOT_HAMMER_STUN_INVALID")
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
 		or not Progression.validate(growth, all_threats)):
 		return _bad("SNAPSHOT_PROGRESSION_INVALID")
@@ -300,7 +303,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -348,7 +351,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -385,6 +388,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
 	game.combat.goblin_poise.states=state.extensions.get(&"goblin_poise",{}).duplicate(true)
+	game.combat.hammer_stuns=state.extensions.get(&"hammer_stuns",{}).duplicate()
 	game._sprint_exhausted=false
 	game._special_pending=false
 	game._guard_pending=false
@@ -500,6 +504,10 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 				actor.show_evade(preload("res://archer_tactics.gd").evade_progress(data))
 			elif data.kind==&"guardian":
 				actor.show_guardian(data.step_clock,preload("res://guardian_tactics.gd").charge_progress(data),data.cooldown)
+			if game.combat.hammer_stuns.has(data.id):
+				actor.show_guard(false)
+				actor.show_evade(-1.0)
+				actor.show_hammer_stun(float(game.combat.hammer_stuns[data.id]))
 			# Restoring an older save during this interval must preserve its
 			# saved position/facing; the next tick will take the new stance.
 			actor.show_loot(data.pose.warning.loot_visible)

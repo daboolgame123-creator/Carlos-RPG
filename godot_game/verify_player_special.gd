@@ -53,7 +53,7 @@ func timing(rate: int) -> void:
 	expect(n.combat.special.state.cooldown==cooldown,"equip reset shared cooldown")
 	press(n)
 	await step(n,1)
-	expect(not n.combat.special.active() and n.hud._special_label.text.contains("كاسر الدرع"),"Q cooldown bypass after switch")
+	expect(not n.combat.special.active() and n.hud._special_label.text.contains("سحق الأرض"),"Q cooldown bypass after switch")
 	n._open_session_menu()
 	var paused: Dictionary=n._snapshot.capture(n)
 	await step(n,5)
@@ -238,7 +238,11 @@ func arena() -> void:
 	place(front,p.position+Vector2(46,0))
 	var front_hp: int=front.hp
 	await physics_frame
-	expect(c.begin_special(Vector2.RIGHT),"axe special start")
+	# Authentic prior active axe Q still finishes the narrow armor
+	# breaker. New player Q is exercised by the hammer-specific suite.
+	expect(c.special.begin(&"axe",Vector2.RIGHT,1) and c.resources.spend_stamina(28.0),"legacy axe special start")
+	c.sync_special_view()
+	c.sync_combat_presentation()
 	c.tick(0.39)
 	expect(armor.hp==10 and front.hp==front_hp,"axe breaker hit during preparation")
 	c.tick(0.01)
