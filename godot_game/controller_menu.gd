@@ -178,9 +178,9 @@ func move(direction: Vector2) -> bool:
 
 func confirm() -> bool:
 	if not is_instance_valid(root) or not is_instance_valid(current): return false
-	var selected:=current
+	var previous_selection: Control=current
 	sync(root)
-	if not is_instance_valid(selected) or current!=selected: return false
+	if not is_instance_valid(previous_selection) or current!=previous_selection: return false
 	if current is Button:
 		var button:=current as Button
 		if button.disabled: return false
