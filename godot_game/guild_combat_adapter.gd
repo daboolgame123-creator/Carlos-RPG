@@ -33,6 +33,7 @@ func claim_threat(id: StringName, owner: int) -> bool:
 		return false
 	_combat.road_claims[id] = owner
 	_combat.clear_hammer_stun(id)
+	_combat.clear_spear_bleed(id)
 	# The road owner takes over synchronously, possibly before another
 	# combat tick or save. Player-only interruption must not follow it.
 	_combat.goblin_poise.clear(id)
@@ -120,6 +121,7 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 func release_threat(id: StringName) -> void:
 	_combat.road_claims.erase(id)
 	_combat.clear_hammer_stun(id)
+	_combat.clear_spear_bleed(id)
 	_combat.goblin_poise.clear(id)
 	_combat.goblin_decisions.erase(id)
 	var threat := _find(id)

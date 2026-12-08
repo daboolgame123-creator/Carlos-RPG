@@ -6,6 +6,7 @@ const Growth=preload("res://progression.gd")
 const WeaponCatalog=preload("res://weapons.gd")
 const Combo=preload("res://sword_combo.gd")
 const Specials=preload("res://player_special.gd")
+const Spear=preload("res://spear_action.gd")
 var samples: Array[Dictionary]=[]
 var definitions: Array[Dictionary]=[]
 
@@ -47,6 +48,8 @@ func weapon_definitions(data: Dictionary) -> void:
 				total_damage+=WeaponCatalog.hit_damage(profile,Combo.damage_factor(move))
 				stamina+=Combo.cost(move)
 			focus_damage=WeaponCatalog.hit_damage(profile,Combo.damage_factor(Combo.FOCUS))
+		elif family==&"spear":
+			for index in [1,2,3]: focus_damage+=WeaponCatalog.hit_damage(profile,Spear.damage_factor(index))
 		elif Specials.DATA.has(family):
 			focus_damage=damage+int(Specials.DATA[family].bonus)
 		definitions.append({"id":str(id),"family":str(family),"normal_damage":damage,"focus_damage":focus_damage,"focus_tip_damage":focus_damage+Specials.SPEAR_TIP_BONUS if family==&"spear" else focus_damage,"focus_back_damage":focus_damage+Specials.DAGGER_BACK_BONUS if family==&"dagger" else focus_damage,"cycle_seconds":cycle,"ideal_damage_per_second":total_damage/cycle,"ideal_stamina_per_second":stamina/cycle,"stamina_per_normal":ResourceModel.normal_attack_cost(family),"stamina_per_focus":ResourceModel.focused_attack_cost(family),"range":profile.range})

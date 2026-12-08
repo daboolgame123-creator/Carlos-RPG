@@ -45,6 +45,30 @@ func _draw_hammer_stun_cue() -> void:
 		_hammer_stun_cue.draw_circle(p,3.2,Color("#392a20"))
 		_hammer_stun_cue.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-3),p+Vector2(2,0),p+Vector2(0,3),p+Vector2(-2,0)]),Color("#ffdf78"))
 
+var spear_bleed_remaining:=0.0
+var _spear_bleed_cue: Node2D
+
+func show_spear_bleed(remaining: float) -> void:
+	if spear_bleed_remaining==remaining: return
+	spear_bleed_remaining=remaining
+	if remaining>0.0 and not is_instance_valid(_spear_bleed_cue):
+		_spear_bleed_cue=Node2D.new()
+		var ink:=CanvasItemMaterial.new()
+		ink.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_spear_bleed_cue.material=ink
+		_spear_bleed_cue.z_index=2
+		add_child(_spear_bleed_cue)
+		_spear_bleed_cue.draw.connect(_draw_spear_bleed_cue)
+	if is_instance_valid(_spear_bleed_cue):
+		_spear_bleed_cue.visible=remaining>0.0 and hp>0
+		_spear_bleed_cue.queue_redraw()
+
+func _draw_spear_bleed_cue() -> void:
+	# Small symbolic drop at the side, independent of cave lighting.
+	var point:=Vector2(16,-30)
+	_spear_bleed_cue.draw_circle(point,4.0,Color("#39262d"))
+	_spear_bleed_cue.draw_colored_polygon(PackedVector2Array([point+Vector2(0,-4),point+Vector2(3,1),point+Vector2(1,3),point+Vector2(-1,3),point+Vector2(-3,1)]),Color("#ec7776"))
+
 var _stagger_cue: Node2D
 
 func show_stagger(remaining: float) -> void:

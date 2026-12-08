@@ -41,6 +41,7 @@ var _dodge_pending := false
 const Guard = preload("res://player_guard.gd")
 var _guard_pending := false
 const Special = preload("res://player_special.gd")
+const Spear = preload("res://spear_action.gd")
 var _special_pending := false
 const Resources = preload("res://combat_resources.gd")
 var _sprint_exhausted := false
@@ -367,6 +368,8 @@ func _physics_process(delta: float) -> void:
 		player.facing=combat.special.state.direction
 		if combat.special.state.family==&"dagger":
 			speed*=Special.DAGGER_MOVE_FACTOR
+		elif combat.special.spear_active():
+			speed*=Spear.MOVE_FACTOR
 		else:
 			direction=Vector2.ZERO
 			speed=0.0
@@ -410,7 +413,7 @@ func _physics_process(delta: float) -> void:
 	player.drive(direction, speed, delta)
 	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
-	if legacy_special_this_frame and combat.special.state.family==&"dagger": player.facing=combat.special.state.direction
+	if legacy_special_this_frame and (combat.special.state.family==&"dagger" or combat.special.spear_active()): player.facing=combat.special.state.direction
 	if bow_draw_this_frame: player.facing=combat._pending_direction
 	if axe_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"axe" else combat._effect._direction
 	if spear_factor<1.0: player.facing=combat._pending_direction if combat._pending_weapon==&"spear" else combat._effect._direction

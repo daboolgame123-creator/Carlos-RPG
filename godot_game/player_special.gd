@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared real-time recovery across weapon families. Only a committed attack
 ## is persisted; no resource, damage, range or target data is trusted from saves.
 const Hammer=preload("res://hammer_action.gd")
+const Spear=preload("res://spear_action.gd")
 const COOLDOWN := 3.0
 const EPS := 0.000001
 const BOW_RECOVERY := 0.25
@@ -17,7 +18,7 @@ const DATA := {
 	&"sword":{"title":"دائرة النصل","windup":0.35,"reach_bonus":12.0,"cone":-1.0,"bonus":0,"single":false,"pierce_guard":false},
 	&"axe":{"title":"سحق الأرض","windup":0.40,"reach_bonus":5.0,"cone":0.82,"bonus":1,"single":true,"pierce_guard":true},
 	&"bow":{"title":"سهم مركز","windup":0.65,"reach_bonus":24.0,"cone":1.0,"bonus":2,"single":true,"pierce_guard":false},
-	&"spear":{"title":"طعنة مركزة","windup":0.32,"reach_bonus":12.0,"cone":0.98,"bonus":1,"single":true,"pierce_guard":false},
+	&"spear":{"title":"طعنات متتابعة","windup":0.32,"reach_bonus":12.0,"cone":0.98,"bonus":1,"single":true,"pierce_guard":false},
 	&"dagger":{"title":"طعنة خاطفة","windup":0.18,"reach_bonus":4.0,"cone":0.75,"bonus":1,"single":true,"pierce_guard":false},
 }
 var state := idle()
@@ -39,14 +40,22 @@ func start_cooldown() -> bool:
 func hammer_active() -> bool:
 	return active() and state.family==&"axe" and state.version==Hammer.VERSION
 
+func spear_active() -> bool:
+	return active() and state.family==&"spear" and state.version==Spear.VERSION
+
+static func duration(family: StringName,version: int) -> float:
+	if version==Hammer.VERSION: return Hammer.WINDUP
+	if version==Spear.VERSION: return Spear.DURATION
+	return float(DATA[family].windup)
+
 func windup() -> float:
-	return Hammer.WINDUP if hammer_active() else float(DATA[state.family].windup)
+	return duration(state.family,state.version)
 
 func begin(family: StringName, direction: Vector2,version:=1) -> bool:
 	if state.cooldown>0.0 or not DATA.has(family) or not direction.is_finite() or direction.is_zero_approx(): return false
-	if version!=1 and (version!=Hammer.VERSION or family!=&"axe"): return false
-	var duration: float=Hammer.WINDUP if version==Hammer.VERSION else DATA[family].windup
-	state={"version":version,"remaining":duration,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}
+	if version!=1 and not (version==Hammer.VERSION and family==&"axe") and not (version==Spear.VERSION and family==&"spear"): return false
+	var length:=duration(family,version)
+	state={"version":version,"remaining":length,"cooldown":COOLDOWN,"family":family,"direction":direction.normalized()}
 	return true
 
 func cancel() -> void:
@@ -63,20 +72,25 @@ func advance(delta: float) -> Dictionary:
 	if state.cooldown<=0.0: return impact
 	state.cooldown=maxf(0.0,state.cooldown-delta)
 	if active():
-		state.remaining=maxf(0.0,state.remaining-delta)
-		if state.remaining<=EPS:
+		var previous: float=state.remaining
+		state.remaining=maxf(0.0,previous-delta)
+		if state.family==&"spear" and state.version==Spear.VERSION:
+			var hits:=Spear.contacts(previous,state.remaining)
+			if not hits.is_empty(): impact={"family":state.family,"direction":state.direction,"version":state.version,"hits":hits}
+			if state.remaining<=EPS: cancel()
+		elif state.remaining<=EPS:
 			impact={"family":state.family,"direction":state.direction,"version":state.version}
 			cancel()
 	if state.cooldown<=EPS: reset()
 	return impact
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Hammer.VERSION]: return false
+	if not data is Dictionary or data.size()!=5 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,Hammer.VERSION,Spear.VERSION]: return false
 	for key in ["remaining","cooldown"]:
 		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
 	if not data.get("direction") is Vector2 or not data.direction.is_finite(): return false
 	if typeof(data.get("family"))!=TYPE_STRING_NAME or data.remaining<0.0 or data.cooldown<=0.0 or data.cooldown>COOLDOWN: return false
 	if data.remaining==0.0: return data.version==1 and data.family==&"" and data.direction==Vector2.ZERO
-	if not DATA.has(data.family) or (data.version==Hammer.VERSION and data.family!=&"axe"): return false
-	var windup: float=Hammer.WINDUP if data.version==Hammer.VERSION else DATA[data.family].windup
+	if not DATA.has(data.family) or (data.version==Hammer.VERSION and data.family!=&"axe") or (data.version==Spear.VERSION and data.family!=&"spear"): return false
+	var windup:=duration(data.family,data.version)
 	return data.remaining<=windup and absf(data.direction.length()-1.0)<0.001 and absf(data.cooldown-data.remaining-(COOLDOWN-windup))<0.00001

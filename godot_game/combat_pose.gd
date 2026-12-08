@@ -1,6 +1,7 @@
 extends RefCounted
 ## Visual poses sampled from authoritative action clocks, never a second hit clock.
 ## Offsets are in the original small pixel-art scale.
+const Spear=preload("res://spear_action.gd")
 const IDLE := &"idle"
 const SWORD := &"sword"
 const ROLL := &"roll"
@@ -158,6 +159,7 @@ static func hammer(action: StringName,aim: Vector2,progress: float) -> Dictionar
 # Contact is the first frame of the recovery phase. The longer focused
 # extension is visual only; combat supplies the true range and hit.
 static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary:
+	if action==&"spear_flurry": return spear_flurry(aim,progress)
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
 	var focused:=action in [&"spear_focus_load",&"spear_focus_recover"]
@@ -175,6 +177,39 @@ static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary
 		extension=lerpf(34.0 if focused else 23.0,9.0,settle)
 		p.body=d*(4.0 if focused else 2.5)*(1.0-settle)
 	p.hand=Vector2(0,-11)+d*extension
+	p.support_hand=p.hand-d*8.0
+	p.weapon_angle=d.angle()
+	return p
+
+# Three readable extensions on the same contact timeline as damage.
+static func spear_flurry(aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var time:=clampf(progress,0.0,1.0)*Spear.DURATION
+	var p:=sample(IDLE,d,0.0)
+	p.action=&"spear_flurry"
+	p.spear_focused=true
+	var extension:=9.0
+	var shift:=0.0
+	var previous_contact:=0.0
+	var previous_peak:=9.0
+	var previous_shift:=0.0
+	for i in range(3):
+		var contact: float=Spear.CONTACTS[i]
+		var peak:=26.0+4.0*i
+		var impact_shift:=2.0+float(i)
+		if time<=contact+Spear.EPS or i==2:
+			var elapsed:=maxf(0.0,time-previous_contact)
+			var pull_time:=0.16 if i==0 else 0.065
+			var pull:=smoothstep(0.0,pull_time,elapsed)
+			var thrust:=smoothstep(pull_time,contact-previous_contact,elapsed)
+			extension=lerpf(lerpf(previous_peak,-3.0,pull),peak,thrust)
+			shift=lerpf(lerpf(previous_shift,-2.5,pull),impact_shift,thrust)
+			break
+		previous_contact=contact
+		previous_peak=peak
+		previous_shift=impact_shift
+	p.hand=Vector2(0,-11)+d*extension
+	p.body=d*shift
 	p.support_hand=p.hand-d*8.0
 	p.weapon_angle=d.angle()
 	return p

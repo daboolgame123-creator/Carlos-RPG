@@ -184,6 +184,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
 			clear_hammer_stun(threat.id)
+			clear_spear_bleed(threat.id)
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
 			if threat.kind==&"goblin" and threat.step_clock in [GoblinTactics.RUSH,GoblinTactics.CHAIN_PENDING]:
@@ -222,7 +223,9 @@ var resources := Resources.new()
 const SwordCombo = preload("res://sword_combo.gd")
 const SwordSweep = preload("res://sword_sweep.gd")
 const Hammer=preload("res://hammer_action.gd")
+const Spear=preload("res://spear_action.gd")
 var hammer_stuns: Dictionary={}
+var spear_bleeds: Dictionary={}
 # A deliberate second press is uncommitted intent, never serialized.
 var hammer_buffer_aim:=Vector2.ZERO
 # Accept a late click in the live first stroke cooldown tail too. On a
@@ -434,7 +437,8 @@ func begin_special(aim: Vector2) -> bool:
 	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
-	if not special.begin(weapon_id,aim,Hammer.VERSION if weapon_id==&"axe" else 1): return false
+	var version:=Hammer.VERSION if weapon_id==&"axe" else (Spear.VERSION if weapon_id==&"spear" else 1)
+	if not special.begin(weapon_id,aim,version): return false
 	resources.spend_stamina(cost)
 	player.facing=special.state.direction
 	player_attacked.emit()
@@ -479,7 +483,7 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	else:
 		player.set_axe_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"spear" and special.active() and special.state.family==&"spear":
-		player.set_spear_presentation(&"spear_focus_load",special.state.direction,special_t)
+		player.set_spear_presentation(&"spear_flurry" if special.spear_active() else &"spear_focus_load",special.state.direction,special_t)
 	elif weapon_id==&"spear" and _pending_weapon==&"spear":
 		player.set_spear_presentation(&"spear_load",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
 	elif weapon_id==&"spear" and _effect._attack==&"spear" and _effect.time_left>0.0:
@@ -553,6 +557,52 @@ func _advance_hammer_leap(delta: float) -> void:
 	player.facing=heading
 	player.queue_redraw()
 
+# Resolve the current nearest physical target on the locked heading at each contact.
+func _resolve_spear_flurry(aim: Vector2,hits: Array) -> void:
+	if player.hp<=0 or player.mounted or weapon_id!=&"spear" or armory.equipped_family()!=&"spear": return
+	for index in hits:
+		var profile:=special_profile(&"spear")
+		profile.damage=Weapons.hit_damage(weapon_profile(&"spear"),Spear.damage_factor(index))
+		if index!=3: profile.erase("tip_bonus")
+		profile.bleed=true
+		player.facing=aim
+		_resolve_melee(&"spear",aim,profile,false,false)
+		if index==3:
+			_attack_cooldown=Special.SPEAR_RECOVERY
+			_effect.begin(&"spear",aim,Special.SPEAR_RECOVERY,0.0,profile.range)
+			player.swing=0.0
+
+func clear_spear_bleed(id: StringName) -> void:
+	if not spear_bleeds.has(id): return
+	spear_bleeds.erase(id)
+	for threat in all_threats():
+		if threat.id==id and is_instance_valid(threat.actor):
+			threat.actor.show_spear_bleed(0.0)
+			break
+
+func _apply_spear_bleed(threat: Dictionary,actor: MonsterActor) -> void:
+	if not Spear.can_bleed(threat.kind) or road_claims.has(threat.id) or spear_bleeds.has(threat.id) or threat.hp<=0: return
+	spear_bleeds[threat.id]=Spear.BLEED_DURATION
+	actor.show_spear_bleed(Spear.BLEED_DURATION)
+
+func _advance_spear_bleed(threat: Dictionary,delta: float) -> void:
+	if not spear_bleeds.has(threat.id): return
+	var actor: MonsterActor=threat.actor
+	if not is_instance_valid(actor) or actor.hp<=0 or road_claims.has(threat.id) or not same_space(actor.global_position,player.global_position):
+		clear_spear_bleed(threat.id)
+		return
+	var previous: float=spear_bleeds[threat.id]
+	var left:=maxf(0.0,previous-delta)
+	spear_bleeds[threat.id]=left
+	for i in Spear.bleed_ticks(previous,left):
+		if actor.hp<=0: break
+		# Keep XP, training floor and lifecycle, without impact or AI reaction.
+		damage_threat(threat,actor,1,&"spear",Vector2.INF,false,false,0,false,true)
+	if left<=Spear.EPS or actor.hp<=0:
+		clear_spear_bleed(threat.id)
+	else:
+		actor.show_spear_bleed(left)
+
 func clear_hammer_stun(id: StringName) -> void:
 	if not hammer_stuns.has(id): return
 	hammer_stuns.erase(id)
@@ -603,6 +653,7 @@ func tick(delta: float) -> bool:
 	player.advance_hit_feedback(delta)
 	for target in all_threats():
 		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
+		_advance_spear_bleed(target,delta)
 		if hammer_stuns.has(target.id):
 			var left:=float(hammer_stuns[target.id])-delta
 			if left<=Hammer.EPS or target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
@@ -636,7 +687,9 @@ func tick(delta: float) -> bool:
 		hammer_first_tail=false
 	_advance_hammer_leap(delta)
 	var committed := special.advance(delta)
-	if not committed.is_empty(): _resolve_special(committed.family,committed.direction,committed.version)
+	if not committed.is_empty():
+		if committed.version==Spear.VERSION: _resolve_spear_flurry(committed.direction,committed.hits)
+		else: _resolve_special(committed.family,committed.direction,committed.version)
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)
 	_step_projectiles(delta)
@@ -1541,7 +1594,10 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 			var target_facing: Vector2=nearest.actor.facing
 			if not from_target.is_zero_approx() and not target_facing.is_zero_approx() and target_facing.normalized().dot(from_target.normalized())<=Special.DAGGER_BACK_DOT:
 				amount+=int(weapon.back_bonus)
-		_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
+		if weapon.get("bleed",false):
+			damage_threat(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy,sword_move,true)
+		else:
+			_damage(nearest,nearest.actor,amount,id,player.global_position,pierce_guard,heavy or id==&"axe",sword_move)
 
 
 func _step_projectiles(delta: float) -> void:
@@ -1563,7 +1619,7 @@ func _step_projectiles(delta: float) -> void:
 func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0) -> void:
 	damage_threat(threat, actor, amount, weapon, source,pierce_guard,heavy,sword_move)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0) -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0,bleed_on_hit:=false,periodic:=false) -> bool:
 	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
@@ -1584,7 +1640,12 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		armor_contact=true
 	var training_floor:=test_enemy_survive and weapon in Weapons.IDS and is_instance_valid(actor) and not road_claims.has(threat.id)
 	var after:=maxi(1 if training_floor else 0,before-amount)
-	if is_instance_valid(actor):
+	if periodic and is_instance_valid(actor):
+		actor.hp=after
+		actor.show_damage(before-after)
+		if before>after: actor.damaged.emit(before-after)
+		actor.queue_redraw()
+	elif is_instance_valid(actor):
 		var style: StringName=HitFeedback.ARMOR if armor_contact else (HitFeedback.HEAVY if heavy else HitFeedback.NORMAL)
 		var away: Vector2=target-source if source.is_finite() else Vector2.ZERO
 		var mass:=0.35 if threat.kind==&"guardian" else (0.55 if threat.kind in [&"bear",&"armored"] else 1.0)
@@ -1595,8 +1656,13 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
-	if after==0: clear_hammer_stun(threat.id)
-	if threat.kind==&"goblin" and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS:
+	if after==0:
+		clear_hammer_stun(threat.id)
+		clear_spear_bleed(threat.id)
+	elif bleed_on_hit and not armor_contact and after<before and is_instance_valid(actor):
+		if not (actor.guarding and GoblinTactics.mitigates(threat,source-target,heavy)):
+			_apply_spear_bleed(threat,actor)
+	if threat.kind==&"goblin" and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS and (not periodic or after==0):
 		if after==0: _poise_last_contact.erase(threat.id)
 		elif armor_contact: _poise_last_contact[threat.id]="صدّ الضربة: لا تراكم."
 		elif weapon!=&"sword" or sword_move not in [1,2,3]: _poise_last_contact[threat.id]="التجربة مخصصة لضربات السيف العادية."
@@ -1657,6 +1723,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	for id in spear_bleeds.keys(): clear_spear_bleed(id)
 	discard_hammer_buffer()
 	player.clear_sword_contact()
 	if sword_combo.active():
@@ -1750,6 +1817,7 @@ func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector
 
 func respawn_threat(threat: Dictionary, generation: int) -> void:
 	clear_hammer_stun(threat.id)
+	clear_spear_bleed(threat.id)
 	goblin_poise.clear(threat.id)
 	goblin_decisions.erase(threat.id)
 	var old: Variant = threat.actor
