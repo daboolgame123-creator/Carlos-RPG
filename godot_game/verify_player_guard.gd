@@ -147,14 +147,144 @@ func restrictions() -> void:
 	expect(not n.combat.guard.active() and not n.hud._guard_card.visible,"non-sword guard")
 	release_controls(); n.free(); await process_frame
 
+func tap_hammer_brace(n: Node) -> void:
+	var event:=InputEventKey.new()
+	event.physical_keycode=KEY_F
+	event.pressed=true
+	n._unhandled_input(event)
+	event.pressed=false
+	n._unhandled_input(event)
+
+func hammer_brace(rate: int) -> void:
+	release_controls()
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"axe"),"owned hammer brace fixture")
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.RIGHT
+	n.clock.rate=rate
+	await step(n,2)
+	tap_hammer_brace(n)
+	await step(n,1)
+	expect(n.combat.guard.bracing() and n.combat.guard.state.direction==Vector2.RIGHT,"tap commits a timed hammer brace x"+str(rate))
+	expect(is_equal_approx(n.combat.resources.state.stamina,84.0) and n.combat._attack_cooldown>0.70,"brace paid once at commitment x"+str(rate))
+	var pose: Dictionary=n.player.combat_pose()
+	expect(pose.action==&"hammer_brace" and pose.has("support_hand") and n.hud._guard_card.visible and n.hud._guard_label.text.contains("اعتراض"),"two handed pose and same defense HUD")
+	var origin: Vector2=n.player.position
+	Input.action_press(&"move_left")
+	await step(n,5)
+	Input.action_release(&"move_left")
+	expect(absf(n.player.position.x-origin.x+5.0*n.progression.walk_speed()*Guard.BRACE_MOVE_FACTOR/60.0)<0.25 and n.player.facing==Vector2.RIGHT,"brace retains facing and slows walking")
+	expect(n.combat.guard.bracing() and not n.combat.can_roll_during_attack() and not n.combat.equip(&"sword"),"no overlap or equip during brace")
+	var hp: int=n.player.hp
+	n.lifecycle.advance(n.clock.hours,n.player.position)
+	var target: Vector2=n.player.global_position+Combat.AIM_OFFSET
+	n.combat.enemy_shots.append({"owner":&"archer_ridge","generation":0,"position":target+Vector2(12,0),"direction":Vector2.LEFT,"range_left":230.0,"damage":1})
+	await step(n,2)
+	expect(n.combat.enemy_shots.is_empty() and n.player.hp==hp-1 and n.combat.guard.bracing(),"real arrow bypasses hammer brace")
+	expect(n.combat.receive_player_hit(1,Vector2.LEFT,false,true)==1 and n.combat.guard.bracing(),"rear melee bypasses brace")
+	expect(n.combat.receive_player_hit(1,Vector2.RIGHT,true,true)==1 and n.combat.guard.bracing(),"radial/unblockable bypasses brace")
+	var received: Array[int]=[0]
+	n.player.damaged.connect(func(amount: int) -> void: received[0]+=amount)
+	expect(n.combat.receive_player_hit(2,Vector2.RIGHT,false,true)==0 and n.player.hp==hp-3,"one timely frontal melee mitigation")
+	expect(received[0]==0 and not n.combat.guard.active() and n.player.hit_feedback.kind==&"armor","physical contact feedback without fabricated HP loss")
+	expect(n.combat.receive_player_hit(1,Vector2.RIGHT,false,true)==1 and n.player.hp==hp-4 and received[0]==1,"second contact not protected")
+	expect(is_equal_approx(n.combat.resources.state.stamina,84.0),"no duplicate impact payment")
+	n.combat.attack(Vector2.RIGHT)
+	expect(n.combat._pending_weapon==&"" and not n.combat.begin_special(Vector2.RIGHT) and not n.combat.begin_guard(Vector2.RIGHT),"brace recovery cannot be bypassed by attacking or bracing")
+	Input.action_press(&"guard")
+	await step(n,60)
+	expect(not n.combat.guard.active() and n.combat._attack_cooldown<=0.0,"held key never renews timed brace")
+	Input.action_release(&"guard")
+	await step(n,120)
+	expect(n.combat.resources.full(),"brace stamina naturally recovers")
+	# Real LB press/release, with right stick facing the other way.
+	n._pad_focus=true
+	var axis:=InputEventJoypadMotion.new()
+	axis.device=0; axis.axis=JOY_AXIS_RIGHT_X; axis.axis_value=-1.0
+	n._input(axis)
+	var button:=InputEventJoypadButton.new()
+	button.device=0; button.button_index=JOY_BUTTON_LEFT_SHOULDER; button.pressed=true
+	n._input(button)
+	button.pressed=false
+	n._input(button)
+	await step(n,1)
+	expect(n.combat.guard.bracing() and n.combat.guard.state.direction.dot(Vector2.LEFT)>0.99 and n.hud.controller_mode,"LB tap commits same direction")
+	await step(n,17)
+	expect(not n.combat.guard.active() and n.combat._attack_cooldown>0.0,"missed brace ends on real 0.30s clock")
+	expect(n.combat.receive_player_hit(1,Vector2.LEFT,false,true)==1 and n.player.hp==hp-5,"late hit remains real damage")
+	await step(n,60)
+	expect(n.combat._attack_cooldown<=0.0 and not n.combat.guard.active(),"recovery ends without another activation")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"hammer brace preserves world and saves")
+	release_controls(); n.free(); await process_frame
+
+func hammer_brace_disk() -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"axe"),"disk brace fixture")
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.RIGHT
+	await step(n,2)
+	tap_hammer_brace(n)
+	await step(n,1)
+	var saved: Dictionary=n._snapshot.capture(n)
+	expect(n.combat.guard.bracing() and not saved.extensions.has(&"guard") and is_equal_approx(saved.extensions.combat_resources.stamina,84.0),"transient brace not persisted; paid cost remains")
+	n=await roundtrip(n,"hammer-brace-cost-recovery")
+	expect(not n.combat.guard.active() and is_equal_approx(n.combat._attack_cooldown,saved.combat.attack_cooldown) and n.combat.resources.state==saved.extensions.combat_resources,"load retires window without refunding recovery or stamina")
+	expect(not n.combat.begin_guard(Vector2.RIGHT),"load cannot re-arm while recovering")
+	await step(n,180)
+	n.combat.resources.state.stamina=15.0
+	tap_hammer_brace(n)
+	await step(n,1)
+	expect(not n.combat.guard.active() and n.combat._attack_cooldown==0.0 and n.combat.last_error==&"stamina_low" and n.combat.resources.state.stamina>=15.0,"unfunded brace rejected without cost")
+	release_controls(); n.free(); await process_frame
+
+func hammer_brace_boss() -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"axe"),"hammer boss fixture")
+	n.stream.ensure_region(&"hollow")
+	n.player.position=Cave.OUTSIDE_PORTAL
+	n._interact()
+	await step(n,2)
+	n.player.position=Cave.GUARDIAN_HOME+Vector2(36,0)
+	await step(n,1)
+	var threat: Dictionary=guardian(n)
+	expect(threat.step_clock==1.0 and is_equal_approx(threat.windup,0.70),"native sweep fixture")
+	await step(n,33)
+	var hp: int=n.player.hp
+	var enemy_hp: int=threat.hp
+	n.player.facing=Vector2.LEFT
+	tap_hammer_brace(n)
+	await step(n,1)
+	expect(n.combat.guard.bracing(),"timed brace before native impact")
+	await step(n,10)
+	expect(n.player.hp==hp and not n.combat.guard.active() and threat.cooldown>0.0 and threat.hp==enemy_hp,"real guardian sweep intercepted without enemy damage or stun")
+	for i in range(160):
+		await step(n,1)
+		if threat.windup>0.0: break
+	expect(threat.step_clock==2.0 and is_equal_approx(threat.windup,0.90),"native radial slam fixture")
+	await step(n,44)
+	n.player.facing=Vector2.LEFT
+	tap_hammer_brace(n)
+	await step(n,1)
+	expect(n.combat.guard.bracing(),"brace before native radial impact")
+	await step(n,12)
+	expect(n.player.hp==hp-3,"guardian radial slam still bypasses hammer")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"boss brace preserves world and saves")
+	release_controls(); n.free(); await process_frame
+
 func run() -> void:
 	release_controls()
 	for rate in [1,2,4]: await timing(rate)
 	await directional_and_disk()
 	await boss()
 	await restrictions()
+	for rate in [1,2,4]: await hammer_brace(rate)
+	await hammer_brace_disk()
+	await hammer_brace_boss()
 	release_controls()
-	var proof := {"checks":checks,"errors":errors,"godot":Engine.get_version_info().string,"method":"held F, no cooldown, movement, directional melee/arrow/road/boss damage, resource penalty and historical migration"}
+	var proof := {"checks":checks,"errors":errors,"godot":Engine.get_version_info().string,"method":"unchanged held sword F, directional melee/arrow/road/boss damage, historical migration; timed hammer F/LB, one frontal melee, no arrow/radial/rear protection, real boss sweep/slam, paid stamina/recovery through disk and x1/x2/x4"}
 	print("CARLOS_PLAYER_GUARD ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

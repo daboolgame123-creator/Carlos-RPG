@@ -366,10 +366,25 @@ func resource_rejected() -> void:
 	last_error=&"stamina_low"
 	rejected.emit(last_error)
 
+func supports_guard() -> bool:
+	return weapon_id in [&"sword",&"axe"] and armory.equipped_family()==weapon_id
+
+func guard_start_cost() -> float:
+	return Guard.BRACE_COST if weapon_id==&"axe" else Resources.GUARD_COST
+
 func begin_guard(aim: Vector2) -> bool:
-	if player.mounted or player.hp<=0 or weapon_id!=&"sword" or armory.equipped_family()!=&"sword" or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
-	if not resources.can_spend_stamina(Resources.GUARD_COST): return false
-	return guard.begin(aim)
+	if player.mounted or player.hp<=0 or not supports_guard() or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
+	if not resources.can_spend_stamina(guard_start_cost()): return false
+	if weapon_id==&"sword": return guard.begin(aim)
+	if player.dodging or not guard.begin_brace(aim): return false
+	resources.spend_stamina(Guard.BRACE_COST)
+	# Even a miss pays this recovery; changing weapon or loading does
+	# not refund the ordinary combat clock or stamina.
+	discard_hammer_buffer()
+	_attack_cooldown=Guard.BRACE_RECOVERY
+	player.facing=guard.state.direction
+	player.show_sword_guard(true,guard.state.direction)
+	return true
 
 # Heading of an actual committed action, never a later pointer sample.
 # The held guard keeps its initial direction until released.
@@ -973,6 +988,7 @@ func tick(delta: float) -> bool:
 			if on_defeat.is_valid():
 				on_defeat.call()
 			break
+	guard.advance(delta)
 	resources.advance(delta)
 	_test_refresh_cooldown()
 	return hurt
@@ -1196,7 +1212,7 @@ func _step_guardian_charge(threat: Dictionary,actor: MonsterActor,delta: float) 
 	if hit:
 		var toward:=closest-player.global_position
 		if toward.length_squared()<0.01: toward=-Vector2(threat.aim)
-		receive_player_hit(2,toward)
+		receive_player_hit(2,toward,false,true)
 		_finish_guardian_charge(threat,actor)
 		return true
 	if threat.lunge<=0.0:
@@ -1829,7 +1845,7 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
 	if connected and not _blocked(actor.global_position, player.global_position):
-		receive_player_hit(profile.damage,-offset,profile.cone<0.0)
+		receive_player_hit(profile.damage,-offset,profile.cone<0.0,true)
 		return true
 	return false
 
@@ -2251,6 +2267,9 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	if guard.bracing():
+		guard.cancel()
+		player.show_sword_guard(false,Vector2.ZERO)
 	for id in spear_bleeds.keys(): clear_spear_bleed(id)
 	discard_hammer_buffer()
 	discard_spear_buffer()
@@ -2367,7 +2386,7 @@ func respawn_threat(threat: Dictionary, generation: int) -> void:
 # All directional enemy hits use one authoritative reduction path. The
 # source vector is supplied by the actual impact, never the current aim.
 # Radial impacts and damage without a known source cannot be deflected.
-func receive_player_hit(amount: int, toward_source: Vector2, unblockable := false) -> int:
+func receive_player_hit(amount: int, toward_source: Vector2, unblockable := false, melee:=false) -> int:
 	var before: int=player.hp
 	if amount<=0 or before<=0: return 0
 	var actual := amount
@@ -2383,6 +2402,15 @@ func receive_player_hit(amount: int, toward_source: Vector2, unblockable := fals
 			guard.break_guard()
 			player.show_sword_guard(false,Vector2.ZERO)
 			_notify("انكسر الدفاع — التحمّل غير كافٍ.")
+	elif not unblockable and melee and weapon_id==&"axe" and armory.equipped_family()==&"axe" and not player.mounted and guard.bracing() and guard.deflect(toward_source):
+		# One real frontal melee impact. No counter-damage, stun,
+		# projectile protection, radial protection or invulnerability.
+		actual=maxi(0,amount-Guard.BRACE_REDUCTION)
+		deflected=true
+		guard.cancel()
+		player.show_sword_guard(false,Vector2.ZERO)
+		if actual==0: player.show_brace_contact(-toward_source)
+		_notify("ثبات المطرقة — اعتُرضت الضربة.")
 	var style: StringName=HitFeedback.ARMOR if deflected else (HitFeedback.HEAVY if actual>=2 else HitFeedback.NORMAL)
 	player.hurt(actual,-toward_source,style)
 	if deflected or before>player.hp: hit_audio.trigger(style)

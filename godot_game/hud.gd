@@ -185,6 +185,15 @@ func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true)
 	elif broken: caption="انكسر الدفاع"
 	if _guard_label.text!=caption: _guard_label.text=caption
 
+func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
+	_guard_card.visible=true
+	var key:=_pad_key(&"guard") if controller_mode else "F"
+	var caption: String="ثبات "+key+" · جاهز"
+	if active: caption="ثبات · اعتراض"
+	elif not ready: caption="ثبات · تعافٍ"
+	elif not affordable: caption="تحمّل قليل · "+key
+	if _guard_label.text!=caption: _guard_label.text=caption
+
 func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1) -> void:
 	# The compact world-space view owns momentum presentation. Do not
 	# duplicate it in the HUD; conventional timer presentation is unchanged.

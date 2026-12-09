@@ -64,6 +64,18 @@ static func goblin_brace(aim: Vector2) -> Dictionary:
 	result.weapon_angle=side.angle()
 	return result
 
+# Two-handed physical bracing pose. No circle, attack or hit geometry.
+static func hammer_brace(aim: Vector2) -> Dictionary:
+	var result:=sample(GUARD,aim,0.0)
+	var d:=Vector2.from_angle(float(result.weapon_angle)-PI*0.5)
+	var side:=d.orthogonal()
+	result.action=&"hammer_brace"
+	result.body=-d*3.0+Vector2(0,2)
+	result.scale=Vector2(1.1,0.87)
+	result.hand=Vector2(0,-12)+d*9.0
+	result.support_hand=result.hand-side*7.0
+	return result
+
 # Two distinct axe arcs: an ordinary lateral swing and a focused
 # overhead blow. The preparation ends at the actual combat contact;
 # recovery samples the follow-through, never a second collision.

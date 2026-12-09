@@ -413,7 +413,7 @@ func _physics_process(delta: float) -> void:
 		direction = _pad.movement() if _pad.using_pad else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if mount.state.mounted: speed = Mount.SPEED
 	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
-	var guard_allowed: bool = dodge_allowed and combat.weapon_id==&"sword" and armory.equipped_family()==&"sword"
+	var guard_allowed: bool = dodge_allowed and combat.supports_guard()
 	if combat.special.active() and (not dodge_allowed or combat.special.state.family!=combat.weapon_id):
 		combat.special.cancel()
 		combat.sync_special_view()
@@ -422,7 +422,10 @@ func _physics_process(delta: float) -> void:
 	var wants_guard:=(_pad.guard_held if _pad.using_pad else Input.is_action_pressed(&"guard")) or _guard_pending
 	var guard_pressed:=_guard_pending
 	_guard_pending=false
-	if not wants_guard: combat.guard.reset()
+	# Sword remains a held guard. A hammer press commits a brief
+	# independent window: releasing the key does not cancel it,
+	# and holding the key cannot re-arm it after recovery.
+	if not wants_guard and not combat.guard.bracing(): combat.guard.reset()
 	elif not guard_allowed: combat.guard.cancel()
 	if dodge.active() and not dodge_allowed: dodge.cancel()
 	if _dodge_pending:
@@ -435,9 +438,10 @@ func _physics_process(delta: float) -> void:
 					combat.resources.spend_stamina(Resources.DODGE_COST)
 					combat.commit_roll_cancel()
 	var dodging_this_frame: bool = dodge.active()
-	if wants_guard and guard_allowed and not dodging_this_frame and not combat.guard.active() and not combat.guard.broken and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
+	var guard_requested:=guard_pressed if combat.weapon_id==&"axe" else wants_guard
+	if guard_requested and guard_allowed and not dodging_this_frame and not combat.guard.active() and not combat.guard.broken and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
 		var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
-		if not combat.begin_guard(heading) and guard_pressed and not combat.resources.can_spend_stamina(Resources.GUARD_COST): combat.resource_rejected()
+		if not combat.begin_guard(heading) and guard_pressed and not combat.resources.can_spend_stamina(combat.guard_start_cost()): combat.resource_rejected()
 	var guarding_this_frame: bool=combat.guard.active()
 	if _special_pending:
 		_special_pending=false
@@ -461,7 +465,7 @@ func _physics_process(delta: float) -> void:
 			speed=0.0
 	if guarding_this_frame:
 		player.facing=combat.guard.state.direction
-		speed*=Guard.MOVE_FACTOR
+		speed*=Guard.BRACE_MOVE_FACTOR if combat.guard.bracing() else Guard.MOVE_FACTOR
 	player.show_sword_guard(guarding_this_frame,combat.guard.state.direction)
 	if dodging_this_frame:
 		direction=dodge.state.direction
@@ -640,9 +644,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"guard") and not event.is_echo():
 		if not _modal_open(): _guard_pending=true
 	elif event.is_action_released(&"guard"):
-		_guard_pending=false
-		combat.guard.reset()
-		player.show_sword_guard(false,Vector2.ZERO)
+		if combat.weapon_id!=&"axe":
+			_guard_pending=false
+			combat.guard.reset()
+			player.show_sword_guard(false,Vector2.ZERO)
 	elif event.is_action_pressed(&"special"):
 		if not _modal_open(): _special_pending=true
 	elif event.is_action_pressed(&"talk"):
@@ -1428,7 +1433,10 @@ func _update_context(discover := true) -> void:
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
 	hud.show_dodge(dodge.active(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
-	hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
+	if combat.weapon_id==&"axe":
+		hud.show_hammer_brace(combat.guard.bracing(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(Guard.BRACE_COST))
+	else:
+		hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1)
 	_sync_momentum_meter()
 	if _pad.using_pad:

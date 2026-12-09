@@ -3,10 +3,18 @@ extends RefCounted
 ## or a saved promise to block a future hit after restarting the game.
 const CONE := 0.5
 const MOVE_FACTOR := 0.35
+# Hammer: one committed brace, not a held shield. The shared normal
+# recovery clock is paid on start; this transient contact window is not saved.
+const BRACE_COST:=16.0
+const BRACE_WINDOW:=0.30
+const BRACE_RECOVERY:=0.80
+const BRACE_MOVE_FACTOR:=0.25
+const BRACE_REDUCTION:=2
 const LEGACY_WINDOW := 0.35
 const LEGACY_COOLDOWN := 1.20
 var state := idle()
 var broken:=false
+var brace_left:=0.0
 
 static func idle() -> Dictionary:
 	return {"direction":Vector2.ZERO}
@@ -18,8 +26,22 @@ func begin(direction: Vector2) -> bool:
 	state.direction=direction.normalized()
 	return true
 
+func bracing() -> bool:
+	return active() and brace_left>0.0
+
+func begin_brace(direction: Vector2) -> bool:
+	if not begin(direction): return false
+	brace_left=BRACE_WINDOW
+	return true
+
+func advance(delta: float) -> void:
+	if not bracing(): return
+	brace_left=maxf(0.0,brace_left-delta)
+	if brace_left<=0.000001: cancel()
+
 func cancel() -> void:
 	state.direction=Vector2.ZERO
+	brace_left=0.0
 
 func reset() -> void:
 	cancel()

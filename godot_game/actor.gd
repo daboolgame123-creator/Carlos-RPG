@@ -136,7 +136,9 @@ func visible_sword_opening(toward_enemy: Vector2) -> bool:
 
 func combat_pose() -> Dictionary:
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
-	if not sword_guard_direction.is_zero_approx(): return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
+	if not sword_guard_direction.is_zero_approx():
+		if equipped_view==&"axe": return Pose.hammer_brace(sword_guard_direction)
+		return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
 	if equipped_view==&"bow" and _bow_action!=&"":
 		var pose:=Pose.archer(_bow_action,_bow_aim,_bow_progress)
 		pose.hand=pose.bow
@@ -348,6 +350,14 @@ func strike(reach := 26.0) -> void:
 	attack_facing = facing
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
+
+# A successful full brace is a real contact with zero HP loss, not a
+# fabricated damage event. Reuse the short impact feedback only.
+func show_brace_contact(away: Vector2) -> void:
+	hit_feedback.begin(away,HitFeedback.ARMOR,0.45)
+	_sync_hit_sparks()
+	queue_redraw()
+	combat_pose_changed.emit()
 
 func hurt(amount: int, away:=Vector2.ZERO, style: StringName=HitFeedback.NORMAL, mass:=1.0,test_survive:=false) -> void:
 	var protected:=test_survive or test_no_death
