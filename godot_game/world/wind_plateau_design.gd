@@ -10,7 +10,7 @@ static func main_route() -> PackedVector2Array:
 	return PackedVector2Array([SOUTH,Vector2i(700,482),Vector2i(805,400),Vector2i(955,366),Vector2i(1105,306),EAST])
 
 static func side_route() -> PackedVector2Array:
-	return PackedVector2Array([Vector2i(805,400),Vector2i(665,393),Vector2i(510,330),TOWER_VIEW,Vector2i(480,210),LOOKOUT,Vector2i(860,182),Vector2i(985,235),Vector2i(1105,306)])
+	return PackedVector2Array([Vector2i(805,400),Vector2i(665,393),Vector2i(510,330),TOWER_VIEW,Vector2i(485,286),Vector2i(510,210),LOOKOUT,Vector2i(860,182),Vector2i(985,235),Vector2i(1105,306)])
 
 func paint() -> void:
 	begin(771029,Color("#637f59"))
@@ -41,7 +41,7 @@ func paint() -> void:
 	# Groups at the margins leave the path and landmark approaches clear.
 	for pos: Vector2i in [Vector2i(82,230),Vector2i(145,252),Vector2i(220,215),Vector2i(260,300),Vector2i(92,318),Vector2i(558,245),Vector2i(583,287),Vector2i(960,158),Vector2i(1050,196),Vector2i(1240,205),Vector2i(1340,198),Vector2i(1435,246),Vector2i(590,510),Vector2i(812,526),Vector2i(992,478),Vector2i(1075,520),Vector2i(1090,425),Vector2i(125,550),Vector2i(350,549)]:
 		_wind_tree(pos)
-	for pos: Vector2i in [Vector2i(310,249),Vector2i(355,280),Vector2i(485,258),Vector2i(600,325),Vector2i(955,298),Vector2i(1180,255),Vector2i(1375,355),Vector2i(745,440),Vector2i(900,462),Vector2i(562,430),Vector2i(140,177)]:
+	for pos: Vector2i in [Vector2i(310,249),Vector2i(355,280),Vector2i(530,290),Vector2i(600,325),Vector2i(955,298),Vector2i(1180,255),Vector2i(1375,355),Vector2i(755,518),Vector2i(900,462),Vector2i(562,430),Vector2i(140,177)]:
 		_boulder(pos,24)
 	# Preview is deliberately sealed. The two road approaches are only
 	# candidates; the adjacent old maps still have their original walls.

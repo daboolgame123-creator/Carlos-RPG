@@ -86,7 +86,7 @@ func run() -> void:
 			var folder:=arg.trim_prefix("--output=")
 			DirAccess.make_dir_recursive_absolute(folder)
 			expect(scene.design.image().save_png(folder.path_join("wind-plateau.png"))==OK,"PNG proof")
-			var crop:=scene.design.image().get_region(Rect2i(245,105,380,285))
+			var crop: Image=scene.design.image().get_region(Rect2i(245,105,380,285))
 			expect(crop.save_png(folder.path_join("watchtower.png"))==OK,"watchtower detail")
 			var report:=FileAccess.open(folder.path_join("geometry.json"),FileAccess.WRITE)
 			expect(report!=null,"write geometry proof")
