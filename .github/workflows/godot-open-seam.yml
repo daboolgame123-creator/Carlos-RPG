@@ -1,0 +1,52 @@
+name: WORLD-02C1 - isolated open seam prototype
+on:
+  push:
+    branches: ['feature/godot-world-02c1-open-seam']
+    paths:
+      - '.github/workflows/godot-open-seam.yml'
+      - 'tools/carlos-lab/*open_wind_seam.gd'
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Godot
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          "GODOT_EDITOR=$((Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName)" >> $env:GITHUB_ENV
+      - name: Bake disposable candidate and test actual crossing
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-open-seam'
+          $out = Join-Path $PWD 'seam-proof'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item tools/carlos-lab/bake_open_wind_seam.gd godot_game/world/lab_bake_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_seam.gd godot_game/world/lab_verify_open.gd
+          Copy-Item tools/carlos-lab/profile_wind.gd godot_game/world/lab_profile_open.gd
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_bake_open.gd -- --candidate-open-wind-seam 2>&1 | Tee-Object -FilePath (Join-Path $out 'bake.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_verify_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'crossing.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_profile_open.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain prototype evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-seam-candidate
+          path: seam-proof/
+          retention-days: 7
+          if-no-files-found: warn
