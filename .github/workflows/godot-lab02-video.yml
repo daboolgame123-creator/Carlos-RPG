@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install pinned Godot and verify video tools
         run: |
+          New-Item -ItemType Directory -Force -Path 'lab02-proof' | Out-Null
+          "LAB-02 setup; commit=$env:GITHUB_SHA run=$env:GITHUB_RUN_ID" | Set-Content -LiteralPath 'lab02-proof/setup.txt'
           $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
           $editor = Join-Path $env:RUNNER_TEMP 'godot'
           curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
@@ -26,8 +28,22 @@ jobs:
           Expand-Archive -LiteralPath $zip -DestinationPath $editor
           $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
           "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+          # Use the pinned Windows build and checksum published in the WinGet
+          # Gyan.FFmpeg 7.1.1 manifest. Do not assume runner PATH includes FFmpeg.
+          $ffzip = Join-Path $env:RUNNER_TEMP 'ffmpeg-7.1.1.zip'
+          $ffdir = Join-Path $env:RUNNER_TEMP 'ffmpeg-7.1.1'
+          curl.exe -fsSL --retry 3 'https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-full_build.zip' -o $ffzip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = 'D760E1B3574402ED18B4865851F87D87E73965A982E6453212DF8621FED1C508'
+          if ((Get-FileHash -LiteralPath $ffzip -Algorithm SHA256).Hash -ne $expected) { throw 'FFmpeg archive SHA256 mismatch' }
+          Expand-Archive -LiteralPath $ffzip -DestinationPath $ffdir
+          $bin = Join-Path $ffdir 'ffmpeg-7.1.1-full_build/bin'
+          $env:PATH = "$bin;$env:PATH"
+          "$bin" >> $env:GITHUB_PATH
           Get-Command ffmpeg,ffprobe -ErrorAction Stop | Select-Object Name,Source
           & ffmpeg -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ffprobe -version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Capture two real input-driven gameplay sequences
         run: |
