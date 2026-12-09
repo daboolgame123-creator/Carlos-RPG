@@ -106,6 +106,7 @@ func capture(game: Node) -> Dictionary:
 	for shot in game.combat._shots:
 		var data:=_fields(shot,SHOT_FIELDS)
 		if shot.piercing: data.pierced_id=shot.pierced_id
+		if shot.third: data.third=true
 		combat.shots.append(data)
 	for threat in game.combat.threats:
 		var saved := _fields(threat, THREAT_FIELDS)
@@ -125,6 +126,8 @@ func capture(game: Node) -> Dictionary:
 	# extensions are validated on read and retired without refunding stamina.
 	if game.combat.special.state.cooldown>0.0: extensions[&"special"]=game.combat.special.state.duplicate()
 	if game.combat.momentum.enabled: extensions[&"momentum"]=game.combat.momentum.capture()
+	var bow_cycle: Dictionary=game.combat.bow_cycle.capture()
+	if not bow_cycle.is_empty(): extensions[&"bow_cycle"]=bow_cycle
 	if not game.combat.resources.full(): extensions[&"combat_resources"]=game.combat.resources.state.duplicate()
 	if game.combat.sword_combo.active(): extensions[&"sword_combo"]=game.combat.sword_combo.capture()
 	var poise: Dictionary=game.combat.goblin_poise.capture()
@@ -186,6 +189,14 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_SPECIAL_INVALID")
 	if state.extensions.has(&"momentum") and not Combat.Momentum.valid(state.extensions[&"momentum"]):
 		return _bad("SNAPSHOT_MOMENTUM_INVALID")
+	if state.extensions.has(&"bow_cycle") and not Combat.BowCycle.valid(state.extensions[&"bow_cycle"]):
+		return _bad("SNAPSHOT_BOW_CYCLE_INVALID")
+	var bow_slots: int=state.extensions.get(&"bow_cycle",{}).get("remaining",Combat.BowCycle.CAPACITY)
+	if state.combat.pending_weapon==&"bow":
+		var effect: Dictionary=state.combat.effect
+		var third:=Combat.BowCycle.third_effect(effect._attack,effect._duration,effect._tell)
+		if bow_slots==0 or third!=(bow_slots==1): return _bad("SNAPSHOT_BOW_COMMITMENT_INVALID")
+		if third and (state.combat.weapon_id!=&"bow" or state.combat.pending_time<=0.0 or state.combat.pending_time>effect._tell+0.000001 or effect._tell<=Combat.BowCycle.EXTRA_DRAW or effect._tell>0.30+0.000001 or effect.time_left<=0.0): return _bad("SNAPSHOT_BOW_THIRD_DRAW_INVALID")
 	if state.extensions.has(&"combat_resources") and not Resources.validate(state.extensions[&"combat_resources"]):
 		return _bad("SNAPSHOT_COMBAT_RESOURCES_INVALID")
 	if state.extensions.has(&"sword_combo"):
@@ -262,7 +273,7 @@ func validate(state: Dictionary) -> Dictionary:
 				if threat.id==shot.pierced_id: known=true; break
 			if not known: return _bad("SNAPSHOT_PROJECTILE_PIERCE_TARGET_INVALID")
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
-		var max_damage: int=arrow_profile.damage+(Special.DATA[&"bow"].bonus if focused else 0)
+		var max_damage: int=arrow_profile.damage+(Special.DATA[&"bow"].bonus if focused else (Combat.BowCycle.BONUS if shot.get("third",false) else 0))
 		if shot.damage>max_damage:
 			return _bad("SNAPSHOT_PROJECTILE_DAMAGE_INVALID")
 		if focused and shot.range_left>arrow_profile.range+Special.DATA[&"bow"].reach_bonus+0.001:
@@ -332,7 +343,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -380,7 +391,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -415,6 +426,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.guard.reset()
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
 	game.combat.momentum.restore(state.extensions.get(&"momentum",{}))
+	game.combat.bow_cycle.restore(state.extensions.get(&"bow_cycle",{}))
 	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
 	game.combat.discard_spear_buffer()
@@ -829,13 +841,17 @@ func _combat_valid(data: Variant) -> bool:
 			return false
 	for shot in data.shots:
 		if not shot is Dictionary: return false
-		var fields: Array=SHOT_FIELDS+[ "pierced_id" ] if shot.has("pierced_id") else SHOT_FIELDS
+		var fields: Array=SHOT_FIELDS.duplicate()
+		if shot.has("pierced_id"): fields.append("pierced_id")
+		if shot.has("third"): fields.append("third")
 		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
 			or not _direction(shot.direction) or shot.speed not in [Projectile.NORMAL_SPEED,Projectile.FOCUSED_SPEED] or shot.finished!=false:
 			return false
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
 		if shot.has("pierced_id") and (not focused or typeof(shot.pierced_id)!=TYPE_STRING_NAME): return false
-		if not _num(shot.range_left,0,306.0 if focused else 282.0) or not _integer(shot.damage,7 if focused else 5) or shot.damage<(4 if focused else 2):
+		var third:=shot.has("third")
+		if third and (focused or shot.has("pierced_id") or typeof(shot.third)!=TYPE_BOOL or not shot.third): return false
+		if not _num(shot.range_left,0,306.0 if focused else 282.0) or not _integer(shot.damage,7 if focused else (6 if third else 5)) or shot.damage<(4 if focused else (3 if third else 2)):
 			return false
 	return _threats_valid(data.threats, _threat_templates)
 

@@ -111,15 +111,17 @@ func _draw() -> void:
 				draw_line(Vector2(3,-7),Vector2(3,7),STEEL,1.0)
 			else:
 				var limbs:=PackedVector2Array([Vector2(-4,-10),Vector2(1,-7),Vector2(2,0),Vector2(1,7),Vector2(-4,10)])
-				var accent:=GOLD if bow_pose.red else WOOD
+				var third:=bow_pose.action in [&"bow_third_draw",&"bow_third_release"]
+				var accent:=Color("#d96c60") if third else (GOLD if bow_pose.red else WOOD)
 				draw_polyline(limbs,OUTLINE,5.0)
 				draw_polyline(limbs,accent,3.0)
 				var string:=Vector2(-float(bow_pose.bow_pull),0)
 				draw_polyline(PackedVector2Array([limbs[0],string,limbs[4]]),STEEL,1.0)
 				if bow_pose.nocked:
 					var tip:=Vector2(10 if bow_pose.red else 6,0)
-					draw_line(string,tip,GOLD if bow_pose.red else STEEL,2.0)
-					draw_colored_polygon(PackedVector2Array([tip+Vector2(3,0),tip+Vector2(-2,-2),tip+Vector2(-2,2)]),GOLD if bow_pose.red else STEEL)
+					var arrow_ink:=accent if bow_pose.red else STEEL
+					draw_line(string,tip,arrow_ink,2.0)
+					draw_colored_polygon(PackedVector2Array([tip+Vector2(3,0),tip+Vector2(-2,-2),tip+Vector2(-2,2)]),arrow_ink)
 	draw_set_transform(Vector2.ZERO)
 
 

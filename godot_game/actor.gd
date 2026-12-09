@@ -141,6 +141,9 @@ func combat_pose() -> Dictionary:
 		var pose:=Pose.archer(_bow_action,_bow_aim,_bow_progress)
 		pose.hand=pose.bow
 		pose.support_hand=pose.string if pose.nocked else Vector2(0,-12)+pose.body-pose.aim*lerpf(7.0,2.0,pose.progress)
+		if _bow_action==Pose.BOW_RELOAD:
+			var reach:=sin(PI*float(pose.progress))
+			pose.support_hand=Vector2(0,-12)-Vector2(pose.aim)*lerpf(2.0,12.0,reach)+Vector2(0,-6.0*reach)
 		pose.weapon_angle=pose.aim.angle()
 		pose.roll=false
 		pose.bow_pull=(pose.bow-pose.string).length()

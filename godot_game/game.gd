@@ -391,10 +391,12 @@ func _sync_aim_marker() -> void:
 	_aim.sync_marker(origin,desired,false,candidate)
 
 func _sync_momentum_meter() -> void:
-	if not combat.momentum.enabled or not _aim_allowed() or combat.special_title().is_empty():
+	var gauge:=combat.momentum.enabled and not combat.special_title().is_empty()
+	var arrows: int=combat.bow_cycle.remaining if combat.weapon_id==&"bow" else -1
+	if not _aim_allowed() or (not gauge and arrows<0):
 		_momentum_view.hide()
 		return
-	_momentum_view.sync_charge(combat.momentum.points,player)
+	_momentum_view.sync_charge(combat.momentum.points if gauge else -1,player,arrows)
 
 func _physics_process(delta: float) -> void:
 	if not _controller_gameplay(): _pad.suspend()
@@ -1442,6 +1444,7 @@ func _update_context(discover := true) -> void:
 
 func _return_to_village() -> void:
 	combat.momentum.points=0
+	combat.bow_cycle.reset()
 	combat.resources.reset()
 	_sprint_exhausted=false
 	combat.special.reset()

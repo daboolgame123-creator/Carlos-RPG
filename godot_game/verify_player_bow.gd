@@ -3,6 +3,8 @@ const Special=preload("res://player_special.gd")
 const Projectile=preload("res://projectile.gd")
 const Actor=preload("res://actor.gd")
 const Pose=preload("res://combat_pose.gd")
+const Cycle=preload("res://bow_cycle.gd")
+const Audio=preload("res://combat_audio.gd")
 var observations: Array[Dictionary]=[]
 
 func press(n: Node,code: int) -> void:
@@ -157,6 +159,15 @@ func collision_arena() -> void:
 	expect(c.special.begin(&"bow",Vector2.RIGHT,1) and c.resources.spend_stamina(20.0),"legacy focused fixture")
 	c.tick(0.65)
 	expect(rear.hp==0 and third.hp==4 and c._shots.is_empty(),"legacy focused projectile remains first-hit only")
+	expect(c.bow_cycle.remaining==2,"all focused shots independent of the ordinary cycle")
+	for i in 60: c.tick(1.0/60.0)
+	c.attack(Vector2.LEFT)
+	for i in 50: c.tick(1.0/60.0)
+	expect(c.bow_cycle.remaining==1,"ordinary miss consumes second slot")
+	c.attack(Vector2.RIGHT)
+	for i in 75: c.tick(1.0/60.0)
+	expect(third.hp==1,"real third arrow adds one damage, without piercing")
+	expect(c.bow_cycle.remaining==0 and c.bow_cycle.reload_left>0.0,"third contact leaves re-ready interval")
 	scene.free(); await process_frame
 
 func live_disk(rate: int) -> void:
@@ -216,12 +227,114 @@ func live_disk(rate: int) -> void:
 	observations.append({"rate":rate,"first_damage":hp1-front.hp,"second_damage":hp2-rear.hp})
 	n.free(); await process_frame
 
+func cycle_model() -> void:
+	var cycle:=Cycle.new()
+	expect(cycle.capture().is_empty() and cycle.remaining==3,"legacy/full cycle has no extension")
+	for count in [2,1,0]:
+		expect(cycle.release() and cycle.remaining==count,"release consumes exactly one slot")
+	expect(not cycle.release() and cycle.reload_left==Cycle.RELOAD,"fourth release rejected")
+	cycle.advance(0.50)
+	var saved:=cycle.capture()
+	expect(Cycle.valid(saved) and saved.remaining==0 and is_equal_approx(saved.reload,0.60),"partial reload valid")
+	var restored:=Cycle.new()
+	restored.restore(saved)
+	expect(restored.capture()==saved,"cycle model exact restore")
+	restored.advance(0.60)
+	expect(restored.remaining==3 and restored.capture().is_empty(),"reload restores all three together")
+	for bad in [{"version":1,"remaining":3,"reload":0.0},{"version":1,"remaining":0,"reload":0.0},{"version":1,"remaining":1,"reload":0.1},{"version":1,"remaining":0,"reload":1.2},{"version":1,"remaining":1.5,"reload":0.0},{"version":1,"remaining":1,"reload":INF},{"version":2,"remaining":1,"reload":0.0}]:
+		expect(not Cycle.valid(bad),"malformed cycle rejected")
+
+func three_arrow_cycle(rate: int) -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"bow"),"cycle owned bow")
+	n.clock.rate=rate
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.RIGHT
+	await step(n,2)
+	expect(n._momentum_view.visible and not n._momentum_view.show_gauge and n._momentum_view.displayed_arrows==3 and n.hud._special_card.visible,"three marks in timer mode")
+	for index in range(2):
+		n.combat.attack(Vector2.RIGHT)
+		await step(n,5)
+		expect(n.combat.bow_cycle.remaining==3-index and n.player.combat_pose().action==Pose.ARCHER_DRAW,"first two retain standard draw and slot until release")
+		await step(n,6)
+		expect(n.combat.bow_cycle.remaining==2-index and n._momentum_view.displayed_arrows==2-index,"slot consumed at launch")
+		await step(n,52)
+	expect(n.combat.equip(&"sword") and n.combat.bow_cycle.remaining==1,"swap keeps third slot")
+	n._update_context(false)
+	expect(not n._momentum_view.visible,"non-bow timer mode no overhead marks")
+	expect(n.combat.equip(&"bow") and n.combat.bow_cycle.remaining==1,"reequip cannot refill")
+	expect(n.combat.set_momentum_mode(true),"momentum display alongside arrow marks")
+	n._update_context(false)
+	expect(n._momentum_view.show_gauge and n._momentum_view.displayed_arrows==1 and not n.hud._special_card.visible,"one red mark beside original gauge")
+	var old_stamina: float=n.combat.resources.state.stamina
+	n.combat.attack(Vector2.RIGHT)
+	await step(n,10)
+	expect(n.combat._pending_weapon==&"bow" and n.combat._shots.is_empty() and n.combat.bow_cycle.remaining==1,"third still drawing beyond ordinary tell")
+	expect(n.player.combat_pose().action==Pose.BOW_THIRD_DRAW and n.player.combat_pose().red and n.player.combat_pose().nocked,"distinct red third pose")
+	expect(is_equal_approx(n.combat.resources.state.stamina,old_stamina-8.0),"same ordinary stamina cost")
+	expect(not n.combat.equip(&"axe") and not n.combat.can_roll_during_attack(),"third draw committed")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		expect(saved.extensions[&"bow_cycle"].remaining==1,"pending third saved")
+		var bad: Dictionary=saved.duplicate(true)
+		bad.extensions.erase(&"bow_cycle")
+		expect(not n._snapshot.validate(bad).ok,"third draw cannot be restored without cycle")
+		n=await roundtrip(n,"bow-third-draw")
+		expect(n.player.combat_pose().action==Pose.BOW_THIRD_DRAW and n._snapshot.capture(n)==saved,"third pose and charge exactly restored")
+	await step(n,7)
+	expect(n.combat._shots.is_empty() and n.combat._pending_weapon==&"bow","no early third release")
+	for i in range(3):
+		if n.combat._pending_weapon==&"": break
+		await step(n,1)
+	expect(n.combat._shots.size()==1 and n.combat.bow_cycle.remaining==0 and n._momentum_view.displayed_arrows==0,"third release starts reload")
+	if not n.combat._shots.is_empty():
+		var arrow: Node=n.combat._shots[0]
+		expect(arrow.third and not arrow.piercing and arrow.speed==Projectile.NORMAL_SPEED and arrow.damage==3 and arrow.direction==Vector2.RIGHT,"third projectile identity")
+		expect(n.combat.hit_audio.last_kind==Audio.BOW_THIRD_RELEASE,"distinct release audio event")
+		if rate==1:
+			var flight: Dictionary=n._snapshot.capture(n)
+			var bad: Dictionary=flight.duplicate(true)
+			bad.combat.shots[0].third=false
+			expect(not n._snapshot.validate(bad).ok,"forged third marker rejected")
+			bad=flight.duplicate(true)
+			bad.combat.shots[0].damage=4
+			expect(not n._snapshot.validate(bad).ok,"forged third damage rejected")
+			n=await roundtrip(n,"bow-third-flight")
+			expect(n._snapshot.capture(n)==flight and n.combat._shots.size()==1 and n.combat._shots[0].third,"third projectile and reload disk parity")
+	await step(n,20)
+	expect(n.combat.bow_cycle.remaining==0 and n.combat.bow_cycle.reload_left>0.0,"reload survives recovery")
+	var before: float=n.combat.resources.state.stamina
+	n.combat.attack(Vector2.RIGHT)
+	expect(n.combat._pending_weapon==&"" and n.combat.resources.state.stamina==before,"fourth click during reload does not consume stamina")
+	var position_before: Vector2=n.player.position
+	Input.action_press(&"move_left")
+	await step(n,8)
+	Input.action_release(&"move_left")
+	expect(n.player.position.distance_to(position_before)>8.0 and n.combat.bow_cycle.remaining==0,"reload allows walking")
+	var remaining: float=n.combat.bow_cycle.reload_left
+	expect(n.combat.equip(&"axe") and n.combat.equip(&"bow") and n.combat.bow_cycle.reload_left==remaining,"swap cannot reset reload")
+	if rate==1:
+		n=await roundtrip(n,"bow-reload")
+		expect(n.combat.bow_cycle.remaining==0 and is_equal_approx(n.combat.bow_cycle.reload_left,remaining),"reload clock resumes exactly")
+	await step(n,ceili(remaining*60.0)+1)
+	expect(n.combat.bow_cycle.remaining==3 and n._momentum_view.displayed_arrows==3 and not n._snapshot.capture(n).extensions.has(&"bow_cycle"),"real-time full reload removes extension")
+	n.combat.momentum.points=100
+	expect(n.combat.begin_special(Vector2.RIGHT),"focused bow still available")
+	await step(n,90)
+	expect(n.combat.bow_cycle.remaining==3 and n.combat.momentum.points==0,"focus spends momentum but no ordinary slots")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"cycle world audit and save valid")
+	observations.append({"rate":rate,"ordinary_draw":0.18,"third_draw":0.30,"third_damage":3,"reload_seconds":Cycle.RELOAD,"cycle_cost":24})
+	n.free(); await process_frame
+
 func run() -> void:
+	cycle_model()
 	for rate in [1,2,4]:
 		await timing(rate)
+		await three_arrow_cycle(rate)
 		await live_disk(rate)
 	await collision_arena()
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real Q/normal input; versioned kneeling and legacy bow; bounded two-target swept collision; wall before/after first; saved first target identity and live disk resume"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"real Q/normal input; three ordinary releases, longer red third draw, hit and miss accounting, reload movement and switch, overhead marks, third draw/flight/reload disk parity x1/x2/x4; versioned kneeling and legacy bow; bounded two-target swept collision"}
 	print("CARLOS_PLAYER_BOW ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

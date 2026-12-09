@@ -236,6 +236,8 @@ const Special = preload("res://player_special.gd")
 var special := Special.new()
 const Momentum=preload("res://combat_momentum.gd")
 var momentum:=Momentum.new()
+const BowCycle=preload("res://bow_cycle.gd")
+var bow_cycle:=BowCycle.new()
 const Resources = preload("res://combat_resources.gd")
 var resources := Resources.new()
 const SwordCombo = preload("res://sword_combo.gd")
@@ -460,6 +462,9 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		if _hammer_buffer_open() and hammer_buffer_aim.is_zero_approx(): hammer_buffer_aim=aim
 		if _spear_buffer_open() and spear_buffer_aim.is_zero_approx(): spear_buffer_aim=aim
 		return
+	if weapon_id==&"bow":
+		if not bow_cycle.ready(): return
+		weapon=bow_cycle.normal_profile(weapon)
 	discard_hammer_buffer()
 	discard_spear_buffer()
 	if not resources.spend_stamina(Resources.normal_attack_cost(weapon_id)):
@@ -479,7 +484,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		_pending_weapon = weapon_id
 		_pending_direction = aim
 		_pending_time = weapon.windup
-		if weapon_id==&"bow": hit_audio.trigger(CombatAudio.ARCHER_CHARGE)
+		if weapon_id==&"bow": hit_audio.trigger(CombatAudio.BOW_THIRD_DRAW if bow_cycle.third_next() else CombatAudio.ARCHER_CHARGE)
 
 
 func _start_sword_stroke(aim: Vector2) -> void:
@@ -648,12 +653,15 @@ func sync_combat_presentation(roll_t:=0.0) -> void:
 	if weapon_id==&"bow" and special.active() and special.state.family==&"bow":
 		player.set_bow_presentation(&"bow_pierce_draw" if special.bow_pierce_active() else &"archer_red_draw",special.state.direction,special_t)
 	elif weapon_id==&"bow" and _pending_weapon==&"bow":
-		player.set_bow_presentation(&"archer_draw",_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
+		var action: StringName=&"bow_third_draw" if BowCycle.third_effect(_effect._attack,_effect._duration,_effect._tell) else &"archer_draw"
+		player.set_bow_presentation(action,_pending_direction,1.0-_pending_time/maxf(0.001,_effect._tell))
 	elif weapon_id==&"bow" and _effect._attack==&"bow" and _effect.time_left>0.0:
 		var release_duration:=maxf(0.001,_effect._duration-_effect._tell)
-		var action: StringName=&"archer_release"
+		var action: StringName=&"bow_third_release" if BowCycle.third_effect(_effect._attack,_effect._duration,_effect._tell) else &"archer_release"
 		if _effect._tell==0.0: action=&"bow_pierce_release" if is_equal_approx(_effect._duration,0.30) else &"archer_red_release"
 		player.set_bow_presentation(action,_effect._direction,1.0-_effect.time_left/release_duration)
+	elif weapon_id==&"bow" and not bow_cycle.ready():
+		player.set_bow_presentation(&"bow_reload",player.facing,1.0-bow_cycle.reload_left/BowCycle.RELOAD)
 	else:
 		player.set_bow_presentation(&"",Vector2.ZERO,0.0)
 	if weapon_id==&"axe" and special.active() and special.state.family==&"axe":
@@ -884,6 +892,7 @@ func tick(delta: float) -> bool:
 	# Age visual reactions once per combat tick, even for stationary/claimed
 	# targets. Never advance them with the multiplied world simulation.
 	hit_audio.advance(delta)
+	bow_cycle.advance(delta)
 	player.advance_hit_feedback(delta)
 	for target in all_threats():
 		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
@@ -1942,13 +1951,17 @@ func _resolve_attack(id: StringName, aim: Vector2) -> void:
 		_resolve_melee(id,aim,weapon,false,true,0,true)
 		return
 	if id == &"bow":
-		_launch_arrow(aim,weapon)
+		var third:=BowCycle.third_effect(_effect._attack,_effect._duration,_effect._tell)
+		if not bow_cycle.release(): return
+		if third: weapon=weapon.duplicate(); weapon.damage+=BowCycle.BONUS
+		_launch_arrow(aim,weapon,false,third)
 		return
 	_resolve_melee(id,aim,weapon,false,false,0,true)
 
-func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false) -> void:
+func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false,third:=false) -> void:
 	var arrow := Projectile.new()
 	arrow.piercing=piercing
+	arrow.third=third
 	arrow.direction=aim
 	arrow.damage=profile.damage
 	arrow.speed=profile.speed
@@ -1957,7 +1970,7 @@ func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false) -> void:
 	arrow.global_position=player.global_position+AIM_OFFSET
 	arrow.reset_physics_interpolation()
 	_shots.append(arrow)
-	hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
+	hit_audio.trigger(CombatAudio.BOW_THIRD_RELEASE if third else CombatAudio.ARCHER_RELEASE)
 
 # Take the eligible contact set before pushing anyone. Each target is
 # damaged once by the existing progression/armor path; no wall bonus.
@@ -2064,10 +2077,10 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 # the synthetic damage origin for awareness, and never track a player
 # through walls or across the cave boundary. The long-range response
 # stays local, ends on loss of sight/range and never rewrites home.
-func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction: Vector2,focused: bool) -> void:
+func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction: Vector2,focused: bool,third:=false) -> void:
 	var eligible:=not focused and _momentum_contact_allowed(threat)
 	var before:=actor.hp
-	_damage(threat,actor,amount,&"bow",actor.global_position-direction*32.0,false,focused)
+	_damage(threat,actor,amount,&"bow",actor.global_position-direction*32.0,false,focused or third)
 	if eligible and actor.hp<before: momentum.award(&"bow")
 	if actor.hp<=0 or actor.hp>=before or test_enemy_attacks or test_enemy_motion or road_claims.has(threat.id) or player.hp<=0: return
 	var target:=player.global_position
@@ -2122,7 +2135,7 @@ func _step_projectiles(delta: float) -> void:
 			if hit is MonsterActor:
 				for threat in all_threats():
 					if threat.actor == hit and hit.hp > 0:
-						_arrow_damage(threat,hit,shot.damage,shot.direction,shot.speed==Projectile.FOCUSED_SPEED)
+						_arrow_damage(threat,hit,shot.damage,shot.direction,shot.speed==Projectile.FOCUSED_SPEED,shot.third)
 						break
 		if shot.finished:
 			_shots.remove_at(index)

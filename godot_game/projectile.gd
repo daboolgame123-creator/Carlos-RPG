@@ -12,6 +12,7 @@ var finished := false
 # Only version-6 focused shots use this optional disk state. Ordinary and
 # legacy focused shots retain their six-field snapshot and first-hit stop.
 var piercing:=false
+var third:=false
 var pierced_id: StringName=&""
 
 
@@ -70,6 +71,10 @@ func _draw() -> void:
 		draw_line(-direction*25.0,Vector2.ZERO,Color("#704b36"),5.0)
 		draw_line(-direction*22.0,Vector2.ZERO,tint,3.0)
 		draw_line(-direction*6.0,Vector2.ZERO,Color("#fff5d8"),4.0)
+	elif third:
+		draw_line(-direction*15.0,Vector2.ZERO,Color("#743039"),4.0)
+		draw_line(-direction*13.0,Vector2.ZERO,Color("#e96e65"),2.0)
+		draw_line(-direction*4.0,Vector2.ZERO,Color("#ffd9ba"),2.0)
 	elif speed==FOCUSED_SPEED:
 		draw_line(-direction*19.0,Vector2.ZERO,Color("#9c643d"),4.0)
 		draw_line(-direction*15.0,Vector2.ZERO,Color("#ffce72"),2.0)
