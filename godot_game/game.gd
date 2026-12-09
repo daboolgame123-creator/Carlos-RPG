@@ -1171,14 +1171,14 @@ func _region_activated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.bind(_actors)
-	if id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
+	if id in [&"forest", &"hollow", &"wind", CaveInterior.REGION_ID]:
 		combat.set_region_active(id, true)
 
 func _region_deactivated(id: StringName) -> void:
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.unbind()
-	if id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
+	if id in [&"forest", &"hollow", &"wind", CaveInterior.REGION_ID]:
 		combat.set_region_active(id, false)
 
 func _near(spot: Vector2) -> bool:

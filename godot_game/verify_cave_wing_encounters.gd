@@ -8,10 +8,10 @@ func migration() -> void:
 	var n = game()
 	var canonical: Dictionary = n._snapshot.capture(n)
 	var previous: Dictionary = canonical.duplicate(true)
+	for record in previous.extensions.lifecycle.extra.slice(4):
+		previous.extensions.lifecycle.lives.erase(record.id)
+		previous.extensions.progression.encounters.erase(record.id)
 	previous.extensions.lifecycle.extra.resize(4)
-	for id in WingIds:
-		previous.extensions.lifecycle.lives.erase(id)
-		previous.extensions.progression.encounters.erase(id)
 	expect(n._snapshot.validate(previous).ok,"exact 07D1 prefix refused")
 	var before: Dictionary = previous.duplicate(true)
 	var restored = game(previous)

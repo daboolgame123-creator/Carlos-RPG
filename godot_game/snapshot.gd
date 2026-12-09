@@ -216,9 +216,9 @@ func validate(state: Dictionary) -> Dictionary:
 	if has_lifecycle:
 		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
-		# Only previously released exact ordered rosters (2, 3, 4 extras)
+		# Only previously released exact ordered rosters (2, 3, 4, 6 extras)
 		# and the current roster are accepted. Validate before appending.
-		if lifecycle.extra.size() not in [2,3,4,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		if lifecycle.extra.size() not in [2,3,4,6,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour,cave_playtest):
@@ -409,7 +409,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		actor.get_parent().remove_child(actor)
 		actor.queue_free()
 	game._caravan_views.clear()
-	for id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
+	for id in [&"forest", &"hollow", &"wind", CaveInterior.REGION_ID]:
 		game.combat.set_region_active(id, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
@@ -511,7 +511,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for resident in game.residents.values():
 		if game.stream.loaded.has(resident.definition.region):
 			resident.bind(game._actors)
-	for id in [&"forest", &"hollow", CaveInterior.REGION_ID]:
+	for id in [&"forest", &"hollow", &"wind", CaveInterior.REGION_ID]:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
 	for data in state.combat.shots:

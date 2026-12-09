@@ -83,6 +83,7 @@ const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
 	&"forest": Rect2(1536, 0, 1536, 576),
 	&"hollow": Rect2(1536, 576, 1536, 576),
+	&"wind": Rect2(0, -576, 1536, 576),
 	&"rock_cave": Cave.BOUNDS,
 }
 const SPECIES := {
@@ -154,6 +155,11 @@ var extra_threats: Array[Dictionary] = [
 	_dormant(Cave.GUARDIAN_ID, Cave.REGION_ID, &"guardian", Cave.GUARDIAN_HOME),
 	_dormant(Cave.MINE_GOBLIN_ID, Cave.REGION_ID, &"goblin", Cave.MINE_GOBLIN_HOME),
 	_dormant(Cave.DEEP_ARCHER_ID, Cave.REGION_ID, &"archer", Cave.DEEP_ARCHER_HOME),
+	# WORLD-02B1: ordered append-only roster. Optional trail encounters
+	# use the established renewable loot/XP lifecycle, not new rewards.
+	_dormant(&"wind_tower_goblin", &"wind", &"goblin", Vector2(420, -246)),
+	_dormant(&"wind_pass_wolf", &"wind", &"wolf", Vector2(600, -411)),
+	_dormant(&"wind_ridge_bear", &"wind", &"bear", Vector2(990, -411)),
 ]
 var _active_regions := {}
 var enemy_shots: Array[Dictionary] = []

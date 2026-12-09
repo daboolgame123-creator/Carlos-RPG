@@ -266,14 +266,17 @@ func _health() -> void:
 	_expect(next._snapshot.apply_validated(next,state).ok and next.player.hp == 3, "load granted health")
 	for world in [game,next]: world._physics_process(1.0/60.0)
 	_expect(game.player.hp == 4 and next.player.hp == 4, "first point not at5 seconds")
+	# Current recovery v3 is 1.25s (75 physics ticks), not the v2 4s.
+	# Preserve the before/on-boundary and save parity checks.
+	_expect(Recovery.INTERVAL == 1.25, "unexpected current recovery interval")
 	for world in [game,next]:
-		for frame in 120: world._physics_process(1.0/60.0)
-	await _roundtrip(game,"mid-four-second-health")
+		for frame in 37: world._physics_process(1.0/60.0)
+	await _roundtrip(game,"mid-1p25-second-health")
 	for world in [game,next]:
-		for frame in 119: world._physics_process(1.0/60.0)
-	_expect(game.player.hp == 4 and next.player.hp == 4, "repeat recovery before4 seconds")
+		for frame in 37: world._physics_process(1.0/60.0)
+	_expect(game.player.hp == 4 and next.player.hp == 4, "repeat recovery before 1.25 seconds")
 	for world in [game,next]: world._physics_process(1.0/60.0)
-	_expect(game.player.hp == 5 and next.player.hp == 5 and game.recovery.state == next.recovery.state, "repeat recovery not at4 seconds or load advanced timer")
+	_expect(game.player.hp == 5 and next.player.hp == 5 and game.recovery.state == next.recovery.state, "repeat recovery not at 1.25 seconds or load advanced timer")
 	for frame in 720: game._physics_process(1.0/60.0)
 	_expect(game.player.hp == 8, "recovery failed to reach cap")
 	for frame in 300: game._physics_process(1.0/60.0)
