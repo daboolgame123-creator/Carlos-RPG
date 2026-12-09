@@ -26,6 +26,7 @@ var samples: Array[Dictionary]=[]
 var cadence: Array[Dictionary]=[]
 var ranged: Array[Dictionary]=[]
 var full_range_encounters: Array[Dictionary]=[]
+var mixed_bow_encounters: Array[Dictionary]=[]
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -587,6 +588,121 @@ func long_bow_encounter(kind: StringName,kite: bool) -> Dictionary:
 	x.scene.free(); await process_frame
 	return row
 
+# Fixed multi-opponent baselines for future tuning, not an assertion
+# that every encounter must damage the player. Each threat keeps its own
+# actual home, HP, detection, attack clocks and collision; no forced aggro.
+func mixed_bow_encounter(formation: StringName,policy: StringName) -> Dictionary:
+	var heavy: StringName=&"bear" if formation==&"bear_wolf_archer" else &"armored"
+	var melee: StringName=&"wolf" if heavy==&"bear" else &"goblin"
+	var x:=fixture(&"bow",heavy,240.0)
+	var c: Node=x.combat
+	var p: Actor=x.player
+	var front_home:=HOME+Vector2(150,42)
+	var ranged_home:=HOME+Vector2(75,-70)
+	var front: Dictionary=c._threat(&"mixed_front",&"forest",melee,front_home)
+	var back: Dictionary=c._threat(&"mixed_archer",&"forest",&"archer",ranged_home)
+	c.threats.append(front)
+	c.threats.append(back)
+	c.set_region_active(&"forest",true)
+	var tally: Dictionary={"starts":0,"contacts":0,"damage":0}
+	var initial_hp:=0
+	var homes: Dictionary={}
+	c.player_attacked.connect(func() -> void: tally.starts+=1)
+	for threat: Dictionary in c.threats:
+		var enemy: Actor=threat.actor
+		initial_hp+=enemy.hp
+		homes[threat.id]=threat.home
+		enemy.damaged.connect(func(amount: int) -> void:
+			if amount>0:
+				tally.contacts+=1
+				tally.damage+=amount)
+	await physics_frame; await physics_frame
+	var min_gap:=INF
+	var min_stamina:=100.0
+	var max_engaged:=0
+	var max_windups:=0
+	var first_damage:=-1
+	var release_count:=0
+	var third_releases:=0
+	var reload_ticks:=0
+	var reload_damage:=0
+	var refills:=0
+	var frames:=0
+	var bounded:=true
+	for i in range(720):
+		if p.hp<=0: break
+		var nearest: Actor=null
+		var gap:=INF
+		var windups:=0
+		for threat: Dictionary in c.threats:
+			var enemy: Actor=threat.actor
+			if enemy.hp<=0: continue
+			var distance:=p.position.distance_to(enemy.position)
+			if distance<gap:
+				gap=distance
+				nearest=enemy
+			if threat.windup>0.0: windups+=1
+		if nearest==null: break
+		var aim: Vector2=(nearest.position-p.position).normalized()
+		if i%6==0 and gap<=float(c.weapon_profile(&"bow").range):
+			c.attack(aim)
+		var old_slots: int=c.bow_cycle.remaining
+		var old_hp: int=p.hp
+		var direction:=Vector2.ZERO
+		# A retreat policy keeps spacing. The third policy additionally
+		# moves laterally on visible preparations/re-ready. No knowledge
+		# of the next attack or projectile's future path.
+		if policy!=&"stationary" and gap<200.0: direction=-aim
+		if policy==&"maneuver" and (windups>0 or old_slots==0):
+			var side:=aim.orthogonal()
+			if (p.position+side*WALK*DT).distance_to(HOME)>(p.position-side*WALK*DT).distance_to(HOME): side=-side
+			direction=(side+direction*0.6).normalized()
+		if (p.position+direction*WALK*DT).distance_to(HOME)>300.0: direction=Vector2.ZERO
+		p.drive(direction,WALK*movement_factor(c),DT)
+		var locked: Vector2=c.committed_heading()
+		p.face_aim(locked if not locked.is_zero_approx() else aim)
+		c.tick(DT)
+		frames+=1
+		var new_slots: int=c.bow_cycle.remaining
+		if new_slots<old_slots:
+			release_count+=old_slots-new_slots
+			if new_slots==0: third_releases+=1
+		if old_slots==0 and new_slots==3: refills+=1
+		if old_slots==0:
+			reload_ticks+=1
+			reload_damage+=maxi(0,old_hp-p.hp)
+		if first_damage<0 and p.hp<8: first_damage=i
+		var engaged:=0
+		var preparing:=0
+		for threat: Dictionary in c.threats:
+			var enemy: Actor=threat.actor
+			bounded=bounded and threat.home==homes[threat.id] and Combat.TERRITORIES[&"forest"].has_point(enemy.position) and enemy.position.distance_to(threat.home)<=Combat.RANGED_RESPONSE_RADIUS+1.0
+			if enemy.hp<=0: continue
+			if threat.engaged: engaged+=1
+			if threat.windup>0.0: preparing+=1
+			min_gap=minf(min_gap,p.position.distance_to(enemy.position))
+		max_engaged=maxi(max_engaged,engaged)
+		max_windups=maxi(max_windups,preparing)
+		min_stamina=minf(min_stamina,float(c.resources.state.stamina))
+		await physics_frame
+	var final_hp:=0
+	var defeated:=0
+	var survivors: Dictionary={}
+	for threat: Dictionary in c.threats:
+		var enemy: Actor=threat.actor
+		final_hp+=enemy.hp
+		survivors[threat.kind]=enemy.hp
+		if enemy.hp==0: defeated+=1
+	var label:=str(formation)+":"+str(policy)
+	expect(bounded and p.position.distance_to(HOME)<=300.5,"mixed encounter bounded home and territory "+label)
+	expect(initial_hp-final_hp==tally.damage and tally.contacts<=release_count and release_count<=tally.starts and tally.starts-release_count<=1,"mixed actual launch/contact accounting "+label)
+	expect(third_releases==floori(float(release_count)/3.0) and refills<=third_releases and third_releases-refills<=1,"mixed real three-arrow cycle accounting "+label)
+	expect(frames>0 and min_stamina>=0.0 and min_stamina<=100.0 and p.hp>=0 and p.hp<=8,"mixed finite health and stamina "+label)
+	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.test_enemy_survive and not c.resources.test_stamina and not p.test_no_death and not c.momentum.enabled,"mixed native combat without cheats or focus "+label)
+	var result: Dictionary={"formation":formation,"policy":policy,"seconds":frames*DT,"player_hp":p.hp,"damage_received":8-p.hp,"defeated":defeated,"survivors":survivors,"starts":tally.starts,"released":release_count,"hits":tally.contacts,"damage_dealt":tally.damage,"third_releases":third_releases,"refills":refills,"reload_seconds":reload_ticks*DT,"damage_during_reload":reload_damage,"min_stamina":min_stamina,"min_gap":min_gap,"max_engaged":max_engaged,"max_windups":max_windups,"first_damage_tick":first_damage}
+	x.scene.free(); await process_frame
+	return result
+
 func wounded_heavy_response(kind: StringName,side_dodge: bool) -> void:
 	var profile: Dictionary=Combat.SPECIES[kind]
 	var spec: Dictionary=Pursuit.DATA[kind]
@@ -694,6 +810,12 @@ func run() -> void:
 			full_range_encounters.append(row)
 			print("CARLOS_LONG_BOW_ENCOUNTER ",JSON.stringify(row))
 	expect(full_range_encounters.size()==12,"complete long-range bow encounter matrix")
+	for formation: StringName in [&"bear_wolf_archer",&"armored_goblin_archer"]:
+		for policy: StringName in [&"stationary",&"retreat",&"maneuver"]:
+			var mixed: Dictionary=await mixed_bow_encounter(formation,policy)
+			mixed_bow_encounters.append(mixed)
+			print("CARLOS_MIXED_BOW_ENCOUNTER ",JSON.stringify(mixed))
+	expect(mixed_bow_encounters.size()==6,"complete mixed bow encounter matrix")
 	for kind in [&"bear",&"armored"]:
 		for policy in ["back","side","wall","stun","claim"]: await pursuit_case(kind,policy)
 	await pursuit_save()
@@ -722,12 +844,12 @@ func run() -> void:
 	await awareness_boundaries()
 	await ranged_save()
 	expect(samples.size()==50 and cadence.size()==5 and ranged.size()==23,"complete full-range matrix")
-	var proof: Dictionary={"checks":checks,"errors":errors,"samples":samples,"cadence":cadence,"ranged_awareness":ranged,"full_range_encounters":full_range_encounters,"method":"isolated real Godot combat with base weapons, 8 HP, finite stamina, paired stationary/retreat policies, fixed 60Hz; separate passive dummy traces compare theoretical confirmed-hit readiness only; not human balance or live Q replacement"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"samples":samples,"cadence":cadence,"ranged_awareness":ranged,"full_range_encounters":full_range_encounters,"mixed_bow_encounters":mixed_bow_encounters,"method":"isolated real Godot combat with base weapons, 8 HP, finite stamina, paired stationary/retreat policies, fixed 60Hz; separate passive dummy traces compare theoretical confirmed-hit readiness only; not human balance or live Q replacement"}
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):
 			var folder:=arg.trim_prefix("--output=")
 			DirAccess.make_dir_recursive_absolute(folder)
 			var file:=FileAccess.open(folder.path_join("spacing.json"),FileAccess.WRITE)
 			if file!=null: file.store_string(JSON.stringify(proof,"\t"))
-	print("CARLOS_INTEGRATED_SPACING ",JSON.stringify({"checks":checks,"errors":errors,"encounters":samples.size(),"cadence":cadence.size(),"ranged":ranged.size(),"full_range_encounters":full_range_encounters.size()}))
+	print("CARLOS_INTEGRATED_SPACING ",JSON.stringify({"checks":checks,"errors":errors,"encounters":samples.size(),"cadence":cadence.size(),"ranged":ranged.size(),"full_range_encounters":full_range_encounters.size(),"mixed_bow_encounters":mixed_bow_encounters.size()}))
 	quit(0 if errors.is_empty() else 1)
