@@ -6,6 +6,14 @@ const GAP := 0.08
 const COOLDOWN := DURATION+GAP
 const LEGACY_COOLDOWN := 0.90
 const SPEED := 340.0
+# Dagger sidestep shares the physical evade clock, but preserves the
+# chosen facing and only moves laterally. No immunity or attack.
+const STEP_VERSION:=3
+const STEP_DURATION:=0.15
+const STEP_SPEED:=200.0
+const STEP_GAP:=0.25
+const STEP_COST:=8.0
+const STEP_COOLDOWN:=STEP_DURATION+STEP_GAP
 const EPS := 0.000001
 var state := idle()
 
@@ -20,10 +28,36 @@ func begin(direction: Vector2) -> bool:
 	state = {"version":2,"remaining":DURATION,"cooldown":COOLDOWN,"direction":direction.normalized()}
 	return true
 
+func sidestepping() -> bool:
+	return active() and state.version==STEP_VERSION
+
+func motion_duration() -> float:
+	return STEP_DURATION if sidestepping() else DURATION
+
+func motion_speed() -> float:
+	return STEP_SPEED if sidestepping() else SPEED
+
+func locked_heading() -> Vector2:
+	return state.facing if sidestepping() else state.direction
+
+func progress() -> float:
+	return clampf(1.0-float(state.remaining)/motion_duration(),0.0,1.0) if active() else 0.0
+
+func begin_sidestep(heading: Vector2,movement: Vector2) -> bool:
+	if active() or state.cooldown>0.0 or not heading.is_finite() or heading.is_zero_approx() or not movement.is_finite(): return false
+	var aim:=heading.normalized()
+	var side:=Vector2(-aim.y,aim.x)
+	# Screen-clockwise relative to aim is the neutral default; the
+	# player's projected movement chooses the other side explicitly.
+	if movement.dot(side)<-0.10: side=-side
+	state={"version":STEP_VERSION,"remaining":STEP_DURATION,"cooldown":STEP_COOLDOWN,"direction":side,"facing":aim}
+	return true
+
 func cancel() -> void:
 	state.remaining=0.0
 	state.direction=Vector2.ZERO
-	state.cooldown=minf(float(state.cooldown),GAP)
+	if state.version==STEP_VERSION: state.facing=Vector2.ZERO
+	state.cooldown=minf(float(state.cooldown),STEP_GAP if state.version==STEP_VERSION else GAP)
 
 func reset() -> void:
 	state=idle()
@@ -45,12 +79,19 @@ static func upgrade_save(data: Dictionary) -> Dictionary:
 	return result
 
 static func validate(data: Variant) -> bool:
-	if not data is Dictionary or data.size()!=4 or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,2]: return false
+	if not data is Dictionary or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,2,STEP_VERSION]: return false
+	var step: bool=data.version==STEP_VERSION
+	if data.size()!=(5 if step else 4): return false
+	if not data.has_all(["version","remaining","cooldown","direction"]): return false
+	if step and (not data.get("facing") is Vector2 or not data.facing.is_finite()): return false
 	for key in ["remaining","cooldown"]:
 		if typeof(data.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(data[key])): return false
 	if not data.get("direction") is Vector2 or not data.direction.is_finite(): return false
-	var maximum:=LEGACY_COOLDOWN if data.version==1 else COOLDOWN
-	if data.remaining<0.0 or data.remaining>DURATION or data.cooldown<=0.0 or data.cooldown>maximum: return false
+	var duration:=STEP_DURATION if step else DURATION
+	var maximum:=STEP_COOLDOWN if step else (LEGACY_COOLDOWN if data.version==1 else COOLDOWN)
+	var gap:=STEP_GAP if step else GAP
+	if data.remaining<0.0 or data.remaining>duration or data.cooldown<=0.0 or data.cooldown>maximum: return false
 	if data.remaining==0.0:
-		return data.direction==Vector2.ZERO and (data.version==1 or data.cooldown<=GAP+EPS)
-	return absf(data.direction.length()-1.0)<0.001 and absf(data.cooldown-data.remaining-(maximum-DURATION))<0.00001
+		return data.direction==Vector2.ZERO and (not step or data.facing==Vector2.ZERO) and (data.version==1 or data.cooldown<=gap+EPS)
+	if step and (absf(data.facing.length()-1.0)>=0.001 or absf(data.facing.dot(data.direction))>=0.001): return false
+	return absf(data.direction.length()-1.0)<0.001 and absf(data.cooldown-data.remaining-(maximum-duration))<0.00001

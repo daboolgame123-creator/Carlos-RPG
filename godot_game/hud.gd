@@ -203,6 +203,15 @@ func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
 	elif not affordable: caption="تحمّل قليل · "+key
 	if _guard_label.text!=caption: _guard_label.text=caption
 
+func show_dagger_step(active: bool,ready: bool,affordable: bool) -> void:
+	_guard_card.visible=true
+	var key:=_pad_key(&"guard") if controller_mode else "F"
+	var caption: String="مناورة "+key+" · جاهزة"
+	if active: caption="مناورة · خطوة جانبية"
+	elif not ready: caption="مناورة · تعافٍ"
+	elif not affordable: caption="تحمّل قليل · "+key
+	if _guard_label.text!=caption: _guard_label.text=caption
+
 func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1) -> void:
 	# The compact world-space view owns momentum presentation. Do not
 	# duplicate it in the HUD; conventional timer presentation is unchanged.

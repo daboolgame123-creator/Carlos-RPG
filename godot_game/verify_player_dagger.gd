@@ -2,6 +2,7 @@ extends "res://verify_cave_guardian.gd"
 const Pose=preload("res://combat_pose.gd")
 const Special=preload("res://player_special.gd")
 const Dagger=preload("res://dagger_action.gd")
+const Dodge=preload("res://player_dodge.gd")
 const Actor=preload("res://actor.gd")
 const Growth=preload("res://progression.gd")
 var observations: Array[Dictionary]=[]
@@ -360,7 +361,7 @@ func combo_live(rate: int) -> void:
 		t=n.combat.threats[4]
 		n.combat.test_enemy_motion=true; n.combat.test_enemy_attacks=true
 		expect(n._snapshot.capture(n)==saved and n.player.combat_pose()==pose and t.hp==hp-2,"third committed preparation exact resume")
-	press(n,KEY_V); await step(n,4)
+	press(n,KEY_F); press(n,KEY_V); await step(n,4)
 	expect(not n.dodge.active() and t.hp==hp-2 and is_equal_approx(n.combat.resources.state.stamina,86.0),"cannot skip third preparation")
 	await step(n,1)
 	expect(t.hp==hp-4 and n.combat._pending_weapon==&"" and n.combat.can_roll_during_attack(),"third crosses both blades, one two-damage contact")
@@ -412,15 +413,157 @@ func combo_release() -> void:
 	expect(n.combat.dagger_stroke()==0 and n.combat.dagger_buffer_aim.is_zero_approx() and is_equal_approx(n.combat.resources.state.stamina,5.0),"unfunded finisher rejected without cost or contact")
 	n.free(); await process_frame
 
+func tap_step(n: Node) -> void:
+	var key:=InputEventKey.new()
+	key.physical_keycode=KEY_F
+	key.pressed=true
+	n._unhandled_input(key)
+	key.pressed=false
+	n._unhandled_input(key)
+
+func step_model() -> void:
+	var d:=Dodge.new()
+	expect(d.begin_sidestep(Vector2.UP,Vector2.LEFT) and d.sidestepping() and d.state.direction==Vector2.LEFT and d.locked_heading()==Vector2.UP,"projected left sidestep")
+	expect(not d.begin(Vector2.RIGHT) and not d.begin_sidestep(Vector2.UP,Vector2.RIGHT),"shared active evade lock")
+	expect(Dodge.validate(d.state) and Dodge.upgrade_save(d.state)==d.state,"new step save valid")
+	for kind in range(5):
+		var bad: Dictionary=d.state.duplicate(true)
+		match kind:
+			0: bad.facing=bad.direction
+			1: bad.facing=Vector2.ZERO
+			2: bad.remaining=0.16
+			3: bad.cooldown=0.28
+			4: bad.erase("facing")
+		expect(not Dodge.validate(bad),"malformed sidestep rejected "+str(kind))
+	d.advance(Dodge.STEP_DURATION)
+	expect(not d.active() and d.state.direction==Vector2.ZERO and d.state.facing==Vector2.ZERO and Dodge.validate(d.state),"step ends with canonical shared gap")
+	expect(not d.begin(Vector2.RIGHT),"gap applies to roll")
+	d.advance(Dodge.STEP_GAP)
+	expect(d.state==Dodge.idle() and d.begin(Vector2.RIGHT) and d.state.version==2,"ordinary roll retains exact v2 shape")
+	d.reset()
+	expect(d.begin_sidestep(Vector2.UP,Vector2.ZERO) and d.state.direction==Vector2.RIGHT,"neutral default is screen-clockwise")
+
+func sidestep_live(rate: int) -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"dagger"),"owned daggers for sidestep")
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.UP
+	n.clock.rate=rate
+	await step(n,2)
+	var origin: Vector2=n.player.position
+	Input.action_press(&"move_right")
+	tap_step(n)
+	await step(n,1)
+	Input.action_release(&"move_right")
+	expect(n.dodge.sidestepping() and n.player.sidestepping() and n.player.facing==Vector2.UP,"F tap lateral motion without turning x"+str(rate))
+	expect(is_equal_approx(n.combat.resources.state.stamina,92.0) and n.hud._guard_card.visible,"one eight-stamina payment")
+	var pose: Dictionary=n.player.combat_pose()
+	expect(pose.action==&"dagger_sidestep" and not pose.roll and pose.dagger_pair and pose.has("support_hand"),"upright two blade step")
+	expect(not n.combat.equip(&"sword") and not n.combat.begin_special(Vector2.UP),"no equip or special during step")
+	press(n,KEY_V); press(n,KEY_SPACE); tap_step(n)
+	await step(n,2)
+	expect(n.dodge.sidestepping() and is_equal_approx(n.combat.resources.state.stamina,92.0),"overlapping roll attack or step cannot spend")
+	if rate==1:
+		var saved: Dictionary=n._snapshot.capture(n)
+		expect(saved.extensions.dodge.version==Dodge.STEP_VERSION and n._snapshot.validate(saved).ok,"active step saved")
+		var forged: Dictionary=saved.duplicate(true)
+		forged.player.facing=Vector2.RIGHT
+		expect(not n._snapshot.validate(forged).ok,"inconsistent saved facing rejected")
+		n=await roundtrip(n,"active-dagger-sidestep")
+		expect(n._snapshot.capture(n)==saved and n.player.sidestepping() and n.player.facing==Vector2.UP,"step restore exact including paid stamina")
+	var hp: int=n.player.hp
+	n.combat.receive_player_hit(1,Vector2.UP)
+	expect(n.player.hp==hp-1,"sidestep does not grant immunity")
+	await step(n,6)
+	var distance: float=n.player.position.x-origin.x
+	expect(not n.dodge.active() and not n.player.sidestepping() and absf(distance-30.0)<0.6 and absf(n.player.position.y-origin.y)<0.5,"physical thirty pixel step x"+str(rate))
+	expect(n.player.facing==Vector2.UP and is_equal_approx(n.dodge.state.cooldown,Dodge.STEP_GAP),"facing and shared recovery")
+	var stopped: Vector2=n.player.position
+	tap_step(n); press(n,KEY_V)
+	await step(n,1)
+	expect(not n.dodge.active() and n.player.position==stopped and is_equal_approx(n.combat.resources.state.stamina,92.0),"both inputs blocked in shared gap")
+	if rate==1:
+		var cooling: Dictionary=n._snapshot.capture(n)
+		n=await roundtrip(n,"cooling-dagger-sidestep")
+		expect(n._snapshot.capture(n)==cooling and not n.dodge.active(),"gap exact disk resume")
+	await step(n,14)
+	expect(n.dodge.state==Dodge.idle() and not n._snapshot.capture(n).extensions.has(&"dodge"),"canonical idle after step")
+	Input.action_press(&"move_right")
+	press(n,KEY_V); tap_step(n)
+	await step(n,1)
+	Input.action_release(&"move_right")
+	expect(n.dodge.active() and not n.dodge.sidestepping() and n.dodge.state.version==2 and is_equal_approx(n.combat.resources.state.stamina,74.0),"ordinary roll wins simultaneous funded request")
+	await step(n,11)
+	expect(not n.dodge.active() and absf(n.player.position.x-stopped.x-68.0)<0.6,"ordinary 68 pixel roll unchanged")
+	await step(n,5)
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"sidestep world and save valid")
+	observations.append({"rate":rate,"sidestep_distance":distance,"sidestep_cost":8,"shared_gap":Dodge.STEP_GAP})
+	n.free(); await process_frame
+
+func sidestep_wall_and_pad() -> void:
+	var n=game()
+	n.armory.grant_test_weapons()
+	expect(n.combat.equip(&"dagger"),"wall and pad dagger fixture")
+	n.player.position=Vector2(1000,306)
+	n.player.facing=Vector2.UP
+	await step(n,2)
+	var wall:=StaticBody2D.new()
+	wall.collision_layer=1; wall.collision_mask=0
+	wall.position=n.player.position+Vector2(18,0)
+	var collision:=CollisionShape2D.new()
+	var shape:=RectangleShape2D.new()
+	shape.size=Vector2(4,80)
+	collision.shape=shape; wall.add_child(collision); n.add_child(wall)
+	await physics_frame; await physics_frame
+	var origin: Vector2=n.player.position
+	tap_step(n)
+	await step(n,9)
+	var traveled: float=n.player.position.x-origin.x
+	expect(traveled>0.0 and traveled<12.0 and not n.dodge.active(),"wall limits actual lateral motion")
+	expect(is_equal_approx(n.combat.resources.state.stamina,92.0),"blocked step still paid once")
+	wall.free()
+	await step(n,120)
+	expect(n.combat.resources.full(),"natural step resource recovery")
+	n.player.position=Vector2(1000,306)
+	n._pad_focus=true
+	var axis:=InputEventJoypadMotion.new()
+	axis.device=0; axis.axis=JOY_AXIS_RIGHT_Y; axis.axis_value=-1.0
+	n._input(axis)
+	var move:=InputEventJoypadMotion.new()
+	move.device=0; move.axis=JOY_AXIS_LEFT_X; move.axis_value=-1.0
+	n._input(move)
+	var button:=InputEventJoypadButton.new()
+	button.device=0; button.button_index=JOY_BUTTON_LEFT_SHOULDER; button.pressed=true
+	n._input(button)
+	button.pressed=false
+	n._input(button)
+	await step(n,1)
+	move.axis_value=0.0; n._input(move)
+	expect(n.dodge.sidestepping() and n.dodge.state.direction.dot(Vector2.LEFT)>0.99 and n.player.facing.dot(Vector2.UP)>0.99 and n.hud.controller_mode,"LB selects physical left step while right stick keeps aim")
+	await step(n,8)
+	expect(absf(n.player.position.x-970.0)<0.6 and n.player.facing.dot(Vector2.UP)>0.99,"pad distance and facing")
+	await step(n,120)
+	expect(n.combat.resources.full(),"no held button auto-step")
+	n.combat.resources.state.stamina=7.0
+	button.pressed=true; n._input(button); button.pressed=false; n._input(button)
+	await step(n,1)
+	expect(not n.dodge.active() and n.combat.last_error==&"stamina_low" and n.combat.resources.state.stamina>=7.0,"unfunded step rejected")
+	expect(n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"wall and pad audit")
+	n.free(); await process_frame
+
 func run() -> void:
 	model()
+	step_model()
+	for rate in [1,2,4]: await sidestep_live(rate)
+	await sidestep_wall_and_pad()
 	await combo_release()
 	for rate in [1,2,4]:
 		await timing(rate)
 		await live_contacts(rate)
 		await combo_live(rate)
 	await arena()
-	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"actual shop, dual hand poses, versioned legacy and new special, collision-limited approach, two physical special contacts, three deliberate ordinary contacts at increased reach, two-hand poses, cost/recovery/roll cancellation, x1/x2/x4 and committed disk restore"}
+	var proof: Dictionary={"checks":checks,"errors":errors,"observations":observations,"godot":Engine.get_version_info().string,"method":"existing dual blade contacts and combo; physical F/LB lateral step, preserved facing, no immunity, shared roll gate, wall, resource and actual disk parity x1/x2/x4"}
 	print("CARLOS_PLAYER_DAGGER ",JSON.stringify(proof))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):

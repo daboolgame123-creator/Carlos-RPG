@@ -390,6 +390,22 @@ static func dagger_pair(action: StringName,aim: Vector2,progress: float) -> Dict
 	p.offhand_angle=d.angle()+angle2
 	return p
 
+# Upright, low lateral footwork: both blades remain ready. The actual
+# collision body is driven by the shared physical evade timeline.
+static func dagger_sidestep(aim: Vector2,lateral: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var side:=lateral.normalized() if lateral.is_finite() else Vector2.ZERO
+	var t:=clampf(progress,0.0,1.0)
+	var lean:=sin(PI*t)
+	var p:=dagger_pair(IDLE,d,0.0)
+	p.action=&"dagger_sidestep"
+	p.body=side*3.0*lean+Vector2(0,2.0*lean)
+	p.scale=Vector2(1.0+0.10*lean,1.0-0.15*lean)
+	p.angle=side.x*0.12*lean
+	p.hand=Vector2(0,-11)+d*8.0+d.orthogonal()*7.0
+	p.support_hand=Vector2(0,-11)+d*5.0-d.orthogonal()*7.0
+	return p
+
 static func sample(action: StringName, aim: Vector2, progress: float) -> Dictionary:
 	var t:=clampf(progress,0.0,1.0)
 	var d:=aim.normalized() if not aim.is_zero_approx() and aim.is_finite() else Vector2.DOWN

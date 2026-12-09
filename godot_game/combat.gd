@@ -401,6 +401,7 @@ func committed_heading() -> Vector2:
 	return Vector2.ZERO
 
 func can_switch_weapon() -> bool:
+	if is_instance_valid(player) and player.sidestepping(): return false
 	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and dagger_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 

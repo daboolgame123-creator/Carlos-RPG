@@ -299,6 +299,9 @@ func validate(state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"dodge") and state.extensions[&"dodge"].remaining > 0.0:
 		if state.player.hp <= 0 or state.extensions.get(&"mount",{}).get("mounted",false) or not state.economy.player_job.is_empty() or state.combat.pending_weapon != &"":
 			return _bad("SNAPSHOT_DODGE_CONTEXT_INVALID")
+		var motion: Dictionary=state.extensions[&"dodge"]
+		if motion.version==Dodge.STEP_VERSION and (state.combat.weapon_id!=&"dagger" or not state.player.facing.is_equal_approx(motion.facing)):
+			return _bad("SNAPSHOT_SIDESTEP_CONTEXT_INVALID")
 	if state.extensions.has(&"guard") and state.extensions[&"guard"].remaining>0.0:
 		if state.player.hp<=0 or state.combat.weapon_id!=&"sword" or state.combat.pending_weapon!=&"" or state.combat.attack_cooldown>0.0 or state.extensions.get(&"mount",{}).get("mounted",false) or not state.economy.player_job.is_empty() or state.extensions.get(&"dodge",{}).get("remaining",0.0)>0.0:
 			return _bad("SNAPSHOT_GUARD_CONTEXT_INVALID")
@@ -422,7 +425,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.recovery.state = Recovery.upgrade_save(state.extensions.get(&"recovery", Recovery.new().state))
 	game.dodge.state = Dodge.upgrade_save(state.extensions.get(&"dodge",Dodge.idle()))
 	game._dodge_pending=false
-	game.player.show_dodge(game.dodge.active())
+	game.player.show_dodge(game.dodge.active(),game.dodge.state.direction if game.dodge.sidestepping() else Vector2.ZERO)
 	game.combat.guard.reset()
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
 	game.combat.momentum.restore(state.extensions.get(&"momentum",{}))
@@ -473,7 +476,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	else:
 		game.armory.attach_legacy(state.combat.weapon_id)
 	game.combat.sync_special_view()
-	game.combat.sync_combat_presentation(1.0-float(game.dodge.state.remaining)/Dodge.DURATION if game.dodge.active() else 0.0)
+	game.combat.sync_combat_presentation(game.dodge.progress())
 	if state.extensions.has(&"lifecycle"):
 		var recurrent: Dictionary = state.extensions[&"lifecycle"]
 		game.lifecycle.state = _fields(recurrent, ["version", "lives", "created", "discarded"])

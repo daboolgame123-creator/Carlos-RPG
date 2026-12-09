@@ -37,6 +37,7 @@ var facing := Vector2.DOWN
 var moving := false
 var running := false
 var dodging := false
+var sidestep_direction:=Vector2.ZERO
 var sword_guard_direction := Vector2.ZERO
 var special_family: StringName=&""
 var special_direction:=Vector2.ZERO
@@ -135,6 +136,7 @@ func visible_sword_opening(toward_enemy: Vector2) -> bool:
 	return _combo_progress>=contact+0.08 and _combo_aim.dot(toward_enemy.normalized())<0.20
 
 func combat_pose() -> Dictionary:
+	if sidestepping(): return Pose.dagger_sidestep(facing,sidestep_direction,roll_progress)
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
 	if not sword_guard_direction.is_zero_approx():
 		if equipped_view==&"axe": return Pose.hammer_brace(sword_guard_direction)
@@ -270,9 +272,14 @@ func show_sword_guard(active: bool, direction: Vector2) -> void:
 	queue_redraw()
 	combat_pose_changed.emit()
 
-func show_dodge(value: bool) -> void:
-	if dodging == value: return
+func sidestepping() -> bool:
+	return dodging and not sidestep_direction.is_zero_approx()
+
+func show_dodge(value: bool,lateral:=Vector2.ZERO) -> void:
+	var next: Vector2=lateral if value else Vector2.ZERO
+	if dodging==value and sidestep_direction==next: return
 	dodging=value
+	sidestep_direction=next
 	queue_redraw()
 	combat_pose_changed.emit()
 var stride := 0.0
