@@ -13,17 +13,25 @@ func run() -> void:
 		if ok: ok=await walk(n,PackedVector2Array([Vector2(1562,y),a]),"west crossing "+str(y))
 		tests.append({"y":y,"ok":ok})
 	expect(tests.size()==6,"all seam samples attempted")
-	n.player.position=Vector2(1510,-330)
-	n.stream.ensure_region(&"wind")
-	n.stream._update_gates()
-	await physics_frame
-	await physics_frame
-	expect(not n.stream.loaded.has(&"willow"),"unloaded neighbor fixture")
-	var hit:KinematicCollision2D=n.player.move_and_collide(Vector2(52,0))
-	expect(hit!=null and n.player.position.x<1536,"unloaded neighbor gate still blocks")
-	n.player.position=Vector2(1510,-330)
-	await settle(n)
-	expect(await walk(n,PackedVector2Array([Vector2(1510,-330),Vector2(1562,-330)]),"gate removed after load"),"loaded neighbor traversable")
+	# ensure_region(wind) is a no-op when wind is already mounted.
+	# Deliberately move away and let the real streamer unload willow first.
+	# The next fixture placement does not tick streaming until after the
+	# physical gate probe. This models the unavailable-neighbor condition.
+	n.player.position=Vector2(640,-411)
+	var isolated: bool=await settle(n)
+	isolated=isolated and n.stream.loaded.has(&"wind") and not n.stream.loaded.has(&"willow")
+	expect(isolated,"unloaded neighbor fixture")
+	if isolated:
+		n.player.position=Vector2(1510,-330)
+		n.stream._update_gates()
+		await physics_frame
+		await physics_frame
+		var hit:KinematicCollision2D=n.player.move_and_collide(Vector2(52,0))
+		expect(hit!=null and n.player.position.x<1536 and not n.stream.loaded.has(&"willow"),"unloaded neighbor gate still blocks")
+		n.player.position=Vector2(1510,-330)
+		if await settle(n):
+			expect(n.stream.loaded.has(&"willow"),"neighbor loaded after request")
+			expect(await walk(n,PackedVector2Array([Vector2(1510,-330),Vector2(1562,-330)]),"gate removed after load"),"loaded neighbor traversable")
 	expect(n.world_audit().valid,"world audit")
 	print("CARLOS_OPEN_SEAM_TEST ",JSON.stringify({"checks":checks,"errors":errors,"crossings":tests,"distance":distance,"peak_loaded":peak}))
 	n.free()
