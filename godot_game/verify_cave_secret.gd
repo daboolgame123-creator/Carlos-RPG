@@ -6,11 +6,12 @@ func secret_test() -> void:
 	var n = game()
 	n.player.damaged.connect(func(amount: int) -> void: metrics.damage_taken += amount)
 	var canonical: Dictionary = n._snapshot.capture(n)
-	expect(n.armory.state.version==4 and n.armory.state.owners[Armory.SECRET_DAGGER]==Armory.CAVE_OWNER,"sealed secret stock")
+	expect(n.armory.state.version==5 and n.armory.state.owners[Armory.SECRET_DAGGER]==Armory.CAVE_OWNER,"sealed secret stock")
 	expect(not n._reveal_secret() and not n._open_secret_chest() and n._snapshot.capture(n)==canonical,"remote interaction mutated state")
 	var prior: Dictionary = canonical.duplicate(true)
 	prior.extensions.armory.version=3
 	prior.extensions.armory.owners.erase(Armory.SECRET_DAGGER)
+	prior.extensions.armory.owners.erase(Armory.WIND_SPEAR)
 	prior.extensions.armory.owners[Armory.MINE_AXE]=&"player"
 	var expected: Dictionary = canonical.duplicate(true)
 	expected.extensions.armory.owners[Armory.MINE_AXE]=&"player"

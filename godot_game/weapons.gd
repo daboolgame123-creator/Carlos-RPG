@@ -26,6 +26,8 @@ const CATALOG := {
 	&"axe_miner": {"family": &"axe", "title": "مطرقة المنجمي", "buy": 6, "sell": 3, "overrides": {}},
 	&"bow_basic": {"family": &"bow", "title": "قوس صيد", "buy": 8, "sell": 4, "overrides": {}},
 	&"spear_basic": {"family": &"spear", "title": "رمح حديدي", "buy": 7, "sell": 3, "overrides": {}},
+	# A modest reach variant, not a new combat family or damage tier.
+	&"spear_watchman": {"family": &"spear", "title": "رمح المراقب", "buy": 12, "sell": 6, "overrides": {"range": 76.0}},
 	&"dagger_basic": {"family": &"dagger", "title": "خنجران حديديان", "buy": 4, "sell": 2, "overrides": {}},
 	&"dagger_hidden": {"family": &"dagger", "title": "ناب الظل", "buy": 8, "sell": 4, "overrides": {"range": 29.0}},
 }

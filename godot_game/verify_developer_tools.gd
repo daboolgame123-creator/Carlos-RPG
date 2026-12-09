@@ -29,7 +29,7 @@ func run() -> void:
 	for family in [&"sword",&"axe",&"bow",&"spear",&"dagger"]:
 		expect(n.armory.preferred_item(family)!=&"","test family granted "+str(family))
 	expect(n.trade.player==cash and n.progression.state==growth and n.armory.state.owners.size()==prior_owners.size(),"grant preserves money mastery and finite identities")
-	for id in [Armory.CAVE_BLADE,Armory.MINE_AXE,Armory.SECRET_DAGGER]:
+	for id in [Armory.CAVE_BLADE,Armory.MINE_AXE,Armory.SECRET_DAGGER,Armory.WIND_SPEAR]:
 		expect(n.armory.state.owners[id]==prior_owners[id],"grant never opens rare reward")
 	var granted: Dictionary=n._snapshot.capture(n)
 	n.developer_panel._grant_button.pressed.emit()

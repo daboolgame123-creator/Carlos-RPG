@@ -339,9 +339,14 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_SECRET_POSITION_INVALID")
 	if secret_known and (not state.extensions.has(&"armory") or state.extensions[&"armory"].version < 4):
 		return _bad("SNAPSHOT_SECRET_DISCOVERY_INVALID")
-	if state.extensions.has(&"armory") and state.extensions[&"armory"].version == 4 \
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version >= 4 \
 		and state.extensions[&"armory"].owners[Armory.SECRET_DAGGER] != Armory.CAVE_OWNER and not secret_known:
 		return _bad("SNAPSHOT_SECRET_CUSTODY_INVALID")
+	var wind_known:=seen.has(&"wind_cache")
+	if wind_known and (not seen.has(&"wind") or not state.extensions.has(&"armory") or state.extensions[&"armory"].version<5):
+		return _bad("SNAPSHOT_WIND_DISCOVERY_INVALID")
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version>=5 and state.extensions[&"armory"].owners[Armory.WIND_SPEAR]!=Armory.WIND_OWNER and not wind_known:
+		return _bad("SNAPSHOT_WIND_CUSTODY_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
@@ -386,7 +391,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		state = _expand_cave_roster(state)
 		checked = validate(state)
 		if not checked.ok: return checked
-	if state.extensions.has(&"armory") and state.extensions[&"armory"].version in [1,2,3]:
+	if state.extensions.has(&"armory") and state.extensions[&"armory"].version in [1,2,3,4]:
 		state = _upgrade_cave_rewards(state)
 		checked = validate(state)
 		if not checked.ok: return checked

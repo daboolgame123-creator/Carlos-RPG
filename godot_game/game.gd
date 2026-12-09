@@ -68,6 +68,7 @@ var mount := Mount.new()
 var mount_panel := MountPanel.new()
 
 const SPAWN := Vector2(306, 306)
+const WindCache = preload("res://world/wind_cache.gd")
 const REACH := 34.0
 const PEOPLE := ["salma", "adel", "hazem", "rashid", "layla", "faris", "suhail", "maryam"]
 # Optional local lore, not automatic knowledge of player actions.
@@ -1168,6 +1169,7 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
+	if id==&"wind": _sync_wind_cache()
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.bind(_actors)
@@ -1297,6 +1299,41 @@ func _open_secret_chest() -> bool:
 	hud.notify("وجدت ناب الظل، خنجرًا نادرًا!")
 	return true
 
+# Only the small physical clue is visible initially. Atlas discovery
+# and finite custody are authoritative; this view never holds save state.
+func _sync_wind_cache() -> void:
+	var terrain: Node2D=stream.loaded.get(&"wind")
+	if not is_instance_valid(terrain): return
+	var cache: Node2D=terrain.get_node_or_null("WindCache")
+	if cache==null:
+		cache=WindCache.new()
+		cache.name="WindCache"
+		cache.position=WindCache.POINT-terrain.position
+		cache.z_index=1
+		terrain.add_child(cache)
+	cache.set_cache_state(WindCache.ID in discovered,armory.wind_cache_opened())
+
+func _near_wind_cache() -> bool:
+	return player.hp>0 and not player.mounted and stream.loaded.has(&"wind") \
+		and stream.region_at(player.position).id==&"wind" and _near(WindCache.POINT) \
+		and not combat._blocked(player.position,WindCache.POINT)
+
+func _inspect_wind_cache() -> bool:
+	if not session_started or not _near_wind_cache(): return false
+	if WindCache.ID not in discovered:
+		if &"wind" not in discovered: discovered.append(&"wind")
+		discovered.append(WindCache.ID)
+		_sync_wind_cache()
+		atlas.update_player(player.position,discovered)
+		hud.notify("تحت الحجارة المتآكلة صندوق صغير... اكتشفت مخبأ المراقب.")
+		return true
+	if not armory.claim_wind_spear():
+		hud.notify("مخبأ المراقب فارغ؛ أخذت ما بداخله سابقًا.")
+		return false
+	_sync_wind_cache()
+	hud.notify("وجدت رمح المراقب! مداه أطول قليلًا، ويمكنك تجهيزه من الحقيبة.")
+	return true
+
 func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
 	if CaveInterior.contains(player.position):
@@ -1320,6 +1357,9 @@ func _interact(animated_crossing:=false) -> void:
 		return
 	if player.position.distance_to(Mount.HOME) <= 30.0 and mount.state.owner == &"oak":
 		_toggle_mount_panel()
+		return
+	if _near_wind_cache():
+		if not combat.collect_loot(): _inspect_wind_cache()
 		return
 	if hud.is_market_open():
 		hud.close_market()
@@ -1408,6 +1448,9 @@ func _update_context(discover := true) -> void:
 	if discover and region.id not in discovered:
 		discovered.append(region.id)
 	for place in region.places:
+		# The cache is revealed by examining the actual weathered stones,
+		# not by the normal landmark proximity radius.
+		if place.id==WindCache.ID: continue
 		if discover and place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
 			discovered.append(place.id)
 			hud.notify("اكتشفت %s." % place.name)
@@ -1437,6 +1480,11 @@ func _update_context(discover := true) -> void:
 			elif _near_secret_switch(): hint = "E · تفحص الشق في الصخر"
 			elif _near_secret_chest(): hint = "E · تفقد الصندوق" if armory.secret_chest_opened() else "E · فتح صندوق المخبأ"
 			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
+	elif region.id==&"wind":
+		_sync_wind_cache()
+		if hint.is_empty() and _near_wind_cache():
+			if WindCache.ID not in discovered: hint="E · تفحص الحجارة المتآكلة"
+			else: hint="E · تفقد المخبأ" if armory.wind_cache_opened() else "E · فتح مخبأ المراقب"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
 		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"
 	elif not _modal_open() and hint.is_empty():
@@ -2086,6 +2134,7 @@ func _operation_rejected(code: StringName) -> void:
 	hud.reject(code)
 
 func _armory_changed() -> void:
+	_sync_wind_cache()
 	combat.weapon_id = armory.equipped_family()
 	combat._effect.advance(0.0, combat.weapon_id, player.facing)
 	combat.sync_weapon_view()
