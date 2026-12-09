@@ -116,11 +116,25 @@ func _check_roads(region: RegionDefinition) -> void:
 		if not region.bounds.has_point(point) or _blocked(point):
 			_errors.append("Invalid landmark %s at %s" % [place["id"], point])
 			continue
+		# An off-road secret needs a verified physical approach, not a
+		# visible atlas road leading straight to the reward. Ordinary
+		# landmarks retain the same direct road-clearance requirement.
+		var entry:=point
+		if place.has("approach"):
+			var path: PackedVector2Array=place.approach
+			if path.size()<2 or path[-1]!=point:
+				_errors.append("Invalid landmark approach endpoint %s" % place.id)
+				continue
+			for p in path:
+				if not region.bounds.has_point(p):
+					_errors.append("Landmark approach leaves region %s" % place.id)
+			_clear("off-road landmark approach %s" % place.id,path)
+			entry=path[0]
 		var distance := INF
 		for road in region.roads:
 			for index in range(road.size() - 1):
-				var closest := Geometry2D.get_closest_point_to_segment(point, road[index], road[index + 1])
-				distance = minf(distance, point.distance_to(closest))
+				var closest := Geometry2D.get_closest_point_to_segment(entry, road[index], road[index + 1])
+				distance = minf(distance, entry.distance_to(closest))
 		if distance > CLEARANCE:
 			_errors.append("Landmark %s has no road approach" % place["id"])
 
