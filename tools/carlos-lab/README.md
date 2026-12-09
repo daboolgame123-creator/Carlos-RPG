@@ -22,3 +22,24 @@ Visual observations: roads and tower are readable, terrain shows greater depth t
 ## Next gate
 
 Verify the reusable workflow on its own SHA. Then if useful, build LAB-02 with a short deterministic actual-input travel clip and active combat clip using a bounded capture budget, frame/video artifact and representative stills. Never measure FPS during movie recording. Real-device Windows playtest remains required for WORLD-02C. No new map, magic, armor, MCP or new production dependencies in this batch.
+
+## LAB-01 reusable gate — verified
+
+Commit `adf98d43030887f3a125d80ec96949fa8becbe2b`, [run 48428951403](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48428951403), 7/7 steps, six viewport PNGs, five log previews, eight region cycles. Artifact 16345422548, ZIP SHA256 f796f652e3a48c3a111ce090427f1c45f2155569f6b450b8a6c081706e881f74.
+
+## LAB-02 — verified video capture and retrieval
+
+Commit `7433ff7c26e6b48466ea03cd6337844348c8f5fc`, [run 48429896712](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48429896712), 8/8 steps and 366/366 capture/scenario checks. Source: `tools/carlos-lab/capture_wind.gd`, workflow: `.github/workflows/godot-lab02-video.yml`. First run 48429639265 failed before game execution because FFmpeg was absent from runner PATH; fixed by provisioning a checksum-pinned 7.1.1 archive. Capture uses established input driver, fixed 60 Hz simulation, one actual viewport image every two ticks plus initial image, bounded capture, then offline H.264 encoding. No audio, no wall-clock FPS benchmark.
+
+| Clip | Simulation ticks | Video frames | Duration | Outcome |
+| --- | ---: | ---: | ---: | --- |
+| travel | 504 | 253 | 8.433333 s | 907.2089 units, no damage or attacks, world audit valid |
+| combat | 131 | 66 | 2.2 s | goblin defeated in three hits (2+2+3), player damage 1, 70 XP, one iron ore, world audit valid; includes 60 idle ticks after fight |
+
+Both 640x360 at 30 fps, five distinct sampled frames per clip. Eight selected viewport stills retrieved and visually inspected from logs. Artifact [16347217317](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48429896712/artifacts/16347217317), 2907165 bytes, ZIP SHA256 b2021cdb10b5e63fa67f2fe361c2fd107251d39cc305a92cf63f5c5ec3128cb3. Independently retrieved entire ZIP through GitHub connector into analysis environment; matched digest, extracted both MP4s, independently verified dimensions, codec, 30/1 rate, decoded frame count and duration with ffprobe, and decoded both entire files using ffmpeg with error checking (success).
+- travel.mp4 SHA256 f93ddf40b7d67cb88360d9cdd270bd51eee8b7603af6a2ffff0ff3f3e574db6c.
+- combat.mp4 SHA256 efb54b7f808ed903cc60c12f85c4dd5fe3dd83189ca301bb6f976dda791a5008.
+
+Open observations: travel-start still has a black unloaded area below the starting seam. Initial fixture placement is not a real crossing; explicitly settle visible neighbor regions before recording and test genuine seam traversal separately before deciding whether there is a production streaming defect. Abrupt terrain transition at east seam remains a visual design observation. Audio initialization falls back to dummy on runner; no audio captured. Exit warnings persist (four leaked ObjectDB instances and one resource); no zero-warning or no-leak claim. LAB-02 proves recording and retrieval, not player acceptance or live GPU performance. No change to tracked game source and no merge.
+
+Next: LAB-03 targeted active-play profiling (separate from video encoding/capture) and investigation of streaming seam/exit warnings within WORLD-02C. Do not expand into unrelated game systems. Keep owner playtest as the final visual/gameplay gate.
