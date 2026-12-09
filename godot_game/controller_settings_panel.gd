@@ -112,7 +112,7 @@ func _toggle_mode() -> void:
 
 func _toggle_assist() -> void:
 	_draft_assist=not _draft_assist
-	_refresh("مساعدة تجريبية خفيفة للقوس والرمح فقط؛ لا استهداف خلف الجدران." if _draft_assist else "التصويب اليدوي دون مساعدة.")
+	_refresh("تتغير إشارة القوس عند وجود هدف مناسب؛ لا تتبع للسهام أو تصويب خلف الجدران." if _draft_assist else "التصويب اليدوي دون مساعدة.")
 
 func _reset_draft() -> void:
 	_draft=Bindings.DEFAULT.duplicate()

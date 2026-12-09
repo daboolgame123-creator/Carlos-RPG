@@ -613,19 +613,33 @@ func aim_assist_play() -> void:
 		n.combat.test_enemy_survive=true
 		n._pad.set_aim_options(false,enabled)
 		await step(n,2)
-		var raw:=Vector2.UP.rotated(deg_to_rad(6.0))
+		var raw:=Vector2.UP.rotated(deg_to_rad(12.0))
 		# Establish the active device on its meaningful axis first; an
 		# initial sub-deadzone event cannot claim an unselected pad.
 		axis(n,JOY_AXIS_RIGHT_Y,raw.y)
 		axis(n,JOY_AXIS_RIGHT_X,raw.x)
 		expect(n._pad.aim().dot(raw)>0.99999,"raw controller direction fixture")
-		tap(n,JOY_BUTTON_RIGHT_SHOULDER)
 		await step(n,1)
 		var desired:=Vector2.UP if enabled else raw
+		expect(n._aim.visible and not n._aim.committed and n._aim.assisted==enabled and Vector2.from_angle(n._aim.rotation).dot(desired)>0.9999,"preview shows eligible bow candidate or manual aim "+str(enabled))
+		expect(n._aim.stick_heading.dot(raw)>0.99999 and n.player.facing.dot(raw)>0.99999,"preview never feeds back into raw aim or body")
+		tap(n,JOY_BUTTON_RIGHT_SHOULDER)
+		await step(n,1)
 		expect(n.combat.committed_heading().dot(desired)>0.9999,"optional assist applied only on commitment "+str(enabled))
+		expect(n._aim.committed and not n._aim.assisted,"committed cue replaces candidate")
 		axis(n,JOY_AXIS_RIGHT_X,1.0)
 		await step(n,1)
 		expect(n.combat.committed_heading().dot(desired)>0.9999,"bow commitment unaffected by later input "+str(enabled))
+		await step(n,90)
+		expect(n._aim.visible and not n._aim.committed and not n._aim.assisted,"off-angle target loses candidate")
+		# Fresh manual mouse aim at the same eligible angle must remain
+		# completely independent of the saved controller preference.
+		var mouse:=InputEventMouseMotion.new()
+		mouse.relative=Vector2(8,0)
+		mouse.position=n.get_canvas_transform()*(n.player.position+Combat.AIM_OFFSET+raw*100.0)
+		n._input(mouse)
+		await step(n,1)
+		expect(not n._pad.using_pad and not n._aim.assisted and Vector2.from_angle(n._aim.rotation).dot(raw)>0.9999,"mouse remains exact with saved assist option")
 		n.free(); await process_frame
 
 func run() -> void:

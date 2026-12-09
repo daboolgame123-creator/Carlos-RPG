@@ -496,12 +496,17 @@ func aim_assist_geometry() -> void:
 	var c: Node=x.combat
 	var t: Dictionary=x.enemy
 	await physics_frame; await physics_frame
-	expect(c.assisted_heading(raw).dot(Vector2.LEFT)>0.9999,"bow correction within eight degrees")
-	expect(c.assisted_heading(Vector2.RIGHT)==Vector2.RIGHT,"no target behind the player")
-	var off:=Vector2.LEFT.rotated(deg_to_rad(12.0))
-	expect(c.assisted_heading(off)==off,"bow ignores targets outside narrow cone")
+	expect(c.assisted_heading(raw).dot(Vector2.LEFT)>0.9999,"bow correction within old eight-degree band")
+	var wider:=Vector2.LEFT.rotated(deg_to_rad(12.0))
+	var preview: Dictionary=c.assist_solution(wider)
+	expect(preview.target_id==t.id and Vector2(preview.heading).dot(Vector2.LEFT)>0.9999 and c.assisted_heading(wider)==preview.heading,"wider bounded bow candidate and commit share solution")
+	expect(absf(wider.angle_to(preview.heading))<=deg_to_rad(Combat.BOW_ASSIST_DEGREES),"bow correction limited")
+	expect(c.assist_solution(Vector2.LEFT).target_id==t.id,"already aligned aim may show candidate without turning")
+	expect(c.assisted_heading(Vector2.RIGHT)==Vector2.RIGHT and c.assist_solution(Vector2.RIGHT).target_id==&"","no target behind the player")
+	var off:=Vector2.LEFT.rotated(deg_to_rad(18.0))
+	expect(c.assisted_heading(off)==off and c.assist_solution(off).target_id==&"","bow ignores targets outside narrow cone")
 	c.road_claims[t.id]=1
-	expect(c.assisted_heading(raw)==raw,"no assist toward claimed threat")
+	expect(c.assisted_heading(raw)==raw and c.assist_solution(raw).target_id==&"","no assist or cue toward claimed threat")
 	c.road_claims.erase(t.id)
 	var wall:=StaticBody2D.new()
 	wall.collision_layer=1; wall.collision_mask=0
@@ -511,7 +516,7 @@ func aim_assist_geometry() -> void:
 	shape.size=Vector2(6,64)
 	collision.shape=shape; wall.add_child(collision); x.scene.add_child(wall)
 	await physics_frame; await physics_frame
-	expect(c.assisted_heading(raw)==raw,"terrain blocks aim assistance")
+	expect(c.assisted_heading(raw)==raw and c.assist_solution(raw).target_id==&"","terrain blocks aim assistance and cue")
 	x.scene.free(); await physics_frame
 	x=fixture(&"bow",&"bear",300.0)
 	await physics_frame; await physics_frame

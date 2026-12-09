@@ -375,7 +375,20 @@ func _sync_aim_marker() -> void:
 		_aim.clear()
 		return
 	var locked: Vector2=dodge.state.direction if dodge.active() else combat.committed_heading()
-	_aim.sync_marker(player.global_position+Combat.AIM_OFFSET,locked if not locked.is_zero_approx() else _aim_heading(player.facing),not locked.is_zero_approx())
+	var origin:=player.global_position+Combat.AIM_OFFSET
+	if not locked.is_zero_approx():
+		_aim.sync_marker(origin,locked,true)
+		return
+	var desired:=_aim_heading(player.facing)
+	var candidate:=false
+	# Reuse the existing tiny directional marker. This is only a
+	# live preview; do not feed the corrected direction into stick
+	# input, actor facing or the committed attack state.
+	if _aim.active and _aim.directional and _pad.using_pad and _pad.aim_assist and combat.weapon_id==&"bow":
+		var solution: Dictionary=combat.assist_solution(desired)
+		desired=solution.heading
+		candidate=solution.target_id!=&""
+	_aim.sync_marker(origin,desired,false,candidate)
 
 func _sync_momentum_meter() -> void:
 	if not combat.momentum.enabled or not _aim_allowed() or combat.special_title().is_empty():

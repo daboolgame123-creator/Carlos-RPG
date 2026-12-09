@@ -383,19 +383,25 @@ func can_switch_weapon() -> bool:
 	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and dagger_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
 
-# Optional controller-only correction at the input request. No homing or
-# extra reach. The existing hit tests remain authoritative.
-func assisted_heading(heading: Vector2) -> Vector2:
-	if weapon_id not in [&"bow",&"spear"] or not heading.is_finite() or heading.is_zero_approx() or player.hp<=0: return heading
+# Optional controller-only correction. Preview and actual request use
+# the same pure, read-only selection; a new request rechecks the geometry.
+# No target retention or homing, no extra range or guaranteed impact.
+const BOW_ASSIST_DEGREES:=14.0
+const SPEAR_ASSIST_DEGREES:=8.0
+
+func assist_solution(heading: Vector2) -> Dictionary:
+	var manual: Dictionary={"heading":heading,"target_id":&""}
+	if weapon_id not in [&"bow",&"spear"] or not heading.is_finite() or heading.is_zero_approx() or player.hp<=0: return manual
 	var unit:=heading.normalized()
 	var bow:=weapon_id==&"bow"
 	var profile:=weapon_profile(weapon_id)
 	var reach:=float(profile.range)
-	var max_turn:=deg_to_rad(8.0)
+	var max_turn:=deg_to_rad(BOW_ASSIST_DEGREES if bow else SPEAR_ASSIST_DEGREES)
 	var cone:=0.0 if bow else acos(clampf(float(profile.cone),-1.0,1.0))
 	var origin: Vector2=player.global_position+(AIM_OFFSET if bow else Vector2.ZERO)
 	var best_angle:=INF
 	var best_distance:=INF
+	var best_id: StringName=&""
 	for threat in all_threats():
 		var actor: MonsterActor=threat.actor
 		if not is_instance_valid(actor) or actor.hp<=0 or threat.hp<=0 or road_claims.has(threat.id): continue
@@ -411,9 +417,13 @@ func assisted_heading(heading: Vector2) -> Vector2:
 		if _blocked(origin,center): continue
 		best_angle=angle
 		best_distance=distance
-	if not is_finite(best_angle): return heading
-	if not bow and absf(best_angle)<=cone: return heading
-	return unit.rotated(clampf(best_angle,-max_turn,max_turn))
+		best_id=threat.id
+	if not is_finite(best_angle): return manual
+	if not bow and absf(best_angle)<=cone: return manual
+	return {"heading":unit.rotated(clampf(best_angle,-max_turn,max_turn)),"target_id":best_id}
+
+func assisted_heading(heading: Vector2) -> Vector2:
+	return assist_solution(heading).heading
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	if guard.active() or special.active(): return
