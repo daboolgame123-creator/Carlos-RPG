@@ -1,6 +1,7 @@
 extends "res://verify_cave_guardian.gd"
 const Guard = preload("res://player_guard.gd")
 const Resources = preload("res://combat_resources.gd")
+const SpearPose = preload("res://combat_pose.gd")
 
 func release_controls() -> void:
 	for action in [&"guard",&"move_left",&"move_right",&"move_up",&"move_down",&"run"]:
@@ -293,6 +294,29 @@ func spear_intercept_model() -> void:
 	g.advance(0.01)
 	expect(not g.active() and not g.intercepting() and g.timed_family==&"","intercept expires and clears family")
 
+# Pure visual samples for every facing; all motion is in the pose,
+# never an extension of the actual guard collision or duration.
+func spear_intercept_animation() -> void:
+	for i in range(8):
+		var d:=Vector2.from_angle(float(i)*TAU/8.0)
+		var start:=SpearPose.spear_intercept(d,0.0)
+		var plant:=SpearPose.spear_intercept(d,0.30)
+		var end:=SpearPose.spear_intercept(d,1.0)
+		var contact:=SpearPose.spear_intercept_contact(d,0.0)
+		var rebound:=SpearPose.spear_intercept_contact(d,0.38)
+		var settled:=SpearPose.spear_intercept_contact(d,1.0)
+		expect((Vector2(plant.hand)-Vector2(start.hand)).dot(d)>3.9,"visible shaft forward plant "+str(i))
+		expect((Vector2(rebound.hand)-Vector2(contact.hand)).dot(d)>7.9,"visible contact compression and rebound "+str(i))
+		expect(Vector2(end.hand).distance_to(Vector2(settled.hand))<0.001 and Vector2(settled.body).length()<0.001,"both phases settle to carry "+str(i))
+		for frame in range(21):
+			var t:=float(frame)/20.0
+			for pose: Dictionary in [SpearPose.spear_intercept(d,t),SpearPose.spear_intercept_contact(d,t)]:
+				var shaft:=Vector2.from_angle(float(pose.weapon_angle))
+				var front: Vector2=pose.hand
+				var back: Vector2=pose.support_hand
+				expect(front.is_finite() and back.is_finite() and Vector2(pose.body).is_finite() and Vector2(pose.scale).is_finite() and not pose.roll,"finite upright spear pose "+str(i))
+				expect((front-back).distance_to(shaft*8.0)<0.001 and shaft.dot(d)>=cos(0.11),"both hands follow actual shaft within bounded flex "+str(i))
+
 func spear_intercept_input(rate: int) -> void:
 	release_controls()
 	var n=game()
@@ -313,6 +337,9 @@ func spear_intercept_input(rate: int) -> void:
 	await step(n,5)
 	Input.action_release(&"move_left")
 	expect(n.player.position.distance_to(origin)<0.2 and n.player.facing==Vector2.RIGHT,"planted feet and locked aim")
+	var planted: Dictionary=n.player.combat_pose()
+	expect(planted.action==&"spear_intercept" and Vector2(planted.hand).distance_to(Vector2(pose.hand))>3.0 and n.combat.guard.intercepting(),"actual guard clock advances shaft animation x"+str(rate))
+	expect(n.player.hit_feedback.spear_intercept_aim==Vector2.ZERO,"preparation never fabricates a contact")
 	expect(not n.combat.can_roll_during_attack() and not n.combat.equip(&"axe") and not n.combat.begin_special(Vector2.RIGHT),"no overlap during intercept")
 	var hp: int=n.player.hp
 	expect(n.combat.receive_player_hit(1,Vector2.RIGHT,false,true)==1 and n.combat.guard.intercepting(),"spear is not ordinary melee damage reduction")
@@ -347,11 +374,13 @@ func spear_intercept_input(rate: int) -> void:
 	expect(not n.combat.guard.active() and n.combat._attack_cooldown>0.0,"0.36s window independent of world speed")
 	await step(n,60)
 	expect(n.combat._attack_cooldown<=0.0 and not n.combat.guard.active() and n.world_audit().valid and n._snapshot.validate(n._snapshot.capture(n)).ok,"ordinary recovery and save contract")
+	expect(n.player.combat_pose().action==&"idle" and n.player.hit_feedback.spear_intercept_aim==Vector2.ZERO,"missed intercept settles with no fabricated contact")
 	release_controls(); n.free(); await process_frame
 
 func run() -> void:
 	release_controls()
 	spear_intercept_model()
+	spear_intercept_animation()
 	for rate in [1,2,4]: await spear_intercept_input(rate)
 	for rate in [1,2,4]: await timing(rate)
 	await directional_and_disk()

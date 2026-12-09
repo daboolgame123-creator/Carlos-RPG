@@ -860,15 +860,33 @@ func spear_charge_probe(kind: StringName,policy: StringName,guarded:=true) -> Di
 		var recovery: float=base.cooldown if kind==&"wolf" else Pursuit.DATA[kind].cooldown
 		expect(is_equal_approx(float(t.cooldown),recovery),"native full recovery preserved "+label)
 		expect(p.hit_feedback.kind==&"armor","successful intercept feedback "+label)
+		var pose: Dictionary=p.combat_pose()
+		expect(pose.action==&"spear_intercept_contact" and p.hit_feedback.spear_intercept_aim==Vector2.LEFT and pose.has("support_hand"),"real charge contact selects shaft recoil "+label)
 	elif policy==&"rear":
 		expect(p.hp==8-int(base.damage) and enemy_delta.length()>0.2,"wrong direction leaves actual impact "+label)
 		expect(c.guard.intercepting()==guarded,"rear never consumes an intercept "+label)
 	else:
 		expect(p.hp==8,"wall prevents attack contact "+label)
 		expect(c.guard.intercepting()==guarded,"wall prevents phantom spear contact "+label)
+	if policy!=&"front" or not guarded:
+		expect(p.hit_feedback.spear_intercept_aim==Vector2.ZERO and p.combat_pose().action!=&"spear_intercept_contact","no false contact animation "+label)
 	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.resources.test_stamina,"no test cheats in spear charge probe "+label)
 	var result: Dictionary={"enemy":kind,"policy":policy,"guarded":guarded,"player_hp":p.hp,"enemy_hp":enemy.hp,"ledger_hp":t.hp,"travel":enemy_delta.length(),"enemy_dx":enemy_delta.x,"enemy_dy":enemy_delta.y,"player_dx":player_delta.x,"player_dy":player_delta.y,"ticks":ticks,"recovery":t.cooldown,"remaining":c.guard.brace_left,"stamina":c.resources.state.stamina}
 	print("CARLOS_SPEAR_INTERCEPT ",JSON.stringify(result))
+	if policy==&"front" and guarded:
+		var initial: Dictionary=p.combat_pose()
+		var start_hp: int=p.hp
+		for i in range(4):
+			p.drive(Vector2.ZERO,0.0,DT)
+			c.tick(DT)
+			await physics_frame
+		var rebound: Dictionary=p.combat_pose()
+		expect(rebound.action==&"spear_intercept_contact" and Vector2(rebound.hand).distance_to(Vector2(initial.hand))>5.0,"actual impact clock moves shaft "+label)
+		for i in range(12):
+			p.drive(Vector2.ZERO,0.0,DT)
+			c.tick(DT)
+			await physics_frame
+		expect(p.combat_pose().action==&"idle" and p.hit_feedback.spear_intercept_aim==Vector2.ZERO and p.hp==start_hp and enemy.hp==hp,"contact animation expires with no extra combat effect "+label)
 	x.scene.free(); await process_frame
 	return result
 

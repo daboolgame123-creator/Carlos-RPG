@@ -16,12 +16,15 @@ var mass_factor:=1.0
 var seen:=false
 # Only the normal sword pilot requests the additional goblin body reaction.
 var sword_reaction:=false
+# Set only on confirmed spear interception; never serialized.
+var spear_intercept_aim:=Vector2.ZERO
 
 func active() -> bool: return kind!=&""
 
 func begin(away: Vector2, style: StringName, mass:=1.0) -> void:
 	seen=true
 	sword_reaction=false
+	spear_intercept_aim=Vector2.ZERO
 	kind=style if PROFILES.has(style) else NORMAL
 	direction=away.normalized() if away.is_finite() and not away.is_zero_approx() else Vector2.ZERO
 	mass_factor=clampf(mass,0.0,1.0) if is_finite(mass) else 1.0
@@ -29,6 +32,7 @@ func begin(away: Vector2, style: StringName, mass:=1.0) -> void:
 
 func clear() -> void:
 	sword_reaction=false
+	spear_intercept_aim=Vector2.ZERO
 	kind=&""
 	direction=Vector2.ZERO
 	elapsed=0.0

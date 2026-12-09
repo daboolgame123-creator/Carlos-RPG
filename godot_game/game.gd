@@ -475,7 +475,7 @@ func _physics_process(delta: float) -> void:
 	if guarding_this_frame:
 		player.facing=combat.guard.state.direction
 		speed*=combat.guard.movement_factor()
-	player.show_sword_guard(guarding_this_frame,combat.guard.state.direction)
+	combat.sync_guard_view()
 	if dodging_this_frame:
 		direction=dodge.state.direction
 		speed=dodge.motion_speed()*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
@@ -558,7 +558,7 @@ func _physics_process(delta: float) -> void:
 	if player.hp <= 0:
 		combat._clear_attacks()
 		_return_to_village()
-	player.show_sword_guard(combat.guard.active(),combat.guard.state.direction)
+	combat.sync_guard_view()
 	if recovery.advance(player, delta, _player_in_combat()): _update_inventory()
 	_sync_aim_marker()
 	_update_context()

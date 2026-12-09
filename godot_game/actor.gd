@@ -39,6 +39,7 @@ var running := false
 var dodging := false
 var sidestep_direction:=Vector2.ZERO
 var sword_guard_direction := Vector2.ZERO
+var _guard_progress:=0.0
 var special_family: StringName=&""
 var special_direction:=Vector2.ZERO
 var special_reach:=0.0
@@ -73,6 +74,7 @@ var _dagger_progress:=0.0
 
 func set_combat_presentation(weapon: StringName,attack_time: float,duration: float,aim: Vector2,special_t: float,roll_t: float) -> void:
 	if weapon==equipped_view and attack_time==sword_time and duration==sword_duration and aim==sword_aim and special_t==special_progress and roll_t==roll_progress: return
+	if weapon!=equipped_view: hit_feedback.spear_intercept_aim=Vector2.ZERO
 	equipped_view=weapon
 	sword_time=attack_time
 	sword_duration=duration
@@ -140,7 +142,7 @@ func combat_pose() -> Dictionary:
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
 	if not sword_guard_direction.is_zero_approx():
 		if equipped_view==&"axe": return Pose.hammer_brace(sword_guard_direction)
-		if equipped_view==&"spear": return Pose.spear_intercept(sword_guard_direction)
+		if equipped_view==&"spear": return Pose.spear_intercept(sword_guard_direction,_guard_progress)
 		return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
 	if equipped_view==&"bow" and _bow_action!=&"":
 		var pose:=Pose.archer(_bow_action,_bow_aim,_bow_progress)
@@ -155,6 +157,8 @@ func combat_pose() -> Dictionary:
 		return pose
 	if equipped_view==&"axe" and _axe_action!=&"": return Pose.axe(_axe_action,_axe_aim,_axe_progress)
 	if equipped_view==&"spear" and _spear_action!=&"": return Pose.spear(_spear_action,_spear_aim,_spear_progress)
+	if equipped_view==&"spear" and hit_feedback.active() and not hit_feedback.spear_intercept_aim.is_zero_approx() and hit_feedback.elapsed<Pose.SPEAR_INTERCEPT_CONTACT_TIME:
+		return Pose.spear_intercept_contact(hit_feedback.spear_intercept_aim,hit_feedback.elapsed/Pose.SPEAR_INTERCEPT_CONTACT_TIME)
 	if equipped_view==&"dagger" and _dagger_action!=&"": return Pose.dagger(_dagger_action,_dagger_aim,_dagger_progress)
 	if special_family!=&"": return Pose.sample(Pose.SPECIAL,special_direction,special_progress)
 	if equipped_view==&"sword" and _combo_move>0: return SwordCombo.sample_pose(_combo_move,_combo_aim,_combo_progress,_combo_version)
@@ -265,10 +269,13 @@ func show_special(family: StringName,direction: Vector2,reach: float,cone: float
 	queue_redraw()
 	combat_pose_changed.emit()
 
-func show_sword_guard(active: bool, direction: Vector2) -> void:
+func show_sword_guard(active: bool, direction: Vector2,progress:=0.0) -> void:
 	var next := direction if active else Vector2.ZERO
-	if next==sword_guard_direction: return
+	var t:=clampf(progress,0.0,1.0) if active and equipped_view==&"spear" else 0.0
+	if active: hit_feedback.spear_intercept_aim=Vector2.ZERO
+	if next==sword_guard_direction and t==_guard_progress: return
 	sword_guard_direction=next
+	_guard_progress=t
 	queue_redraw()
 	combat_pose_changed.emit()
 
@@ -279,6 +286,7 @@ func show_dodge(value: bool,lateral:=Vector2.ZERO) -> void:
 	var next: Vector2=lateral if value else Vector2.ZERO
 	if dodging==value and sidestep_direction==next: return
 	dodging=value
+	if value: hit_feedback.spear_intercept_aim=Vector2.ZERO
 	sidestep_direction=next
 	queue_redraw()
 	combat_pose_changed.emit()
@@ -361,8 +369,10 @@ func strike(reach := 26.0) -> void:
 
 # A successful full brace is a real contact with zero HP loss, not a
 # fabricated damage event. Reuse the short impact feedback only.
-func show_brace_contact(away: Vector2) -> void:
+func show_brace_contact(away: Vector2,spear_aim:=Vector2.ZERO) -> void:
 	hit_feedback.begin(away,HitFeedback.ARMOR,0.45)
+	if spear_aim.is_finite() and not spear_aim.is_zero_approx():
+		hit_feedback.spear_intercept_aim=spear_aim.normalized()
 	_sync_hit_sparks()
 	queue_redraw()
 	combat_pose_changed.emit()

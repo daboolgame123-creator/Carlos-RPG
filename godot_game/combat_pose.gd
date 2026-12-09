@@ -76,17 +76,48 @@ static func hammer_brace(aim: Vector2) -> Dictionary:
 	result.support_hand=result.hand-side*7.0
 	return result
 
-# Plant the spear along the locked direction. The hand plus the
-# normal rendered 44px spear tip matches the 55px pilot contact reach.
-static func spear_intercept(aim: Vector2) -> Dictionary:
+# The active window is already live from its first tick. These are
+# presentation poses only: draw the shaft forward into a planted grip,
+# hold it on the locked axis, then ease back toward carry. The physical
+# reach/tell never depend on these keyframes.
+const SPEAR_INTERCEPT_CONTACT_TIME:=0.18
+
+static func spear_intercept(aim: Vector2,progress:=0.0) -> Dictionary:
 	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var plant:=smoothstep(0.0,0.24,t)
+	var relax:=smoothstep(0.74,1.0,t)
+	var load:=plant*(1.0-relax)
 	var p:=sample(IDLE,d,0.0)
 	p.action=&"spear_intercept"
-	p.body=-d*3.0+Vector2(0,2)
-	p.scale=Vector2(1.04,0.90)
-	p.hand=Vector2(0,-11)+d*11.0
-	p.support_hand=p.hand-d*8.0
+	p.spear_focused=false
+	p.body=-d*3.0*load+Vector2(0,2.0*load)
+	p.scale=Vector2(1.0+0.04*load,1.0-0.10*load)
+	var extension:=lerpf(lerpf(4.0,11.0,plant),9.0,relax)
+	p.hand=Vector2(0,lerpf(-14.0,-11.0,plant))+d*extension
 	p.weapon_angle=d.angle()
+	p.support_hand=p.hand-d*8.0
+	return p
+
+# Only confirmed interception selects this pose, using the existing
+# impact age. Compress the shaft into the hands, rebound once, then
+# return to the normal carry. No translation of the collision body.
+static func spear_intercept_contact(aim: Vector2,progress: float) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var t:=clampf(progress,0.0,1.0)
+	var p:=sample(IDLE,d,0.0)
+	p.action=&"spear_intercept_contact"
+	p.spear_focused=false
+	var release:=smoothstep(0.0,0.38,t)
+	var settle:=smoothstep(0.38,1.0,t)
+	var extension:=lerpf(lerpf(3.0,11.0,release),9.0,settle)
+	var compression:=1.0-smoothstep(0.0,0.70,t)
+	var flex:=0.10*sin(TAU*t)*(1.0-t)
+	p.body=-d*4.0*compression+Vector2(0,2.0*compression)
+	p.scale=Vector2(1.0+0.07*compression,1.0-0.12*compression)
+	p.hand=Vector2(0,-11)+d*extension
+	p.weapon_angle=d.angle()+flex
+	p.support_hand=p.hand-Vector2.from_angle(p.weapon_angle)*8.0
 	return p
 
 # Two distinct axe arcs: an ordinary lateral swing and a focused

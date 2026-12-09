@@ -387,8 +387,12 @@ func begin_guard(aim: Vector2) -> bool:
 	discard_spear_buffer()
 	_attack_cooldown=Guard.INTERCEPT_RECOVERY if weapon_id==&"spear" else Guard.BRACE_RECOVERY
 	player.facing=guard.state.direction
-	player.show_sword_guard(true,guard.state.direction)
+	sync_guard_view()
 	return true
+
+func sync_guard_view() -> void:
+	var progress:=clampf(1.0-guard.brace_left/Guard.INTERCEPT_WINDOW,0.0,1.0) if guard.intercepting() else 0.0
+	player.show_sword_guard(guard.active(),guard.state.direction,progress)
 
 # Heading of an actual committed action, never a later pointer sample.
 # The held guard keeps its initial direction until released.
@@ -993,7 +997,9 @@ func tick(delta: float) -> bool:
 			if on_defeat.is_valid():
 				on_defeat.call()
 			break
+	var spear_was_active:=guard.intercepting()
 	guard.advance(delta)
+	if spear_was_active: sync_guard_view()
 	resources.advance(delta)
 	_test_refresh_cooldown()
 	return hurt
@@ -1785,9 +1791,10 @@ func _try_spear_intercept(threat: Dictionary,actor: MonsterActor,motion: Vector2
 	actor.show_warning(0.0,1.0,threat.aim)
 	if HeavyPursuit.active(threat): actor.show_pursuit(threat)
 	threat.position=actor.global_position
+	var locked_aim: Vector2=guard.state.direction
 	guard.cancel()
 	player.show_sword_guard(false,Vector2.ZERO)
-	player.show_brace_contact(-offset)
+	player.show_brace_contact(-offset,locked_aim)
 	hit_audio.trigger(HitFeedback.ARMOR)
 	_notify("اعتراض الرمح — توقف الاندفاع.")
 	return true
