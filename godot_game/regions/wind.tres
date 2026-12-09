@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wind"
+title = "هضبة الريح"
+bounds = Rect2(0, -576, 1536, 576)
+terrain_scene = "res://world/regions/wind.tscn"
+roads = Array[PackedVector2Array]([PackedVector2Array(700, 0, 700, -30, 700, -94, 805, -176, 955, -210, 1105, -270, 1506, -270, 1536, -270), PackedVector2Array(805, -176, 665, -183, 510, -246, 415, -306, 485, -290, 510, -366, 640, -411, 860, -394, 985, -341, 1105, -270)])
+places = Array[Dictionary]([{"id": &"wind_watchtower", "name": "برج الريح المهجور", "position": Vector2(415, -306), "description": "برج حجري متآكل يطل على الممر القديم بين المرتفعات. بابه مغلق."}, {"id": &"wind_lookout", "name": "مطلّ السحاب", "position": Vector2(640, -411), "description": "فسحة هادئة بين الهضاب الصخرية على الدرب الجانبي."}])

@@ -1,0 +1,61 @@
+name: GODOT connected world regression
+on:
+  push:
+    branches: ['feature/godot-08d5-combat-feel']
+    paths:
+      - 'godot_game/**'
+      - '.github/workflows/godot-world-connected.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Godot
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+      - name: Import and verify all region seams and routes
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-geometry'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_regions.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify physical new route, atlas, mount and disk
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-wind-connected'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_wind_connections.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Existing mount and horse following
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-mount'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_mount.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-follow'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_follow.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Old caravan geometry and economy
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-caravans'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_caravan_paths.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Existing cave separation and save regressions
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-cave'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-saves'
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -76,7 +76,7 @@ func _init() -> void:
 	combat.free()
 	for model in models.values():
 		model.free()
-	for id in [&"oak", &"forest", &"willow", &"hollow"]:
+	for id in [&"oak", &"forest", &"willow", &"hollow", &"wind"]:
 		var region: Resource = load("res://regions/%s.tres" % id)
 		_bounds.append(region.bounds)
 		_places.append(id)
@@ -327,7 +327,7 @@ func validate(state: Dictionary) -> Dictionary:
 	if not _shape(state.world, ["genesis", "discovered", "selected_resource", "market_village", "current_region"]) \
 		or state.world.genesis != _world_initial or not state.world.discovered is Array \
 		or state.world.discovered.size() > _places.size() or state.world.selected_resource not in Trade.RESOURCES \
-		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow", CaveInterior.REGION_ID]:
+		or state.world.market_village not in VILLAGES or state.world.current_region not in [&"oak", &"forest", &"willow", &"hollow", &"wind", CaveInterior.REGION_ID]:
 		return _bad("SNAPSHOT_WORLD_INVALID")
 	var seen := {}
 	for place in state.world.discovered:

@@ -71,7 +71,7 @@ func _mount_regions() -> void:
 			_errors.append("Missing or mis-sized terrain texture for %s" % region.id)
 			continue
 		_maps[region.id] = raster
-	for id in [&"oak", &"forest", &"willow", &"hollow"]:
+	for id in [&"oak", &"forest", &"willow", &"hollow", &"wind"]:
 		if id not in _regions:
 			_errors.append("Missing region %s" % id)
 
@@ -130,16 +130,23 @@ func _check_boundaries(bounds: Rect2) -> void:
 		for y in [bounds.position.y, bounds.end.y]:
 			var north: bool = y == 0 and absi(x - 2436) <= 18
 			var south: bool = y == 576 and absi(x - 2036) <= 18
-			if not north and not south:
+			var wind_south: bool = y == 0 and absi(x - 700) <= 18
+			if not north and not south and not wind_south:
 				_expect_blocked("horizontal boundary", Vector2(x, y))
 	for y in range(int(bounds.position.y) + 12, int(bounds.end.y) - 12, 8):
 		for x in [bounds.position.x, bounds.end.x]:
-			if not (x == 1536 and absi(y - 306) <= 34):
+			if not (x == 1536 and (absi(y - 306) <= 34 or absi(y + 270) <= 34)):
 				_expect_blocked("vertical boundary", Vector2(x, y))
 
 
 func _check_portals() -> void:
 	_clear("oak to forest road", PackedVector2Array([Vector2(1440, 306), Vector2(1632, 306)]))
+	_clear("oak to wind road", PackedVector2Array([Vector2(700, 40), Vector2(700, -75)]))
+	_clear("wind to willow road", PackedVector2Array([Vector2(1460, -270), Vector2(1632, -270)]))
+	_expect_blocked("wind south wall west of portal",Vector2(655,0))
+	_expect_blocked("wind south wall east of portal",Vector2(745,0))
+	_expect_blocked("wind east wall north of portal",Vector2(1536,-330))
+	_expect_blocked("wind east wall south of portal",Vector2(1536,-210))
 	_clear("forest to willow road", PackedVector2Array([Vector2(2436, 58), Vector2(2436, -100)]))
 	_clear("forest to hollow road", PackedVector2Array([Vector2(2036, 510), Vector2(2036, 665)]))
 	_clear("willow footbridge to south bank", PackedVector2Array([Vector2(2861, -270), Vector2(2861, -51)]))

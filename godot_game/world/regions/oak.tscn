@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/regions/oak.png" id="1_map"]
 
@@ -73,6 +73,12 @@ size = Vector2(74, 11)
 
 [sub_resource type="RectangleShape2D" id="Rect_91x11"]
 size = Vector2(91, 11)
+
+[sub_resource type="RectangleShape2D" id="Rect_682x8"]
+size = Vector2(682, 8)
+
+[sub_resource type="RectangleShape2D" id="Rect_818x8"]
+size = Vector2(818, 8)
 
 [sub_resource type="RectangleShape2D" id="Rect_1536x8"]
 size = Vector2(1536, 8)
@@ -375,21 +381,25 @@ position = Vector2(1042.5, 351.5)
 shape = SubResource("Rect_91x11")
 
 [node name="Rect69" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(768.0, 4.0)
-shape = SubResource("Rect_1536x8")
+position = Vector2(341.0, 4.0)
+shape = SubResource("Rect_682x8")
 
 [node name="Rect70" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(1127.0, 4.0)
+shape = SubResource("Rect_818x8")
+
+[node name="Rect71" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(768.0, 572.0)
 shape = SubResource("Rect_1536x8")
 
-[node name="Rect71" type="CollisionShape2D" parent="TerrainColliders"]
+[node name="Rect72" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(4.0, 288.0)
 shape = SubResource("Rect_8x560")
 
-[node name="Rect72" type="CollisionShape2D" parent="TerrainColliders"]
+[node name="Rect73" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(1532.0, 140.0)
 shape = SubResource("Rect_8x264")
 
-[node name="Rect73" type="CollisionShape2D" parent="TerrainColliders"]
+[node name="Rect74" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(1532.0, 454.0)
 shape = SubResource("Rect_8x228")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/regions/willow.png" id="1_map"]
 
@@ -64,6 +64,12 @@ size = Vector2(882, 8)
 
 [sub_resource type="RectangleShape2D" id="Rect_618x8"]
 size = Vector2(618, 8)
+
+[sub_resource type="RectangleShape2D" id="Rect_8x264"]
+size = Vector2(8, 264)
+
+[sub_resource type="RectangleShape2D" id="Rect_8x228"]
+size = Vector2(8, 228)
 
 [sub_resource type="RectangleShape2D" id="Rect_8x560"]
 size = Vector2(8, 560)
@@ -325,10 +331,14 @@ position = Vector2(1227.0, 572.0)
 shape = SubResource("Rect_618x8")
 
 [node name="Rect61" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(4.0, 288.0)
-shape = SubResource("Rect_8x560")
+position = Vector2(4.0, 140.0)
+shape = SubResource("Rect_8x264")
 
 [node name="Rect62" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(4.0, 454.0)
+shape = SubResource("Rect_8x228")
+
+[node name="Rect63" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(1532.0, 288.0)
 shape = SubResource("Rect_8x560")
 

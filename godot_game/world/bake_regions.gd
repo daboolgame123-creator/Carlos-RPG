@@ -8,30 +8,32 @@ const Wind = preload("res://world/wind_plateau_design.gd")
 
 func _initialize() -> void:
 	var design := Design.new()
-	var wind_connections: bool="--wind-connections" in OS.get_cmdline_user_args()
-	design.paint_oak(wind_connections)
-	var oak: Image=design.image().duplicate() if wind_connections else null
+	var only_connections: bool="--wind-connections" in OS.get_cmdline_user_args()
+	# A full rebake must retain the new live portals.
+	design.paint_oak(true)
+	var oak: Image=design.image().duplicate()
 	if not _write_region("Oak", design):
 		quit(1)
 		return
-	if not wind_connections:
+	if not only_connections:
 		design.paint_forest()
 		if not _write_region("Forest", design):
 			quit(1)
 			return
-	design.paint_willow(wind_connections)
+	design.paint_willow(true)
 	if not _write_region("Willow", design):
 		quit(1)
 		return
-	if wind_connections:
-		var wind:=Wind.new()
-		wind.paint_connected(oak,design.image())
-		quit(0 if _write_region("Wind",wind) else 1)
-		return
-	design.paint_hollow()
-	if not _write_region("Hollow", design):
+	var wind:=Wind.new()
+	wind.paint_connected(oak,design.image())
+	if not _write_region("Wind",wind):
 		quit(1)
 		return
+	if not only_connections:
+		design.paint_hollow()
+		if not _write_region("Hollow", design):
+			quit(1)
+			return
 	quit()
 
 
