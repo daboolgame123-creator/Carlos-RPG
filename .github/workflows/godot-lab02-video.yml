@@ -1,0 +1,104 @@
+name: Carlos Developer Lab - LAB-02 gameplay video
+on:
+  push:
+    branches: ['feature/godot-world-02c-review']
+    paths:
+      - '.github/workflows/godot-lab02-video.yml'
+      - 'tools/carlos-lab/capture_wind.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Godot and verify video tools
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+          Get-Command ffmpeg,ffprobe -ErrorAction Stop | Select-Object Name,Source
+          & ffmpeg -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Capture two real input-driven gameplay sequences
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-lab02'
+          $out = Join-Path $PWD 'lab02-proof'
+          $frames = Join-Path $env:RUNNER_TEMP 'Carlos-lab02-frames'
+          New-Item -ItemType Directory -Force -Path $out,$frames | Out-Null
+          $version = (& $env:GODOT_EDITOR --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot version: $version" }
+          $tree = git rev-parse HEAD:godot_game
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $source = 'tools/carlos-lab/capture_wind.gd'
+          $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{ commit=$env:GITHUB_SHA; product_tree=$tree; run=$env:GITHUB_RUN_ID; godot=$version; runner_os=$env:RUNNER_OS; scenario_sha256=$sourceHash } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'metadata.json') -Encoding utf8
+          Copy-Item -LiteralPath $source -Destination 'godot_game/world/lab02_capture_temporary.gd'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --verbose --path godot_game --windowed --fixed-fps 60 --rendering-method gl_compatibility --resolution 960x540 --script res://world/lab02_capture_temporary.gd -- "--output=$out" "--frames=$frames" 2>&1 | Tee-Object -FilePath (Join-Path $out 'godot.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code -- godot_game
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked product files changed during lab run' }
+      - name: Encode and verify both H.264 MP4 clips
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $PWD 'lab02-proof'
+          $frames = Join-Path $env:RUNNER_TEMP 'Carlos-lab02-frames'
+          $manifest = Get-Content -Raw -LiteralPath (Join-Path $out 'capture.json') | ConvertFrom-Json
+          if ($manifest.errors.Count -ne 0 -or $manifest.clips.Count -ne 2) { throw 'Incomplete capture manifest' }
+          $ids = @($manifest.clips | ForEach-Object { $_.id })
+          if (($ids -join ',') -ne 'travel,combat') { throw 'Unexpected clip identities' }
+          $travel = $manifest.clips[0]
+          $combat = $manifest.clips[1]
+          if (-not $travel.outcome.completed -or $travel.outcome.damage -ne 0 -or $travel.distance -le 700 -or -not $travel.outcome.audit) { throw 'Travel failed' }
+          if (-not $combat.outcome.won -or $combat.outcome.xp -ne 70 -or $combat.outcome.iron -ne 1 -or -not $combat.outcome.audit) { throw 'Combat failed' }
+          $records = @()
+          foreach ($clip in $manifest.clips) {
+            $folder = Join-Path $frames $clip.id
+            $pngs = @(Get-ChildItem -LiteralPath $folder -File -Filter '*.png' | Sort-Object Name)
+            if ($pngs.Count -ne $clip.frames -or $clip.frames -lt 11 -or $clip.frames -gt 901 -or $clip.video_fps -ne 30) { throw "Invalid frame count $($clip.id)" }
+            for ($i = 0; $i -lt $pngs.Count; $i++) {
+              if ($pngs[$i].Name -ne ('{0:D6}.png' -f $i) -or $pngs[$i].Length -lt 1000) { throw "Missing or invalid frame $i" }
+            }
+            $indices = @(0,[int][Math]::Floor($pngs.Count/4),[int][Math]::Floor($pngs.Count/2),[int][Math]::Floor($pngs.Count*3/4),($pngs.Count-1))
+            $hashes = @($indices | ForEach-Object { (Get-FileHash -LiteralPath $pngs[$_].FullName -Algorithm SHA256).Hash } | Sort-Object -Unique)
+            if ($hashes.Count -lt 3) { throw "Insufficient distinct sampled frames $($clip.id)" }
+            $video = Join-Path $out ($clip.id + '.mp4')
+            $pattern = Join-Path $folder '%06d.png'
+            & ffmpeg -hide_banner -loglevel error -nostdin -y -framerate 30 -start_number 0 -i $pattern -an -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -movflags '+faststart' $video
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $raw = & ffprobe -v error -count_frames -show_streams -show_format -of json $video
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $raw | Set-Content -LiteralPath (Join-Path $out ($clip.id + '-ffprobe.json')) -Encoding utf8
+            $probe = ($raw -join [Environment]::NewLine) | ConvertFrom-Json
+            $stream = @($probe.streams | Where-Object codec_type -eq 'video')
+            if ($stream.Count -ne 1 -or $probe.streams.Count -ne 1 -or $stream[0].codec_name -ne 'h264' -or $stream[0].width -ne 640 -or $stream[0].height -ne 360 -or $stream[0].avg_frame_rate -ne '30/1' -or [int]$stream[0].nb_read_frames -ne $clip.frames) { throw "Video stream mismatch $($clip.id)" }
+            $duration = [double]$probe.format.duration
+            if ([Math]::Abs($duration - $clip.frames/30.0) -gt 0.05) { throw "Duration mismatch $($clip.id)" }
+            $sha = (Get-FileHash -LiteralPath $video -Algorithm SHA256).Hash.ToLowerInvariant()
+            $records += @{ id=$clip.id; frames=$clip.frames; fps=30; width=640; height=360; duration=$duration; bytes=(Get-Item -LiteralPath $video).Length; sha256=$sha; distinct_sampled_frames=$hashes.Count }
+          }
+          $proof = @{ commit=$env:GITHUB_SHA; checks=$manifest.checks; clips=$records; audio=$false; simulation_fps=60; performance_benchmark=$false }
+          $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $out 'video-verification.json') -Encoding utf8
+          Write-Host ('CARLOS_LAB02_VIDEO_PASS ' + ($proof | ConvertTo-Json -Depth 6 -Compress))
+          "## LAB-02 verified gameplay recordings" >> $env:GITHUB_STEP_SUMMARY
+          foreach ($record in $records) { "- $($record.id): $($record.frames) frames, $($record.duration) seconds, 640x360 @ 30 fps, silent H.264 MP4." >> $env:GITHUB_STEP_SUMMARY }
+      - name: Retain clips, stills and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carlos-lab02-gameplay-video
+          path: lab02-proof/
+          retention-days: 7
+          if-no-files-found: error
