@@ -40,6 +40,76 @@ func walk_route(route: PackedVector2Array,label: String) -> void:
 			if contact!=null: return
 			moved+=motion.length()
 
+# Exact fixture derived from the already verified 02A1 geometry.
+# A visual polish must not move, add or remove collision geometry.
+func verify_baseline_geometry() -> void:
+	var expected: Array[Rect2i]=[
+		Rect2i(374,129,72,105),
+		Rect2i(357,234,11,10),
+		Rect2i(450,234,11,10),
+		Rect2i(74,215,16,21),
+		Rect2i(137,237,16,21),
+		Rect2i(212,200,16,21),
+		Rect2i(252,285,16,21),
+		Rect2i(84,303,16,21),
+		Rect2i(550,230,16,21),
+		Rect2i(575,272,16,21),
+		Rect2i(952,143,16,21),
+		Rect2i(1042,181,16,21),
+		Rect2i(1232,190,16,21),
+		Rect2i(1332,183,16,21),
+		Rect2i(1427,231,16,21),
+		Rect2i(582,495,16,21),
+		Rect2i(804,511,16,21),
+		Rect2i(984,463,16,21),
+		Rect2i(1067,505,16,21),
+		Rect2i(1082,410,16,21),
+		Rect2i(117,535,16,21),
+		Rect2i(342,534,16,21),
+		Rect2i(300,243,20,10),
+		Rect2i(345,274,20,10),
+		Rect2i(520,284,20,10),
+		Rect2i(590,319,20,10),
+		Rect2i(945,292,20,10),
+		Rect2i(1170,249,20,10),
+		Rect2i(1365,349,20,10),
+		Rect2i(745,512,20,10),
+		Rect2i(890,456,20,10),
+		Rect2i(552,424,20,10),
+		Rect2i(130,171,20,10),
+		Rect2i(0,0,1536,8),
+		Rect2i(0,568,1536,8),
+		Rect2i(0,8,8,560),
+		Rect2i(1528,8,8,560)
+	]
+	expect(scene.design.solids==expected,"all 37 rectangle colliders unchanged from 02A1")
+	var hulls: Array[PackedVector2Array]=[
+		PackedVector2Array([Vector2(65,67),Vector2(205,18),Vector2(560,6),Vector2(720,47),Vector2(720,65),Vector2(700,104),Vector2(530,122),Vector2(230,146),Vector2(105,138),Vector2(65,85)]),
+		PackedVector2Array([Vector2(760,72),Vector2(770,12),Vector2(1055,12),Vector2(1190,55),Vector2(1220,108),Vector2(1220,126),Vector2(1090,140),Vector2(830,122),Vector2(760,90)]),
+		PackedVector2Array([Vector2(680,235),Vector2(750,205),Vector2(868,217),Vector2(920,256),Vector2(920,274),Vector2(893,323),Vector2(820,348),Vector2(730,332),Vector2(684,292),Vector2(680,253)]),
+		PackedVector2Array([Vector2(70,438),Vector2(100,357),Vector2(217,328),Vector2(369,347),Vector2(493,400),Vector2(535,460),Vector2(535,478),Vector2(450,514),Vector2(178,508),Vector2(70,456)]),
+		PackedVector2Array([Vector2(1150,396),Vector2(1295,363),Vector2(1410,391),Vector2(1475,469),Vector2(1475,487),Vector2(1440,544),Vector2(1260,535),Vector2(1160,495),Vector2(1150,414)])
+	]
+	expect(scene.design.polygon_solids.size()==hulls.size(),"five cliff hulls retained")
+	for i in range(mini(hulls.size(),scene.design.polygon_solids.size())):
+		var actual: PackedVector2Array=scene.design.polygon_solids[i]
+		var expected_hull: PackedVector2Array=hulls[i]
+		expect(actual.size()==expected_hull.size(),"cliff vertex count "+str(i))
+		for v in expected_hull: expect(actual.has(v),"unchanged cliff vertex "+str(i)+":"+str(v))
+
+func verify_art() -> void:
+	var raster: Image=scene.design.image()
+	var colors: Dictionary={}
+	var marker_count:=0
+	for y in range(raster.get_height()):
+		for x in range(raster.get_width()):
+			var c:=raster.get_pixel(x,y)
+			if c==Color("#d90195") or c==Color("#d90196"): marker_count+=1
+			if x%4==0 and y%4==0: colors[c]=true
+	expect(marker_count==0,"no temporary rock masks leak into rendered image")
+	expect(colors.size()>=120,"layered palette has mineral, earth, foliage and masonry variation")
+	print("CARLOS_WIND_ART ",JSON.stringify({"sampled_colors":colors.size(),"marker_pixels":marker_count}))
+
 func run() -> void:
 	scene=Preview.instantiate()
 	scene.automated=true
@@ -59,6 +129,8 @@ func run() -> void:
 	second.paint()
 	expect(scene.design.image().get_data()==second.image().get_data(),"deterministic image")
 	expect(scene.design.solids==second.solids and scene.design.polygon_solids==second.polygon_solids,"deterministic physics geometry")
+	verify_baseline_geometry()
+	verify_art()
 	verify_route(main,"main horse-sized clearance")
 	verify_route(side,"optional horse-sized clearance")
 	for x in range(10,Design.SIZE.x,8):
@@ -88,6 +160,8 @@ func run() -> void:
 			expect(scene.design.image().save_png(folder.path_join("wind-plateau.png"))==OK,"PNG proof")
 			var crop: Image=scene.design.image().get_region(Rect2i(245,105,380,285))
 			expect(crop.save_png(folder.path_join("watchtower.png"))==OK,"watchtower detail")
+			var cliff: Image=scene.design.image().get_region(Rect2i(600,145,460,270))
+			expect(cliff.save_png(folder.path_join("cliffs.png"))==OK,"cliff and terrain detail")
 			var report:=FileAccess.open(folder.path_join("geometry.json"),FileAccess.WRITE)
 			expect(report!=null,"write geometry proof")
 			if report!=null: report.store_string(JSON.stringify({"checks":checks,"errors":errors,"raster_sha256":hash,"distance":moved,"rectangles":scene.design.solids.size(),"polygons":scene.design.polygon_solids.size()}))
