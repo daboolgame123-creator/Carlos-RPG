@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/godot-open-seam.yml'
       - 'tools/carlos-lab/*open_wind_seam.gd'
+      - 'tools/carlos-lab/verify_open_wind_play.gd'
 permissions:
   contents: read
 jobs:
@@ -31,6 +32,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           Copy-Item tools/carlos-lab/bake_open_wind_seam.gd godot_game/world/lab_bake_open.gd
           Copy-Item tools/carlos-lab/verify_open_wind_seam.gd godot_game/world/lab_verify_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_play.gd godot_game/world/lab_play_open.gd
           Copy-Item tools/carlos-lab/profile_wind.gd godot_game/world/lab_profile_open.gd
           & $env:GODOT_EDITOR --headless --path godot_game --editor --import
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -39,6 +41,8 @@ jobs:
           & $env:GODOT_EDITOR --headless --path godot_game --editor --import
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_verify_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'crossing.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_play_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'play.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_profile_open.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
