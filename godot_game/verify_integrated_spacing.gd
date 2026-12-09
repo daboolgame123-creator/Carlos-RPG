@@ -209,19 +209,27 @@ func ranged_probe(kind: StringName,band: String) -> Dictionary:
 	var engaged:=false
 	var alerted:=false
 	var max_travel:=0.0
+	var peak_approach:=0.0
 	var bounded:=true
 	for tick in range(155):
+		var before: Vector2=enemy.position
+		var gap: float=before.distance_to(p.position)
 		p.drive(Vector2.ZERO,0.0,DT)
 		c.tick(DT)
+		if c.ranged_alerts.has(t.id) and gap>(Combat.ArcherTactics.ARROW_RANGE if kind==&"archer" else 100.0) and not Pursuit.active(t):
+			peak_approach=maxf(peak_approach,before.distance_to(enemy.position)/DT)
 		engaged=engaged or t.engaged
 		alerted=alerted or c.ranged_alerts.has(t.id)
 		max_travel=maxf(max_travel,enemy.position.distance_to(home))
 		bounded=bounded and Combat.TERRITORIES[region].has_point(enemy.position) and (region!=Cave.REGION_ID or Cave.contains_floor(enemy.position))
 		await physics_frame
-	var result: Dictionary={"enemy":kind,"distance":absf(distance),"band":band,"damage":int(profile.hp)-enemy.hp,"ever_engaged":engaged,"arrow_alerted":alerted,"enemy_travel":enemy.position.distance_to(home),"max_travel":max_travel,"player_damage":8-p.hp}
+	var result: Dictionary={"enemy":kind,"distance":absf(distance),"band":band,"damage":int(profile.hp)-enemy.hp,"ever_engaged":engaged,"arrow_alerted":alerted,"enemy_travel":enemy.position.distance_to(home),"max_travel":max_travel,"player_damage":8-p.hp,"peak_approach_speed":peak_approach}
 	expect(result.damage>0 and result.damage<profile.hp,"surviving actual ranged contact "+str(kind)+":"+band)
 	expect(bounded and max_travel<=Combat.RANGED_RESPONSE_RADIUS+0.25 and t.home==home,"response keeps physical territory and home "+str(kind)+":"+band)
 	expect(engaged and alerted and max_travel>5.0,"real contact prompts movement across bow range "+str(kind)+":"+band)
+	if band=="far" and Combat.RANGED_APPROACH_SPEEDS.has(kind):
+		var intended: float=Combat.RANGED_APPROACH_SPEEDS[kind]
+		expect(peak_approach>=intended-2.0 and peak_approach<=intended+2.0,"confirmed distant contact enables bounded approach gait "+str(kind))
 	if band=="neighbor": expect(enemy.position.x>=1536.0,"no cross-region teleport")
 	x.scene.free(); await process_frame
 	return result
@@ -623,8 +631,56 @@ func wounded_heavy_response(kind: StringName,side_dodge: bool) -> void:
 	expect(p.hp==(8 if side_dodge else 8-int(profile.damage)),"side escape remains possible "+str(kind))
 	x.scene.free(); await process_frame
 
+func ranged_archer_counter(cave: bool,side_dodge: bool) -> void:
+	var home:=Cave.ORIGIN+Vector2(300,240) if cave else HOME
+	var region: StringName=Cave.REGION_ID if cave else &"forest"
+	var x:=fixture(&"bow",&"archer",215.0,home,region)
+	var c: Node=x.combat
+	var p: Actor=x.player
+	var t: Dictionary=x.enemy
+	var enemy: Node=t.actor
+	await physics_frame; await physics_frame
+	for i in range(8):
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+	expect(not t.engaged and t.windup==0.0 and c.enemy_shots.is_empty(),"archer keeps original passive detection")
+	c.attack(Vector2.LEFT)
+	var warned:=false
+	for i in range(105):
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+		if t.windup>0.0:
+			warned=true
+			break
+	expect(warned and c.ranged_alerts.has(t.id) and enemy.hp<6 and enemy.hp>0 and enemy.position.distance_to(p.position)>185.0,"wounded archer uses existing arrow range")
+	if not warned:
+		x.scene.free(); await process_frame
+		return
+	var aim: Vector2=t.aim
+	var released:=false
+	var locked:=true
+	var early_safe:=true
+	for i in range(170):
+		p.drive(Vector2.DOWN if side_dodge and i<32 else Vector2.ZERO,WALK if side_dodge and i<32 else 0.0,DT)
+		c.tick(DT)
+		if t.windup>0.0 and not released: locked=locked and t.aim==aim
+		if not c.enemy_shots.is_empty():
+			if not released: locked=locked and c.enemy_shots[0].direction==aim
+			released=true
+		if not released: early_safe=early_safe and p.hp==8
+		await physics_frame
+		if released and (p.hp<8 or c.enemy_shots.is_empty()): break
+	expect(released and locked and early_safe,"real arrow, locked tell, no premature damage")
+	expect(p.hp==(8 if side_dodge else (6 if cave else 7)),"distant archer shot can hit or be physically dodged")
+	x.scene.free(); await process_frame
+
 func run() -> void:
 	await aim_assist_geometry()
+	await ranged_archer_counter(false,false)
+	await ranged_archer_counter(false,true)
+	await ranged_archer_counter(true,false)
 	for kind in [&"bear",&"armored"]:
 		for side_dodge in [false,true]: await wounded_heavy_response(kind,side_dodge)
 	for kind in [&"wolf",&"slime",&"bear",&"armored",&"goblin",&"archer"]:

@@ -139,6 +139,9 @@ var road_claims: Dictionary = {}
 # mode never changes the canonical home, roster, road profile or HP.
 const RANGED_RESPONSE_RADIUS:=340.0
 var ranged_alerts: Dictionary={}
+# Contextual gap-closing gaits, not new passive detection or base stats.
+# Slime stays slow and guardian keeps its accepted committed behavior.
+const RANGED_APPROACH_SPEEDS: Dictionary={&"wolf":144.0,&"goblin":120.0,&"bear":98.0,&"armored":72.0,&"archer":104.0}
 
 var progression: RefCounted
 var armory := Armory.new()
@@ -1199,6 +1202,8 @@ func _nearby_goblin_committed(threat: Dictionary) -> bool:
 func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, distance: float, intent: StringName, delta: float) -> void:
 	var base: Dictionary=SPECIES[&"goblin"]
 	var speed:=GoblinTactics.speed(intent,distance,base.speed)
+	var ordinary:=speed
+	if intent==&"chase": speed=_ranged_approach_speed(threat,distance,speed)
 	var heading:=Vector2.ZERO
 	for candidate in GoblinTactics.directions(intent,facing,threat.step_clock):
 		var motion:=candidate*speed*delta
@@ -1211,6 +1216,7 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 	if heading.is_zero_approx() and intent==&"chase" and ranged_alerts.has(threat.id):
 		heading=_ranged_heading(threat,actor,facing,speed,delta)
 	actor.drive(heading,speed,delta)
+	if speed>ordinary: actor.running=actor.moving
 	actor.facing=facing
 	actor.queue_redraw()
 	threat.position=actor.global_position
@@ -1464,7 +1470,7 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 		_return_home(threat,actor,ArcherTactics.MOVE_SPEED,delta)
 		return false
 	threat.engaged=true
-	if threat.cooldown<=0.0 and distance<=base.reach:
+	if threat.cooldown<=0.0 and distance<=_ranged_attack_reach(threat,float(base.reach)):
 		threat.step_clock=ArcherTactics.choose(threat.step_clock,distance)
 		profile=ArcherTactics.profile(threat.step_clock,base)
 		threat.windup=profile.tell
@@ -1492,6 +1498,7 @@ func _tick_cave_archer(threat: Dictionary,actor: MonsterActor,delta: float) -> b
 	# The kick's reach is not the ranged movement band.
 	var intent:=ArcherTactics.intent(threat.cooldown,distance,profile)
 	var speed:=ArcherTactics.speed(intent,ArcherTactics.MOVE_SPEED)
+	if intent==&"approach": speed=_ranged_approach_speed(threat,distance,speed)
 	var heading:=Vector2.ZERO
 	for candidate in ArcherTactics.directions(intent,facing):
 		if not _cave_archer_motion_clear(threat,actor,candidate*speed*delta,target): continue
@@ -1590,6 +1597,16 @@ func _response_target(threat: Dictionary,actor: MonsterActor,target: Vector2) ->
 		return target.distance_to(actor.global_position)<=RANGED_RESPONSE_RADIUS
 	return TERRITORIES[threat.region].has_point(target)
 
+func _ranged_approach_speed(threat: Dictionary,distance: float,ordinary: float) -> float:
+	if not ranged_alerts.has(threat.id) or not RANGED_APPROACH_SPEEDS.has(threat.kind) or ordinary<=0.0: return ordinary
+	var threshold:=ArcherTactics.ARROW_RANGE if threat.kind==&"archer" else 100.0
+	if distance<=threshold: return ordinary
+	return maxf(ordinary,float(RANGED_APPROACH_SPEEDS[threat.kind]))
+
+func _ranged_attack_reach(threat: Dictionary,ordinary: float) -> float:
+	# The enemy arrow already travels this far; do not extend the projectile.
+	return maxf(ordinary,ArcherTactics.ARROW_RANGE) if threat.kind==&"archer" and ranged_alerts.has(threat.id) else ordinary
+
 func _ranged_step_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
 	var end:=actor.global_position+motion
 	return TERRITORIES[threat.region].has_point(end) and end.distance_to(threat.home)<=movement_leash(threat) and (threat.region!=Cave.REGION_ID or Cave.contains_floor(end)) and not actor.test_move(actor.global_transform,motion)
@@ -1660,7 +1677,8 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		# recovery, committed direction or ordinary unalerted behavior.
 		_start_heavy_pursuit(threat,actor,profile,facing,delta)
 		return false
-	var within_reach: bool = distance <= profile.reach * profile.reach
+	var attack_reach:=_ranged_attack_reach(threat,float(profile.reach))
+	var within_reach: bool = distance <= attack_reach * attack_reach
 	if threat.kind == &"archer" and distance < 90.0 * 90.0:
 		# A corner is not permanent immunity: retreat if possible, otherwise
 		# shoot after the same readable, locked-direction windup.
@@ -1815,6 +1833,10 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 				heading = Vector2.ZERO
 	if speed == 0.0:
 		heading = Vector2.ZERO
+	var ordinary:=speed
+	# Only actual forward approach is accelerated, never retreat, rest,
+	# windup, committed rush or recovery. Guard remains directional.
+	if heading.dot(facing)>0.9: speed=_ranged_approach_speed(threat,distance,speed)
 	if ranged_alerts.has(threat.id):
 		heading=_ranged_heading(threat,actor,heading,speed,delta)
 	else:
@@ -1823,6 +1845,7 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 		if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 			heading = Vector2.ZERO
 	actor.drive(heading, speed, delta)
+	if speed>ordinary: actor.running=actor.moving
 	if threat.kind == &"archer" or (threat.kind==&"armored" and ranged_alerts.has(threat.id)):
 		actor.facing = facing
 		actor.queue_redraw()
