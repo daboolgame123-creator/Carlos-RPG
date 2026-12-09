@@ -797,8 +797,67 @@ func ranged_archer_counter(cave: bool,side_dodge: bool) -> void:
 	expect(p.hp==(8 if side_dodge else (6 if cave else 7)),"distant archer shot can hit or be physically dodged")
 	x.scene.free(); await process_frame
 
+# Trigger actual native attack preparation and movement rather than
+# injecting damage or simulating a hypothetical contact.
+func spear_charge_probe(kind: StringName,policy: StringName) -> void:
+	var base: Dictionary=Combat.SPECIES[kind]
+	var gap:=24.0 if kind==&"wolf" else (45.0 if kind==&"bear" else 40.0)
+	var x:=fixture(&"spear",kind,gap)
+	var c: Node=x.combat
+	var p: Actor=x.player
+	var t: Dictionary=x.enemy
+	var enemy: Node=t.actor
+	var hp: int=enemy.hp
+	await physics_frame; await physics_frame
+	p.drive(Vector2.ZERO if kind==&"wolf" else Vector2.RIGHT,0.0 if kind==&"wolf" else WALK,DT)
+	c.tick(DT)
+	expect(t.windup>0.0 and t.aim==Vector2.RIGHT,"native charge tell "+str(kind)+":"+str(policy))
+	for i in range(90):
+		if t.lunge>0.0: break
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+	expect(t.lunge>0.0 and t.windup<=0.0 and p.hp==8,"native moving attack ready "+str(kind))
+	if t.lunge<=0.0:
+		x.scene.free(); await process_frame
+		return
+	var before: Vector2=enemy.position
+	var player_before: Vector2=p.position
+	if policy==&"wall":
+		var wall:=StaticBody2D.new()
+		wall.collision_layer=1; wall.collision_mask=0
+		wall.position=enemy.position.lerp(p.position,0.5)+Vector2(0,-6)
+		var collision:=CollisionShape2D.new()
+		var shape:=RectangleShape2D.new()
+		shape.size=Vector2(4,80)
+		collision.shape=shape; wall.add_child(collision); x.scene.add_child(wall)
+		await physics_frame; await physics_frame
+	expect(c.begin_guard(Vector2.RIGHT if policy==&"rear" else Vector2.LEFT),"paid directional intercept")
+	for i in range(40):
+		p.drive(Vector2.ZERO,0.0,DT)
+		c.tick(DT)
+		await physics_frame
+		if t.lunge<=0.0 and t.cooldown>0.0: break
+	expect(t.lunge<=0.0 and t.cooldown>0.0,"charge enters original recovery")
+	expect(enemy.hp==hp and t.hp==hp and p.position.distance_to(player_before)<0.2 and c.momentum.points==0,"no invented damage reward or movement")
+	if policy==&"front":
+		expect(not c.guard.active() and p.hp==8 and enemy.position.distance_to(before)<0.2,"real forward charge stopped before contact")
+		var recovery: float=base.cooldown if kind==&"wolf" else Pursuit.DATA[kind].cooldown
+		expect(is_equal_approx(float(t.cooldown),recovery),"native full recovery preserved")
+		expect(p.hit_feedback.kind==&"armor","successful intercept feedback")
+	elif policy==&"rear":
+		expect(p.hp==8-int(base.damage) and enemy.position.distance_to(before)>0.2 and c.guard.intercepting(),"wrong direction leaves actual impact")
+	else:
+		expect(p.hp==8 and c.guard.intercepting(),"wall prevents phantom spear contact")
+	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.resources.test_stamina,"no test cheats in spear charge probe")
+	print("CARLOS_SPEAR_INTERCEPT ",JSON.stringify({"enemy":kind,"policy":policy,"player_hp":p.hp,"enemy_hp":enemy.hp,"travel":enemy.position.distance_to(before),"recovery":t.cooldown,"remaining":c.guard.brace_left,"stamina":c.resources.state.stamina}))
+	x.scene.free(); await process_frame
+
 func run() -> void:
 	await aim_assist_geometry()
+	for kind: StringName in [&"wolf",&"bear",&"armored"]:
+		for policy: StringName in [&"front",&"rear"]: await spear_charge_probe(kind,policy)
+	await spear_charge_probe(&"bear",&"wall")
 	await ranged_archer_counter(false,false)
 	await ranged_archer_counter(false,true)
 	await ranged_archer_counter(true,false)

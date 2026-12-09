@@ -76,6 +76,19 @@ static func hammer_brace(aim: Vector2) -> Dictionary:
 	result.support_hand=result.hand-side*7.0
 	return result
 
+# Plant the spear along the locked direction. The hand plus the
+# normal rendered 44px spear tip matches the 55px pilot contact reach.
+static func spear_intercept(aim: Vector2) -> Dictionary:
+	var d:=aim.normalized() if aim.is_finite() and not aim.is_zero_approx() else Vector2.DOWN
+	var p:=sample(IDLE,d,0.0)
+	p.action=&"spear_intercept"
+	p.body=-d*3.0+Vector2(0,2)
+	p.scale=Vector2(1.04,0.90)
+	p.hand=Vector2(0,-11)+d*11.0
+	p.support_hand=p.hand-d*8.0
+	p.weapon_angle=d.angle()
+	return p
+
 # Two distinct axe arcs: an ordinary lateral swing and a focused
 # overhead blow. The preparation ends at the actual combat contact;
 # recovery samples the follow-through, never a second collision.

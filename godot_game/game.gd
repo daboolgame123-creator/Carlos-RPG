@@ -422,10 +422,9 @@ func _physics_process(delta: float) -> void:
 	var wants_guard:=(_pad.guard_held if _pad.using_pad else Input.is_action_pressed(&"guard")) or _guard_pending
 	var guard_pressed:=_guard_pending
 	_guard_pending=false
-	# Sword remains a held guard. A hammer press commits a brief
-	# independent window: releasing the key does not cancel it,
-	# and holding the key cannot re-arm it after recovery.
-	if not wants_guard and not combat.guard.bracing(): combat.guard.reset()
+	# Sword remains held; timed hammer/spear defense needs a new
+	# press. Release does not cancel a paid committed window.
+	if not wants_guard and not combat.guard.timed_active(): combat.guard.reset()
 	elif not guard_allowed: combat.guard.cancel()
 	if dodge.active() and not dodge_allowed: dodge.cancel()
 	if _dodge_pending:
@@ -438,7 +437,7 @@ func _physics_process(delta: float) -> void:
 					combat.resources.spend_stamina(Resources.DODGE_COST)
 					combat.commit_roll_cancel()
 	var dodging_this_frame: bool = dodge.active()
-	var guard_requested:=guard_pressed if combat.weapon_id==&"axe" else wants_guard
+	var guard_requested:=guard_pressed if combat.weapon_id in [&"axe",&"spear"] else wants_guard
 	if guard_requested and guard_allowed and not dodging_this_frame and not combat.guard.active() and not combat.guard.broken and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
 		var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
 		if not combat.begin_guard(heading) and guard_pressed and not combat.resources.can_spend_stamina(combat.guard_start_cost()): combat.resource_rejected()
@@ -465,7 +464,7 @@ func _physics_process(delta: float) -> void:
 			speed=0.0
 	if guarding_this_frame:
 		player.facing=combat.guard.state.direction
-		speed*=Guard.BRACE_MOVE_FACTOR if combat.guard.bracing() else Guard.MOVE_FACTOR
+		speed*=combat.guard.movement_factor()
 	player.show_sword_guard(guarding_this_frame,combat.guard.state.direction)
 	if dodging_this_frame:
 		direction=dodge.state.direction
@@ -644,7 +643,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"guard") and not event.is_echo():
 		if not _modal_open(): _guard_pending=true
 	elif event.is_action_released(&"guard"):
-		if combat.weapon_id!=&"axe":
+		if combat.weapon_id not in [&"axe",&"spear"]:
 			_guard_pending=false
 			combat.guard.reset()
 			player.show_sword_guard(false,Vector2.ZERO)
@@ -1435,6 +1434,8 @@ func _update_context(discover := true) -> void:
 	hud.show_dodge(dodge.active(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
 	if combat.weapon_id==&"axe":
 		hud.show_hammer_brace(combat.guard.bracing(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(Guard.BRACE_COST))
+	elif combat.weapon_id==&"spear":
+		hud.show_spear_intercept(combat.guard.intercepting(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(Guard.INTERCEPT_COST))
 	else:
 		hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1)

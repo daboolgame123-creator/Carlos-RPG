@@ -138,6 +138,7 @@ func combat_pose() -> Dictionary:
 	if dodging: return Pose.sample(Pose.ROLL,facing,roll_progress)
 	if not sword_guard_direction.is_zero_approx():
 		if equipped_view==&"axe": return Pose.hammer_brace(sword_guard_direction)
+		if equipped_view==&"spear": return Pose.spear_intercept(sword_guard_direction)
 		return Pose.sample(Pose.GUARD,sword_guard_direction,0.0)
 	if equipped_view==&"bow" and _bow_action!=&"":
 		var pose:=Pose.archer(_bow_action,_bow_aim,_bow_progress)

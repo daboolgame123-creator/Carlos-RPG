@@ -367,21 +367,25 @@ func resource_rejected() -> void:
 	rejected.emit(last_error)
 
 func supports_guard() -> bool:
-	return weapon_id in [&"sword",&"axe"] and armory.equipped_family()==weapon_id
+	return weapon_id in [&"sword",&"axe",&"spear"] and armory.equipped_family()==weapon_id
 
 func guard_start_cost() -> float:
+	if weapon_id==&"spear": return Guard.INTERCEPT_COST
 	return Guard.BRACE_COST if weapon_id==&"axe" else Resources.GUARD_COST
 
 func begin_guard(aim: Vector2) -> bool:
 	if player.mounted or player.hp<=0 or not supports_guard() or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
 	if not resources.can_spend_stamina(guard_start_cost()): return false
 	if weapon_id==&"sword": return guard.begin(aim)
-	if player.dodging or not guard.begin_brace(aim): return false
-	resources.spend_stamina(Guard.BRACE_COST)
+	if player.dodging: return false
+	var started:=guard.begin_intercept(aim) if weapon_id==&"spear" else guard.begin_brace(aim)
+	if not started: return false
+	resources.spend_stamina(guard_start_cost())
 	# Even a miss pays this recovery; changing weapon or loading does
 	# not refund the ordinary combat clock or stamina.
 	discard_hammer_buffer()
-	_attack_cooldown=Guard.BRACE_RECOVERY
+	discard_spear_buffer()
+	_attack_cooldown=Guard.INTERCEPT_RECOVERY if weapon_id==&"spear" else Guard.BRACE_RECOVERY
 	player.facing=guard.state.direction
 	player.show_sword_guard(true,guard.state.direction)
 	return true
@@ -1761,6 +1765,32 @@ func _start_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionar
 	actor.show_pursuit(threat)
 	threat.position=actor.global_position
 
+# Only called by the real moving phase of wolf and heavy attacks.
+# Stop one legal advance at its present position, using that attack's
+# existing recovery. No synthetic damage, stun, reward or hidden radius.
+func _try_spear_intercept(threat: Dictionary,actor: MonsterActor,motion: Vector2,delta: float,recovery: float) -> bool:
+	if weapon_id!=&"spear" or armory.equipped_family()!=&"spear" or not guard.intercepting() or player.hp<=0 or player.mounted or player.dodging: return false
+	if threat.kind not in [&"wolf",&"bear",&"armored"] or threat.lunge<=0.0 or threat.windup>0.0 or not threat.engaged or actor.hp<=0 or road_claims.has(threat.id): return false
+	if threat.kind!=&"wolf" and not HeavyPursuit.active(threat): return false
+	if not same_space(actor.global_position,player.global_position): return false
+	var offset:=actor.global_position-player.global_position
+	var reach:=float(weapon_profile(&"spear").range)
+	if not Guard.intercept_contact(guard.state.direction,offset,motion,reach): return false
+	if _blocked(player.global_position,actor.global_position) or not _ranged_step_clear(threat,actor,motion): return false
+	threat.lunge=0.0
+	threat.cooldown=recovery
+	actor.drive(Vector2.ZERO,0.0,delta)
+	actor.running=false
+	actor.show_warning(0.0,1.0,threat.aim)
+	if HeavyPursuit.active(threat): actor.show_pursuit(threat)
+	threat.position=actor.global_position
+	guard.cancel()
+	player.show_sword_guard(false,Vector2.ZERO)
+	player.show_brace_contact(-offset)
+	hit_audio.trigger(HitFeedback.ARMOR)
+	_notify("اعتراض الرمح — توقف الاندفاع.")
+	return true
+
 func _tick_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionary,delta: float) -> bool:
 	var attack:=HeavyPursuit.profile(threat.kind,base)
 	var spec: Dictionary=HeavyPursuit.DATA[threat.kind]
@@ -1796,6 +1826,7 @@ func _tick_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionary
 		var destination:=actor.global_position+motion
 		var blocked: bool=not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(destination)) or actor.test_move(actor.global_transform,motion)
 		if blocked: amount=0.0
+		if not blocked and _try_spear_intercept(threat,actor,motion,delta,float(attack.cooldown)): return false
 		actor.drive(heading if amount>0.0 else Vector2.ZERO,amount/maxf(delta,HeavyPursuit.EPS),delta)
 		actor.facing=heading
 		actor.running=actor.moving and amount>0.0
@@ -1824,6 +1855,7 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 	var clearance := aim.dot(player.global_position - actor.global_position) - actor.body_radius - 7.0
 	var speed := clampf(clearance / delta, 0.0, 138.0)
 	if ranged_alerts.has(threat.id) and not _ranged_step_clear(threat,actor,aim*speed*delta): speed=0.0
+	if _try_spear_intercept(threat,actor,aim*speed*delta,delta,float(profile.cooldown)): return false
 	actor.drive(aim if speed > 0.0 else Vector2.ZERO, speed, delta)
 	threat.position = actor.global_position
 	threat.lunge = maxf(0.0, threat.lunge - delta)
@@ -2267,7 +2299,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
-	if guard.bracing():
+	if guard.timed_active():
 		guard.cancel()
 		player.show_sword_guard(false,Vector2.ZERO)
 	for id in spear_bleeds.keys(): clear_spear_bleed(id)
