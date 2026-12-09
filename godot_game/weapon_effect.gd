@@ -111,7 +111,7 @@ func _draw() -> void:
 				draw_line(Vector2(3,-7),Vector2(3,7),STEEL,1.0)
 			else:
 				var limbs:=PackedVector2Array([Vector2(-4,-10),Vector2(1,-7),Vector2(2,0),Vector2(1,7),Vector2(-4,10)])
-				var third:=bow_pose.action in [&"bow_third_draw",&"bow_third_release"]
+				var third: bool=bow_pose.action in [&"bow_third_draw",&"bow_third_release"]
 				var accent:=Color("#d96c60") if third else (GOLD if bow_pose.red else WOOD)
 				draw_polyline(limbs,OUTLINE,5.0)
 				draw_polyline(limbs,accent,3.0)

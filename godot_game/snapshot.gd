@@ -849,7 +849,7 @@ func _combat_valid(data: Variant) -> bool:
 			return false
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
 		if shot.has("pierced_id") and (not focused or typeof(shot.pierced_id)!=TYPE_STRING_NAME): return false
-		var third:=shot.has("third")
+		var third: bool=shot.has("third")
 		if third and (focused or shot.has("pierced_id") or typeof(shot.third)!=TYPE_BOOL or not shot.third): return false
 		if not _num(shot.range_left,0,306.0 if focused else 282.0) or not _integer(shot.damage,7 if focused else (6 if third else 5)) or shot.damage<(4 if focused else (3 if third else 2)):
 			return false
