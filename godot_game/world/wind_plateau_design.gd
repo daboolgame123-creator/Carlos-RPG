@@ -357,3 +357,49 @@ func _boulder(base: Vector2i,width: int) -> void:
 	_rect(x-half+4,y-6,5,1,Color("#b1b8a0"))
 	_rect(x+1,y-3,3,2,Color("#617b58"))
 	_solid(Rect2i(x-half+2,y-6,width-4,10))
+
+
+# Baked product variant, not the sealed art preview. Neighbor images
+# are the authoritative edge profiles; copy their exact boundary pixels.
+# Interior obstacles are identical to the verified preview.
+static func connected_main_route() -> PackedVector2Array:
+	var route:=main_route()
+	route.insert(0,Vector2(700,SIZE.y))
+	route.append(Vector2(SIZE.x,306))
+	return route
+
+func paint_connected(oak: Image,willow: Image) -> void:
+	paint()
+	# Last four solids are the preview's sealed N/S/W/E border walls.
+	for i in range(4): solids.pop_back()
+	_solid(Rect2i(0,0,SIZE.x,8))
+	_solid(Rect2i(0,SIZE.y-8,682,8))
+	_solid(Rect2i(718,SIZE.y-8,SIZE.x-718,8))
+	_solid(Rect2i(0,8,8,SIZE.y-16))
+	_solid(Rect2i(SIZE.x-8,8,8,264))
+	_solid(Rect2i(SIZE.x-8,340,8,SIZE.y-8-340))
+	# Gradual approach to each edge, widening at the east road. Copy
+	# the full outer seam, including closed wall and both corner pixels.
+	for y in range(SIZE.y-40,SIZE.y):
+		var blend:=smoothstep(float(SIZE.y-40),float(SIZE.y-1),float(y))
+		for x in range(678,722):
+			var edge:=oak.get_pixel(x,0)
+			# Outside the opening, keep the low verge near the actual wall.
+			if x<682 or x>=718:
+				if y>=SIZE.y-8: _paint.set_pixel(x,y,edge)
+			else:
+				var current:=_paint.get_pixel(x,y)
+				if y>=SIZE.y-10: current=edge
+				_paint.set_pixel(x,y,current.lerp(edge,blend))
+	for x in range(SIZE.x-46,SIZE.x):
+		var blend:=smoothstep(float(SIZE.x-46),float(SIZE.x-1),float(x))
+		for y in range(268,344):
+			var edge:=willow.get_pixel(0,y)
+			if y<272 or y>=340:
+				if x>=SIZE.x-8: _paint.set_pixel(x,y,edge)
+			else:
+				var current:=_paint.get_pixel(x,y)
+				if x>=SIZE.x-10: current=edge
+				_paint.set_pixel(x,y,current.lerp(edge,blend))
+	for x in range(SIZE.x): _paint.set_pixel(x,SIZE.y-1,oak.get_pixel(x,0))
+	for y in range(SIZE.y): _paint.set_pixel(SIZE.x-1,y,willow.get_pixel(0,y))

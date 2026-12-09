@@ -1,0 +1,58 @@
+name: GODOT wind plateau deterministic bake
+on:
+  push:
+    branches: ['feature/godot-08d5-combat-feel']
+    paths: ['.github/workflows/godot-wind-bake.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bake:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Godot
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+      - name: Generate only connected region assets
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-world-bake'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/bake_regions.gd -- --wind-connections
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Transfer only generated artwork and authored collision scenes.
+          # No credentials, saves, machine configuration or other files.
+          $paths = @('godot_game/assets/regions/oak.png','godot_game/assets/regions/willow.png','godot_game/assets/regions/wind.png','godot_game/world/regions/oak.tscn','godot_game/world/regions/willow.tscn','godot_game/world/regions/wind.tscn')
+          foreach ($p in $paths) {
+            $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $p))
+            $hash = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            $b64 = [Convert]::ToBase64String($bytes)
+            Write-Output "CARLOS_BAKE_HEADER $p $($bytes.Length) $hash"
+            for ($offset = 0; $offset -lt $b64.Length; $offset += 6000) {
+              $part = $b64.Substring($offset, [Math]::Min(6000, $b64.Length-$offset))
+              Write-Output "CARLOS_BAKE_DATA $p $offset $part"
+            }
+            Write-Output "CARLOS_BAKE_END $p"
+          }
+      - name: Retain only baked assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: wind-connected-assets
+          path: |
+            godot_game/assets/regions/oak.png
+            godot_game/assets/regions/willow.png
+            godot_game/assets/regions/wind.png
+            godot_game/world/regions/oak.tscn
+            godot_game/world/regions/willow.tscn
+            godot_game/world/regions/wind.tscn

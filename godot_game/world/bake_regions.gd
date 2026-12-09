@@ -3,21 +3,30 @@ extends SceneTree
 # Run from the project directory with Godot 4.7.2:
 # godot --headless --path . --script res://world/bake_regions.gd
 const Design = preload("res://world/region_design.gd")
+const Wind = preload("res://world/wind_plateau_design.gd")
 
 
 func _initialize() -> void:
 	var design := Design.new()
-	design.paint_oak()
+	var wind_connections: bool="--wind-connections" in OS.get_cmdline_user_args()
+	design.paint_oak(wind_connections)
+	var oak: Image=design.image().duplicate() if wind_connections else null
 	if not _write_region("Oak", design):
 		quit(1)
 		return
-	design.paint_forest()
-	if not _write_region("Forest", design):
-		quit(1)
-		return
-	design.paint_willow()
+	if not wind_connections:
+		design.paint_forest()
+		if not _write_region("Forest", design):
+			quit(1)
+			return
+	design.paint_willow(wind_connections)
 	if not _write_region("Willow", design):
 		quit(1)
+		return
+	if wind_connections:
+		var wind:=Wind.new()
+		wind.paint_connected(oak,design.image())
+		quit(0 if _write_region("Wind",wind) else 1)
 		return
 	design.paint_hollow()
 	if not _write_region("Hollow", design):
@@ -26,10 +35,10 @@ func _initialize() -> void:
 	quit()
 
 
-func _write_region(name: String, design: Design) -> bool:
+func _write_region(name: String, design) -> bool:
 	var key := name.to_lower()
 	var png_path := "res://assets/regions/%s.png" % key
-	var png_result := design.image().save_png(png_path)
+	var png_result: Error = design.image().save_png(png_path)
 	if png_result != OK:
 		push_error("Could not write %s: %s" % [png_path, error_string(png_result)])
 		return false

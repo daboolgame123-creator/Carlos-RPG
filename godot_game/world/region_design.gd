@@ -12,9 +12,12 @@ const BLUE_LIGHT := Color("#a5bfbd")
 const WHEAT := Color("#ccaa65")
 
 # The connecting roads share a profile and verge palette at their portals.
-func paint_oak() -> void:
+func paint_oak(wind_connection:=false) -> void:
 	_groundwork(71246, Color("#647650"), Color("#61714c"), Color("#566849"))
 	_paths_to_center()
+	if wind_connection:
+		_trail([Vector2i(700,0),Vector2i(700,55),Vector2i(850,82),Vector2i(850,307)],11,DIRT)
+		_road_strip([Vector2i(700,0),Vector2i(700,32)],15)
 	_road_strip([Vector2i(540, 307), Vector2i(557, 278), Vector2i(586, 244), Vector2i(586, 202)], 13)
 	_road_strip([Vector2i(886, 302), Vector2i(899, 254), Vector2i(901, 215)], 11)
 	_road_strip([Vector2i(787, 307), Vector2i(793, 364), Vector2i(837, 397), Vector2i(839, 448)], 9)
@@ -39,7 +42,7 @@ func paint_oak() -> void:
 	_lantern(852, 273)
 	_lantern(1010, 333)
 	_sign(1352, 326)
-	_edges(Vector2i(-1, -1), Vector2i(-1, 306))
+	_edges(Vector2i(700 if wind_connection else -1, -1), Vector2i(-1, 306))
 
 
 func paint_forest() -> void:
@@ -100,7 +103,7 @@ func paint_forest() -> void:
 	_edges(Vector2i(900, 500), Vector2i(306, -1))
 
 
-func paint_willow() -> void:
+func paint_willow(wind_connection:=false) -> void:
 	_groundwork(82842, Color("#748457"), Color("#6b805a"), Color("#788355"))
 	_paths_to_center()
 	_road_strip([Vector2i(540, 307), Vector2i(557, 278), Vector2i(586, 244), Vector2i(586, 204)], 13)
@@ -151,7 +154,7 @@ func paint_willow() -> void:
 	_lantern(1124, 348)
 	_sign(902, 327)
 	_sign(520, 264)
-	_edges(Vector2i(-1, 900), Vector2i(-1, -1))
+	_edges(Vector2i(-1, 900), Vector2i(306 if wind_connection else -1, -1))
 
 
 func paint_hollow() -> void:
