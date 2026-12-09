@@ -799,7 +799,8 @@ func ranged_archer_counter(cave: bool,side_dodge: bool) -> void:
 
 # Trigger actual native attack preparation and movement rather than
 # injecting damage or simulating a hypothetical contact.
-func spear_charge_probe(kind: StringName,policy: StringName) -> void:
+func spear_charge_probe(kind: StringName,policy: StringName,guarded:=true) -> Dictionary:
+	var label:=str(kind)+":"+str(policy)+":"+("guarded" if guarded else "control")
 	var base: Dictionary=Combat.SPECIES[kind]
 	var gap:=24.0 if kind==&"wolf" else (45.0 if kind==&"bear" else 40.0)
 	var x:=fixture(&"spear",kind,gap)
@@ -811,16 +812,16 @@ func spear_charge_probe(kind: StringName,policy: StringName) -> void:
 	await physics_frame; await physics_frame
 	p.drive(Vector2.ZERO if kind==&"wolf" else Vector2.RIGHT,0.0 if kind==&"wolf" else WALK,DT)
 	c.tick(DT)
-	expect(t.windup>0.0 and t.aim==Vector2.RIGHT,"native charge tell "+str(kind)+":"+str(policy))
+	expect(t.windup>0.0 and t.aim==Vector2.RIGHT,"native charge tell "+label)
 	for i in range(90):
 		if t.lunge>0.0: break
 		p.drive(Vector2.ZERO,0.0,DT)
 		c.tick(DT)
 		await physics_frame
-	expect(t.lunge>0.0 and t.windup<=0.0 and p.hp==8,"native moving attack ready "+str(kind))
+	expect(t.lunge>0.0 and t.windup<=0.0 and p.hp==8,"native moving attack ready "+label)
 	if t.lunge<=0.0:
 		x.scene.free(); await process_frame
-		return
+		return {}
 	var before: Vector2=enemy.position
 	var player_before: Vector2=p.position
 	if policy==&"wall":
@@ -832,32 +833,64 @@ func spear_charge_probe(kind: StringName,policy: StringName) -> void:
 		shape.size=Vector2(4,80)
 		collision.shape=shape; wall.add_child(collision); x.scene.add_child(wall)
 		await physics_frame; await physics_frame
-	expect(c.begin_guard(Vector2.RIGHT if policy==&"rear" else Vector2.LEFT),"paid directional intercept")
+	if guarded:
+		expect(c.begin_guard(Vector2.RIGHT if policy==&"rear" else Vector2.LEFT),"paid directional intercept "+label)
+	else:
+		expect(not c.guard.active(),"native unguarded control "+label)
+	var ticks:=0
 	for i in range(40):
 		p.drive(Vector2.ZERO,0.0,DT)
 		c.tick(DT)
+		ticks+=1
 		await physics_frame
 		if t.lunge<=0.0 and t.cooldown>0.0: break
-	expect(t.lunge<=0.0 and t.cooldown>0.0,"charge enters original recovery")
-	expect(enemy.hp==hp and t.hp==hp and p.position.distance_to(player_before)<0.2 and c.momentum.points==0,"no invented damage reward or movement")
-	if policy==&"front":
-		expect(not c.guard.active() and p.hp==8 and enemy.position.distance_to(before)<0.2,"real forward charge stopped before contact")
+	expect(t.lunge<=0.0 and t.cooldown>0.0,"charge enters original recovery "+label)
+	# All paths retain enemy health and rewards. Only a *successful*
+	# intercept promises no movement: ordinary body collision may
+	# separate overlapping feet even when drive has zero input.
+	# Compare failed/blocked attempts with the identical native control.
+	expect(enemy.hp==hp,"enemy actor HP unchanged "+label)
+	expect(t.hp==hp,"enemy ledger HP unchanged "+label)
+	expect(c.momentum.points==0,"no invented momentum reward "+label)
+	var player_delta: Vector2=p.position-player_before
+	var enemy_delta: Vector2=enemy.position-before
+	if policy==&"front" and guarded:
+		expect(player_delta.length()<0.2,"successful intercept no player displacement "+label)
+		expect(not c.guard.active() and p.hp==8 and enemy_delta.length()<0.2,"real forward charge stopped before contact "+label)
 		var recovery: float=base.cooldown if kind==&"wolf" else Pursuit.DATA[kind].cooldown
-		expect(is_equal_approx(float(t.cooldown),recovery),"native full recovery preserved")
-		expect(p.hit_feedback.kind==&"armor","successful intercept feedback")
+		expect(is_equal_approx(float(t.cooldown),recovery),"native full recovery preserved "+label)
+		expect(p.hit_feedback.kind==&"armor","successful intercept feedback "+label)
 	elif policy==&"rear":
-		expect(p.hp==8-int(base.damage) and enemy.position.distance_to(before)>0.2 and c.guard.intercepting(),"wrong direction leaves actual impact")
+		expect(p.hp==8-int(base.damage) and enemy_delta.length()>0.2,"wrong direction leaves actual impact "+label)
+		expect(c.guard.intercepting()==guarded,"rear never consumes an intercept "+label)
 	else:
-		expect(p.hp==8 and c.guard.intercepting(),"wall prevents phantom spear contact")
-	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.resources.test_stamina,"no test cheats in spear charge probe")
-	print("CARLOS_SPEAR_INTERCEPT ",JSON.stringify({"enemy":kind,"policy":policy,"player_hp":p.hp,"enemy_hp":enemy.hp,"travel":enemy.position.distance_to(before),"recovery":t.cooldown,"remaining":c.guard.brace_left,"stamina":c.resources.state.stamina}))
+		expect(p.hp==8,"wall prevents attack contact "+label)
+		expect(c.guard.intercepting()==guarded,"wall prevents phantom spear contact "+label)
+	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.resources.test_stamina,"no test cheats in spear charge probe "+label)
+	var result: Dictionary={"enemy":kind,"policy":policy,"guarded":guarded,"player_hp":p.hp,"enemy_hp":enemy.hp,"ledger_hp":t.hp,"travel":enemy_delta.length(),"enemy_dx":enemy_delta.x,"enemy_dy":enemy_delta.y,"player_dx":player_delta.x,"player_dy":player_delta.y,"ticks":ticks,"recovery":t.cooldown,"remaining":c.guard.brace_left,"stamina":c.resources.state.stamina}
+	print("CARLOS_SPEAR_INTERCEPT ",JSON.stringify(result))
 	x.scene.free(); await process_frame
+	return result
+
+func compare_failed_intercept(attempt: Dictionary,control: Dictionary,label: String) -> void:
+	expect(not attempt.is_empty() and not control.is_empty(),"paired physical control exists "+label)
+	if attempt.is_empty() or control.is_empty(): return
+	expect(attempt.player_hp==control.player_hp and attempt.enemy_hp==control.enemy_hp and attempt.ledger_hp==control.ledger_hp,"same actual health as unguarded control "+label)
+	expect(Vector2(attempt.player_dx,attempt.player_dy).distance_to(Vector2(control.player_dx,control.player_dy))<0.05,"same physical player displacement as unguarded control "+label)
+	expect(Vector2(attempt.enemy_dx,attempt.enemy_dy).distance_to(Vector2(control.enemy_dx,control.enemy_dy))<0.05,"same enemy travel as unguarded control "+label)
+	expect(attempt.ticks==control.ticks and is_equal_approx(float(attempt.recovery),float(control.recovery)),"same native impact and recovery timing "+label)
+	expect(is_equal_approx(float(control.stamina)-float(attempt.stamina),12.0),"failed intercept still pays exactly once "+label)
 
 func run() -> void:
 	await aim_assist_geometry()
 	for kind: StringName in [&"wolf",&"bear",&"armored"]:
-		for policy: StringName in [&"front",&"rear"]: await spear_charge_probe(kind,policy)
-	await spear_charge_probe(&"bear",&"wall")
+		await spear_charge_probe(kind,&"front")
+		var attempt: Dictionary=await spear_charge_probe(kind,&"rear")
+		var control: Dictionary=await spear_charge_probe(kind,&"rear",false)
+		compare_failed_intercept(attempt,control,str(kind)+":rear")
+	var blocked_attempt: Dictionary=await spear_charge_probe(&"bear",&"wall")
+	var blocked_control: Dictionary=await spear_charge_probe(&"bear",&"wall",false)
+	compare_failed_intercept(blocked_attempt,blocked_control,"bear:wall")
 	await ranged_archer_counter(false,false)
 	await ranged_archer_counter(false,true)
 	await ranged_archer_counter(true,false)
