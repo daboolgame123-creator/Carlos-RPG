@@ -148,15 +148,17 @@ func verify_wait_return(n: Node,home: Vector2,visitor: Vector2) -> void:
 	var hp:int=n.player.hp
 	var stayed_loaded:=true
 	var last_y:float=actor.position.y
-	var waiting_y:=last_y
+	var waiting_point:Vector2=actor.position
+	var max_wait_drift:=0.0
 	for i in range(120):
 		n.combat._tick_threat(t,t.actor,DT)
 		stayed_loaded=stayed_loaded and t.actor==actor and actor.position.y>=576.0 and n.stream.contains_loaded_point(actor.position)
-		if i==60: waiting_y=actor.position.y
+		if i==60: waiting_point=actor.position
+		if i>60: max_wait_drift=maxf(max_wait_drift,actor.position.distance_to(waiting_point))
 		await physics_frame
 	last_y=actor.position.y
 	expect(stayed_loaded and last_y<visitor.y and last_y>=576.0,"visitor approaches but never enters missing home")
-	expect(absf(last_y-waiting_y)<0.1 and not t.engaged and not n.combat.ranged_alerts.has(ID),"waits at temporary gate after disengaging")
+	expect(max_wait_drift<0.1 and not actor.moving and actor.velocity.length()<0.1 and not t.engaged and not n.combat.ranged_alerts.has(ID),"waits at temporary gate after disengaging")
 	expect(n.player.hp==hp and count_bears(n,home)==1 and t.hp==9 and n.world_audit().valid,"waiting retains one live wounded actor without damage or rewards")
 	# Restore the neighborhood through the ordinary player-driven prefetch
 	# path, not ensure_region(), which would evict the visitor's scene.
@@ -171,4 +173,4 @@ func verify_wait_return(n: Node,home: Vector2,visitor: Vector2) -> void:
 		await physics_frame
 	expect(actor.position.distance_to(home)<3.0 and not t.engaged and t.region==&"forest","native return completes after load")
 	expect(n.player.hp==hp and t.hp==9 and n.lifecycle.state.lives[ID].generation==0 and n.progression.state.total_xp==0 and count_bears(n,home)==1 and n.world_audit().valid,"return preserves health, life, rewards and world")
-	report["return_wait"]={"gate_y":last_y,"wait_ticks":120,"resume_ticks":ticks,"home_distance":actor.position.distance_to(home),"same_actor":t.actor==actor}
+	report["return_wait"]={"gate_y":last_y,"gate_x":actor.position.x,"max_wait_drift":max_wait_drift,"wait_ticks":120,"resume_ticks":ticks,"home_distance":actor.position.distance_to(home),"same_actor":t.actor==actor}
