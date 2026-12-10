@@ -8,6 +8,7 @@ const Weapons = preload("res://weapons.gd")
 const HALL := Vector2(800, 254)
 const MARKET := Vector2(354, 274)
 const GOBLIN := &"goblin_pass"
+const ROAD_TERRITORY := Rect2(1536,0,1536,576)
 const MEMBER_IDS := [&"mazen", &"rima", &"tarek"]
 const CARAVAN_IDS := [&"basil", &"nadia"]
 const PROFILES := {
@@ -292,6 +293,10 @@ func _consider_encounter(caravan) -> void:
 	var threat: Dictionary = adapter.snapshot_threat(GOBLIN)
 	if threat.is_empty() or threat.hp <= 0 or caravan.position.distance_to(threat.home) > threat.profile.detect:
 		return
+	# A local pursuer outside the road map remains owned by local combat.
+	# Defer BEFORE spending the journey risk roll or threat cooldown.
+	if not ROAD_TERRITORY.has_point(threat.position):
+		return
 	var token := "%s:%d" % [caravan.id, caravan.journeys]
 	if risk_rolls.has(token):
 		return
@@ -355,7 +360,7 @@ func _enemy_target(state: Dictionary, profile: Dictionary) -> Dictionary:
 		if distance < nearest:
 			nearest = distance
 			result = {"id": member.id, "position": member.position, "hp": member.hp}
-	if _player_hp > 0 and Rect2(1536, 0, 1536, 576).has_point(_player_position) \
+	if _player_hp > 0 and ROAD_TERRITORY.has_point(_player_position) \
 		and _player_position.distance_to(state.home) <= profile.leash \
 		and state.position.distance_squared_to(_player_position) < nearest:
 		result = {"id": &"player", "position": _player_position, "hp": _player_hp}
