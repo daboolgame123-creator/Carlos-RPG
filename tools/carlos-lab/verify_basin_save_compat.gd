@@ -49,7 +49,7 @@ func buy_horse(n: Node) -> bool:
 
 func terrain_clear(n: Node,point: Vector2,radius: float) -> bool:
 	var region:Resource=n.stream.region_at(point)
-	if not n.stream.loaded.has(region.id): return Routes.segment_clear(point,point)
+	if not n.stream.loaded.has(region.id): return Routes.segment_clear(point,point,radius)
 	var shape:=CircleShape2D.new()
 	shape.radius=radius
 	var query:=PhysicsShapeQueryParameters2D.new()
@@ -72,7 +72,7 @@ func observed(n: Node,fixture: Dictionary) -> Dictionary:
 		model_actor=is_instance_valid(t.actor)
 		if model_actor: point=t.actor.position
 		radius=8.0
-	return {"point":point,"clear":terrain_clear(n,point,radius),"route_clear":Routes.segment_clear(point,point),"actor_loaded":model_actor}
+	return {"point":point,"clear":terrain_clear(n,point,radius),"route_clear":Routes.segment_clear(point,point,radius),"actor_loaded":model_actor}
 
 func prepare(n: Node,f: Dictionary) -> bool:
 	var kind:String=f.kind
@@ -174,19 +174,43 @@ func inspect_fixture(f: Dictionary,require_safe: bool) -> void:
 	var after:Dictionary=n._snapshot.capture(n)
 	var current:=observed(n,f)
 	var safe:bool=current.clear and current.route_clear
+	var idempotent:=false
 	var control:bool=label.begins_with("safe_")
 	expect(normalized(after,saved,f)==saved and n.world_audit().valid,label+" all unrelated state preserved")
 	if control: expect(safe and after==saved,label+" unaffected save exact")
 	if not safe: blocked.append(label)
 	if require_safe:
 		expect(safe,label+" safe physical resume")
-		expect(control or current.point.distance_to(f.point)<=180.0,label+" bounded local recovery")
+		var travel:float=current.point.distance_to(f.point)
+		expect(control or (travel>0.0 and travel<=180.0),label+" bounded local recovery")
+		expect(n._snapshot.validate(after).ok,label+" recovered snapshot remains semantically valid")
+		# Publish only to a NEW synthetic directory. Never overwrite the
+		# original old file. A second resume must not relocate again.
+		var updated_store=Store.new(n._snapshot.validate,dir+"-recovered")
+		var written:Dictionary=updated_store.write(after)
+		var updated:Dictionary=updated_store.read()
+		expect(written.ok and updated.ok and updated.get("state",{})==after,label+" corrected disk parity")
+		if updated.ok:
+			n.free()
+			await process_frame
+			n=game(updated.state)
+			await physics_frame
+			await physics_frame
+			idempotent=n.load_result.ok and n._snapshot.capture(n)==after
+			expect(idempotent,label+" second resume exact and stationary")
+			var reloaded:=observed(n,f)
+			expect(reloaded.clear and reloaded.route_clear and reloaded.point==current.point,label+" second resume physically safe")
+			if f.kind=="wolf_unloaded":
+				n.player.position=current.point+Vector2(110,0)
+				if await settle(n):
+					var live:=observed(n,f)
+					expect(live.actor_loaded and live.point==current.point and live.clear,label+" later native activation at recovered position")
 	elif not control:
 		# This phase is a reproducer, not a release acceptance gate.
 		# Record the blocked body explicitly; no success claim for migration.
 		expect(after==saved,label+" diagnostic records current unmodified resume")
 	expect(FileAccess.get_sha256(path)==original_hash,label+" read-only original disk file")
-	results.append({"case":label,"safe":safe,"point":[current.point.x,current.point.y],"actor_loaded":current.actor_loaded,"exact":after==saved,"legacy_hash":original_hash})
+	results.append({"case":label,"safe":safe,"point":[current.point.x,current.point.y],"actor_loaded":current.actor_loaded,"exact":after==saved,"distance_moved":current.point.distance_to(f.point),"idempotent":idempotent,"legacy_hash":original_hash})
 	n.free()
 	await process_frame
 
@@ -198,6 +222,12 @@ func run() -> void:
 	if create==inspect:
 		quit(2)
 		return
+	# Packed scene names identify only the newly authored water. Old
+	# terrain must not trigger a migration; the candidate has two tags.
+	var geometry_probe:=game()
+	expect(Routes._recovery_water.size()==(0 if create else 2),"exact recovery polygon tags")
+	geometry_probe.free()
+	await process_frame
 	for f:Dictionary in fixtures():
 		if create: await create_fixture(f)
 		else: await inspect_fixture(f,require_safe)
