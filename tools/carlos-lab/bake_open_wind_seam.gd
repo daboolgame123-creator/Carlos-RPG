@@ -14,6 +14,11 @@ class WindLayers:
 	var substrate: Image
 	var terrain: Image
 	var sealed: Image
+	var prewall: Image
+	func _solid(bounds: Rect2i) -> void:
+		if prewall==null and bounds==Rect2i(0,0,1536,8):
+			prewall=image().duplicate()
+		super._solid(bounds)
 	func _ground() -> void:
 		super._ground()
 		substrate=image().duplicate()
@@ -118,6 +123,103 @@ func repaint(target: Image,substrate: Image,base: Image,objects: Image,west: boo
 	stats["wind" if west else "willow"]={"protected_pixels":preserved,"repainted_pixels":changed,"width":width}
 	return preserved>0 and changed>0 and substrate!=null
 
+# New openings are intentionally limited to land-to-land joins.
+# The forest river reaches both of its other interior edges; those
+# remain unchanged until the river continuation is authored.
+func remove_horizontal(design,y: int,portal: int) -> bool:
+	var pair: Array[Rect2i]=[Rect2i(0,y,portal-18,8),Rect2i(portal+18,y,W-portal-18,8)]
+	for rect in pair:
+		if design.solids.count(rect)!=1:
+			push_error("Unexpected horizontal wall "+str(rect))
+			return false
+		design.solids.erase(rect)
+	return true
+
+func join_pixel(horizontal: bool,second: bool,along: int,depth: int) -> Vector2i:
+	if horizontal: return Vector2i(along,depth if second else H-1-depth)
+	return Vector2i(depth if second else W-1-depth,along)
+
+func extra_land_art(first,second,horizontal: bool,portal: int,width: int,label: String) -> bool:
+	# Retain the exact end caps at junctions with still-closed neighbors.
+	# This is a bounded first art pass, not a final junction treatment.
+	var count:int=W if horizontal else H
+	var keep:=0
+	var changed:=0
+	var old_a: Image=first.image().duplicate()
+	var old_b: Image=second.image().duplicate()
+	var layers: Array=[first,second]
+	var originals: Array[Image]=[old_a,old_b]
+	for along in range(10,count-10):
+		var p0:=join_pixel(horizontal,false,along,0)
+		var p1:=join_pixel(horizontal,true,along,0)
+		var sample_a: Color=first.prewall.get_pixelv(p0)
+		var sample_b: Color=second.prewall.get_pixelv(p1)
+		var joint:=sample_a.lerp(sample_b,0.5)
+		# Continuous small-scale tonal texture, preserving the original
+		# road's signed distance and all authored overlays away from it.
+		var noise:=grain.get_noise_2dv(Vector2(float(along)*0.75,0))
+		joint=joint.lightened(noise*0.035) if noise>0.0 else joint.darkened(-noise*0.035)
+		for side in range(2):
+			var design=layers[side]
+			var out: Image=design.image()
+			var original: Image=originals[side]
+			for d in range(width+1):
+				var p:=join_pixel(horizontal,side==1,along,d)
+				var base: Color=design.prewall.get_pixelv(p)
+				# The oak north approach is an overlay road drawn after
+				# groundwork; its first 48px are clear of authored props.
+				var road_only: bool=horizontal and absi(along-portal)<=25 and d<=48
+				var protected: bool=base!=design.terrain.get_pixelv(p) and not road_only
+				if protected:
+					if d==0 and base!=joint:
+						push_error("Authored overlay touches candidate edge "+label+" "+str(p))
+						return false
+					out.set_pixelv(p,base)
+					keep+=1
+					continue
+				var weight:=1.0-smoothstep(8.0,float(width),float(d))
+				var endpoint_weight:=smoothstep(10.0,30.0,float(mini(along,count-1-along)))
+				# Always erase the old wall strip, even where the
+				# transition fades next to an unchanged corner.
+				if d>=10: weight*=endpoint_weight
+				var color:=base.lerp(joint,weight)
+				if d>=10: color=original.get_pixelv(p).lerp(color,weight)
+				out.set_pixelv(p,color)
+				if out.get_pixelv(p)!=original.get_pixelv(p): changed+=1
+	for along in range(count):
+		if first.image().get_pixelv(join_pixel(horizontal,false,along,0))!=second.image().get_pixelv(join_pixel(horizontal,true,along,0)):
+			push_error("New seam mismatch "+label+" "+str(along))
+			return false
+	stats[label]={"changed_pixels":changed,"preserved_overlay_pixels":keep,"width_each_side":width,"retained_junction_margin":10}
+	return changed>0
+
+func extend_safe_land_joins(wind,oak) -> bool:
+	var forest:=WillowLayers.new()
+	forest.paint_forest()
+	# Remove exactly the recorded two segments from each side.
+	if not remove_horizontal(wind,H-8,700) or not remove_horizontal(oak,0,700):
+		return false
+	if not open_side(oak,W-8) or not open_side(forest,0): return false
+	# The shared west exterior remains closed across the new north/south
+	# join. Replacing two missing 8px corner pieces is necessary because
+	# vertical edge colliders exclude the first and last eight rows.
+	wind.solids.append(Rect2i(0,H-8,8,8))
+	oak.solids.append(Rect2i(0,0,8,8))
+	var wind_rects: Array[Rect2i]=wind.solids.duplicate()
+	var oak_rects: Array[Rect2i]=oak.solids.duplicate()
+	var forest_rects: Array[Rect2i]=forest.solids.duplicate()
+	var wp: Array[PackedVector2Array]=wind.polygon_solids.duplicate(true)
+	var op: Array[PackedVector2Array]=oak.polygon_solids.duplicate(true)
+	var fp: Array[PackedVector2Array]=forest.polygon_solids.duplicate(true)
+	if not extra_land_art(wind,oak,true,700,48,"wind_oak"): return false
+	if not extra_land_art(oak,forest,false,306,48,"oak_forest"): return false
+	if wind.solids!=wind_rects or oak.solids!=oak_rects or forest.solids!=forest_rects or wind.polygon_solids!=wp or oak.polygon_solids!=op or forest.polygon_solids!=fp:
+		push_error("New art changed geometry")
+		return false
+	if not _write_region("Oak",oak) or not _write_region("Forest",forest): return false
+	print("CARLOS_THREE_SEAMS_BAKE ",JSON.stringify({"open_joins":["wind-willow","wind-oak","oak-forest"],"deferred_joins":["willow-forest","forest-hollow"],"extra_removed_walls":8,"exterior_corner_caps":2,"forest_water_polygons_retained":true,"art":stats,"candidate_only":true}))
+	return true
+
 func _initialize() -> void:
 	if not "--candidate-open-wind-seam" in OS.get_cmdline_user_args():
 		push_error("Explicit disposable candidate flag required")
@@ -129,7 +231,7 @@ func _initialize() -> void:
 	grain.seed=91273
 	grain.frequency=0.11
 	grain.fractal_octaves=2
-	var oak:=Design.new()
+	var oak:=WillowLayers.new()
 	oak.paint_oak(true)
 	var willow:=WillowLayers.new()
 	willow.paint_willow(true)
@@ -164,6 +266,10 @@ func _initialize() -> void:
 		push_error("Art pass changed collision geometry")
 		quit(1)
 		return
+	if "--candidate-three-seams" in OS.get_cmdline_user_args():
+		if not extend_safe_land_joins(wind,oak):
+			quit(1)
+			return
 	if not _write_region("Wind",wind) or not _write_region("Willow",willow):
 		quit(1)
 		return
