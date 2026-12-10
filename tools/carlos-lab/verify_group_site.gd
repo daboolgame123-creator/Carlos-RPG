@@ -5,7 +5,6 @@ const SITES: Array[Vector2]=[Vector2(1700,470),Vector2(1770,480)]
 const ROAD:=Vector2(1732,300)
 const ROUTE: Array[Vector2]=[Vector2(1732,350),Vector2(1728,399),Vector2(1728,445)]
 var output_dir:=""
-var reports: Array[Dictionary]=[]
 
 func live(n: Node) -> bool:
 	return n.player.hp>0 and Combat.TERRITORIES[&"forest"].has_point(n.player.position)
