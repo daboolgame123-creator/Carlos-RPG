@@ -1,0 +1,141 @@
+name: Carlos - WORLD-02C2C2 canonical forest group
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2c2-canonical.yml'
+      - 'tools/carlos-lab/verify_group_migration.gd'
+      - 'tools/carlos-lab/verify_group_canonical.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  canonical:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Godot and retrieve exact historical releases
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'group-canonical-proof' | Out-Null
+          $bases = @{
+            released = 'ee14e133820dc4475a16cd3885e79a02eb1b77e7'
+            b4 = 'e6e2ee52cec321c59d7f60aa562c1fb64310679c'
+          }
+          $trees = @{}
+          foreach ($key in @('released','b4')) {
+            $sha = $bases[$key]
+            git fetch --no-tags --depth=1 origin $sha
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $old = Join-Path $env:RUNNER_TEMP "carlos-group-$key"
+            git worktree add --detach $old $sha
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $actual = git -C $old rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $actual -ne $sha) { throw "Wrong historical commit $key" }
+            $trees[$key] = git -C $old rev-parse HEAD:godot_game
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if ($trees.released -ne 'f4f033f6b6e45b9f5105710365c3ff47857ab8e2') { throw 'Historical release tree mismatch' }
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          @{ commit=$env:GITHUB_SHA; old_commits=$bases; old_trees=$trees; candidate_tree=(git rev-parse HEAD:godot_game); godot=$version } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath 'group-canonical-proof/metadata.json' -Encoding utf8
+      - name: Genuine old saves and canonical native group gates
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-group-canonical'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'group-canonical-proof'
+          $game = Join-Path $PWD 'godot_game'
+          $migration = 'lab_group_migration.gd'
+          $site = 'lab_group_canonical.gd'
+          $source = Join-Path $PWD 'tools/carlos-lab/verify_group_migration.gd'
+          Copy-Item -LiteralPath $source -Destination (Join-Path $game $migration)
+          Copy-Item -LiteralPath 'tools/carlos-lab/verify_group_canonical.gd' -Destination (Join-Path $game $site)
+          try {
+            foreach ($tag in @('released','b4')) {
+              $old = Join-Path $env:RUNNER_TEMP "carlos-group-$tag/godot_game"
+              Copy-Item -LiteralPath $source -Destination (Join-Path $old $migration)
+              & $env:GODOT_EDITOR --headless --path $old --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out "$tag-import.log")
+              if ($LASTEXITCODE -ne 0) { throw "$tag import failed" }
+              & $env:GODOT_EDITOR --headless --fixed-fps 60 --path $old --script "res://$migration" -- '--mode=generate' "--source=$tag" "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out "$tag-old-saves.log")
+              if ($LASTEXITCODE -ne 0) { throw "$tag save generation failed" }
+            }
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$migration" -- '--mode=migrate' "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'migration.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Historical migration failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$site" -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'site.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Canonical site failed' }
+            & $env:GODOT_EDITOR --windowed --rendering-method gl_compatibility --resolution 960x540 --fixed-fps 60 --path godot_game --script "res://$site" -- "--output=$out" '--visual' 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Canonical visual capture failed' }
+          } finally {
+            foreach ($name in @($migration,$site)) {
+              Remove-Item -LiteralPath (Join-Path $game $name) -Force -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath (Join-Path $game ($name+'.uid')) -Force -ErrorAction SilentlyContinue
+            }
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected tracked mutation' }
+          }
+          $migrationLine = (Select-String -LiteralPath (Join-Path $out 'migration.log') -Pattern 'CARLOS_GROUP_MIGRATION ' | Select-Object -Last 1).Line
+          if (-not $migrationLine) { throw 'Migration evidence absent' }
+          $m = ($migrationLine -replace '^.*CARLOS_GROUP_MIGRATION ','') | ConvertFrom-Json
+          $siteResult = Get-Content -Raw -LiteralPath (Join-Path $out 'group-site.json') | ConvertFrom-Json
+          $visual = Get-Content -Raw -LiteralPath (Join-Path $out 'group-visual.json') | ConvertFrom-Json
+          if ($m.fixtures -ne 10 -or $m.errors.Count -ne 0 -or @($m.restores | Where-Object parity -eq $true).Count -ne 10 -or $siteResult.errors.Count -ne 0 -or $siteResult.reports.Count -ne 5 -or $siteResult.disk.Count -ne 4 -or $visual.errors.Count -ne 0 -or $visual.shots.Count -ne 2) { throw 'Incomplete canonical group proof' }
+          foreach ($shot in $visual.shots) {
+            if ((Get-FileHash -LiteralPath (Join-Path $out ($shot.tag+'.png')) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $shot.sha256) { throw 'Still hash mismatch' }
+          }
+          $proof = @{ commit=$env:GITHUB_SHA; migration_checks=$m.checks; restores=$m.fixtures; site_checks=$siteResult.checks; disk_records=$siteResult.disk; visual_checks=$visual.checks; stills=$visual.shots.Count; visual_acceptance=$false }
+          $proof | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
+          Write-Host ('CARLOS_CANONICAL_GROUP_GATE PASS ' + ($proof | ConvertTo-Json -Depth 8 -Compress))
+      - name: Full released regression set
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-group-canonical-regressions'
+          $out = Join-Path $PWD 'group-canonical-proof'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'regression-import.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $suites = @(
+            'world/verify_regions','world/verify_wind_connections','world/verify_wind_encounters','world/verify_wind_cache',
+            'verify_mount','verify_follow','verify_caravan_paths','verify_cave','verify_saves','verify_guild',
+            'verify_player_dodge','verify_sword_combo_model','verify_sword_combo_live','verify_sword_feel',
+            'verify_goblin_poise','verify_goblin_utility','verify_goblin_pressure','verify_sword_sweep','verify_developer_tools',
+            'verify_hammer_slam','verify_hammer_combo','verify_player_guard','verify_player_special','verify_player_dagger',
+            'verify_player_aim','verify_player_controller','verify_integrated_spacing','verify_combat_momentum','verify_player_spear',
+            'verify_player_axe','verify_player_bow','verify_progression','verify_combat_balance','verify_world_speed',
+            'verify_combat_poses','verify_combat_resources','verify_hit_feedback','verify_roll_cancel','verify_goblin_tactics',
+            'verify_archer_tactics','verify_cave_test_respawn'
+          )
+          $failed = @()
+          foreach ($suite in $suites) {
+            $name = $suite.Replace('/','-')
+            $proof = Join-Path $out $name
+            New-Item -ItemType Directory -Force -Path $proof | Out-Null
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$suite.gd" -- "--output=$proof" 2>&1 | Tee-Object -FilePath (Join-Path $out "$name.log")
+            if ($LASTEXITCODE -ne 0) { $failed += $suite }
+          }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_test_respawn.gd -- --cave-test-respawn 2>&1 | Tee-Object -FilePath (Join-Path $out 'cave-test-mode.log')
+          if ($LASTEXITCODE -ne 0) { $failed += 'verify_cave_test_respawn (playtest)' }
+          if ($failed.Count -ne 0) { throw ($failed -join ', ') }
+          git diff --exit-code -- godot_game
+          if ($LASTEXITCODE -ne 0) { throw 'Unexpected tracked mutation' }
+          Write-Host "CARLOS_CANONICAL_GROUP_REGRESSION PASS suites=$($suites.Count+1) commit=$env:GITHUB_SHA"
+      - name: Retain evidence and actual viewports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: carlos-world-02c2c2-canonical
+          path: group-canonical-proof/
+          retention-days: 7
+          if-no-files-found: error
