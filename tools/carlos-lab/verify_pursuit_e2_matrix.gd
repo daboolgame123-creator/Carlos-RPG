@@ -60,6 +60,8 @@ func pursuit(kind: StringName,policy: String) -> void:
 	var search_ticks:=0
 	var search_travel:=0.0
 	var expirations:=0
+	var rush_ticks:=0
+	var rush_travel:=0.0
 	for i in range(150):
 		if p.hp<=0: break
 		var direction:=Vector2.ZERO
@@ -82,7 +84,14 @@ func pursuit(kind: StringName,policy: String) -> void:
 		var remembered: Dictionary=c.pursuit_memory.get(t.id,{}).duplicate(true)
 		var free_move: bool=t.cooldown<=DT and not committed_before and (not Combat.GoblinTactics.is_melee_kind(t.kind) or t.step_clock!=Combat.GoblinTactics.CHAIN_PENDING)
 		var prior_hp: int=p.hp
-		var eligible_search: bool=blocked_before and engaged_before and home_gap<=response and actor_gap<=response and free_move and not remembered.is_empty()
+		var rush_before: bool=Combat.GoblinTactics.is_melee_kind(t.kind) and t.step_clock==Combat.GoblinTactics.RUSH and t.cooldown>DT
+		var prior_cooldown: float=t.cooldown
+		var locked: Vector2=t.aim
+		var allowed_rush:=0.0
+		if rush_before:
+			allowed_rush=Combat.GoblinTactics.RUSH_SPEED*Combat.GoblinTactics.rush_time(prior_cooldown,maxf(0.0,prior_cooldown-DT))
+			if not c._goblin_path_clear(t,a,locked*allowed_rush): allowed_rush=0.0
+		var eligible_search: bool=blocked_before and engaged_before and home_gap<=response and actor_gap<=response and (free_move or rush_before) and not remembered.is_empty()
 		c.tick(DT)
 		if eligible_search and float(remembered.left)>DT+0.000001:
 			var after: Dictionary=c.pursuit_memory.get(t.id,{})
@@ -91,8 +100,15 @@ func pursuit(kind: StringName,policy: String) -> void:
 				expect(after.point==remembered.point and absf(float(after.left)-float(remembered.left)+DT)<0.00001,"hidden target never refreshes remembered point or clock")
 				expect(t.windup==0.0 and t.lunge==0.0 and p.hp==prior_hp,"search cannot start attack or damage through obstacle")
 				search_ticks+=1
-				search_travel+=before.distance_to(a.global_position)
-				if first_search.is_empty(): first_search={"tick":i,"point":after.point,"actual_hidden_position":p.global_position,"left":after.left}
+				if rush_before:
+					rush_ticks+=1
+					var moved: Vector2=a.global_position-before
+					rush_travel+=moved.length()
+					expect(t.step_clock==Combat.GoblinTactics.RUSH and t.aim==locked and absf(float(t.cooldown)-maxf(0.0,prior_cooldown-DT))<0.00001,"hidden rush preserves existing heading, mode and clock")
+					expect(moved.length()<=allowed_rush+0.05 and absf(moved.cross(locked))<=0.05 and moved.dot(locked)>=-0.05,"hidden rush stays on original collision-checked path")
+				else:
+					search_travel+=before.distance_to(a.global_position)
+				if first_search.is_empty(): first_search={"tick":i,"point":after.point,"actual_hidden_position":p.global_position,"left":after.left,"phase":"locked_rush" if rush_before else "free_search"}
 		elif eligible_search and float(remembered.left)<=DT+0.000001:
 			expect(not t.engaged and not c.pursuit_memory.has(t.id),"finite memory expires without refreshing unseen target")
 			expirations+=1
@@ -128,9 +144,13 @@ func pursuit(kind: StringName,policy: String) -> void:
 	if policy in ["occlusion","occlusion_hold"]:
 		expect(search_ticks>0 and not first_search.is_empty() and int(first_search.tick)==10,"original first hidden tick now retained "+label)
 		expect(first_search.get("point",Vector2.ZERO)!=first_search.get("actual_hidden_position",Vector2.ZERO),"last seen differs from hidden target "+label)
+		if kind==&"goblin_veteran":
+			expect(rush_ticks>0 and first_search.get("phase","")=="locked_rush","veteran retains its original committed rush across first occlusion "+label)
 	var row: Dictionary={"kind":kind,"policy":policy,"frames":end_tick,"ever_engaged":ever_engaged,"blocked_ticks":blocked_ticks,"drops":drops,"occluded_drops":occluded_drops,"first_drop":first_drop,"reacquisitions":reacquisitions,"final_engaged":t.engaged,"final_home_gap":a.global_position.distance_to(home),"peak_home_gap":peak_home,"damage_received":8-p.hp,"body_clear":safe}
 	row["search_ticks"]=search_ticks
 	row["search_travel"]=search_travel
+	row["rush_ticks"]=rush_ticks
+	row["rush_travel"]=rush_travel
 	row["first_search"]=first_search
 	row["expirations"]=expirations
 	results.append(row)
