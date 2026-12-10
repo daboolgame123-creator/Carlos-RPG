@@ -67,7 +67,7 @@ func site_geometry(n: Node) -> void:
 
 func road_probe() -> void:
 	var n:=await at_forest(Vector2(1600,306))
-	await site_geometry(n)
+	site_geometry(n)
 	var safe:=true
 	for point: Vector2 in [ROAD,Vector2(1876,305),ROAD,Vector2(1600,306)]:
 		if not await walk_world(n,point):
@@ -181,20 +181,28 @@ func real_group(policy: String) -> void:
 	expect(bounded and max_engaged==2 and min_stamina>=0.0,"actual native group dynamics "+policy)
 	expect(n.world_audit().valid,"group world audit "+policy)
 	var xp: int=n.progression.state.total_xp
+	var fight_ticks: int=metrics.frames-begin
+	var combat_damage: int=metrics.damage_taken-begin_damage
 	var won: bool=both_defeated and live(n)
 	if won:
 		expect(xp==130 and n.progression.state.masteries[&"sword"].xp==130,"separate actual group rewards")
 		# No direct damage or free loot: walk to each corpse and press E.
-		for id in GROUP_IDS:
-			var t:=get_threat(n,id)
-			if not t.loot: continue
+		for pickup in range(2):
+			var target: Dictionary={}
+			var gap_to_loot:=INF
+			for id in GROUP_IDS:
+				var t:=get_threat(n,id)
+				if not t.loot: continue
+				var d: float=n.player.position.distance_to(t.position)
+				if d<gap_to_loot: gap_to_loot=d; target=t
+			if target.is_empty(): break
 			for i in range(180):
 				if n.combat.has_loot_nearby(): break
-				await frame(n,t.position-n.player.position)
+				await frame(n,target.position-n.player.position)
 			await frame(n,Vector2.ZERO,false,Vector2.ZERO,true)
 		expect(n.trade.player[&"iron_ore"]==1 and n.trade.player[&"hide"]==1 and not n.combat.collect_loot(),"separate paid drops")
 		expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"native group save-valid")
-	reports.append({"case":"real_group","policy":policy,"won":won,"seconds":float(metrics.frames-begin)/60.0,"damage":int(metrics.damage_taken)-begin_damage,"min_hp":metrics.min_hp,"min_stamina":min_stamina,"max_engaged":max_engaged,"max_tells":max_tells,"overlap_seconds":overlap/60.0,"remaining":hp_by_id,"xp":xp,"contacts":contacts})
+	reports.append({"case":"real_group","policy":policy,"won":won,"seconds":float(fight_ticks)/60.0,"damage":combat_damage,"approach_damage":begin_damage,"pickup_ticks":int(metrics.frames)-begin-fight_ticks,"min_hp":metrics.min_hp,"min_stamina":min_stamina,"max_engaged":max_engaged,"max_tells":max_tells,"overlap_seconds":overlap/60.0,"remaining":hp_by_id,"xp":xp,"contacts":contacts})
 	release_controls()
 	n.free(); await process_frame
 
