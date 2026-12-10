@@ -37,7 +37,7 @@ func poise_debug_text() -> String:
 	var closest: Dictionary={}
 	var distance:=180.0
 	for threat in all_threats():
-		if threat.kind!=&"goblin" or threat.hp<=0 or not is_instance_valid(threat.actor) or road_claims.has(threat.id): continue
+		if not GoblinTactics.is_melee_kind(threat.kind) or threat.hp<=0 or not is_instance_valid(threat.actor) or road_claims.has(threat.id): continue
 		if not same_space(player.position,threat.actor.position): continue
 		var gap: float=player.position.distance_to(threat.actor.position)
 		if gap<distance:
@@ -112,6 +112,10 @@ const SPECIES := {
 	&"guardian": {"name": "حارس الصخر", "loot": &"iron_ore", "hp": 18, "radius": 12.0, "speed": 52.0,
 		"detect": 146.0, "leash": 176.0, "reach": 54.0, "cone": 0.40, "tell": 0.70,
 		"cooldown": 1.20, "damage": 2},
+	# Independent identity; not placed in the world until the roster gate.
+	&"goblin_veteran": {"name": "كوبلن مخضرم", "loot": &"iron_ore", "hp": 12, "radius": 8.0, "speed": 65.0,
+		"detect": 136.0, "leash": 172.0, "reach": 46.0, "cone": 0.79, "tell": 0.44,
+		"cooldown": 0.96, "damage": 1},
 }
 const RESOURCE_NAMES := {&"gel": "هلام", &"hide": "جلد", &"iron_ore": "خام حديد"}
 
@@ -146,7 +150,7 @@ const RANGED_RESPONSE_RADIUS:=340.0
 var ranged_alerts: Dictionary={}
 # Contextual gap-closing gaits, not new passive detection or base stats.
 # Slime stays slow and guardian keeps its accepted committed behavior.
-const RANGED_APPROACH_SPEEDS: Dictionary={&"wolf":144.0,&"goblin":120.0,&"bear":98.0,&"armored":72.0,&"archer":104.0}
+const RANGED_APPROACH_SPEEDS: Dictionary={&"wolf":144.0,&"goblin":120.0,&"goblin_veteran":120.0,&"bear":98.0,&"armored":72.0,&"archer":104.0}
 
 var progression: RefCounted
 var armory := Armory.new()
@@ -244,7 +248,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
 			clear_heavy_pursuit(threat)
-			if threat.kind==&"goblin" and threat.step_clock in [GoblinTactics.RUSH,GoblinTactics.CHAIN_PENDING]:
+			if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock in [GoblinTactics.RUSH,GoblinTactics.CHAIN_PENDING]:
 				threat.step_clock=GoblinTactics.LEGACY
 				threat.cooldown=0.0
 			threat.hp = actor.hp
@@ -971,7 +975,7 @@ func tick(delta: float) -> bool:
 			else:
 				hammer_stuns[target.id]=left
 				target.actor.show_hammer_stun(left)
-		if target.kind==&"goblin":
+		if GoblinTactics.is_melee_kind(target.kind):
 			if target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
 				goblin_poise.clear(target.id)
 			else:
@@ -1021,7 +1025,7 @@ func tick(delta: float) -> bool:
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
 		if road_claims.has(threat.id):
-			if threat.kind==&"goblin":
+			if GoblinTactics.is_melee_kind(threat.kind):
 				actor.show_guard(false)
 				actor.show_evade(-1.0)
 			continue
@@ -1275,12 +1279,12 @@ func _step_guardian_charge(threat: Dictionary,actor: MonsterActor,delta: float) 
 		actor.show_guardian(GuardianTactics.CHARGE,GuardianTactics.charge_progress(threat),0.0)
 	return false
 
-static func goblin_profile(mode: float) -> Dictionary:
-	return GoblinTactics.profile(SPECIES[&"goblin"],mode)
+static func goblin_profile(mode: float,kind: StringName=&"goblin") -> Dictionary:
+	return GoblinTactics.profile(SPECIES[kind],mode)
 
 func _nearby_goblin_committed(threat: Dictionary) -> bool:
 	for other in all_threats():
-		if other.id==threat.id or other.kind!=&"goblin" or other.hp<=0 or road_claims.has(other.id): continue
+		if other.id==threat.id or not GoblinTactics.is_melee_kind(other.kind) or other.hp<=0 or road_claims.has(other.id): continue
 		var actor: MonsterActor=other.actor
 		if not is_instance_valid(actor) or not same_space(player.global_position,actor.global_position): continue
 		if actor.global_position.distance_to(player.global_position)>GoblinTactics.GROUP_DISTANCE: continue
@@ -1289,7 +1293,7 @@ func _nearby_goblin_committed(threat: Dictionary) -> bool:
 	return false
 
 func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, distance: float, intent: StringName, delta: float) -> void:
-	var base: Dictionary=SPECIES[&"goblin"]
+	var base: Dictionary=SPECIES[threat.kind]
 	var speed:=GoblinTactics.speed(intent,distance,base.speed)
 	var ordinary:=speed
 	if intent==&"chase": speed=_ranged_approach_speed(threat,distance,speed)
@@ -1334,7 +1338,7 @@ func _start_goblin_attack(threat: Dictionary,actor: MonsterActor,mode: float,fac
 	threat.step_clock=mode
 	threat.cooldown=0.0
 	if not GoblinTactics.can_remember_hit(mode): threat.lunge=0.0
-	var attack:=goblin_profile(mode)
+	var attack:=goblin_profile(mode,threat.kind)
 	threat.windup=attack.tell
 	threat.aim=facing
 	actor.warning_range=attack.reach
@@ -1351,7 +1355,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		actor.drive(Vector2.ZERO,0.0,delta)
 		threat.position=actor.global_position
 		return false
-	var base: Dictionary=SPECIES[&"goblin"]
+	var base: Dictionary=SPECIES[threat.kind]
 	var target:=player.global_position
 	var offset:=target-actor.global_position
 	var distance:=offset.length()
@@ -1363,7 +1367,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	if not eligible:
 		_return_home(threat,actor,base.speed,delta)
 		return false
-	var attack:=goblin_profile(threat.step_clock)
+	var attack:=goblin_profile(threat.step_clock,threat.kind)
 	if threat.windup>0.0:
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
@@ -1490,13 +1494,13 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		var choice:=_goblin_select(threat,scores)
 		_start_goblin_attack(threat,actor,GoblinUtility.attack_mode(threat.step_clock,choice),facing,delta)
 		return false
-	if threat.cooldown<=0.0 and not group_busy and threat.step_clock!=GoblinTactics.RUSH and distance>=56.0 and distance<=96.0 and closing_speed< -24.0:
+	if threat.cooldown<=0.0 and not group_busy and threat.step_clock!=GoblinTactics.RUSH and distance>=56.0 and distance<=96.0 and GoblinTactics.rush_pressure(threat.kind,closing_speed):
 		# At the near edge of the pursuit band the full 48px would end
 		# inside the player's clearance radius. Permit a shorter useful
 		# approach; each actual motion step still checks the real body.
 		var clear_distance:=minf(GoblinTactics.RUSH_DISTANCE,distance-18.0)
 		var path_clear: bool=_goblin_path_clear(threat,actor,facing*clear_distance)
-		var scores:=GoblinUtility.pursuit_scores(threat.step_clock,distance,closing_speed,path_clear)
+		var scores:=GoblinUtility.pursuit_scores(threat.step_clock,distance,closing_speed,path_clear,threat.kind)
 		if _goblin_select(threat,scores)==GoblinUtility.RUSH:
 			threat.step_clock=GoblinTactics.RUSH
 			threat.cooldown=GoblinTactics.RUSH_COOLDOWN
@@ -1723,7 +1727,7 @@ static func valid_ranged_alerts(data: Variant,threats: Array,claimed: Dictionary
 
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
-	if threat.kind == &"goblin": return _tick_goblin(threat,actor,delta)
+	if GoblinTactics.is_melee_kind(threat.kind): return _tick_goblin(threat,actor,delta)
 	if threat.kind == &"archer" and threat.region==Cave.REGION_ID: return _tick_cave_archer(threat,actor,delta)
 	var profile: Dictionary = SPECIES[threat.kind]
 	var target := player.global_position
@@ -1994,7 +1998,7 @@ func player_threatened() -> bool:
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
 	ranged_alerts.erase(threat.id)
 	clear_heavy_pursuit(threat)
-	if threat.kind==&"goblin":
+	if GoblinTactics.is_melee_kind(threat.kind):
 		goblin_decisions.erase(threat.id)
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
@@ -2290,7 +2294,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 		actor.hurt(amount if training_floor else before-after,away,style,mass,training_floor)
 		if weapon==&"sword" and sword_move>=1 and sword_move<SwordCombo.FOCUS:
 			player.begin_sword_contact(sword_move,style)
-			if threat.kind==&"goblin": actor.hit_feedback.sword_reaction=true
+			if GoblinTactics.is_melee_kind(threat.kind): actor.hit_feedback.sword_reaction=true
 		if source.is_finite() and same_space(player.global_position,target) and player.global_position.distance_to(target)<=180.0:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
@@ -2302,7 +2306,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	elif bleed_on_hit and not armor_contact and after<before and is_instance_valid(actor):
 		if not (actor.guarding and GoblinTactics.mitigates(threat,source-target,heavy)):
 			_apply_spear_bleed(threat,actor)
-	if threat.kind==&"goblin" and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS and (not periodic or after==0):
+	if GoblinTactics.is_melee_kind(threat.kind) and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS and (not periodic or after==0):
 		if after==0: _poise_last_contact.erase(threat.id)
 		elif armor_contact: _poise_last_contact[threat.id]="صدّ الضربة: لا تراكم."
 		elif weapon!=&"sword" or sword_move not in [1,2,3]: _poise_last_contact[threat.id]="التجربة مخصصة لضربات السيف العادية."
@@ -2311,7 +2315,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	# Record only confirmed, survived melee damage from the player.
 	# A claimed, dead, defending or skip-cycle goblin cannot accumulate
 	# another guard. This runs AFTER authoritative damage and feedback.
-	if threat.kind==&"goblin":
+	if GoblinTactics.is_melee_kind(threat.kind):
 		if after==0:
 			threat.lunge=0.0
 			goblin_poise.clear(threat.id)
@@ -2410,7 +2414,7 @@ func _find_loot() -> Dictionary:
 
 
 func _spawn(threat: Dictionary) -> void:
-	var profile: Dictionary = guardian_profile(threat.step_clock) if threat.kind == &"guardian" else (goblin_profile(threat.step_clock) if threat.kind==&"goblin" else SPECIES[threat.kind])
+	var profile: Dictionary = guardian_profile(threat.step_clock) if threat.kind == &"guardian" else (goblin_profile(threat.step_clock,threat.kind) if GoblinTactics.is_melee_kind(threat.kind) else SPECIES[threat.kind])
 	var actor := MonsterActor.new()
 	actor.kind = threat.kind
 	actor.physical_archer=threat.kind==&"archer" and threat.region==Cave.REGION_ID
@@ -2426,7 +2430,7 @@ func _spawn(threat: Dictionary) -> void:
 	actor.max_hp = profile.hp
 	actor.hp = threat.hp
 	actor.guarding = (threat.kind == &"armored" and not HeavyPursuit.active(threat) and threat.windup <= 0.0 and threat.cooldown <= 0.35) or (not road_claims.has(threat.id) and GoblinTactics.guard_window(threat))
-	if threat.kind==&"goblin" and not road_claims.has(threat.id):
+	if GoblinTactics.is_melee_kind(threat.kind) and not road_claims.has(threat.id):
 		actor.show_evade(GoblinTactics.evade_progress(threat))
 		actor.show_stagger(goblin_poise.remaining(threat.id) if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER else 0.0)
 		if actor.guarding or actor.evade_progress>=0.0: actor.facing=threat.aim
