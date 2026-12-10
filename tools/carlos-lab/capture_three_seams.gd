@@ -21,8 +21,15 @@ func run() -> void:
 	await view("09-oak-forest-road",&"oak",Vector2(1510,306))
 	await view("10-oak-forest-land",&"forest",Vector2(1562,96))
 	await view("11-central-junction",&"oak",Vector2(1500,26))
+	var five:bool="--candidate-five-seams" in OS.get_cmdline_user_args()
+	if five:
+		await view("12-willow-river-basin",&"willow",Vector2(2140,-36))
+		await view("13-forest-north-join",&"forest",Vector2(2356,30))
+		await view("14-forest-south-river",&"forest",Vector2(2226,550))
+		await view("15-hollow-river-basin",&"hollow",Vector2(2466,620))
+		await view("16-hollow-exterior-corner",&"hollow",Vector2(1562,600))
 	print("CARLOS_THREE_SEAMS_VISUAL ",JSON.stringify({"views":samples.size(),"errors":errors,"method":"actual Godot viewport; frozen checkpoints, not human play"}))
 	world.free()
 	world=null
 	for i in range(4): await process_frame
-	quit(0 if samples.size()==5 and errors.is_empty() else 1)
+	quit(0 if samples.size()==(10 if five else 5) and errors.is_empty() else 1)
