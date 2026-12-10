@@ -64,6 +64,8 @@ func apply_test_options(options: Dictionary) -> void:
 	# Training is intentionally incompatible with the comparison mode.
 	if momentum.enabled and momentum_training(): momentum.set_enabled(false)
 	_test_refresh_cooldown()
+	if test_enemy_attacks or test_enemy_motion:
+		pursuit_memory.clear()
 	if test_enemy_attacks:
 		ranged_alerts.clear()
 		goblin_decisions.clear()
@@ -148,6 +150,10 @@ var road_claims: Dictionary = {}
 # mode never changes the canonical home, roster, road profile or HP.
 const RANGED_RESPONSE_RADIUS:=340.0
 var ranged_alerts: Dictionary={}
+# Ordinary surface melee pursuit only: last observed position and a finite
+# combat-time memory. The separate confirmed-arrow response is unchanged.
+const PURSUIT_MEMORY_SECONDS: Dictionary={&"wolf":1.25,&"goblin":1.0,&"goblin_veteran":1.0,&"bear":0.75,&"armored":0.9,&"slime":0.6}
+var pursuit_memory: Dictionary={}
 # Contextual gap-closing gaits, not new passive detection or base stats.
 # Slime stays slow and guardian keeps its accepted committed behavior.
 const RANGED_APPROACH_SPEEDS: Dictionary={&"wolf":144.0,&"goblin":120.0,&"goblin_veteran":120.0,&"bear":98.0,&"armored":72.0,&"archer":104.0}
@@ -248,6 +254,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
 			ranged_alerts.erase(threat.id)
+			pursuit_memory.erase(threat.id)
 			clear_hammer_stun(threat.id)
 			clear_spear_bleed(threat.id)
 			goblin_poise.clear(threat.id)
@@ -971,6 +978,11 @@ func tick(delta: float) -> bool:
 	bow_cycle.advance(delta)
 	player.advance_hit_feedback(delta)
 	for target in all_threats():
+		if pursuit_memory.has(target.id):
+			var memory: Dictionary=pursuit_memory[target.id]
+			memory.left=maxf(0.0,float(memory.left)-delta)
+			if memory.left<=0.000001 or target.hp<=0 or not target.engaged or not is_instance_valid(target.actor) or road_claims.has(target.id) or ranged_alerts.has(target.id) or player.hp<=0:
+				pursuit_memory.erase(target.id)
 		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
 		_advance_spear_bleed(target,delta)
 		if hammer_stuns.has(target.id):
@@ -1045,6 +1057,7 @@ func tick(delta: float) -> bool:
 			hurt = _tick_threat(threat, actor, delta) or hurt
 		actor.test_freeze_movement=false
 		if player.hp == 0:
+			pursuit_memory.clear()
 			_clear_attacks()
 			if on_defeat.is_valid():
 				on_defeat.call()
@@ -1311,8 +1324,11 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 		if actor.test_move(actor.global_transform,motion): continue
 		heading=candidate
 		break
-	if heading.is_zero_approx() and intent==&"chase" and ranged_alerts.has(threat.id):
-		heading=_ranged_heading(threat,actor,facing,speed,delta)
+	if heading.is_zero_approx() and intent==&"chase":
+		if ranged_alerts.has(threat.id):
+			heading=_ranged_heading(threat,actor,facing,speed,delta)
+		elif _ordinary_pursuit_supported(threat):
+			heading=_ordinary_pursuit_heading(threat,actor,facing,speed,delta)
 	actor.drive(heading,speed,delta)
 	if speed>ordinary: actor.running=actor.moving
 	actor.facing=facing
@@ -1394,10 +1410,14 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 			threat.lunge=0.0
 		return connected
 	var detection: float=response_radius(threat) if threat.engaged else base.detect
-	if distance>detection or _blocked(actor.global_position,target):
+	if distance>detection:
 		_return_home(threat,actor,base.speed,delta)
 		return false
+	if _blocked(actor.global_position,target):
+		if not _search_last_seen(threat,actor,base,delta): _return_home(threat,actor,base.speed,delta)
+		return false
 	threat.engaged=true
+	_remember_pursuit(threat,target)
 	# Only score at established decision points. The current tell, first
 	# recovery and committed guard/evade/maneuver cannot be reconsidered.
 	var closing_speed:=player.velocity.dot(-facing)
@@ -1637,6 +1657,7 @@ func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) ->
 	return true
 
 func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) -> void:
+	pursuit_memory.erase(threat.id)
 	ranged_alerts.erase(threat.id)
 	# Suppress only player-facing local attacks, not road/guild combat.
 	# Movement remains independent; the other switch can freeze it.
@@ -1694,6 +1715,72 @@ func _response_target(threat: Dictionary,actor: MonsterActor,target: Vector2) ->
 	if ranged_alerts.has(threat.id):
 		return target.distance_to(actor.global_position)<=RANGED_RESPONSE_RADIUS and (_world_stream()==null or _terrain_allowed(threat,target))
 	return _terrain_allowed(threat,target)
+
+# This first slice deliberately leaves cave/guardian/archer and the
+# separate long-range arrow-alert contract alone.
+func _ordinary_pursuit_supported(threat: Dictionary) -> bool:
+	return threat.region!=Cave.REGION_ID and PURSUIT_MEMORY_SECONDS.has(threat.kind) and not ranged_alerts.has(threat.id) and not road_claims.has(threat.id) and not test_enemy_attacks and not test_enemy_motion
+
+static func _pursuit_point_in_bounds(threat: Dictionary,point: Vector2) -> bool:
+	# No new pursuit into villages or across unloaded/illegal terrain.
+	return point.is_finite() and TERRITORIES.has(position_region(threat.region,point)) and point.distance_to(threat.home)<=float(SPECIES[threat.kind].leash)
+
+func _remember_pursuit(threat: Dictionary,target: Vector2) -> void:
+	if not _ordinary_pursuit_supported(threat) or not _pursuit_point_in_bounds(threat,target):
+		pursuit_memory.erase(threat.id)
+		return
+	# The caller has just verified the actual line of sight. No hidden
+	# target position or future input is stored or used for steering.
+	pursuit_memory[threat.id]={"point":target,"left":float(PURSUIT_MEMORY_SECONDS[threat.kind])}
+
+func _ordinary_pursuit_heading(threat: Dictionary,actor: MonsterActor,heading: Vector2,speed: float,delta: float) -> Vector2:
+	if heading.is_zero_approx() or speed<=0.0: return Vector2.ZERO
+	# Keep a clear direct step exactly as before. Only when obstructed,
+	# try four short legal alternatives, in a deterministic order.
+	var side:=heading.orthogonal()
+	for candidate in [heading,(heading+side).normalized(),(heading-side).normalized(),side,-side]:
+		var motion: Vector2=candidate*speed*delta
+		if not _pursuit_point_in_bounds(threat,actor.global_position+motion): continue
+		if _ranged_step_clear(threat,actor,motion): return candidate
+	return Vector2.ZERO
+
+func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionary,delta: float) -> bool:
+	if not threat.engaged or not _ordinary_pursuit_supported(threat) or not pursuit_memory.has(threat.id): return false
+	# No replacement of a committed burst, brace, evade, chain or recovery.
+	# These keep their old loss-of-sight behavior in this initial slice.
+	if threat.windup>0.0 or threat.lunge>0.0 or threat.cooldown>0.0 or HeavyPursuit.active(threat): return false
+	if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock==GoblinTactics.CHAIN_PENDING: return false
+	var memory: Dictionary=pursuit_memory[threat.id]
+	var goal: Vector2=memory.point
+	if float(memory.left)<=0.0 or not _pursuit_point_in_bounds(threat,goal) or not _terrain_allowed(threat,goal): return false
+	var offset:=goal-actor.global_position
+	var speed:=minf(float(profile.speed),offset.length()/maxf(delta,0.000001))
+	# Slime keeps its native hopping cadence. Reaching the remembered
+	# point without reacquiring sight means waiting for memory to expire.
+	if threat.kind==&"slime":
+		threat.step_clock=fposmod(threat.step_clock+delta,0.62)
+		speed=minf(90.0,offset.length()/maxf(delta,0.000001)) if threat.step_clock<0.21 else 0.0
+	var heading:=_ordinary_pursuit_heading(threat,actor,offset.normalized(),speed,delta) if offset.length()>2.0 else Vector2.ZERO
+	actor.show_guard(false)
+	actor.show_evade(-1.0)
+	actor.drive(heading,speed,delta)
+	threat.position=actor.global_position
+	return true
+
+static func valid_pursuit_memory(data: Variant,threats: Array,claimed: Dictionary,alerts: Dictionary) -> bool:
+	if not data is Dictionary or data.is_empty() or data.size()>threats.size(): return false
+	for id in data:
+		if typeof(id)!=TYPE_STRING_NAME or claimed.has(id) or alerts.has(id): return false
+		var memory: Variant=data[id]
+		if not memory is Dictionary or memory.size()!=2 or not memory.get("point") is Vector2: return false
+		if typeof(memory.get("left"))!=TYPE_FLOAT or not is_finite(memory.left) or memory.left<=0.0: return false
+		var found:=false
+		for threat in threats:
+			if threat.id!=id: continue
+			found=threat.region!=Cave.REGION_ID and PURSUIT_MEMORY_SECONDS.has(threat.kind) and threat.engaged and threat.hp>0 and not threat.pose.is_empty() and _pursuit_point_in_bounds(threat,memory.point) and float(memory.left)<=float(PURSUIT_MEMORY_SECONDS.get(threat.kind,0.0))
+			break
+		if not found: return false
+	return true
 
 func _ranged_approach_speed(threat: Dictionary,distance: float,ordinary: float) -> float:
 	if not ranged_alerts.has(threat.id) or not RANGED_APPROACH_SPEEDS.has(threat.kind) or ordinary<=0.0: return ordinary
@@ -1763,11 +1850,15 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		return _impact(threat, actor, profile)
 
 	var detection: float = limit if threat.engaged else profile.detect
-	if distance > detection * detection or _blocked(actor.global_position, target):
+	if distance > detection * detection:
 		_return_home(threat, actor, profile.speed, delta)
+		return false
+	if _blocked(actor.global_position,target):
+		if not _search_last_seen(threat,actor,profile,delta): _return_home(threat,actor,profile.speed,delta)
 		return false
 
 	threat.engaged = true
+	_remember_pursuit(threat,target)
 	var ranged_gap:=ranged_alerts.has(threat.id) and HeavyPursuit.can_close_ranged_gap(threat.kind,sqrt(distance))
 	if threat.cooldown<=0.0 and (HeavyPursuit.can_start(threat.kind,sqrt(distance),player.velocity.dot(facing)) or ranged_gap):
 		# Visible retreat OR a surviving confirmed arrow injury can open
@@ -1973,6 +2064,8 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 		var destination := actor.global_position + heading * speed * delta
 		if not _terrain_allowed(threat,destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 			heading = Vector2.ZERO
+		elif _ordinary_pursuit_supported(threat) and heading.dot(facing)>0.9 and speed>0.0 and actor.test_move(actor.global_transform,heading*speed*delta):
+			heading=_ordinary_pursuit_heading(threat,actor,heading,speed,delta)
 	actor.drive(heading, speed, delta)
 	if speed>ordinary: actor.running=actor.moving
 	if threat.kind == &"archer" or (threat.kind==&"armored" and ranged_alerts.has(threat.id)):
@@ -2001,7 +2094,9 @@ func player_threatened() -> bool:
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:
+	var was_arrow_alert:=ranged_alerts.has(threat.id)
 	ranged_alerts.erase(threat.id)
+	pursuit_memory.erase(threat.id)
 	clear_heavy_pursuit(threat)
 	if GoblinTactics.is_melee_kind(threat.kind):
 		goblin_decisions.erase(threat.id)
@@ -2044,6 +2139,8 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 				if not _terrain_allowed(threat,end) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(end)) or actor.test_move(actor.global_transform,motion): continue
 				heading=candidate
 				break
+		if not waiting_for_home and not was_arrow_alert and _ordinary_pursuit_supported(threat) and actor.global_position.distance_to(threat.home)<=float(SPECIES[threat.kind].leash) and actor.test_move(actor.global_transform,heading*travel_speed*delta):
+			heading=_ordinary_pursuit_heading(threat,actor,heading,travel_speed,delta)
 		if _world_stream()!=null and threat.region!=Cave.REGION_ID and not _terrain_allowed(threat,actor.global_position+heading*travel_speed*delta): heading=Vector2.ZERO
 		actor.drive(heading,travel_speed,delta)
 	elif actor.moving or actor.flash > 0.0 or actor.swing > 0.0:
@@ -2208,6 +2305,7 @@ func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction:
 	if not same_space(target,actor.global_position): return
 	if target.distance_to(threat.home)>RANGED_RESPONSE_RADIUS or target.distance_to(actor.global_position)>RANGED_RESPONSE_RADIUS: return
 	if _blocked(actor.global_position,target): return
+	pursuit_memory.erase(threat.id)
 	ranged_alerts[threat.id]=true
 	threat.engaged=true
 
@@ -2304,6 +2402,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
 	if after==0:
+		pursuit_memory.erase(threat.id)
 		ranged_alerts.erase(threat.id)
 		clear_heavy_pursuit(threat)
 		clear_hammer_stun(threat.id)
@@ -2394,6 +2493,7 @@ func _clear_attacks() -> void:
 	_shots.clear()
 
 func clear_boundary_attacks() -> void:
+	pursuit_memory.clear()
 	ranged_alerts.clear()
 	_clear_attacks()
 	player.clear_hit_feedback()
@@ -2473,6 +2573,7 @@ func _dormant(id: StringName, region: StringName, kind: StringName, home: Vector
 	return result
 
 func respawn_threat(threat: Dictionary, generation: int) -> void:
+	pursuit_memory.erase(threat.id)
 	ranged_alerts.erase(threat.id)
 	clear_hammer_stun(threat.id)
 	clear_spear_bleed(threat.id)
