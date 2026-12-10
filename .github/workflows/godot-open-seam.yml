@@ -6,6 +6,9 @@ on:
       - '.github/workflows/godot-open-seam.yml'
       - 'tools/carlos-lab/*open_wind_seam.gd'
       - 'tools/carlos-lab/verify_open_wind_play.gd'
+      - 'godot_game/region_stream.gd'
+      - 'godot_game/snapshot.gd'
+      - 'godot_game/verify_saves.gd'
 permissions:
   contents: read
 jobs:
@@ -34,7 +37,22 @@ jobs:
           Copy-Item tools/carlos-lab/verify_open_wind_seam.gd godot_game/world/lab_verify_open.gd
           Copy-Item tools/carlos-lab/verify_open_wind_play.gd godot_game/world/lab_play_open.gd
           Copy-Item tools/carlos-lab/profile_wind.gd godot_game/world/lab_profile_open.gd
+          # Run the identical native-input and exact restore scenario on the
+          # original public road, before opening the off-road candidate.
+          $roadSource = Get-Content -Raw -LiteralPath 'tools/carlos-lab/verify_open_wind_play.gd'
+          foreach ($p in @('Vector2(1510,-330)','Vector2(1562,-330)','Vector2(1510,-210)','Vector2(1562,-210)')) {
+            if (-not $roadSource.Contains($p)) { throw "Road control fixture drift: $p" }
+            $roadSource = $roadSource.Replace($p,($p -replace '-330|-210','-270'))
+          }
+          $roadSource | Set-Content -LiteralPath 'godot_game/world/lab_play_road_control.gd' -Encoding utf8
+          "commit=$env:GITHUB_SHA run=$env:GITHUB_RUN_ID" | Set-Content -LiteralPath (Join-Path $out 'metadata.txt')
           & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'save-regression.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_wind_connections.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'legacy-connections.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_play_road_control.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'road-control.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_bake_open.gd -- --candidate-open-wind-seam 2>&1 | Tee-Object -FilePath (Join-Path $out 'bake.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
