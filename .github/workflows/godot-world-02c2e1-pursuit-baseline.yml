@@ -1,0 +1,72 @@
+name: Carlos - WORLD-02C2E1 pursuit baseline
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2e1-pursuit-baseline.yml'
+      - 'tools/carlos-lab/verify_pursuit_baseline.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify no runtime changes and pin Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $verified = '348b7f829d1257bc10f2e57241f5dc9b1d4cad65'
+          git fetch --no-tags --depth=1 origin $verified
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $changed = @(git diff --name-only $verified HEAD -- godot_game)
+          if ($LASTEXITCODE -ne 0 -or @($changed | Where-Object { $_ -ne 'godot_game/AGENTS.md' }).Count -ne 0) { throw 'Baseline must keep installed game logic' }
+          New-Item -ItemType Directory -Force -Path 'pursuit-baseline-proof' | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          @{ commit=$env:GITHUB_SHA; reference=$verified; changed_product_folder=$changed; godot=$version } | ConvertTo-Json -Depth 4 | Set-Content 'pursuit-baseline-proof/metadata.json' -Encoding utf8
+      - name: Physical pursuit baseline matrix
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-pursuit-baseline'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'pursuit-baseline-proof'
+          $lab = 'godot_game/lab_pursuit_baseline.gd'
+          try {
+            Copy-Item -LiteralPath 'tools/carlos-lab/verify_pursuit_baseline.gd' -Destination $lab
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://lab_pursuit_baseline.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'run.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Diagnostic failed' }
+            $proof = Get-Content -Raw -LiteralPath (Join-Path $out 'pursuit-baseline.json') | ConvertFrom-Json
+            if ($proof.errors.Count -ne 0 -or $proof.cases.Count -ne 30 -or $proof.cases_with_occlusion -eq 0) { throw 'Incomplete baseline evidence' }
+            foreach ($case in $proof.cases) {
+              $file = Join-Path $out ($case.kind+'-'+$case.policy+'.json')
+              $trace = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json
+              if ($trace.trace.Count -ne $case.frames -or -not $case.body_clear) { throw 'Incomplete or invalid trace' }
+            }
+            Write-Host "CARLOS_PURSUIT_E1 PASS checks=$($proof.checks) cases=30 occluded_drops=$($proof.occluded_drops) occlusion_cases=$($proof.cases_with_occlusion) commit=$env:GITHUB_SHA"
+          } finally {
+            Remove-Item -LiteralPath $lab -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath ($lab+'.uid') -Force -ErrorAction SilentlyContinue
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected tracked changes' }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-world-02c2e1-pursuit-baseline
+          path: pursuit-baseline-proof/
+          retention-days: 14
+          if-no-files-found: error
