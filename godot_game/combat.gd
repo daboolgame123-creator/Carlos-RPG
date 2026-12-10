@@ -1371,6 +1371,18 @@ func _start_goblin_attack(threat: Dictionary,actor: MonsterActor,mode: float,fac
 	actor.show_warning(threat.windup,attack.tell,facing)
 	threat.position=actor.global_position
 
+# Same committed movement in clear sight and temporary occlusion.
+# Its heading, movement window, speed and contact safety are unchanged.
+func _advance_goblin_rush(threat: Dictionary,actor: MonsterActor,previous_cooldown: float,delta: float) -> void:
+	var heading: Vector2=threat.aim
+	var travel:=GoblinTactics.RUSH_SPEED*GoblinTactics.rush_time(previous_cooldown,threat.cooldown)
+	if travel<=0.0 or not _goblin_path_clear(threat,actor,heading*travel): travel=0.0
+	actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,GoblinTactics.EPS),delta)
+	actor.running=actor.moving and travel>0.0
+	actor.facing=heading
+	actor.queue_redraw()
+	threat.position=actor.global_position
+
 func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER:
 		actor.drive(Vector2.ZERO,0.0,delta)
@@ -1414,7 +1426,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_return_home(threat,actor,base.speed,delta)
 		return false
 	if _blocked(actor.global_position,target):
-		if not _search_last_seen(threat,actor,base,delta): _return_home(threat,actor,base.speed,delta)
+		if not _search_last_seen(threat,actor,base,delta,previous_cooldown): _return_home(threat,actor,base.speed,delta)
 		return false
 	threat.engaged=true
 	_remember_pursuit(threat,target)
@@ -1427,14 +1439,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 	var opening: bool=player.visible_sword_opening(-facing) and not group_busy and goblin_poise.phase(threat.id)==&""
 	# A movement-only burst keeps its locked heading, no contact damage.
 	if threat.step_clock==GoblinTactics.RUSH and threat.cooldown>0.0:
-		var heading: Vector2=threat.aim
-		var travel:=GoblinTactics.RUSH_SPEED*GoblinTactics.rush_time(previous_cooldown,threat.cooldown)
-		if travel<=0.0 or not _goblin_path_clear(threat,actor,heading*travel): travel=0.0
-		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,GoblinTactics.EPS),delta)
-		actor.running=actor.moving and travel>0.0
-		actor.facing=heading
-		actor.queue_redraw()
-		threat.position=actor.global_position
+		_advance_goblin_rush(threat,actor,previous_cooldown,delta)
 		return false
 	if threat.step_clock==GoblinTactics.CHAIN_PENDING:
 		if threat.cooldown>0.0:
@@ -1744,15 +1749,20 @@ func _ordinary_pursuit_heading(threat: Dictionary,actor: MonsterActor,heading: V
 		if _ranged_step_clear(threat,actor,motion): return candidate
 	return Vector2.ZERO
 
-func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionary,delta: float) -> bool:
+func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionary,delta: float,previous_cooldown:=0.0) -> bool:
 	if not threat.engaged or not _ordinary_pursuit_supported(threat) or not pursuit_memory.has(threat.id): return false
-	# No replacement of a committed burst, brace, evade, chain or recovery.
-	# These keep their old loss-of-sight behavior in this initial slice.
-	if threat.windup>0.0 or threat.lunge>0.0 or threat.cooldown>0.0 or HeavyPursuit.active(threat): return false
-	if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock==GoblinTactics.CHAIN_PENDING: return false
 	var memory: Dictionary=pursuit_memory[threat.id]
 	var goal: Vector2=memory.point
 	if float(memory.left)<=0.0 or not _pursuit_point_in_bounds(threat,goal) or not _terrain_allowed(threat,goal): return false
+	# A goblin rush is movement only, not a new attack. Finish the
+	# existing locked burst while memory is valid, never retarget it.
+	# No refresh of the observation, reset of cooldown or new strike.
+	if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock==GoblinTactics.RUSH and threat.cooldown>0.0:
+		_advance_goblin_rush(threat,actor,previous_cooldown,delta)
+		return true
+	# Other committed modes keep the previous visibility-loss contract.
+	if threat.windup>0.0 or threat.lunge>0.0 or threat.cooldown>0.0 or HeavyPursuit.active(threat): return false
+	if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock==GoblinTactics.CHAIN_PENDING: return false
 	var offset:=goal-actor.global_position
 	var speed:=minf(float(profile.speed),offset.length()/maxf(delta,0.000001))
 	# Slime keeps its native hopping cadence. Reaching the remembered
