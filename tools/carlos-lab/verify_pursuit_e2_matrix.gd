@@ -80,7 +80,7 @@ func pursuit(kind: StringName,policy: String) -> void:
 		var actor_gap: float=p.global_position.distance_to(before)
 		var response: float=c.response_radius(t)
 		var remembered: Dictionary=c.pursuit_memory.get(t.id,{}).duplicate(true)
-		var free_move: bool=t.cooldown<=DT and not committed_before
+		var free_move: bool=t.cooldown<=DT and not committed_before and (not Combat.GoblinTactics.is_melee_kind(t.kind) or t.step_clock!=Combat.GoblinTactics.CHAIN_PENDING)
 		var prior_hp: int=p.hp
 		var eligible_search: bool=blocked_before and engaged_before and home_gap<=response and actor_gap<=response and free_move and not remembered.is_empty()
 		c.tick(DT)
@@ -143,6 +143,40 @@ func pursuit(kind: StringName,policy: String) -> void:
 	x.scene.free()
 	await process_frame
 
+func lifecycle_boundaries() -> void:
+	var x:=fixture(&"sword",&"wolf",72.0)
+	var c: Node=x.combat
+	var t: Dictionary=x.enemy
+	var p: Actor=x.player
+	await physics_frame; await physics_frame
+	c.tick(DT)
+	expect(t.engaged and c.pursuit_memory.has(t.id),"native acquisition records memory")
+	var adapter=Adapter.new()
+	adapter.configure(c)
+	expect(adapter.claim_threat(t.id,701),"actual road ownership claim")
+	expect(not c.pursuit_memory.has(t.id),"claim synchronously clears player memory")
+	adapter.release_threat(t.id)
+	expect(not t.engaged and not c.pursuit_memory.has(t.id),"release does not leak memory")
+	c.tick(DT)
+	expect(c.pursuit_memory.has(t.id),"reacquire after release")
+	c.set_region_active(t.region,false)
+	expect(not c.pursuit_memory.has(t.id) and not t.engaged,"unload clears memory")
+	await physics_frame
+	c.set_region_active(t.region,true)
+	await physics_frame; await physics_frame
+	c.tick(DT)
+	expect(c.pursuit_memory.has(t.id),"normal new observation after load")
+	c.clear_boundary_attacks()
+	expect(c.pursuit_memory.is_empty(),"boundary clears observations")
+	c.tick(DT)
+	expect(c.pursuit_memory.has(t.id),"normal observation after boundary")
+	c.apply_test_options({&"enemy_motion":true})
+	expect(c.pursuit_memory.is_empty(),"training clears memory")
+	c.tick(DT)
+	expect(c.pursuit_memory.is_empty(),"training cannot create memory")
+	x.scene.free()
+	await process_frame
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): output_dir=arg.trim_prefix("--output=")
@@ -153,6 +187,7 @@ func run() -> void:
 	for kind in KINDS:
 		for policy in ["open","occlusion","occlusion_hold","unseen","retreat"]:
 			await pursuit(kind,policy)
+	await lifecycle_boundaries()
 	expect(results.size()==30,"complete six by five diagnostic matrix")
 	var total_occluded:=0
 	var cases_with_occlusion:=0
