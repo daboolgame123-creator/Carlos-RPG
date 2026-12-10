@@ -196,6 +196,27 @@ func ensure_region(id: StringName, ready_only:=false) -> bool:
 		return true
 	return false
 
+# Resume is a paused main-thread operation. Unlike ensure_region(), this
+# restores the primary scene AND the saved live exterior actor regions,
+# without evicting the primary on each mount. No format or world ticks.
+# The ordinary streamer resumes its existing prefetch/eviction policy next.
+func restore_saved_regions(primary: StringName, pose_regions: Array[StringName]) -> bool:
+	if not ensure_region(primary): return false
+	if primary!=CaveInterior.REGION_ID:
+		for region in definitions:
+			if region.id not in pose_regions or loaded.has(region.id): continue
+			var scene: PackedScene
+			if _requested.has(region.id):
+				scene=ResourceLoader.load_threaded_get(region.terrain_scene) as PackedScene
+				_requested.erase(region.id)
+			else:
+				scene=load(region.terrain_scene) as PackedScene
+			if scene==null: return false
+			_mount(region,scene)
+	_update_gates()
+	max_loaded=maxi(max_loaded,loaded.size())
+	return true
+
 func _shared_border(a: Rect2, b: Rect2) -> Rect2:
 	var top := maxf(a.position.y, b.position.y)
 	var bottom := minf(a.end.y, b.end.y)
