@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/godot-open-seam.yml'
       - 'tools/carlos-lab/*open_wind_seam.gd'
+      - 'tools/carlos-lab/verify_basin_save_compat.gd'
       - 'tools/carlos-lab/*three_seam*.gd'
       - 'tools/carlos-lab/verify_open_wind_play.gd'
       - 'tools/carlos-lab/verify_open_wind_weapons.gd'
@@ -51,6 +52,7 @@ jobs:
           Copy-Item tools/carlos-lab/profile_wind.gd godot_game/world/lab_profile_open.gd
           Copy-Item tools/carlos-lab/verify_three_seam_geometry.gd godot_game/world/lab_three_geometry.gd
           Copy-Item tools/carlos-lab/verify_three_seam_play.gd godot_game/world/lab_three_play.gd
+          Copy-Item tools/carlos-lab/verify_basin_save_compat.gd godot_game/world/lab_basin_compat.gd
           Copy-Item tools/carlos-lab/capture_three_seams.gd godot_game/world/lab_three_visual.gd
           # Run the identical native-input and exact restore scenario on the
           # original public road, before opening the off-road candidate.
@@ -87,11 +89,17 @@ jobs:
           }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_regions.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'legacy-geometry.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Capture legal disk fixtures using the untouched old terrain.
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_basin_compat.gd -- --create-legacy-fixtures 2>&1 | Tee-Object -FilePath (Join-Path $out 'basin-legacy-saves.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_bake_open.gd -- --candidate-open-wind-seam --candidate-three-seams --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'bake.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --editor --import
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_three_geometry.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-geometry.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Diagnostic only; the release gate must add --require-safe.
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_basin_compat.gd -- --inspect-candidate-fixtures 2>&1 | Tee-Object -FilePath (Join-Path $out 'basin-candidate-diagnostic.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_three_play.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-play.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
