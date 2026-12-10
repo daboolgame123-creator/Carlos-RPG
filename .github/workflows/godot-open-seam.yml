@@ -7,6 +7,7 @@ on:
       - 'tools/carlos-lab/*open_wind_seam.gd'
       - 'tools/carlos-lab/verify_open_wind_play.gd'
       - 'tools/carlos-lab/verify_open_wind_weapons.gd'
+      - 'tools/carlos-lab/verify_open_wind_ai.gd'
       - 'godot_game/combat.gd'
       - 'godot_game/region_stream.gd'
       - 'godot_game/snapshot.gd'
@@ -39,6 +40,7 @@ jobs:
           Copy-Item tools/carlos-lab/verify_open_wind_seam.gd godot_game/world/lab_verify_open.gd
           Copy-Item tools/carlos-lab/verify_open_wind_play.gd godot_game/world/lab_play_open.gd
           Copy-Item tools/carlos-lab/verify_open_wind_weapons.gd godot_game/world/lab_weapons_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_ai.gd godot_game/world/lab_ai_open.gd
           Copy-Item tools/carlos-lab/profile_wind.gd godot_game/world/lab_profile_open.gd
           # Run the identical native-input and exact restore scenario on the
           # original public road, before opening the off-road candidate.
@@ -59,6 +61,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_weapons_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'weapons-control.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_ai_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'ai-control.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($suite in @('verify_hammer_slam','verify_player_dagger')) {
             $proof = Join-Path $out $suite
             New-Item -ItemType Directory -Force -Path $proof | Out-Null
@@ -74,6 +78,8 @@ jobs:
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_play_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'play.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_weapons_open.gd -- --open-seam 2>&1 | Tee-Object -FilePath (Join-Path $out 'weapons-open.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_ai_open.gd -- --open-seam 2>&1 | Tee-Object -FilePath (Join-Path $out 'ai-open.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_profile_open.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
