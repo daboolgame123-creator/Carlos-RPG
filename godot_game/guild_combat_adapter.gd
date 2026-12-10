@@ -45,7 +45,7 @@ func claim_threat(id: StringName, owner: int) -> bool:
 	_combat.goblin_decisions.erase(id)
 	var threat:=_find(id)
 	_combat.clear_heavy_pursuit(threat)
-	if threat.kind==&"goblin" and is_instance_valid(threat.actor):
+	if Combat.GoblinTactics.is_melee_kind(threat.kind) and is_instance_valid(threat.actor):
 		threat.actor.show_stagger(0.0)
 	return true
 
@@ -96,13 +96,13 @@ func sync_road_state(id: StringName, state: Dictionary) -> void:
 			threat[key] = state[key]
 	# Road combat owns this threat while claimed and continues using its
 	# original quick profile. Do not leak a player-facing heavy mode into it.
-	if threat.kind==&"goblin":
+	if Combat.GoblinTactics.is_melee_kind(threat.kind):
 		threat.step_clock=0.0
 		threat.lunge=0.0
 	var actor: Variant = threat.actor
 	if not is_instance_valid(actor):
 		return
-	if threat.kind==&"goblin":
+	if Combat.GoblinTactics.is_melee_kind(threat.kind):
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
 	var movement: Vector2 = threat.position - actor.position
@@ -139,7 +139,7 @@ func release_threat(id: StringName) -> void:
 		threat.lunge = 0.0
 		threat.engaged = false
 		if is_instance_valid(threat.actor):
-			if threat.kind==&"goblin":
+			if Combat.GoblinTactics.is_melee_kind(threat.kind):
 				threat.actor.show_guard(false)
 				threat.actor.show_evade(-1.0)
 				threat.actor.show_stagger(0.0)
