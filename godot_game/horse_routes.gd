@@ -9,6 +9,7 @@ static var _built := false
 static var _valid := true
 static var _bounds: Array[Rect2] = []
 static var _obstacles: Array[Dictionary] = []
+static var _recovery_water: Array[PackedVector2Array] = []
 static var _cells := {}
 static var _graph := AStar2D.new()
 static var _ids := {}
@@ -84,6 +85,8 @@ func _read_terrain(region: Resource) -> void:
 		for point in polygon: rect = rect.expand(point)
 		var id := _obstacles.size()
 		_obstacles.append({"rect": rect, "polygon": polygon})
+		if kind == &"CollisionPolygon2D" and str(data.get_node_name(node)).begins_with("RecoveryWater"):
+			_recovery_water.append(polygon)
 		for cell in _cover(rect):
 			if not _cells.has(cell): _cells[cell] = []
 			_cells[cell].append(id)
@@ -94,17 +97,17 @@ static func _cover(rect: Rect2) -> Array[Vector2i]:
 		for y in range(floori(rect.position.y / CELL), floori(rect.end.y / CELL) + 1): cells.append(Vector2i(x,y))
 	return cells
 
-static func inside(point: Vector2) -> bool:
-	for offset in [Vector2(RADIUS,RADIUS), Vector2(-RADIUS,RADIUS), Vector2(RADIUS,-RADIUS), Vector2(-RADIUS,-RADIUS)]:
+static func inside(point: Vector2, radius: float = RADIUS) -> bool:
+	for offset in [Vector2(radius,radius), Vector2(-radius,radius), Vector2(radius,-radius), Vector2(-radius,-radius)]:
 		var found := false
 		for rect in _bounds:
 			if rect.has_point(point + offset): found = true
 		if not found: return false
 	return true
 
-static func segment_clear(a: Vector2, b: Vector2) -> bool:
-	if not _valid or not inside(a) or not inside(b): return false
-	var rect := Rect2(a, Vector2.ZERO).expand(b).grow(RADIUS)
+static func segment_clear(a: Vector2, b: Vector2, radius: float = RADIUS) -> bool:
+	if not _valid or not inside(a,radius) or not inside(b,radius): return false
+	var rect := Rect2(a, Vector2.ZERO).expand(b).grow(radius)
 	var checked := {}
 	for cell in _cover(rect):
 		for id in _cells.get(cell, []):
@@ -121,8 +124,44 @@ static func segment_clear(a: Vector2, b: Vector2) -> bool:
 				if minf(a.distance_squared_to(Geometry2D.get_closest_point_to_segment(a,c,d)),
 					minf(b.distance_squared_to(Geometry2D.get_closest_point_to_segment(b,c,d)),
 					minf(c.distance_squared_to(Geometry2D.get_closest_point_to_segment(c,a,b)),
-					d.distance_squared_to(Geometry2D.get_closest_point_to_segment(d,a,b))))) <= RADIUS * RADIUS: return false
+					d.distance_squared_to(Geometry2D.get_closest_point_to_segment(d,a,b))))) <= radius * radius: return false
 	return true
+
+# Resume compatibility only: existing geometry is never a reason to
+# relocate an otherwise valid save. The tagged polygons are the two
+# new basins, read from the exact same packed scenes as normal collision.
+static func recovery_required(point: Vector2, radius: float) -> bool:
+	for poly in _recovery_water:
+		if Geometry2D.is_point_in_polygon(point,poly): return true
+		for i in range(poly.size()):
+			var nearest:=Geometry2D.get_closest_point_to_segment(point,poly[i],poly[(i+1)%poly.size()])
+			if point.distance_squared_to(nearest)<=radius*radius: return true
+	return false
+
+static func recovery_position(point: Vector2, radius: float, bounds: Rect2, allowed: Callable) -> Vector2:
+	if not recovery_required(point,radius): return point
+	# Deterministic nearest sample on a 2px grid, local to the original
+	# physical map. No world-spanning fallback, no RNG, no time advance.
+	var clearance:=radius+0.15
+	var interior:=bounds.grow(-clearance-2.0)
+	var best:=Vector2.INF
+	var best_d:=180.0*180.0+0.001
+	# Search concentric 2px square rings. Once the next ring cannot
+	# improve Euclidean distance, the search is complete.
+	for ring in range(1,91):
+		var extent:=2*ring
+		if float(extent*extent)>=best_d: break
+		for x in range(-extent,extent+1,2):
+			for y in range(-extent,extent+1,2):
+				if absi(x)!=extent and absi(y)!=extent: continue
+				var d:=float(x*x+y*y)
+				if d>=best_d: continue
+				var candidate:=point+Vector2(x,y)
+				if not interior.has_point(candidate) or not allowed.call(candidate): continue
+				if not segment_clear(candidate,candidate,clearance): continue
+				best=candidate
+				best_d=d
+	return best
 
 static func _id(point: Vector2) -> int:
 	var key := Vector2i(roundi(point.x * 100.0), roundi(point.y * 100.0))
