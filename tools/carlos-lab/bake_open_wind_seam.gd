@@ -382,11 +382,11 @@ func add_basin(design,outer: Array[Vector2i],inner: Array[Vector2i],label: Strin
 	for i in range(400):
 		var x:=random.randi_range(630,875)
 		var y:=random.randi_range(10,H-11)
-		if not out.get_pixel(x,y).is_equal_approx(Color("#407478")): continue
+		if not Geometry2D.is_point_in_polygon(Vector2(x,y),poly) or not out.get_pixel(x,y).is_equal_approx(Color("#407478")): continue
 		var span:=random.randi_range(2,6)
 		var clear:=true
 		for d in range(span):
-			if not out.get_pixel(x+d,y).is_equal_approx(Color("#407478")): clear=false
+			if not Geometry2D.is_point_in_polygon(Vector2(x+d,y),poly) or not out.get_pixel(x+d,y).is_equal_approx(Color("#407478")): clear=false
 		if clear: design._rect(x,y,span,1,Color("#56898a"))
 	design.polygon_solids.append(poly)
 	stats[label]={"painted_water_pixels":painted,"added_collision_polygons":1}
