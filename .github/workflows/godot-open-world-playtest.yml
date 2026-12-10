@@ -1,0 +1,264 @@
+name: WORLD-02C1 - Windows owner playtest
+on:
+  push:
+    branches: ['feature/godot-world-02c1-playtest']
+    paths:
+      - '.github/workflows/godot-open-world-playtest.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: carlos-world-02c1-playtest
+  cancel-in-progress: false
+jobs:
+  verified-playtest:
+    if: github.repository == 'daboolgame123-creator/Carlos-RPG' && github.ref == 'refs/heads/feature/godot-world-02c1-playtest'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirm isolated candidate branch
+        run: |
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Source commit mismatch' }
+          if ($env:GITHUB_REF -ne 'refs/heads/feature/godot-world-02c1-playtest') { throw 'Wrong branch' }
+          git status --short
+      - name: Install Godot
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          "GODOT_EDITOR=$((Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName)" >> $env:GITHUB_ENV
+      - name: Bake disposable candidate and test actual crossing
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-open-world-lab'
+          $out = Join-Path $PWD 'seam-proof'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item tools/carlos-lab/verify_open_wind_seam.gd godot_game/world/lab_verify_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_play.gd godot_game/world/lab_play_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_weapons.gd godot_game/world/lab_weapons_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_ai.gd godot_game/world/lab_ai_open.gd
+          Copy-Item tools/carlos-lab/verify_open_wind_custody.gd godot_game/world/lab_custody_open.gd
+          Copy-Item tools/carlos-lab/profile_wind.gd godot_game/world/lab_profile_open.gd
+          Copy-Item tools/carlos-lab/verify_three_seam_play.gd godot_game/world/lab_three_play.gd
+          Copy-Item tools/carlos-lab/verify_basin_save_compat.gd godot_game/world/lab_basin_compat.gd
+          Copy-Item tools/carlos-lab/capture_three_seams.gd godot_game/world/lab_three_visual.gd
+          # Run the identical native-input and exact restore scenario on the
+          # original public road, before opening the off-road candidate.
+          $roadSource = Get-Content -Raw -LiteralPath 'tools/carlos-lab/verify_open_wind_play.gd'
+          foreach ($p in @('Vector2(1510,-330)','Vector2(1562,-330)','Vector2(1510,-210)','Vector2(1562,-210)')) {
+            if (-not $roadSource.Contains($p)) { throw "Road control fixture drift: $p" }
+            $roadSource = $roadSource.Replace($p,($p -replace '-330|-210','-270'))
+          }
+          $roadSource | Set-Content -LiteralPath 'godot_game/world/lab_play_road_control.gd' -Encoding utf8
+          "commit=$env:GITHUB_SHA run=$env:GITHUB_RUN_ID" | Set-Content -LiteralPath (Join-Path $out 'metadata.txt')
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'save-regression.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_wind_connections.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'legacy-connections.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_play_road_control.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'road-control.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_weapons_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'weapons-control.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_ai_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'ai-control.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_custody_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'custody.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_wind_encounters.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'encounters-regression.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_guild.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'guild-regression.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($suite in @('verify_hammer_slam','verify_player_dagger')) {
+            $proof = Join-Path $out $suite
+            New-Item -ItemType Directory -Force -Path $proof | Out-Null
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$suite.gd" -- "--output=$proof" 2>&1 | Tee-Object -FilePath (Join-Path $out "$suite.log")
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_regions.gd -- --legacy-closed-world 2>&1 | Tee-Object -FilePath (Join-Path $out 'legacy-geometry.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Capture legal disk fixtures using the untouched old terrain.
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_basin_compat.gd -- --create-legacy-fixtures 2>&1 | Tee-Object -FilePath (Join-Path $out 'basin-legacy-saves.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File godot_game/tools/bake-open-world.ps1 -GodotEditor $env:GODOT_EDITOR 2>&1 | Tee-Object -FilePath (Join-Path $out 'bake.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_regions.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-geometry.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Release gate: legacy bodies must resume on safe land, and the
+          # corrected snapshot must restore exactly a second time.
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_basin_compat.gd -- --inspect-candidate-fixtures --require-safe 2>&1 | Tee-Object -FilePath (Join-Path $out 'basin-candidate-recovery.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'candidate-save-regression.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_three_play.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-play.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_verify_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'crossing.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_play_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'play.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_weapons_open.gd -- --open-seam 2>&1 | Tee-Object -FilePath (Join-Path $out 'weapons-open.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_ai_open.gd -- --open-seam --require-open-pursuit 2>&1 | Tee-Object -FilePath (Join-Path $out 'ai-open.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_profile_open.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_three_visual.gd -- --candidate-five-seams "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-visual.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Commit only the five pairs of generated terrain assets
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Tests above operated on the exact generated images and collision
+          # scenes. Remove only the untracked lab copies before export.
+          foreach ($file in Get-ChildItem -LiteralPath 'godot_game/world' -File -Filter 'lab_*') {
+            $p = "godot_game/world/$($file.Name)"
+            if (git ls-files -- $p) { throw "Refusing to remove tracked $p" }
+            Remove-Item -LiteralPath $file.FullName -Force
+          }
+          $assets = @()
+          foreach ($name in @('oak','forest','willow','hollow','wind')) {
+            $assets += "godot_game/assets/regions/$name.png"
+            $assets += "godot_game/world/regions/$name.tscn"
+          }
+          $changed = @(git diff --name-only)
+          if (Compare-Object ($assets | Sort-Object) ($changed | Sort-Object)) {
+            throw "Unexpected tracked changes: $($changed -join ', ')"
+          }
+          & git add -- $assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git config user.name 'Carlos RPG CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'WORLD-02C1: bake verified open terrain and matching collision scenes'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $commit = git rev-parse HEAD
+          $tree = git rev-parse HEAD:godot_game
+          if (git diff HEAD --name-only) { throw 'Dirty tracked tree after commit' }
+          "PLAYTEST_COMMIT=$commit" >> $env:GITHUB_ENV
+          "PLAYTEST_TREE=$tree" >> $env:GITHUB_ENV
+          $manifest = foreach ($asset in $assets) {
+            @{ path=$asset; sha256=(Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant() }
+          }
+          $manifest | ConvertTo-Json | Set-Content -LiteralPath 'seam-proof/FINAL-ASSETS.json' -Encoding utf8
+          Write-Host "CARLOS_OPEN_WORLD_TREE commit=$commit game_tree=$tree assets=$($assets.Count)"
+      - name: Verify committed geometry and existing world and combat contracts
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-open-world-final-tests'
+          $out = Join-Path $PWD 'seam-proof'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $suites = @(
+            'world/verify_regions','world/verify_wind_connections','world/verify_wind_encounters','world/verify_wind_cache',
+            'verify_mount','verify_follow','verify_caravan_paths','verify_cave','verify_saves','verify_guild',
+            'verify_player_dodge','verify_sword_combo_model','verify_sword_combo_live','verify_sword_feel',
+            'verify_goblin_poise','verify_goblin_utility','verify_goblin_pressure','verify_sword_sweep','verify_developer_tools',
+            'verify_hammer_slam','verify_hammer_combo','verify_player_guard','verify_player_special','verify_player_dagger',
+            'verify_player_aim','verify_player_controller','verify_integrated_spacing','verify_combat_momentum','verify_player_spear',
+            'verify_player_axe','verify_player_bow','verify_progression','verify_combat_balance','verify_world_speed',
+            'verify_combat_poses','verify_combat_resources','verify_hit_feedback','verify_roll_cancel','verify_goblin_tactics',
+            'verify_archer_tactics','verify_cave_test_respawn'
+          )
+          foreach ($suite in $suites) {
+            $name = $suite.Replace('/','-')
+            $proof = Join-Path $out "final-$name"
+            New-Item -ItemType Directory -Force -Path $proof | Out-Null
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$suite.gd" -- "--output=$proof" 2>&1 | Tee-Object -FilePath (Join-Path $out "final-$name.log")
+            if ($LASTEXITCODE -ne 0) { throw "Final committed regression failed: $suite" }
+          }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_test_respawn.gd -- --cave-test-respawn 2>&1 | Tee-Object -FilePath (Join-Path $out 'final-cave-test-mode.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git rev-parse HEAD:godot_game) -ne $env:PLAYTEST_TREE -or (git diff HEAD --name-only)) { throw 'Committed game tree changed during verification' }
+          Write-Host "CARLOS_FINAL_WORLD_REGRESSION PASS suites=$($suites.Count+1) commit=$env:PLAYTEST_COMMIT"
+      - name: Install pinned Windows export template in isolated profile
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-open-world-export-user'
+          $zip = Join-Path $env:RUNNER_TEMP 'open-world-templates.tpz'
+          $staging = Join-Path $env:RUNNER_TEMP 'open-world-template'
+          $templateDir = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
+          New-Item -ItemType Directory -Force -Path $staging,$templateDir | Out-Null
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar.exe -xf $zip -C $staging templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$staging/templates/windows_release_x86_64.exe" $templateDir
+      - name: Download the previously verified installed version
+        uses: actions/download-artifact@v4
+        with:
+          name: Carlos-08D5-Windows-Verified
+          run-id: 48419188050
+          github-token: ${{ github.token }}
+          path: previous-playtest
+      - name: Export and replace the prior executable using the existing updater
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-open-world-export-user'
+          $install = Join-Path $env:RUNNER_TEMP 'Carlos-open-world-install'
+          $game = Join-Path $install 'Game'
+          $old = @(Get-ChildItem -LiteralPath 'previous-playtest' -Recurse -File -Filter 'Carlos-RPG.exe')
+          if ($old.Count -ne 1) { throw 'Prior verified executable missing or ambiguous' }
+          $priorHash = 'e70529813f0c091eae6facf9952ec9e5cab3c56ae4a5e2df510ba409ee91e921'
+          if ((Get-FileHash -LiteralPath $old[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $priorHash) { throw 'Prior executable checksum mismatch' }
+          New-Item -ItemType Directory -Force -Path $game | Out-Null
+          Copy-Item -LiteralPath $old[0].FullName -Destination (Join-Path $game 'Carlos-RPG.exe')
+          # The updater must leave the real save directory untouched.
+          # Copy a legal synthetic save pair from the earlier old-geometry
+          # lab into this isolated export user's normal slot.
+          $legacy = Join-Path $env:RUNNER_TEMP 'Carlos-open-world-lab/CarlosRPG/saves/tests/basin-compat/foot_north'
+          $saves = Join-Path $env:APPDATA 'CarlosRPG/saves'
+          New-Item -ItemType Directory -Force -Path $saves | Out-Null
+          Copy-Item -LiteralPath (Join-Path $legacy 'world.carlos') -Destination (Join-Path $saves 'world.carlos')
+          Copy-Item -LiteralPath (Join-Path $legacy 'world.carlos') -Destination (Join-Path $saves 'world.backup.carlos')
+          $saveHash = (Get-FileHash -LiteralPath (Join-Path $saves 'world.carlos') -Algorithm SHA256).Hash
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File godot_game/tools/update-local.ps1 -GodotEditor $env:GODOT_EDITOR -InstallRoot $install -SkipShortcut 2>&1 | Tee-Object -FilePath 'seam-proof/final-update.log'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Join-Path $game 'Carlos-RPG.exe'
+          $backup = Join-Path $install 'Previous/Carlos-RPG.exe'
+          if ((Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash.ToLowerInvariant() -ne $priorHash) { throw 'Old executable backup mismatch' }
+          foreach ($file in @('world.carlos','world.backup.carlos')) {
+            if ((Get-FileHash -LiteralPath (Join-Path $saves $file) -Algorithm SHA256).Hash -ne $saveHash) { throw "Updater changed isolated save $file" }
+          }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $package = Join-Path $PWD 'playtest-package'
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item -LiteralPath $exe -Destination $package
+          Copy-Item -LiteralPath 'godot_game/tools/install-local.ps1' -Destination $package
+          @{ commit=$env:PLAYTEST_COMMIT; game_tree=$env:PLAYTEST_TREE; input_commit=$env:GITHUB_SHA; godot='4.7.2-stable'; run=$env:GITHUB_RUN_ID; executable='Carlos-RPG.exe'; sha256=$hash; local_verify='PASS'; prior_executable_backup='PASS'; old_save_bytes='PASS'; candidate_only=$true } | ConvertTo-Json | Set-Content "$package/BUILD.json" -Encoding utf8
+          "$hash  Carlos-RPG.exe" | Set-Content "$package/SHA256SUMS.txt" -Encoding ascii
+          Copy-Item -LiteralPath 'seam-proof/FINAL-ASSETS.json' -Destination $package
+          Write-Host "CARLOS_LOCAL_UPDATE PASS source=$env:PLAYTEST_COMMIT sha256=$hash backup=PASS saves=PASS"
+      - name: Publish exact verified terrain commit to the isolated playtest branch only
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REF -ne 'refs/heads/feature/godot-world-02c1-playtest') { throw 'Wrong publication branch' }
+          if ((git rev-parse HEAD) -ne $env:PLAYTEST_COMMIT -or (git rev-parse HEAD^) -ne $env:GITHUB_SHA) { throw 'Unexpected candidate history' }
+          if (git diff HEAD --name-only) { throw 'Unexpected dirty tracked tree' }
+          $remote = git ls-remote origin $env:GITHUB_REF
+          if ($LASTEXITCODE -ne 0 -or -not $remote.StartsWith($env:GITHUB_SHA + "`t")) { throw 'Remote candidate head moved; do not overwrite' }
+          git push origin "HEAD:$env:GITHUB_REF"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish the verified asset commit' }
+          Write-Host "CARLOS_PLAYTEST_PUBLISHED $env:PLAYTEST_COMMIT"
+      - name: Retain verified Windows candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: Carlos-WORLD-02C1-Windows-Verified
+          path: playtest-package/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Retain diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Carlos-WORLD-02C1-release-evidence
+          path: seam-proof/
+          retention-days: 7
+          if-no-files-found: warn
