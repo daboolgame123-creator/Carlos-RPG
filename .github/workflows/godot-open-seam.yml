@@ -87,13 +87,13 @@ jobs:
           }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_regions.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'legacy-geometry.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_bake_open.gd -- --candidate-open-wind-seam --candidate-three-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'bake.log')
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_bake_open.gd -- --candidate-open-wind-seam --candidate-three-seams --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'bake.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --editor --import
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_three_geometry.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-geometry.log')
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_three_geometry.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-geometry.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_three_play.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-play.log')
+          & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_three_play.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-play.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_verify_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'crossing.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -105,7 +105,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_profile_open.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_three_visual.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-visual.log')
+          & $env:GODOT_EDITOR --path godot_game --windowed --rendering-method gl_compatibility --resolution 1280x720 --script res://world/lab_three_visual.gd -- --candidate-five-seams "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-visual.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain prototype evidence
         if: always()
