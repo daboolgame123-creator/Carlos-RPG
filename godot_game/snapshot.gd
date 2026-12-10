@@ -217,9 +217,9 @@ func validate(state: Dictionary) -> Dictionary:
 	if has_lifecycle:
 		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
-		# Only previously released exact ordered rosters (2, 3, 4, 6, 9 extras)
+		# Only known historical exact ordered rosters (2, 3, 4, 6, 9, 10 extras)
 		# and the current roster are accepted. Validate before appending.
-		if lifecycle.extra.size() not in [2,3,4,6,9,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		if lifecycle.extra.size() not in [2,3,4,6,9,10,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour,cave_playtest):
