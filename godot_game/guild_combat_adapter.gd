@@ -29,6 +29,10 @@ func claim_threat(id: StringName, owner: int) -> bool:
 	var current := snapshot_threat(id)
 	if current.is_empty() or current.hp <= 0:
 		return false
+	# Road AI is intentionally bounded to the original home map.
+	# Never claim a visiting creature and clamp it across a map edge.
+	if Combat.position_region(current.region,current.position)!=current.region:
+		return false
 	if _combat.road_claims.has(id) and _combat.road_claims[id] != owner:
 		return false
 	_combat.road_claims[id] = owner
