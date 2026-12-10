@@ -1,0 +1,112 @@
+name: Carlos - WORLD-02C2C4 outdoor archer cue
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2c4-archer-cue.yml'
+      - 'tools/carlos-lab/verify_outdoor_archer_cue.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cue:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Exact verified C3 reference and Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'archer-cue-proof' | Out-Null
+          $base = 'dcec4b0f1a6384cb3f4f9f3a8815c09b9e02e89e'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $old = Join-Path $env:RUNNER_TEMP 'carlos-archer-baseline'
+          git worktree add --detach $old $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $diff = @(git diff --name-only $base HEAD -- godot_game)
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 1 -or $diff[0] -ne 'godot_game/monster_actor.gd') { throw 'Unexpected product changes' }
+          "CARLOS_OLD_ROOT=$old" >> $env:GITHUB_ENV
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          @{ commit=$env:GITHUB_SHA; baseline=$base; product_tree=(git rev-parse HEAD:godot_game); changed=$diff; godot=$version } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath 'archer-cue-proof/metadata.json' -Encoding utf8
+      - name: Compare native attack and save traces, render both versions
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-archer-cue-isolated'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'archer-cue-proof'
+          $source = Join-Path $PWD 'tools/carlos-lab/verify_outdoor_archer_cue.gd'
+          $game = Join-Path $PWD 'godot_game'
+          $old = Join-Path $env:CARLOS_OLD_ROOT 'godot_game'
+          $script = 'lab_archer_cue.gd'
+          try {
+            foreach ($variant in @('baseline','candidate')) {
+              $target = if ($variant -eq 'baseline') { $old } else { $game }
+              Copy-Item -LiteralPath $source -Destination (Join-Path $target $script)
+              & $env:GODOT_EDITOR --headless --path $target --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out "$variant-import.log")
+              if ($LASTEXITCODE -ne 0) { throw "$variant import failed" }
+              & $env:GODOT_EDITOR --headless --fixed-fps 60 --path $target --script "res://$script" -- "--variant=$variant" "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out "$variant-trace.log")
+              if ($LASTEXITCODE -ne 0) { throw "$variant trace failed" }
+              & $env:GODOT_EDITOR --windowed --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --fixed-fps 60 --path $target --script "res://$script" -- "--variant=$variant" "--output=$out" '--visual' 2>&1 | Tee-Object -FilePath (Join-Path $out "$variant-visual.log")
+              if ($LASTEXITCODE -ne 0) { throw "$variant visual failed" }
+            }
+          } finally {
+            foreach ($name in @($script)) {
+              Remove-Item -LiteralPath (Join-Path $game $name) -Force -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath (Join-Path $game ($name+'.uid')) -Force -ErrorAction SilentlyContinue
+            }
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected tracked mutation' }
+          }
+          $records = @()
+          foreach ($variant in @('baseline','candidate')) {
+            $trace = Get-Content -Raw -LiteralPath (Join-Path $out "$variant-trace.json") | ConvertFrom-Json
+            $visual = Get-Content -Raw -LiteralPath (Join-Path $out "$variant-visual.json") | ConvertFrom-Json
+            if ($trace.errors.Count -ne 0 -or $trace.frames -ne 96 -or -not $trace.saw_prepare -or -not $trace.saw_strike -or -not $trace.saw_damage -or $trace.shots_seen -ne 1 -or $visual.shots_seen -ne 1 -or $visual.errors.Count -ne 0 -or $visual.stills.Count -ne 4) { throw 'Incomplete cue proof' }
+            foreach ($shot in $visual.stills) {
+              $file = Join-Path $out ($variant+'-'+$shot.tag+'.png')
+              if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $shot.sha256) { throw 'Still hash mismatch' }
+            }
+            $records += @{ variant=$variant; trace_checks=$trace.checks; visual_checks=$visual.checks; frames=$trace.frames; stills=$visual.stills.Count }
+          }
+          $proof = @{ commit=$env:GITHUB_SHA; records=$records; gameplay_trace_equal=$true; mid_save_equal=$true; visual_acceptance=$false }
+          $proof | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
+          Write-Host ('CARLOS_OUTDOOR_ARCHER_CUE_GATE PASS ' + ($proof | ConvertTo-Json -Depth 8 -Compress))
+      - name: Targeted regression gates
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-archer-regressions'
+          $out = Join-Path $PWD 'archer-cue-proof'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'regression-import.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $suites = @('verify_saves','verify_guild','verify_combat_poses','verify_archer_tactics','verify_integrated_spacing','verify_player_bow','verify_world_speed','verify_cave','verify_hit_feedback')
+          $failed = @()
+          foreach ($suite in $suites) {
+            $name = $suite.Replace('/','-')
+            $proof = Join-Path $out $name
+            New-Item -ItemType Directory -Force -Path $proof | Out-Null
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$suite.gd" -- "--output=$proof" 2>&1 | Tee-Object -FilePath (Join-Path $out "$name.log")
+            if ($LASTEXITCODE -ne 0) { $failed += $suite }
+          }
+          if ($failed.Count -ne 0) { throw ($failed -join ', ') }
+          Write-Host "CARLOS_OUTDOOR_ARCHER_CUE_REGRESSION PASS suites=$($suites.Count) commit=$env:GITHUB_SHA"
+      - name: Retain all evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: carlos-world-02c2c4-archer-cue
+          path: archer-cue-proof/
+          retention-days: 7
+          if-no-files-found: error
