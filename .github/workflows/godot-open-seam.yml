@@ -18,6 +18,9 @@ on:
       - 'godot_game/combat.gd'
       - 'godot_game/region_stream.gd'
       - 'godot_game/snapshot.gd'
+      - 'godot_game/terrain_resume.gd'
+      - 'godot_game/horse_routes.gd'
+      - 'godot_game/world/bake_regions.gd'
       - 'godot_game/verify_saves.gd'
 permissions:
   contents: read
@@ -98,8 +101,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_three_geometry.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-geometry.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # Diagnostic only; the release gate must add --require-safe.
-          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_basin_compat.gd -- --inspect-candidate-fixtures 2>&1 | Tee-Object -FilePath (Join-Path $out 'basin-candidate-diagnostic.log')
+          # Release gate: legacy bodies must resume on safe land, and the
+          # corrected snapshot must restore exactly a second time.
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_basin_compat.gd -- --inspect-candidate-fixtures --require-safe 2>&1 | Tee-Object -FilePath (Join-Path $out 'basin-candidate-recovery.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_saves.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'candidate-save-regression.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --path godot_game --script res://world/lab_three_play.gd -- --candidate-five-seams 2>&1 | Tee-Object -FilePath (Join-Path $out 'three-play.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
