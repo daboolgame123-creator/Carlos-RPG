@@ -414,7 +414,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		actor.get_parent().remove_child(actor)
 		actor.queue_free()
 	game._caravan_views.clear()
-	for id in [&"forest", &"hollow", &"wind", CaveInterior.REGION_ID]:
+	for id in Combat.REGION_IDS:
 		game.combat.set_region_active(id, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
@@ -516,14 +516,15 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	var saved_threats: Array=state.combat.threats.duplicate()
 	if state.extensions.has(&"lifecycle"): saved_threats.append_array(state.extensions[&"lifecycle"].extra)
 	for data in saved_threats:
-		if not data.pose.is_empty() and data.region not in pose_regions:
-			pose_regions.append(data.region)
+		if data.pose.is_empty(): continue
+		var physical:=Combat.position_region(data.region,data.position)
+		if physical not in pose_regions: pose_regions.append(physical)
 	if not game.stream.restore_saved_regions(region.id,pose_regions):
 		return _bad("SNAPSHOT_REGION_RESTORE_FAILED")
 	for resident in game.residents.values():
 		if game.stream.loaded.has(resident.definition.region):
 			resident.bind(game._actors)
-	for id in [&"forest", &"hollow", &"wind", CaveInterior.REGION_ID]:
+	for id in Combat.REGION_IDS:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
 	for data in state.combat.shots:
@@ -881,7 +882,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			template.region = &"hollow"; template.home = CaveInterior.LEGACY_GOBLIN_HOME
 		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
 			or threat.kind != template.kind or threat.home != template.home or not threat.position is Vector2 \
-			or not Combat.TERRITORIES[threat.region].has_point(threat.position) \
+			or not Combat.valid_threat_position(threat) \
 			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
 			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:
 			return false
