@@ -47,6 +47,9 @@ func sample(family: StringName,policy: StringName,long_range: bool) -> Dictionar
 		var aim:=offset.normalized()
 		var gap:=offset.length()
 		var profile: Dictionary=c.weapon_profile(family)
+		# The actual ordinary dagger stroke extends the catalog reach by
+		# NORMAL_REACH_BONUS. Keep the same reach used for the start gap.
+		if family==&"dagger": profile=Combat.Dagger.normal_profile(profile)
 		var reach: float=profile.range
 		var direction:=Vector2.ZERO
 		var warning: bool=t.windup>0.0
@@ -111,6 +114,8 @@ func sample(family: StringName,policy: StringName,long_range: bool) -> Dictionar
 	expect(min_stamina>=0.0 and min_stamina<=100.0 and p.hp>=0 and enemy.hp>=0,tag+" finite pools")
 	expect(not c.test_enemy_attacks and not c.test_enemy_motion and not c.test_enemy_survive and not c.resources.test_stamina and not p.test_no_death and not c.momentum.enabled,tag+" no cheats")
 	if policy==&"focus_first": expect(focus_started,tag+" native focused action started")
+	if family==&"dagger" and policy in [&"stationary",&"retreat"]:
+		expect(tally.actions>0 and tally.hits>0,tag+" actual ordinary dagger contacts")
 	var row: Dictionary={"variant":variant_id,"weapon":family,"policy":policy,"long_range":long_range,"seconds":ticks*DT,"enemy_start_hp":expected_hp,"enemy_hp":enemy.hp,"player_hp":p.hp,"actions":tally.actions,"hits":tally.hits,"damage_received":tally.received,"damage_dealt":tally.damage,"tells":tells,"completed_tells":completed_tells,"interrupted_tells":interrupted_tells,"rushes":rushes,"guard_ticks":guard_ticks,"player_guard_starts":guard_starts,"focus_started":focus_started,"min_gap":min_gap,"min_stamina":min_stamina,"engaged_mode_ticks":modes,"outcome":"win" if enemy.hp==0 and p.hp>0 else ("defeat" if p.hp<=0 else "timeout")}
 	x.scene.free(); await process_frame
 	return row
