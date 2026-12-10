@@ -1,0 +1,114 @@
+name: Carlos Developer Lab - WORLD-02C2B1 goblin pilot
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2b1-pilot.yml'
+      - 'tools/carlos-lab/goblin_balance_pilot.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify baseline and install Godot 4.7.2
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'ee14e133820dc4475a16cd3885e79a02eb1b77e7'
+          $tree = git rev-parse HEAD:godot_game
+          if ($LASTEXITCODE -ne 0 -or $tree -ne 'f4f033f6b6e45b9f5105710365c3ff47857ab8e2') { throw "Product tree differs from verified WORLD-02C1: $tree" }
+          New-Item -ItemType Directory -Force -Path 'goblin-pilot-proof' | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $path = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$path" >> $env:GITHUB_ENV
+          $version = (& $path --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot version: $version" }
+          @{ commit=$env:GITHUB_SHA; product_tree=$tree; baseline=$base; run=$env:GITHUB_RUN_ID; godot=$version } | ConvertTo-Json | Set-Content -LiteralPath 'goblin-pilot-proof/metadata.json' -Encoding utf8
+      - name: Run control and two disposable counterfactuals
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-goblin-pilot'
+          $out = Join-Path $PWD 'goblin-pilot-proof'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $combat = Join-Path $PWD 'godot_game/combat.gd'
+          $utility = Join-Path $PWD 'godot_game/goblin_utility.gd'
+          $script = Join-Path $PWD 'godot_game/lab_goblin_pilot_temporary.gd'
+          $combatOriginal = [IO.File]::ReadAllText($combat)
+          $utilityOriginal = [IO.File]::ReadAllText($utility)
+          $oldHP = '"hp": 7, "radius": 8.0, "speed": 65.0'
+          $oldRush = 'distance>=56.0 and distance<=96.0 and closing_speed< -24.0'
+          $newRush = 'distance>=56.0 and distance<=96.0 and closing_speed<=0.0'
+          function Replace-ExactOne([string]$source, [string]$old, [string]$new) {
+            if ([regex]::Matches($source,[regex]::Escape($old)).Count -ne 1) { throw "Expected exactly one match for $old" }
+            return $source.Replace($old,$new)
+          }
+          $hpCombat = Replace-ExactOne $combatOriginal $oldHP '"hp": 12, "radius": 8.0, "speed": 65.0'
+          $tacticalCombat = Replace-ExactOne $hpCombat $oldRush $newRush
+          $tacticalUtility = Replace-ExactOne $utilityOriginal $oldRush $newRush
+          $failures = @()
+          Copy-Item -LiteralPath 'tools/carlos-lab/goblin_balance_pilot.gd' -Destination $script
+          try {
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw "Import failed: $LASTEXITCODE" }
+            foreach ($variant in @('control','hp_only','tactical')) {
+              $hp = 7
+              if ($variant -eq 'control') {
+                [IO.File]::WriteAllText($combat,$combatOriginal)
+                [IO.File]::WriteAllText($utility,$utilityOriginal)
+              } elseif ($variant -eq 'hp_only') {
+                $hp = 12
+                [IO.File]::WriteAllText($combat,$hpCombat)
+                [IO.File]::WriteAllText($utility,$utilityOriginal)
+              } else {
+                $hp = 12
+                [IO.File]::WriteAllText($combat,$tacticalCombat)
+                [IO.File]::WriteAllText($utility,$tacticalUtility)
+              }
+              @{ variant=$variant; combat_sha256=(Get-FileHash -LiteralPath $combat -Algorithm SHA256).Hash; utility_sha256=(Get-FileHash -LiteralPath $utility -Algorithm SHA256).Hash; hp=$hp } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out "$variant-source.json") -Encoding utf8
+              git diff -- godot_game/combat.gd godot_game/goblin_utility.gd | Set-Content -LiteralPath (Join-Path $out "$variant-source.diff") -Encoding utf8
+              & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://lab_goblin_pilot_temporary.gd -- "--variant=$variant" "--hp=$hp" "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out "$variant.log")
+              $rc = $LASTEXITCODE
+              if ($rc -ne 0) { $failures += "$variant exit=$rc" }
+              if (-not (Test-Path -LiteralPath (Join-Path $out "$variant.json"))) { $failures += "$variant missing manifest" }
+              # Candidate save rejections are measurements, not proof errors.
+              if (Test-Path -LiteralPath (Join-Path $out "$variant.json")) {
+                $manifest = Get-Content -Raw -LiteralPath (Join-Path $out "$variant.json") | ConvertFrom-Json
+                if ($manifest.errors.Count -ne 0 -or $manifest.rows.Count -ne 22 -or $manifest.old_saves.Count -ne 4 -or $manifest.hp -ne $hp -or $manifest.variant -ne $variant) { $failures += "$variant invalid manifest" }
+              }
+              if ($variant -eq 'control' -and $failures.Count -ne 0) { throw ($failures -join '; ') }
+            }
+          } finally {
+            git restore --source=HEAD -- godot_game/combat.gd godot_game/goblin_utility.gd
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to restore product files' }
+            Remove-Item -LiteralPath $script -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath ($script + '.uid') -Force -ErrorAction SilentlyContinue
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Product tree was changed by pilot' }
+          }
+          if ($failures.Count -ne 0) { throw ($failures -join '; ') }
+          $records = @()
+          foreach ($variant in @('control','hp_only','tactical')) {
+            $m = Get-Content -Raw -LiteralPath (Join-Path $out "$variant.json") | ConvertFrom-Json
+            $records += @{ variant=$variant; checks=$m.checks; encounters=$m.rows.Count; wins=@($m.rows | Where-Object outcome -eq 'win').Count; defeats=@($m.rows | Where-Object outcome -eq 'defeat').Count; timeouts=@($m.rows | Where-Object outcome -eq 'timeout').Count; accepted_old_saves=@($m.old_saves | Where-Object accepted -eq $true).Count }
+          }
+          $proof = @{ commit=$env:GITHUB_SHA; records=$records; product_unchanged=$true; candidate_isolated=$true }
+          $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
+          Write-Host ('CARLOS_GOBLIN_PILOT_PASS ' + ($proof | ConvertTo-Json -Depth 6 -Compress))
+      - name: Retain measurements and source differences
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carlos-world-02c2b1-pilot
+          path: goblin-pilot-proof/
+          retention-days: 7
+          if-no-files-found: error
