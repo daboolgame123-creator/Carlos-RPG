@@ -144,7 +144,7 @@ func enable_warning_contrast() -> void:
 			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
-	return kind!=&"wolf" and not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
+	return kind not in [&"wolf",&"archer"] and not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
 
 
 func _ready() -> void:
@@ -409,7 +409,7 @@ func render_goblin_pose() -> Dictionary:
 func _draw_goblin() -> void:
 	var pose:=render_goblin_pose()
 	if GoblinTactics.is_melee_kind(kind): body_transform(pose.body,pose.angle,pose.scale)
-	elif physical_archer:
+	elif kind==&"archer":
 		var bow_pose:=archer_pose()
 		body_transform(bow_pose.body,bow_pose.angle,bow_pose.scale)
 	elif kind==&"armored" and pursuit_phase!=&"":
@@ -459,10 +459,9 @@ func _draw_goblin() -> void:
 			draw_rect(Rect2(shield.round()+Vector2(-2,-2),Vector2(4,3)),AMBER if pursuit_progress<0.72 else DANGER)
 		return
 	if kind == &"archer":
-		if physical_archer:
-			_draw_physical_bow(green,coat)
-		else:
-			draw_arc(Vector2(9, -15), 7.0, -1.2, 1.2, 8, Color("#be8a56"), 2.0)
+		# Shared physical bow drawing, NOT shared cave AI. The exterior
+		# archer retains its existing ordinary projectile and timings.
+		_draw_physical_bow(green,coat)
 		return
 	# Goblin hand and club follow the same locked threat direction.
 	var inverse:=Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()
@@ -498,13 +497,13 @@ func _draw_goblin() -> void:
 
 
 func archer_pose() -> Dictionary:
-	var red:=is_equal_approx(_warn_duration,ArcherTactics.RED_TELL)
-	var kick:=is_equal_approx(_warn_duration,ArcherTactics.KICK_TELL)
+	var red:=physical_archer and is_equal_approx(_warn_duration,ArcherTactics.RED_TELL)
+	var kick:=physical_archer and is_equal_approx(_warn_duration,ArcherTactics.KICK_TELL)
 	if _warn_time>0.0:
 		return Pose.archer(Pose.ARCHER_KICK if kick else (Pose.ARCHER_RED_DRAW if red else Pose.ARCHER_DRAW),_warn_aim,1.0-_warn_time/maxf(0.001,_warn_duration))
 	if swing>0.0:
 		return Pose.archer(Pose.ARCHER_KICK_IMPACT if kick else (Pose.ARCHER_RED_RELEASE if red else Pose.ARCHER_RELEASE),attack_facing,1.0-swing/0.24)
-	if evade_progress>=0.0: return Pose.archer(Pose.ARCHER_EVADE,facing,evade_progress)
+	if physical_archer and evade_progress>=0.0: return Pose.archer(Pose.ARCHER_EVADE,facing,evade_progress)
 	return Pose.archer(Pose.ARCHER_IDLE,facing,0.0)
 
 func _draw_physical_bow(green: Color,coat: Color) -> void:
@@ -535,7 +534,10 @@ func _draw_physical_bow(green: Color,coat: Color) -> void:
 		draw_line(tip-d*4.0+side*2.0,tip,Color("#eee0c7"),1.0)
 		draw_line(tip-d*4.0-side*2.0,tip,Color("#eee0c7"),1.0)
 		# Brief highlight on the actual arrowhead, never on the floor.
-		if _warn_time<=0.11: draw_rect(Rect2(tip.round()-Vector2.ONE,Vector2(3,3)),AMBER)
+		if _warn_time<=0.11:
+			# Exterior tell must remain visible in daylight at native scale.
+			if not physical_archer: draw_rect(Rect2(tip.round()-Vector2(2,2),Vector2(5,5)),OUTLINE)
+			draw_rect(Rect2(tip.round()-Vector2.ONE,Vector2(3,3)),AMBER)
 
 func guardian_pose() -> Dictionary:
 	if _warn_time>0.0:
