@@ -2,6 +2,15 @@ extends RefCounted
 ## Observe space/facing once after recovery, never input, attack buffers or
 ## future motion. Persist the commitment using the species-specific mode.
 ## Old 0/1/2 retain their attack profiles. Odd=quick, even=heavy.
+const VETERAN_KIND:=&"goblin_veteran"
+
+static func is_melee_kind(kind: StringName) -> bool:
+	return kind==&"goblin" or kind==VETERAN_KIND
+
+static func rush_pressure(kind: StringName,closing_speed: float) -> bool:
+	# The ordinary goblin keeps its established retreat-only decision.
+	return closing_speed<=0.0 if kind==VETERAN_KIND else closing_speed< -24.0
+
 const LEGACY:=0.0
 const QUICK:=1.0
 const HEAVY:=2.0
@@ -114,7 +123,7 @@ static func choose_defense(mode: float, cooldown: float, distance: float, facing
 	return kind+4.0
 
 static func evade_progress(threat: Dictionary) -> float:
-	if threat.kind!=&"goblin" or threat.hp<=0 or not threat.engaged or threat.step_clock not in [QUICK_EVADE,HEAVY_EVADE] or threat.windup>0.0: return -1.0
+	if not is_melee_kind(threat.kind) or threat.hp<=0 or not threat.engaged or threat.step_clock not in [QUICK_EVADE,HEAVY_EVADE] or threat.windup>0.0: return -1.0
 	var age:=elapsed(threat.step_clock,threat.cooldown)
 	if age<EVADE_START-EPS or age>=EVADE_END: return -1.0
 	return clampf((age-EVADE_START)/(EVADE_END-EVADE_START),0.0,1.0)
@@ -126,7 +135,7 @@ static func evade_motion_time(mode: float,previous: float,current: float) -> flo
 	return maxf(0.0,minf(elapsed(mode,current),EVADE_MOVE_END)-maxf(elapsed(mode,previous),EVADE_MOVE_START))
 
 static func guard_window(threat: Dictionary) -> bool:
-	if threat.kind!=&"goblin" or threat.hp<=0 or not threat.engaged or threat.windup>0.0: return false
+	if not is_melee_kind(threat.kind) or threat.hp<=0 or not threat.engaged or threat.windup>0.0: return false
 	if reactive_mode(threat.step_clock): return float(threat.get("lunge",0.0))>0.0
 	if threat.step_clock not in [QUICK_GUARD,HEAVY_GUARD]: return false
 	var age:=elapsed(threat.step_clock,threat.cooldown)
