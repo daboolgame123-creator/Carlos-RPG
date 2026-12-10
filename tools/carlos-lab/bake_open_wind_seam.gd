@@ -154,6 +154,13 @@ func extra_land_art(first,second,horizontal: bool,portal: int,width: int,label: 
 		var p1:=join_pixel(horizontal,true,along,0)
 		var sample_a: Color=first.prewall.get_pixelv(p0)
 		var sample_b: Color=second.prewall.get_pixelv(p1)
+		# The wind preview path ends slightly before the south edge.
+		# Sample both real approach roads inside their painter layers
+		# so the shared road stays continuous instead of becoming grass.
+		if horizontal and absi(along-portal)<=22:
+			var road_weight:=1.0-smoothstep(13.0,22.0,float(absi(along-portal)))
+			sample_a=sample_a.lerp(first.prewall.get_pixelv(join_pixel(true,false,along,20)),road_weight)
+			sample_b=sample_b.lerp(second.prewall.get_pixelv(join_pixel(true,true,along,20)),road_weight)
 		var joint:=sample_a.lerp(sample_b,0.5)
 		# Continuous small-scale tonal texture, preserving the original
 		# road's signed distance and all authored overlays away from it.
@@ -266,6 +273,7 @@ func _initialize() -> void:
 		push_error("Art pass changed collision geometry")
 		quit(1)
 		return
+	var east_only_wind_count: int=wind.solids.size()
 	if "--candidate-three-seams" in OS.get_cmdline_user_args():
 		if not extend_safe_land_joins(wind,oak):
 			quit(1)
@@ -273,5 +281,5 @@ func _initialize() -> void:
 	if not _write_region("Wind",wind) or not _write_region("Willow",willow):
 		quit(1)
 		return
-	print("CARLOS_OPEN_SEAM_BAKE ",JSON.stringify({"wind_before":original_wind,"wind_after":wind.solids.size(),"willow_before":original_willow,"willow_after":willow.solids.size(),"open_span":560,"texture_edge_matches":576,"product_commit":false,"art_method":"world-space terrain material with preserved painter overlays","art":stats,"geometry_unchanged_after_open":true}))
+	print("CARLOS_OPEN_SEAM_BAKE ",JSON.stringify({"wind_before":original_wind,"wind_after_east_only":east_only_wind_count,"wind_after":wind.solids.size(),"willow_before":original_willow,"willow_after":willow.solids.size(),"open_span":560,"texture_edge_matches":576,"product_commit":false,"art_method":"world-space terrain material with preserved painter overlays","art":stats,"geometry_unchanged_after_open":true}))
 	quit(0)
