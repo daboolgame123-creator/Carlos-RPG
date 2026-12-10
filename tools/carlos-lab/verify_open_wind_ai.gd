@@ -21,8 +21,12 @@ func settle(n: Node) -> bool:
 
 func probe(kind: StringName, cross: bool, opened: bool) -> void:
 	var n:=game()
-	var home:=Vector2(1510,-330)
-	var target:=Vector2(1596,-330) if cross else Vector2(1424,-330)
+	# At y=-330 the west-side control ray intersects a tree collider
+	# (wind Rect14 at x=1435, local y=241.5). At local y=186
+	# neither side has an authored obstacle over the chosen approach.
+	# Both old-wall and same-side line-of-sight checks remain mandatory.
+	var home:=Vector2(1510,-390)
+	var target:=Vector2(1596,-390) if cross else Vector2(1424,-390)
 	n.player.position=target
 	n.player.reset_physics_interpolation()
 	var tag: String=str(kind)+"/"+str(cross)+"/"+str(opened)
@@ -55,7 +59,7 @@ func probe(kind: StringName, cross: bool, opened: bool) -> void:
 	observations.append({"case":tag,"species":str(kind),"cross_target":cross,"open_geometry":opened,"clear_line":clear,"eligible":eligible,"engaged":ever_engaged,"crossed":crossed,"nearest":nearest,"end":[t.actor.position.x,t.actor.position.y],"hp_lost":initial_hp-n.player.hp})
 	# Future fix must also prove return, not just engagement.
 	if cross and opened and crossed:
-		n.player.position=Vector2(2000,-330)
+		n.player.position=Vector2(2000,-390)
 		for i in range(300):
 			n.combat._tick_threat(t,t.actor,DT)
 			if t.actor.position.distance_to(home)<3.0: break
