@@ -1,5 +1,11 @@
 # Carlos — approved combat redesign (2026-12-07)
 
+## أحدث قرار مالك — استكمال الأساس وحسم الزخم (10 ديسمبر 2026)
+
+**[خارطة Godot الجديدة](GODOT-DEVELOPMENT-ROADMAP.md) تتقدم على ترتيب المراحل التاريخي أدناه.** WORLD-02C2D مثبت ومجرب بشريًا؛ الحفظ نجح، لكن التحدي والملاحقة والتحذيرات والعوائق مفتوحة. WORLD-02C2E أولًا: تشخيص وإصلاح قابل للتوسع دون إعادة بناء القتال المقبول، ثم مقارنة الزخم الفعلي والمؤقت لكل سلاح والمواجهات القصيرة والطويلة والجماعية والزعماء. الزخم ليس نظامًا افتراضيًا معتمدًا؛ قرار مستقل للمالك قبل UI-01. يليها ART-01 محدود قبل WORLD-02C3 والاستكشاف والتوسع. أنواع الضرر والمقاومات والدروع والسحر والاستدعاء مؤجلة لنقاش التصميم، حتى إذا ذكرت ضمن ترتيب تاريخي أدناه. كل رقم أو بوابة قبول سابقة يظل منسوبًا إلى دفعته وSHA، لا يعد قبولًا للموازنة الحالية. لا دمج دون موافقة. سجّل العيوب حتى مع النجاح.
+
+
+
 Baseline: a828efffeafbdd42b5ed81168dedfeb2f399083f; targeted 47821541991 and Windows 47821542090 passed. Preserve the old branch and saves for comparison. Do not merge without owner approval.
 
 Vision: responsive, fluid action combat with the weight and impact of Souls-inspired attacks, without Souls-like strict commitment on every normal attack. Fast weapons and enemies remain fast. Readable anticipation, rapid contact, meaningful reaction, recovery and freedom to move. World simulation remains independent. Keep Arabic UI. Owner clarification (2026-12-08): Carlos RPG targets all PC hardware tiers (low, medium and high), not exclusively low/medium hardware. Support lower-end hardware through optimization and future scalable graphics settings, without making it the project's quality ceiling. Preserve ambitious visual quality for stronger hardware and consistent authoritative gameplay across settings. See [the binding owner decision](../godot_game/AGENTS.md#قرار-المالك--فئات-الحواسيب-8-ديسمبر-2026). No official minimum requirements, FPS guarantees or implemented presets are implied by this policy.
