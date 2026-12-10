@@ -217,9 +217,9 @@ func validate(state: Dictionary) -> Dictionary:
 	if has_lifecycle:
 		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
-		# Only previously released exact ordered rosters (2, 3, 4, 6 extras)
+		# Only previously released exact ordered rosters (2, 3, 4, 6, 9 extras)
 		# and the current roster are accepted. Validate before appending.
-		if lifecycle.extra.size() not in [2,3,4,6,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		if lifecycle.extra.size() not in [2,3,4,6,9,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour,cave_playtest):
@@ -574,7 +574,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 			actor._warn_aim = data.pose.warning.aim
 			actor.show_pursuit(data)
 			actor.show_guard((data.kind == &"armored" and not Combat.HeavyPursuit.active(data) and data.windup <= 0.0 and data.cooldown <= 0.35) or (not game.combat.road_claims.has(data.id) and preload("res://goblin_tactics.gd").guard_window(data)))
-			if data.kind==&"goblin":
+			if Combat.GoblinTactics.is_melee_kind(data.kind):
 				actor.show_evade(-1.0 if game.combat.road_claims.has(data.id) else preload("res://goblin_tactics.gd").evade_progress(data))
 				actor.show_stagger(game.combat.goblin_poise.remaining(data.id) if game.combat.goblin_poise.phase(data.id)==&"stagger" and not game.combat.road_claims.has(data.id) else 0.0)
 			elif actor.physical_archer:
@@ -905,7 +905,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 		if not Combat.HeavyPursuit.valid(threat): return false
 		if threat.kind == &"guardian":
 			if not preload("res://guardian_tactics.gd").valid(threat,Combat.SPECIES[&"guardian"]): return false
-		if threat.kind==&"goblin":
+		if Combat.GoblinTactics.is_melee_kind(threat.kind):
 			var tactics=preload("res://goblin_tactics.gd")
 			if threat.step_clock not in tactics.MODES: return false
 			# Species-specific clock: legacy zero remains valid. Only modes
@@ -918,7 +918,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			elif threat.lunge!=0.0: return false
 			if threat.hp==0 and threat.lunge!=0.0: return false
 			if threat.step_clock!=0.0:
-				var attack:=Combat.goblin_profile(threat.step_clock)
+				var attack:=Combat.goblin_profile(threat.step_clock,threat.kind)
 				if threat.windup>attack.tell or threat.cooldown>attack.cooldown: return false
 				if threat.step_clock in [tactics.RUSH,tactics.CHAIN_PENDING]:
 					if threat.windup!=0.0: return false
