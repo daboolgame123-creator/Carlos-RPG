@@ -131,6 +131,7 @@ func _run() -> void:
 	_player_journey(true)
 	_bow_checks()
 	_save_checks()
+	_visitor_claim_checks()
 	if _errors.is_empty():
 		print("CARLOS_GUILD PASS checks=", _checks)
 		quit(0)
@@ -307,3 +308,36 @@ func _expect(condition: bool, message: String) -> void:
 	_checks += 1
 	if not condition:
 		_errors.append(message)
+
+# Isolated road-trigger fixture. A valid visiting goblin is not teleported
+# back to the road, and the same risk roll stays available after its return.
+func _visitor_claim_checks() -> void:
+	var world:=fixture()
+	var guild=world.guild
+	var threat:Dictionary=world.adapter._find(Guild.GOBLIN)
+	var caravan=world.economy.caravans[&"basil"]
+	var home:Vector2=threat.home
+	var away:=Vector2(home.x,-32.0)
+	threat.position=away
+	_expect(Combat.valid_threat_position(threat),"visiting goblin is valid")
+	_expect(not world.adapter.claim_threat(Guild.GOBLIN,777) and world.combat.road_claims.is_empty(),"road adapter refuses visiting goblin")
+	# Controlled departure/cargo and deterministic positive roll; no
+	# canonical save, time advance or economy accounting in this fixture.
+	caravan.position=home
+	caravan.traveling=true
+	caravan.journeys=1
+	caravan.inventory[caravan.inventory.keys()[0]]=1
+	guild.now=8.0
+	guild.risk_opened=7.7
+	guild.public_risk={"hour":7.7,"position":home,"alive":true,"seen":7.7}
+	guild.caravan_condition[caravan.id].departure_hour=8.0
+	guild.random_state=0
+	var ready:float=guild.threat_ready
+	guild._consider_encounter(caravan)
+	_expect(guild.enemy_ai.is_empty() and world.combat.road_claims.is_empty() and threat.position==away,"visitor keeps local custody and position")
+	_expect(guild.random_state==0 and guild.risk_rolls.is_empty() and guild.threat_ready==ready and not guild.caravan_condition[caravan.id].paused,"deferred visitor spends no roll/cooldown and does not pause road")
+	threat.position=home
+	guild._consider_encounter(caravan)
+	_expect(guild.enemy_ai.has(Guild.GOBLIN) and world.combat.road_claims.has(Guild.GOBLIN) and guild.risk_rolls.size()==1 and guild.caravan_condition[caravan.id].paused,"original risk and claim resume at home")
+	print("CARLOS_GUILD_VISITOR ",JSON.stringify({"outside":str(away),"home":str(home),"claimed_after_return":guild.enemy_ai.has(Guild.GOBLIN),"risk_rolls":guild.risk_rolls.size(),"errors":_errors.size()}))
+	dispose(world)
