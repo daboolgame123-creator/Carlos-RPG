@@ -37,7 +37,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _write_region(name: String, design) -> bool:
+func _write_region(name: String, design, recovery_polygon_index: int = -1) -> bool:
 	var key := name.to_lower()
 	var png_path := "res://assets/regions/%s.png" % key
 	var png_result: Error = design.image().save_png(png_path)
@@ -110,7 +110,8 @@ func _write_region(name: String, design) -> bool:
 		for point in design.polygon_solids[index]:
 			coords.append(str(point.x))
 			coords.append(str(point.y))
-		lines.append('[node name="Polygon%d" type="CollisionPolygon2D" parent="TerrainColliders"]' % index)
+		var polygon_name: String = "RecoveryWater%d" % index if index == recovery_polygon_index else "Polygon%d" % index
+		lines.append('[node name="%s" type="CollisionPolygon2D" parent="TerrainColliders"]' % polygon_name)
 		lines.append('polygon = PackedVector2Array(%s)' % ", ".join(coords))
 		lines.append("")
 
