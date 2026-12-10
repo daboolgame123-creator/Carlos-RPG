@@ -286,7 +286,199 @@ func north_land_art(wind,oak) -> bool:
 	stats["wind_oak"]={"changed_pixels":changed,"preserved_overlay_pixels":kept,"width_each_side":width,"depth_varying_columns":depth_changes,"method":"two dimensional world-space noise; no extruded edge sample","retained_junction_margin":10}
 	return changed>0 and kept>0
 
-func extend_safe_land_joins(wind,oak) -> bool:
+# Last two shared edges contain an actual waterway. Open the dry land,
+# while extending the exact existing river banks into bounded water
+# basins in the adjacent regions. This is new terrain, not an invisible
+# obstruction or a change to the original river's collision polygons.
+func river_water(c: Color) -> bool:
+	return c.is_equal_approx(Color("#4b8183")) or c.is_equal_approx(Color("#407478"))
+
+func river_material(x: int,signed_depth: int,portal: int,north: bool) -> Color:
+	var p:=Vector2(floorf(float(x)/2.0)*2.0,floorf(float(signed_depth)/2.0)*2.0)+Vector2(1800,2300 if north else 3100)
+	var t:=smoothstep(-52.0,52.0,float(signed_depth))
+	var a:=Color("#65774f") if north else Color("#405740")
+	var z:=Color("#485d43") if north else Color("#596451")
+	var grass:=a.lerp(z,t)
+	var n:=broad.get_noise_2dv(p)
+	var g:=grain.get_noise_2dv(p)
+	var detail:=floorf(clampf(0.5+0.55*n+0.35*g,0.0,0.999)*6.0)/5.0-0.5
+	grass=grass.lightened(detail*0.15) if detail>=0.0 else grass.darkened(-detail*0.15)
+	var dist:=absf(float(x-portal))
+	var verge:=1.0-smoothstep(15.0,18.0,dist+g*1.4)
+	var dirt:=Color("#a58a62").lerp(Color("#b99b70"),1.0-smoothstep(8.0,15.0,dist))
+	return grass.lerp(dirt,verge)
+
+func river_land_art(first,second,forest,north: bool,portal: int,label: String) -> bool:
+	var layers:Array=[first,second]
+	var width:=52
+	var kept:=0
+	var changed:=0
+	var water_edge:=0
+	for x in range(10,W-10):
+		var river_y:int=0 if north else H-1
+		var wet:Color=forest.prewall.get_pixel(x,river_y)
+		if river_water(wet): water_edge+=1
+		for side in range(2):
+			var design=layers[side]
+			var out:Image=design.image()
+			for d in range(width+1):
+				var p:=join_pixel(true,side==1,x,d)
+				var original:=out.get_pixelv(p)
+				var source:Color=design.prewall.get_pixelv(p)
+				var road:=absi(x-portal)<=19
+				var protected:bool=source!=design.terrain.get_pixelv(p) and not road
+				if d==0 and river_water(wet):
+					if design!=forest and protected:
+						push_error("River extension meets existing edge object")
+						return false
+					out.set_pixelv(p,wet)
+				elif protected:
+					if d==0:
+						push_error("Unexpected protected object at river land seam "+label+" "+str(p))
+						return false
+					out.set_pixelv(p,source)
+					kept+=1
+				else:
+					var signed_depth:int=d if side==1 else -d
+					var blend:=1.0-smoothstep(8.0,float(width),float(d))
+					out.set_pixelv(p,source.lerp(river_material(x,signed_depth,portal,north),blend))
+				if out.get_pixelv(p)!=original: changed+=1
+	if water_edge<90:
+		push_error("Expected original water edge missing "+label)
+		return false
+	stats[label]={"changed_pixels":changed,"preserved_overlay_pixels":kept,"water_edge_pixels":water_edge,"width_each_side":width}
+	return true
+
+func rect_polygon(rect: Rect2i) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(rect.position),Vector2(rect.end.x,rect.position.y),Vector2(rect.end),Vector2(rect.position.x,rect.end.y)])
+
+func add_basin(design,outer: Array[Vector2i],inner: Array[Vector2i],label: String) -> bool:
+	var poly:=PackedVector2Array(outer)
+	# Do not erase any pre-existing collision, road or prop to fit water.
+	for rect: Rect2i in design.solids:
+		if not Geometry2D.intersect_polygons(poly,rect_polygon(rect)).is_empty():
+			push_error("Basin overlaps an authored rectangle "+label+" "+str(rect))
+			return false
+	for previous: PackedVector2Array in design.polygon_solids:
+		if not Geometry2D.intersect_polygons(poly,previous).is_empty():
+			push_error("Basin overlaps an authored polygon "+label)
+			return false
+	var out:Image=design.image()
+	var before:Image=out.duplicate()
+	design._poly(outer,Color("#4b8183"))
+	design._poly(inner,Color("#407478"))
+	var random:=RandomNumberGenerator.new()
+	random.seed=41023 if label=="willow_basin" else 41024
+	# Short restrained ripples, only on water. An independent seed means
+	# the original object painters and geometry are untouched.
+	var painted:=0
+	for y in range(H):
+		for x in range(W):
+			if out.get_pixel(x,y)==before.get_pixel(x,y): continue
+			if design.prewall.get_pixel(x,y)!=design.terrain.get_pixel(x,y):
+				push_error("Basin would repaint an original overlay "+label+" "+str(Vector2i(x,y)))
+				return false
+			painted+=1
+	for i in range(400):
+		var x:=random.randi_range(630,875)
+		var y:=random.randi_range(10,H-11)
+		if not out.get_pixel(x,y).is_equal_approx(Color("#407478")): continue
+		var span:=random.randi_range(2,6)
+		var clear:=true
+		for d in range(span):
+			if not out.get_pixel(x+d,y).is_equal_approx(Color("#407478")): clear=false
+		if clear: design._rect(x,y,span,1,Color("#56898a"))
+	design.polygon_solids.append(poly)
+	stats[label]={"painted_water_pixels":painted,"added_collision_polygons":1}
+	return painted>2000
+
+func restore_river_edge(first,second,forest,north: bool) -> bool:
+	var water_pixels:=0
+	for x in range(W):
+		var a:=join_pixel(true,false,x,0)
+		var z:=join_pixel(true,true,x,0)
+		var wet:Color=forest.prewall.get_pixel(x,0 if north else H-1)
+		if river_water(wet):
+			first.image().set_pixelv(a,wet)
+			second.image().set_pixelv(z,wet)
+			water_pixels+=1
+		elif first.image().get_pixelv(a)!=second.image().get_pixelv(z):
+			# At the exact raster edge, authoritative river bank wins
+			# over a possible one-pixel rounding difference in the basin.
+			var land:Color=forest.image().get_pixel(x,0 if north else H-1)
+			if river_water(first.image().get_pixelv(a)) or river_water(second.image().get_pixelv(z)):
+				first.image().set_pixelv(a,land)
+				second.image().set_pixelv(z,land)
+			else:
+				push_error("Non-water river seam mismatch "+str(x))
+				return false
+	return water_pixels>=90
+
+func clean_central_junction(wind,willow,oak,forest) -> bool:
+	# Four-way seam patch on known empty ground. The previous 10px
+	# margins retained old wall art at this junction. Remove it using
+	# shared 2D world samples, with equal values on touching edges.
+	var layers:Array=[wind,willow,oak,forest]
+	var changed:=0
+	for i in range(4):
+		var left:bool=i==0 or i==2
+		var top:bool=i<2
+		var design=layers[i]
+		var out:Image=design.image()
+		for dy in range(35):
+			for dx in range(35):
+				var p:=Vector2i(W-1-dx if left else dx,H-1-dy if top else dy)
+				if design.prewall.get_pixelv(p)!=design.terrain.get_pixelv(p):
+					push_error("Central junction intersects authored overlay "+str(p))
+					return false
+				var sx:int=-dx if left else dx
+				var sy:int=-dy if top else dy
+				var q:=Vector2(float(sx),float(sy))+Vector2(1536,2160)
+				var v:=clampf(0.5+0.65*broad.get_noise_2dv(q)+0.30*grain.get_noise_2dv(q),0.0,1.0)
+				var common:=Color("#4b6950").lerp(Color("#78895e"),v)
+				var weight:=1.0-smoothstep(12.0,34.0,float(maxi(dx,dy)))
+				var base:=out.get_pixelv(p)
+				var c:=base.lerp(common,weight)
+				out.set_pixelv(p,c)
+				if out.get_pixelv(p)!=base: changed+=1
+	stats["central_junction"]={"changed_pixels":changed,"radius":34}
+	return changed>0
+
+func finish_river_joins(wind,willow,oak,forest) -> bool:
+	var hollow:=WillowLayers.new()
+	hollow.paint_hollow()
+	# Each pair is the original two split wall rectangles at a known road.
+	if not remove_horizontal(willow,H-8,900) or not remove_horizontal(forest,0,900):
+		return false
+	if not remove_horizontal(forest,H-8,500) or not remove_horizontal(hollow,0,500):
+		return false
+	# Only these five corner caps touch the outside of the authored world.
+	willow.solids.append(Rect2i(W-8,H-8,8,8))
+	forest.solids.append(Rect2i(W-8,0,8,8))
+	forest.solids.append(Rect2i(W-8,H-8,8,8))
+	hollow.solids.append(Rect2i(W-8,0,8,8))
+	hollow.solids.append(Rect2i(0,0,8,8))
+	var old_forest_water: Array[PackedVector2Array]=forest.polygon_solids.duplicate(true)
+	var old_willow_polys: Array[PackedVector2Array]=willow.polygon_solids.duplicate(true)
+	var old_hollow_polys: Array[PackedVector2Array]=hollow.polygon_solids.duplicate(true)
+	if not river_land_art(willow,forest,forest,true,900,"willow_forest"): return false
+	if not river_land_art(forest,hollow,forest,false,500,"forest_hollow"): return false
+	var north_outer: Array[Vector2i]=[Vector2i(657,576),Vector2i(648,553),Vector2i(640,530),Vector2i(648,511),Vector2i(675,498),Vector2i(708,500),Vector2i(738,515),Vector2i(761,543),Vector2i(755,576)]
+	var north_inner: Array[Vector2i]=[Vector2i(669,576),Vector2i(660,550),Vector2i(653,531),Vector2i(659,519),Vector2i(677,509),Vector2i(706,511),Vector2i(729,524),Vector2i(748,544),Vector2i(745,576)]
+	var south_outer: Array[Vector2i]=[Vector2i(753,0),Vector2i(854,0),Vector2i(869,26),Vector2i(860,64),Vector2i(832,90),Vector2i(802,100),Vector2i(773,83),Vector2i(748,52),Vector2i(738,25)]
+	var south_inner: Array[Vector2i]=[Vector2i(765,0),Vector2i(844,0),Vector2i(856,28),Vector2i(849,59),Vector2i(826,78),Vector2i(804,87),Vector2i(782,75),Vector2i(760,50),Vector2i(751,26)]
+	if not add_basin(willow,north_outer,north_inner,"willow_basin"): return false
+	if not add_basin(hollow,south_outer,south_inner,"hollow_basin"): return false
+	if not restore_river_edge(willow,forest,forest,true) or not restore_river_edge(forest,hollow,forest,false): return false
+	if not clean_central_junction(wind,willow,oak,forest): return false
+	if forest.polygon_solids!=old_forest_water or willow.polygon_solids.slice(0,old_willow_polys.size())!=old_willow_polys or hollow.polygon_solids.slice(0,old_hollow_polys.size())!=old_hollow_polys:
+		push_error("Original water or natural obstacle geometry changed")
+		return false
+	if not _write_region("Hollow",hollow): return false
+	print("CARLOS_FIVE_SEAMS_BAKE ",JSON.stringify({"open_joins":["wind-willow","wind-oak","oak-forest","willow-forest","forest-hollow"],"extra_removed_wall_rectangles":8,"extra_exterior_caps":5,"new_water_polygons":2,"original_water_geometry_preserved":true,"art":stats,"candidate_only":true}))
+	return true
+
+func extend_safe_land_joins(wind,oak,willow) -> bool:
 	var forest:=WillowLayers.new()
 	forest.paint_forest()
 	# Remove exactly the recorded two segments from each side.
@@ -309,8 +501,10 @@ func extend_safe_land_joins(wind,oak) -> bool:
 	if wind.solids!=wind_rects or oak.solids!=oak_rects or forest.solids!=forest_rects or wind.polygon_solids!=wp or oak.polygon_solids!=op or forest.polygon_solids!=fp:
 		push_error("New art changed geometry")
 		return false
-	if not _write_region("Oak",oak) or not _write_region("Forest",forest): return false
 	print("CARLOS_THREE_SEAMS_BAKE ",JSON.stringify({"open_joins":["wind-willow","wind-oak","oak-forest"],"deferred_joins":["willow-forest","forest-hollow"],"extra_removed_walls":8,"exterior_corner_caps":2,"forest_water_polygons_retained":true,"art":stats,"candidate_only":true}))
+	if "--candidate-five-seams" in OS.get_cmdline_user_args():
+		if not finish_river_joins(wind,willow,oak,forest): return false
+	if not _write_region("Oak",oak) or not _write_region("Forest",forest): return false
 	return true
 
 func _initialize() -> void:
@@ -361,7 +555,7 @@ func _initialize() -> void:
 		return
 	var east_only_wind_count: int=wind.solids.size()
 	if "--candidate-three-seams" in OS.get_cmdline_user_args():
-		if not extend_safe_land_joins(wind,oak):
+		if not extend_safe_land_joins(wind,oak,willow):
 			quit(1)
 			return
 	if not _write_region("Wind",wind) or not _write_region("Willow",willow):
