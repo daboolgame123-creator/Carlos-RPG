@@ -512,7 +512,14 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	# Scene callbacks may reset old actor state while unloading. The old actors
 	# have already been removed, and restored models are bound only afterwards.
 	var region: Resource = game.stream.region_at(game.player.position)
-	game.stream.ensure_region(region.id)
+	var pose_regions: Array[StringName]=[]
+	var saved_threats: Array=state.combat.threats.duplicate()
+	if state.extensions.has(&"lifecycle"): saved_threats.append_array(state.extensions[&"lifecycle"].extra)
+	for data in saved_threats:
+		if not data.pose.is_empty() and data.region not in pose_regions:
+			pose_regions.append(data.region)
+	if not game.stream.restore_saved_regions(region.id,pose_regions):
+		return _bad("SNAPSHOT_REGION_RESTORE_FAILED")
 	for resident in game.residents.values():
 		if game.stream.loaded.has(resident.definition.region):
 			resident.bind(game._actors)
