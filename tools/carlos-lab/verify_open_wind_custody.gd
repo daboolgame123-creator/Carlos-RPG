@@ -34,6 +34,12 @@ func count_bears(n: Node,home: Vector2) -> int:
 		if actor is MonsterActor and actor.kind==&"bear" and actor.home==home: count+=1
 	return count
 
+# The parent assertion records the result but returns void.
+# Early exits need a separate boolean guard, not weaker assertions.
+func require_check(ok: bool, label: String) -> bool:
+	expect(ok,label)
+	return ok
+
 func finish(n: Node) -> void:
 	n.free()
 	await process_frame
@@ -50,7 +56,7 @@ func run() -> void:
 	n.player.position=Vector2(2036,630)
 	await settle(n)
 	var t:=bear(n)
-	if not expect(n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and is_instance_valid(t.actor),"both real scenes and original bear"):
+	if not require_check(n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and is_instance_valid(t.actor),"both real scenes and original bear"):
 		await finish(n); return
 	t.actor.position=Vector2(2036,566)
 	t.actor.reset_physics_interpolation()
@@ -67,7 +73,7 @@ func run() -> void:
 			crossed=true
 			break
 		await physics_frame
-	if not expect(crossed and t.region==&"forest" and t.home==home,"native AI crosses without changing home"):
+	if not require_check(crossed and t.region==&"forest" and t.home==home,"native AI crosses without changing home"):
 		await finish(n); return
 	var visitor:Vector2=t.actor.position
 	var original_actor:Node=t.actor
@@ -76,12 +82,12 @@ func run() -> void:
 	# physical scene remains loaded. No AI ticks during this manipulation.
 	n.player.position=Vector2(2036,850)
 	await settle(n)
-	if not expect(not n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and is_instance_valid(original_actor) and t.actor==original_actor,"unload home retains visitor"):
+	if not require_check(not n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and is_instance_valid(original_actor) and t.actor==original_actor,"unload home retains visitor"):
 		await finish(n); return
 	expect(t.position==visitor and count_bears(n,home)==1,"visitor location and identity retained")
 	var saved:Dictionary=n._snapshot.capture(n)
 	var valid:Dictionary=n._snapshot.validate(saved)
-	if not expect(valid.ok,"legal cross-region snapshot "+str(valid.get("error",""))):
+	if not require_check(valid.ok,"legal cross-region snapshot "+str(valid.get("error",""))):
 		await finish(n); return
 	var invalid:=saved.duplicate(true)
 	for record in invalid.combat.threats:
@@ -91,7 +97,7 @@ func run() -> void:
 	expect(not n._snapshot.validate(invalid).ok,"unbounded foreign position refused")
 	n=await roundtrip(n,"seam-canonical-visitor")
 	t=bear(n)
-	if not expect(n.load_result.ok and n._snapshot.capture(n)==saved and is_instance_valid(t.actor),"exact visitor restored"):
+	if not require_check(n.load_result.ok and n._snapshot.capture(n)==saved and is_instance_valid(t.actor),"exact visitor restored"):
 		await finish(n); return
 	expect(not n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and count_bears(n,home)==1 and t.actor.position==visitor,"restore physical scene without duplicate home actor")
 	# Evict the physical scene itself and then load it again; the same
@@ -101,7 +107,7 @@ func run() -> void:
 	n.stream.ensure_region(&"hollow")
 	await physics_frame
 	await physics_frame
-	if not expect(is_instance_valid(t.actor) and t.actor.position==visitor and count_bears(n,home)==1,"physical reload materializes one visitor"):
+	if not require_check(is_instance_valid(t.actor) and t.actor.position==visitor and count_bears(n,home)==1,"physical reload materializes one visitor"):
 		await finish(n); return
 	n.player.position=visitor+Vector2(0,24)
 	n.player.reset_physics_interpolation()
