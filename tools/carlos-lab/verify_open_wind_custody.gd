@@ -53,7 +53,9 @@ func run() -> void:
 	for region in n.stream.definitions:
 		expect(Combat.position_region(&"forest",region.bounds.get_center())==region.id,"authoritative region bounds "+str(region.id))
 	expect(Combat.position_region(&"forest",Vector2(-1,306))==&"" and Combat.position_region(&"forest",Vector2(10,800))==&"","no fallback outside authored terrain")
-	n.player.position=Vector2(2036,630)
+	# Allow the whole actor body to clear the seam before evicting its
+	# home, so the temporary gate never appears through the initial body.
+	n.player.position=Vector2(2036,660)
 	await settle(n)
 	var t:=bear(n)
 	if not require_check(n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and is_instance_valid(t.actor),"both real scenes and original bear"):
@@ -69,7 +71,7 @@ func run() -> void:
 	var crossed:=false
 	for i in range(180):
 		n.combat._tick_threat(t,t.actor,DT)
-		if t.actor.position.y>580.0:
+		if t.actor.position.y>610.0:
 			crossed=true
 			break
 		await physics_frame
@@ -130,4 +132,43 @@ func run() -> void:
 	n.lifecycle.advance(due,n.player.position)
 	expect(n.lifecycle.state.lives[ID].generation==1 and n.trade.player[&"hide"]==before+1 and n.world_audit().valid,"repeat advance cannot duplicate")
 	report={"visitor":[visitor.x,visitor.y],"home":[home.x,home.y],"generation":n.lifecycle.state.lives[ID].generation,"xp":n.progression.state.total_xp,"hide_gained":n.trade.player[&"hide"]-before}
+	# Fork the verified live visitor snapshot into an independent scenario.
+	# Do not alter the already verified death/reward/renewal state above.
+	n.free()
+	await process_frame
+	n=game(saved)
+	await verify_wait_return(n,home,visitor)
 	await finish(n)
+
+func verify_wait_return(n: Node,home: Vector2,visitor: Vector2) -> void:
+	var t:=bear(n)
+	if not require_check(n.load_result.ok and is_instance_valid(t.actor) and not n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow"),"return fixture resumes with home absent"):
+		return
+	var actor:Node=t.actor
+	var hp:int=n.player.hp
+	var stayed_loaded:=true
+	var last_y:float=actor.position.y
+	var waiting_y:=last_y
+	for i in range(120):
+		n.combat._tick_threat(t,t.actor,DT)
+		stayed_loaded=stayed_loaded and t.actor==actor and actor.position.y>=576.0 and n.stream.contains_loaded_point(actor.position)
+		if i==60: waiting_y=actor.position.y
+		await physics_frame
+	last_y=actor.position.y
+	expect(stayed_loaded and last_y<visitor.y and last_y>=576.0,"visitor approaches but never enters missing home")
+	expect(absf(last_y-waiting_y)<0.1 and not t.engaged and not n.combat.ranged_alerts.has(ID),"waits at temporary gate after disengaging")
+	expect(n.player.hp==hp and count_bears(n,home)==1 and t.hp==9 and n.world_audit().valid,"waiting retains one live wounded actor without damage or rewards")
+	# Restore the neighborhood through the ordinary player-driven prefetch
+	# path, not ensure_region(), which would evict the visitor's scene.
+	n.player.position=Vector2(2036,700)
+	if not require_check(await settle(n) and n.stream.loaded.has(&"forest") and n.stream.loaded.has(&"hollow") and t.actor==actor,"ordinary prefetch restores home without replacing visitor"):
+		return
+	var ticks:=0
+	for i in range(360):
+		n.combat._tick_threat(t,t.actor,DT)
+		ticks+=1
+		if actor.position.distance_to(home)<3.0: break
+		await physics_frame
+	expect(actor.position.distance_to(home)<3.0 and not t.engaged and t.region==&"forest","native return completes after load")
+	expect(n.player.hp==hp and t.hp==9 and n.lifecycle.state.lives[ID].generation==0 and n.progression.state.total_xp==0 and count_bears(n,home)==1 and n.world_audit().valid,"return preserves health, life, rewards and world")
+	report["return_wait"]={"gate_y":last_y,"wait_ticks":120,"resume_ticks":ticks,"home_distance":actor.position.distance_to(home),"same_actor":t.actor==actor}
