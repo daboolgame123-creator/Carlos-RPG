@@ -144,13 +144,13 @@ func enable_warning_contrast() -> void:
 			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
-	return kind not in [&"goblin",&"guardian"] and not physical_archer and pursuit_phase==&""
+	return not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
 
 
 func _ready() -> void:
 	role = ROLE_WOLF
 	super._ready()
-	if kind==&"goblin":
+	if GoblinTactics.is_melee_kind(kind):
 		# Two brief high-contrast impact marks, independent of cave lighting
 		# and outside the HP strip. No added lights, hitbox or physics motion.
 		_stagger_cue=Node2D.new()
@@ -221,7 +221,7 @@ func _draw() -> void:
 	match kind:
 		&"slime":
 			_draw_slime()
-		&"goblin", &"archer", &"armored":
+		&"goblin", &"goblin_veteran", &"archer", &"armored":
 			_draw_goblin()
 		&"bear":
 			_draw_bear()
@@ -256,7 +256,7 @@ func _draw_warning(canvas: Node2D = null) -> void:
 		var other := Vector2.from_angle(angle + half) * warning_range
 		painter.draw_line(Vector2.ZERO, edge, Color(glow, 0.42), 1.0)
 		painter.draw_line(Vector2.ZERO, other, Color(glow, 0.42), 1.0)
-	if kind == &"goblin" or (kind == &"guardian" and warning_cone >= 0.94):
+	if GoblinTactics.is_melee_kind(kind) or (kind == &"guardian" and warning_cone >= 0.94):
 		painter.draw_dashed_line(Vector2.ZERO, _warn_aim * warning_range, color, 2.0, 5.0)
 	elif kind == &"slime":
 		var inner := warning_range * lerpf(0.45, 0.88, progress)
@@ -288,7 +288,7 @@ func _draw_stagger_cue() -> void:
 		_stagger_cue.draw_colored_polygon(inner,Color("#ffe09a"))
 
 func goblin_pose() -> Dictionary:
-	if kind!=&"goblin": return Pose.sample(Pose.IDLE,facing,0.0)
+	if not GoblinTactics.is_melee_kind(kind): return Pose.sample(Pose.IDLE,facing,0.0)
 	if stagger_remaining>0.0:
 		var pose:=Pose.sample(Pose.IDLE,facing,0.0)
 		var weight:=smoothstep(0.0,0.16,stagger_remaining)
@@ -329,12 +329,12 @@ func goblin_pose() -> Dictionary:
 
 func render_goblin_pose() -> Dictionary:
 	var pose:=goblin_pose()
-	if kind==&"goblin": pose.angle+=hit_feedback.sword_lean()
+	if GoblinTactics.is_melee_kind(kind): pose.angle+=hit_feedback.sword_lean()
 	return pose
 
 func _draw_goblin() -> void:
 	var pose:=render_goblin_pose()
-	if kind==&"goblin": body_transform(pose.body,pose.angle,pose.scale)
+	if GoblinTactics.is_melee_kind(kind): body_transform(pose.body,pose.angle,pose.scale)
 	elif physical_archer:
 		var bow_pose:=archer_pose()
 		body_transform(bow_pose.body,bow_pose.angle,bow_pose.scale)
@@ -344,7 +344,8 @@ func _draw_goblin() -> void:
 	else: body_transform()
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var green := _flash_color(Color("#91aa62"))
-	var coat := _flash_color(Color("#75588a"))
+	var veteran:=kind==GoblinTactics.VETERAN_KIND
+	var coat := _flash_color(Color("#a05240") if veteran else Color("#75588a"))
 	var side := -1.0 if facing.x < 0.0 else 1.0
 	_pix(-6, -25, 13, 18, OUTLINE)
 	_pix(-8, -23, 17, 5, green.darkened(0.22))
@@ -352,6 +353,11 @@ func _draw_goblin() -> void:
 	_pix(-4, -25, 9, 7, green)
 	_pix(-4, -17, 9, 9, coat)
 	_pix(-4, -9, 9, 2, Color("#cb9d63"))
+	if veteran:
+		# Cloth, not armor or a new collision shape. Preserve the club tell.
+		_pix(-5,-26,11,2,Color("#c28a4e"))
+		_pix(-6,-18,4,8,coat.darkened(0.38))
+		_pix(-5,-18,2,7,Color("#d4ad6b"))
 	_pix(-5, -7, 4, 7 + phase, OUTLINE)
 	if physical_archer and archer_pose().kick:
 		var foot: Vector2=archer_pose().foot
@@ -387,7 +393,7 @@ func _draw_goblin() -> void:
 	# Goblin hand and club follow the same locked threat direction.
 	var inverse:=Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()
 	var arm: Vector2=(inverse*pose.hand).round()
-	if kind==&"goblin" and pose.action==Pose.GUARD:
+	if GoblinTactics.is_melee_kind(kind) and pose.action==Pose.GUARD:
 		var support: Vector2=(inverse*pose.support_hand).round()
 		draw_line(Vector2(-4*side,-15),support,OUTLINE,6.0)
 		draw_line(Vector2(-4*side,-15),support,coat,4.0)
@@ -399,12 +405,12 @@ func _draw_goblin() -> void:
 	draw_rect(Rect2(-3,-2,17,4),OUTLINE)
 	draw_rect(Rect2(-2,-1,14,2),Color("#be8a56"))
 	draw_rect(Rect2(9,-3,8,6),Color("#e5dcce"))
-	if kind==&"goblin" and pose.action==Pose.GUARD:
+	if GoblinTactics.is_melee_kind(kind) and pose.action==Pose.GUARD:
 		# Glint on the held metal, stronger only on actual mitigated contact.
 		draw_rect(Rect2(10,-3,5,1),Color("#d2edff"))
 		if hit_feedback.kind==&"armor":
 			draw_rect(Rect2(12,-4,4,2),Color("#f0ffff"))
-	elif kind==&"goblin" and pose.action==&"goblin_stagger":
+	elif GoblinTactics.is_melee_kind(kind) and pose.action==&"goblin_stagger":
 		# The lowered club and hunched pose are the main cue. Two small
 		# warm chips distinguish the actual break from ordinary recoil.
 		draw_rect(Rect2(12,-3,3,2),AMBER)
@@ -584,6 +590,8 @@ func _draw_corpse() -> void:
 			tone = Color("#588d73")
 		&"goblin":
 			tone = Color("#7a6886")
+		&"goblin_veteran":
+			tone = Color("#a05240")
 		&"bear":
 			tone = Color("#88634e")
 	_pix(-13, -5, 26, 7, OUTLINE)
