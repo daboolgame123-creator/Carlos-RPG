@@ -92,6 +92,15 @@ func region_at(point: Vector2) -> Resource:
 			return region
 	return definitions[0]
 
+# Unlike region_at(), this check never falls back to oak outside the
+# authored world. Committed swept motion may enter only mounted terrain;
+# ordinary collision still enforces walls and temporary streaming gates.
+func contains_loaded_point(point: Vector2) -> bool:
+	for region in _all_definitions:
+		if loaded.has(region.id) and region.bounds.has_point(point):
+			return true
+	return false
+
 func atlas_regions() -> Array:
 	var result: Array = []
 	for region in definitions:
