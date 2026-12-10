@@ -144,7 +144,7 @@ func enable_warning_contrast() -> void:
 			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
-	return kind not in [&"wolf",&"archer"] and not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
+	return kind not in [&"wolf",&"archer",&"slime",&"bear",&"armored"] and not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
 
 
 func _ready() -> void:
@@ -337,8 +337,49 @@ func _draw_wolf() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_health()
 
+# Ordinary attacks only. The committed heavy pursuit has its own
+# established presentation; do not let the ordinary strike mask it.
+func ordinary_body_cue() -> Dictionary:
+	var phase: StringName=&"idle"
+	var aim:=facing
+	var amount:=0.0
+	if hp>0 and pursuit_phase==&"":
+		if _warn_time>0.0:
+			phase=&"prepare"
+			aim=_warn_aim
+			amount=lerpf(0.36,1.0,smoothstep(0.0,1.0,clampf(1.0-_warn_time/maxf(0.001,_warn_duration),0.0,1.0)))
+		elif swing>0.0:
+			phase=&"strike"
+			aim=attack_facing
+			amount=clampf(swing/0.24,0.0,1.0)
+	if aim.is_zero_approx(): aim=Vector2.RIGHT
+	return {"phase":phase,"aim":aim,"amount":amount}
+
+func slime_cue_pose() -> Dictionary:
+	var cue:=ordinary_body_cue()
+	var t: float=cue.amount
+	cue.scale=Vector2(1.0+0.22*t,1.0-0.34*t) if cue.phase==&"prepare" else Vector2(1.0-0.10*t,1.0+0.20*t)
+	return cue
+
+func bear_cue_pose() -> Dictionary:
+	var cue:=ordinary_body_cue()
+	var t: float=cue.amount
+	var d: Vector2=cue.aim
+	cue.body=-d*3.0*t+Vector2(0,2.0*t) if cue.phase==&"prepare" else d*3.0*t
+	cue.paw=Vector2(14,-12-12*t) if cue.phase==&"prepare" else Vector2(15+9*t,-8)
+	return cue
+
+func armored_cue_pose() -> Dictionary:
+	var cue:=ordinary_body_cue()
+	var t: float=cue.amount
+	var d: Vector2=cue.aim
+	cue.body=-d*2.5*t+Vector2(0,2.0*t) if cue.phase==&"prepare" else d*3.0*t
+	cue.shield=d*(lerpf(10.0,5.0,t) if cue.phase==&"prepare" else lerpf(10.0,17.0,t))+Vector2(0,lerpf(-8.0,-19.0,t) if cue.phase==&"prepare" else -12.0)
+	return cue
+
 func _draw_slime() -> void:
-	body_transform()
+	var cue:=slime_cue_pose()
+	body_transform(Vector2.ZERO,0.0,cue.scale)
 	var lift := 2 if moving and stride < 12.0 else 0
 	var green := _flash_color(Color("#63ad82"))
 	_pix(-11, -12 - lift, 22, 12, OUTLINE)
@@ -349,6 +390,12 @@ func _draw_slime() -> void:
 	_pix(-5, -8 - lift, 2, 2, OUTLINE)
 	_pix(4, -8 - lift, 2, 2, OUTLINE)
 	_pix(-12, -3, 24, 4, green.darkened(0.17))
+	if cue.phase==&"prepare":
+		# Light inside the compressed body, not an expanding ground ring.
+		_pix(-5,-12,10,5,Color("#386748"))
+		_pix(-4,-12,8,4,Color("#e4e59a") if float(cue.amount)<0.82 else Color("#fff1bc"))
+	elif cue.phase==&"strike":
+		_pix(-7,-11,14,4,Color("#b8e6a3"))
 
 
 func _draw_stagger_cue() -> void:
@@ -415,6 +462,9 @@ func _draw_goblin() -> void:
 	elif kind==&"armored" and pursuit_phase!=&"":
 		var lean:= -0.12*pursuit_progress if pursuit_phase==&"load" else (0.18 if pursuit_phase==&"rush" else 0.10*(1.0-pursuit_progress))
 		body_transform(facing*lean*12.0,lean*facing.x,Vector2(1.0,1.0-absf(lean)*0.6))
+	elif kind==&"armored":
+		var cue:=armored_cue_pose()
+		body_transform(cue.body,0.0)
 	else: body_transform()
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
 	var green := _flash_color(Color("#91aa62"))
@@ -454,9 +504,24 @@ func _draw_goblin() -> void:
 			shield_height=-11.0
 		elif pursuit_phase==&"recover": shield_offset=lerpf(15.0,10.0,pursuit_progress)
 		var shield:=facing*shield_offset+Vector2(0,shield_height)
+		var cue:=armored_cue_pose()
+		var ordinary: bool=cue.phase!=&"idle"
+		if ordinary:
+			shield=cue.shield
+			# Use the actual equipped shield as the striking surface;
+			# no new weapon or guard window is granted.
+			var shoulder:=Vector2(4*side,-15)
+			draw_line(shoulder,shield,OUTLINE,6.0)
+			draw_line(shoulder,shield,Color("#798a93"),4.0)
 		draw_circle(shield,6.0,Color("#b9a46a") if guarding or pursuit_phase in [&"load",&"rush"] else Color("#68716c"))
 		if pursuit_phase==&"load":
 			draw_rect(Rect2(shield.round()+Vector2(-2,-2),Vector2(4,3)),AMBER if pursuit_progress<0.72 else DANGER)
+		elif ordinary:
+			var edge: Vector2=shield+cue.aim*4.0
+			var along: Vector2=cue.aim.orthogonal()*4.0
+			var metal:=AMBER if cue.phase==&"prepare" and float(cue.amount)<0.82 else DANGER
+			draw_line(edge-along,edge+along,OUTLINE,4.0)
+			draw_line(edge-along,edge+along,metal,2.0)
 		return
 	if kind == &"archer":
 		# Shared physical bow drawing, NOT shared cave AI. The exterior
@@ -642,7 +707,15 @@ func _draw_bear() -> void:
 	var side := -1.0 if facing.x < 0.0 else 1.0
 	var crouch:=pursuit_progress if pursuit_phase==&"load" else (0.30*(1.0-pursuit_progress) if pursuit_phase==&"recover" else 0.0)
 	var thrust:=1.0 if pursuit_phase==&"rush" else 0.0
-	body_transform(-facing*4.0*crouch+facing*4.0*thrust+Vector2(0,5.0*crouch),side*(0.10*thrust-0.12*crouch),Vector2(side*(1.0+0.12*thrust),1.0-0.23*crouch))
+	var cue:=bear_cue_pose()
+	var ordinary: bool=cue.phase!=&"idle"
+	if ordinary:
+		var aim: Vector2=cue.aim
+		side=-1.0 if aim.x<0.0 else 1.0
+		var weight: float=cue.amount
+		body_transform(cue.body,side*(-0.14*weight if cue.phase==&"prepare" else 0.12*weight),Vector2(side,1.0+0.12*weight if cue.phase==&"prepare" else 1.0))
+	else:
+		body_transform(-facing*4.0*crouch+facing*4.0*thrust+Vector2(0,5.0*crouch),side*(0.10*thrust-0.12*crouch),Vector2(side*(1.0+0.12*thrust),1.0-0.23*crouch))
 	_pix(-19, -21 - bob, 32, 19, OUTLINE)
 	_pix(-16, -24 - bob, 27, 17, brown.darkened(0.12))
 	_pix(-14, -22 - bob, 23, 9, brown)
@@ -656,6 +729,13 @@ func _draw_bear() -> void:
 	_pix(13, -20, 2, 2, OUTLINE)
 	_pix(21, -15, 2, 3, OUTLINE)
 	if pursuit_phase==&"load": _pix(13,-20,3,2,AMBER if pursuit_progress<0.72 else DANGER)
+	if ordinary:
+		var paw: Vector2=cue.paw
+		draw_line(Vector2(5,-13),paw,OUTLINE,9.0)
+		draw_line(Vector2(5,-13),paw,brown,6.0)
+		draw_rect(Rect2(paw.round()-Vector2(3,3),Vector2(7,6)),brown.darkened(0.18))
+		for claw in range(3):
+			_pix(paw.x+3,paw.y-3+2*claw,3,1,Color("#f1d7a7"))
 	draw_set_transform(Vector2.ZERO)
 
 
