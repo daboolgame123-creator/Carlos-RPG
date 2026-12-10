@@ -144,7 +144,7 @@ func enable_warning_contrast() -> void:
 			_warning_overlay.draw_polyline(PackedVector2Array([pose.tip_a,pose.bow,pose.tip_b]),Color(1.0,0.17,0.12,0.32),8.0))
 
 func uses_ground_warning() -> bool:
-	return not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
+	return kind!=&"wolf" and not GoblinTactics.is_melee_kind(kind) and kind!=&"guardian" and not physical_archer and pursuit_phase==&""
 
 
 func _ready() -> void:
@@ -262,6 +262,80 @@ func _draw_warning(canvas: Node2D = null) -> void:
 		var inner := warning_range * lerpf(0.45, 0.88, progress)
 		painter.draw_arc(Vector2.ZERO, inner, 0.0, TAU, 20, Color(glow, 0.8), 1.0)
 
+
+# Body-only telegraph. Derive from the already saved native warning and
+# strike clocks, never a second gameplay clock or synthetic attack state.
+func wolf_cue_pose() -> Dictionary:
+	var heading: Vector2=facing
+	var phase: StringName=&"idle"
+	var amount:=0.0
+	if hp>0 and _warn_time>0.0:
+		phase=&"prepare"
+		heading=_warn_aim
+		amount=lerpf(0.5,1.0,clampf(1.0-_warn_time/maxf(_warn_duration,0.001),0.0,1.0))
+	elif hp>0 and swing>0.0:
+		phase=&"strike"
+		heading=attack_facing
+		amount=clampf(swing/0.24,0.0,1.0)
+	if heading.is_zero_approx(): heading=Vector2.RIGHT
+	var side:= -1.0 if heading.x<0.0 else 1.0
+	var origin:=Vector2.ZERO
+	var scale_value:=Vector2(side,1.0)
+	var head_drop:=0.0
+	if phase==&"prepare":
+		origin=Vector2(-heading.x*3.0*amount,2.0*amount)
+		scale_value=Vector2(side*(1.0-0.12*amount),1.0-0.20*amount)
+		head_drop=3.0*amount
+	elif phase==&"strike":
+		origin=Vector2(heading.x*4.0*amount,-2.0*amount)
+		scale_value=Vector2(side*(1.0+0.12*amount),1.0-0.04*amount)
+		head_drop=-amount
+	return {"phase":phase,"aim":heading,"amount":amount,"origin":origin,"scale":scale_value,"head_drop":head_drop}
+
+func _draw_wolf() -> void:
+	var cue:=wolf_cue_pose()
+	if cue.phase==&"idle":
+		super._draw_wolf()
+		return
+	# Native silhouette, crouched hindquarters, lowered jaw and raised
+	# hackles before a bite. Accents stay on the body, no ground geometry.
+	var fur:=hit_color(Color("#b7aeb6"))
+	var outline:=Color("#383141")
+	var t: float=cue.amount
+	var drop: float=cue.head_drop
+	var preparing: bool=cue.phase==&"prepare"
+	_pix(-13,-3,26,6,Color("#13192389"))
+	body_transform(cue.origin,0.0,cue.scale)
+	_pix(-15,-13,27,11,outline)
+	_pix(-13,-16,23,11,fur.darkened(0.22))
+	_pix(-11,-15,20,5,fur)
+	if preparing:
+		_pix(-10,-18,4,4,fur)
+		_pix(-5,-20,4,5,fur)
+		_pix(0,-18,4,4,fur)
+		_pix(-12,-7,6,5,Color("#736879"))
+		_pix(-8,-3,6,3,outline)
+		_pix(4,-7,5,5,Color("#736879"))
+		_pix(7,-3,6,3,outline)
+		_pix(-19,-19,7,4,fur.darkened(0.25))
+	else:
+		_pix(-13,-7,6,5,Color("#736879"))
+		_pix(-16,-3,6,3,outline)
+		_pix(6,-7,5,5,Color("#736879"))
+		_pix(11,-3,6,3,outline)
+		_pix(-19,-14,7,4,fur.darkened(0.25))
+	_pix(7,-18+drop,10,11,outline)
+	_pix(8,-21+drop,3,5,fur)
+	_pix(14,-21+drop,3,5,fur)
+	_pix(9,-17+drop,8,6,fur)
+	_pix(14,-14+drop,7,4,Color("#d0bdaf"))
+	_pix(19,-14+drop,2,2,outline)
+	_pix(14,-17+drop,2,2,AMBER if preparing and t<0.82 else DANGER)
+	# Two bright teeth under the snout distinguish a loaded bite.
+	_pix(16,-10+drop,2,2,Color("#f2e7d2"))
+	_pix(19,-10+drop,2,2,Color("#f2e7d2"))
+	draw_set_transform(Vector2.ZERO)
+	_draw_health()
 
 func _draw_slime() -> void:
 	body_transform()
