@@ -136,6 +136,7 @@ func capture(game: Node) -> Dictionary:
 	if not game.combat.hammer_stuns.is_empty(): extensions[&"hammer_stuns"]=game.combat.hammer_stuns.duplicate()
 	if not game.combat.spear_bleeds.is_empty(): extensions[&"spear_bleeds"]=game.combat.spear_bleeds.duplicate()
 	if not game.combat.ranged_alerts.is_empty(): extensions[&"ranged_alerts"]=game.combat.ranged_alerts.duplicate()
+	if not game.combat.pursuit_memory.is_empty(): extensions[&"pursuit_memory"]=game.combat.pursuit_memory.duplicate(true)
 	extensions[&"mount"] = game.mount.state.duplicate()
 	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
@@ -237,6 +238,10 @@ func validate(state: Dictionary) -> Dictionary:
 		var guild_alert_data: Variant=state.extensions.get(&"guild",{})
 		if not guild_alert_data is Dictionary or not guild_alert_data.get("enemy_ai",{}) is Dictionary: return _bad("SNAPSHOT_RANGED_ALERTS_INVALID")
 		if not Combat.valid_ranged_alerts(state.extensions[&"ranged_alerts"],all_threats,guild_alert_data.get("enemy_ai",{})): return _bad("SNAPSHOT_RANGED_ALERTS_INVALID")
+	if state.extensions.has(&"pursuit_memory"):
+		var guild_memory_data: Variant=state.extensions.get(&"guild",{})
+		if not guild_memory_data is Dictionary or not guild_memory_data.get("enemy_ai",{}) is Dictionary: return _bad("SNAPSHOT_PURSUIT_MEMORY_INVALID")
+		if not Combat.valid_pursuit_memory(state.extensions[&"pursuit_memory"],all_threats,guild_memory_data.get("enemy_ai",{}),state.extensions.get(&"ranged_alerts",{})): return _bad("SNAPSHOT_PURSUIT_MEMORY_INVALID")
 	if state.extensions.has(&"spear_bleeds"):
 		if not preload("res://spear_action.gd").valid_bleeds(state.extensions[&"spear_bleeds"],all_threats):
 			return _bad("SNAPSHOT_SPEAR_BLEED_INVALID")
@@ -352,7 +357,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -409,7 +414,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -453,6 +458,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.hammer_stuns=state.extensions.get(&"hammer_stuns",{}).duplicate()
 	game.combat.spear_bleeds=state.extensions.get(&"spear_bleeds",{}).duplicate()
 	game.combat.ranged_alerts=state.extensions.get(&"ranged_alerts",{}).duplicate()
+	game.combat.pursuit_memory.clear()
 	game._sprint_exhausted=false
 	game._special_pending=false
 	game._guard_pending=false
@@ -603,6 +609,10 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._update_inventory()
 	game._progression_changed()
 	game._update_context(false)
+	# Bind only after region restoration and claim synchronization. Older
+	# saves have no memory; terrain relocation invalidates old observations.
+	if recovered.moves==0:
+		game.combat.pursuit_memory=state.extensions.get(&"pursuit_memory",{}).duplicate(true)
 	if recovered.moves>0:
 		game.hud.notify("تغيرت بعض التضاريس؛ أُعيد وضع الكائنات المتأثرة على اليابسة بأمان.")
 	return {"ok": true, "error": ""}
