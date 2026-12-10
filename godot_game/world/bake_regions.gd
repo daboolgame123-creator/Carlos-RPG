@@ -1,12 +1,17 @@
 extends SceneTree
 
-# Run from the project directory with Godot 4.7.2:
-# godot --headless --path . --script res://world/bake_regions.gd
+# Legacy closed-world painter and shared deterministic scene writer.
+# For the open-world product use tools/bake-open-world.ps1. Direct legacy
+# baking is explicit, to avoid accidentally restoring the old walls.
 const Design = preload("res://world/region_design.gd")
 const Wind = preload("res://world/wind_plateau_design.gd")
 
 
 func _initialize() -> void:
+	if not "--legacy-closed-world" in OS.get_cmdline_user_args():
+		push_error("Closed-world bake is legacy only; use tools/bake-open-world.ps1 for the current world")
+		quit(2)
+		return
 	var design := Design.new()
 	var only_connections: bool="--wind-connections" in OS.get_cmdline_user_args()
 	# A full rebake must retain the new live portals.
