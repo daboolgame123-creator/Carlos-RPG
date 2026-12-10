@@ -24,6 +24,7 @@ func setup(spec: Dictionary) -> Node:
 	expect(not t.is_empty() and t.kind==spec.kind and t.hp==Combat.SPECIES[spec.kind].hp,"native target "+str(spec.kind))
 	if t.is_empty(): return n
 	n.stream.ensure_region(t.region)
+	await physics_frame; await physics_frame
 	# Establish a legal initial side-by-side pose using the actual terrain.
 	# This is fixture setup only, followed by normal input/world ticks.
 	var circle:=CircleShape2D.new()
@@ -64,7 +65,9 @@ func cue_check(spec: Dictionary,t: Dictionary) -> void:
 		match spec.kind:
 			&"slime": expect(pose.scale.x>1.0 and pose.scale.y<1.0 and pose.scale.y>=0.65,"compressed slime")
 			&"bear": expect(pose.paw.y<-12.0 and pose.body.is_finite(),"raised claw")
-			&"armored": expect(pose.shield.is_finite() and pose.shield.y<-8.0 and pose.body.is_finite(),"loaded shield")
+			&"armored":
+				var expected: Vector2=pose.aim*lerpf(10.0,5.0,float(pose.amount))+Vector2(0,lerpf(-8.0,-19.0,float(pose.amount)))
+				expect(pose.shield.is_finite() and pose.shield.is_equal_approx(expected) and pose.body.is_finite(),"loaded shield along native aim")
 	elif phase==&"strike":
 		expect(pose.aim==a.attack_facing,"native impact direction")
 		match spec.kind:
