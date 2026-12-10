@@ -787,7 +787,7 @@ func _advance_hammer_leap(delta: float) -> void:
 		var point:=player.global_position+motion
 		if not same_space(point,player.global_position): break
 		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
-		if stream!=null and stream.region_at(point).id!=stream.region_at(player.global_position).id: break
+		if stream!=null and not stream.contains_loaded_point(point): break
 		if player.test_move(player.global_transform,motion): break
 		player.move_and_collide(motion)
 		left-=amount
@@ -809,7 +809,7 @@ func _advance_dagger_approach(delta: float) -> void:
 		var point:=player.global_position+motion
 		if not same_space(point,player.global_position): break
 		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
-		if stream!=null and stream.region_at(point).id!=stream.region_at(player.global_position).id: break
+		if stream!=null and not stream.contains_loaded_point(point): break
 		if player.test_move(player.global_transform,motion): break
 		player.move_and_collide(motion)
 		left-=amount
