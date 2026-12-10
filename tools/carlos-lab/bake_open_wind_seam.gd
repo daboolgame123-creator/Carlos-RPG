@@ -513,7 +513,7 @@ func finish_river_joins(wind,willow,oak,forest) -> bool:
 	if forest.polygon_solids!=old_forest_water or willow.polygon_solids.slice(0,old_willow_polys.size())!=old_willow_polys or hollow.polygon_solids.slice(0,old_hollow_polys.size())!=old_hollow_polys:
 		push_error("Original water or natural obstacle geometry changed")
 		return false
-	if not _write_region("Hollow",hollow): return false
+	if not _write_region("Hollow",hollow,hollow.polygon_solids.size()-1): return false
 	print("CARLOS_FIVE_SEAMS_BAKE ",JSON.stringify({"open_joins":["wind-willow","wind-oak","oak-forest","willow-forest","forest-hollow"],"extra_removed_wall_rectangles":8,"extra_exterior_caps":5,"new_water_polygons":2,"original_water_geometry_preserved":true,"art":stats,"candidate_only":true}))
 	return true
 
@@ -598,7 +598,8 @@ func _initialize() -> void:
 		if not extend_safe_land_joins(wind,oak,willow):
 			quit(1)
 			return
-	if not _write_region("Wind",wind) or not _write_region("Willow",willow):
+	var willow_recovery: int=willow.polygon_solids.size()-1 if "--candidate-five-seams" in OS.get_cmdline_user_args() and "--candidate-three-seams" in OS.get_cmdline_user_args() else -1
+	if not _write_region("Wind",wind) or not _write_region("Willow",willow,willow_recovery):
 		quit(1)
 		return
 	print("CARLOS_OPEN_SEAM_BAKE ",JSON.stringify({"wind_before":original_wind,"wind_after_east_only":east_only_wind_count,"wind_after":wind.solids.size(),"willow_before":original_willow,"willow_after":willow.solids.size(),"open_span":560,"texture_edge_matches":576,"product_commit":false,"art_method":"world-space terrain material with preserved painter overlays","art":stats,"geometry_unchanged_after_open":true}))
