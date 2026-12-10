@@ -170,6 +170,9 @@ var extra_threats: Array[Dictionary] = [
 	_dormant(&"wind_ridge_bear", &"wind", &"bear", Vector2(990, -411)),
 	# WORLD-02C2B4: one early optional encounter, off both authored roads.
 	_dormant(&"wind_north_veteran", &"wind", &"goblin_veteran", Vector2(1300, -455)),
+	# WORLD-02C2C2: independently accounted optional forest pair.
+	_dormant(&"forest_south_wolf", &"forest", &"wolf", Vector2(1700, 470)),
+	_dormant(&"forest_south_goblin", &"forest", &"goblin", Vector2(1770, 480)),
 ]
 var _active_regions := {}
 var enemy_shots: Array[Dictionary] = []
