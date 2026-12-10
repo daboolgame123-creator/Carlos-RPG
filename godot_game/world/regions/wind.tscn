@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/regions/wind.png" id="1_map"]
 
@@ -17,20 +17,11 @@ size = Vector2(20, 10)
 [sub_resource type="RectangleShape2D" id="Rect_1536x8"]
 size = Vector2(1536, 8)
 
-[sub_resource type="RectangleShape2D" id="Rect_682x8"]
-size = Vector2(682, 8)
-
-[sub_resource type="RectangleShape2D" id="Rect_818x8"]
-size = Vector2(818, 8)
-
 [sub_resource type="RectangleShape2D" id="Rect_8x560"]
 size = Vector2(8, 560)
 
-[sub_resource type="RectangleShape2D" id="Rect_8x264"]
-size = Vector2(8, 264)
-
-[sub_resource type="RectangleShape2D" id="Rect_8x228"]
-size = Vector2(8, 228)
+[sub_resource type="RectangleShape2D" id="Rect_8x8"]
+size = Vector2(8, 8)
 
 [node name="Wind" type="Node2D"]
 z_index = -1
@@ -181,24 +172,12 @@ position = Vector2(768.0, 4.0)
 shape = SubResource("Rect_1536x8")
 
 [node name="Rect34" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(341.0, 572.0)
-shape = SubResource("Rect_682x8")
-
-[node name="Rect35" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(1127.0, 572.0)
-shape = SubResource("Rect_818x8")
-
-[node name="Rect36" type="CollisionShape2D" parent="TerrainColliders"]
 position = Vector2(4.0, 288.0)
 shape = SubResource("Rect_8x560")
 
-[node name="Rect37" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(1532.0, 140.0)
-shape = SubResource("Rect_8x264")
-
-[node name="Rect38" type="CollisionShape2D" parent="TerrainColliders"]
-position = Vector2(1532.0, 454.0)
-shape = SubResource("Rect_8x228")
+[node name="Rect35" type="CollisionShape2D" parent="TerrainColliders"]
+position = Vector2(4.0, 572.0)
+shape = SubResource("Rect_8x8")
 
 [node name="Polygon0" type="CollisionPolygon2D" parent="TerrainColliders"]
 polygon = PackedVector2Array(65.0, 67.0, 205.0, 18.0, 560.0, 6.0, 720.0, 47.0, 720.0, 65.0, 700.0, 104.0, 530.0, 122.0, 230.0, 146.0, 105.0, 138.0, 65.0, 85.0)
