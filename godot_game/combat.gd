@@ -1761,8 +1761,9 @@ func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionar
 		threat.step_clock=fposmod(threat.step_clock+delta,0.62)
 		speed=minf(90.0,offset.length()/maxf(delta,0.000001)) if threat.step_clock<0.21 else 0.0
 	var heading:=_ordinary_pursuit_heading(threat,actor,offset.normalized(),speed,delta) if offset.length()>2.0 else Vector2.ZERO
-	actor.show_guard(false)
-	actor.show_evade(-1.0)
+	if GoblinTactics.is_melee_kind(threat.kind):
+		actor.show_guard(false)
+		actor.show_evade(-1.0)
 	actor.drive(heading,speed,delta)
 	threat.position=actor.global_position
 	return true
@@ -2471,6 +2472,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 
 
 func _clear_attacks() -> void:
+	if player.hp<=0: pursuit_memory.clear()
 	if guard.timed_active():
 		guard.cancel()
 		player.show_sword_guard(false,Vector2.ZERO)
