@@ -1,0 +1,112 @@
+name: Carlos - WORLD-02C2B2 veteran contract
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2b2-veteran.yml'
+      - 'tools/carlos-lab/verify_veteran_goblin.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  veteran:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned editor and retrieve verified baseline
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'veteran-proof' | Out-Null
+          $base = 'ee14e133820dc4475a16cd3885e79a02eb1b77e7'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $old = Join-Path $env:RUNNER_TEMP 'carlos-verified-base'
+          git worktree add --detach $old $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tree = git -C $old rev-parse HEAD:godot_game
+          if ($LASTEXITCODE -ne 0 -or $tree -ne 'f4f033f6b6e45b9f5105710365c3ff47857ab8e2') { throw 'Unverified old product tree' }
+          "CARLOS_OLD_ROOT=$old" >> $env:GITHUB_ENV
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          $candidate = git rev-parse HEAD:godot_game
+          @{ commit=$env:GITHUB_SHA; old_commit=$base; old_tree=$tree; candidate_tree=$candidate; godot=$version } | ConvertTo-Json | Set-Content -LiteralPath 'veteran-proof/metadata.json' -Encoding utf8
+      - name: Generate real old saves and exercise independent type
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-veteran-isolated'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'veteran-proof'
+          $oldGame = Join-Path $env:CARLOS_OLD_ROOT 'godot_game'
+          $source = Join-Path $PWD 'tools/carlos-lab/verify_veteran_goblin.gd'
+          $temporary = 'lab_veteran_temporary.gd'
+          $candidateGame = Join-Path $PWD 'godot_game'
+          Copy-Item -LiteralPath $source -Destination (Join-Path $oldGame $temporary)
+          Copy-Item -LiteralPath $source -Destination (Join-Path $candidateGame $temporary)
+          function Invoke-Probe([string]$game,[string]$mode) {
+            & $env:GODOT_EDITOR --headless --path $game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out "$mode-import.log")
+            if ($LASTEXITCODE -ne 0) { throw "$mode import failed" }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path $game --script "res://$temporary" -- "--mode=$mode" "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out "$mode.log")
+            if ($LASTEXITCODE -ne 0) { throw "$mode failed" }
+            $m = Get-Content -Raw -LiteralPath (Join-Path $out "$mode.json") | ConvertFrom-Json
+            if ($m.mode -ne $mode -or $m.errors.Count -ne 0) { throw "$mode invalid manifest" }
+            if ($mode -eq 'candidate' -and ($m.rows.Count -ne 44 -or $m.old_saves.Count -ne 5)) { throw 'Incomplete candidate evidence' }
+            if ($mode -eq 'roster' -and $m.old_saves.Count -ne 5) { throw 'Incomplete migration evidence' }
+          }
+          $combat = Join-Path $candidateGame 'combat.gd'
+          $original = [IO.File]::ReadAllText($combat)
+          try {
+            Invoke-Probe $oldGame 'legacy'
+            Invoke-Probe $candidateGame 'candidate'
+            # Only this disposable CI copy receives a tenth roster entry.
+            # The coordinate is an existing tested main-road waypoint, NOT
+            # the future placement of a hostile optional encounter.
+            $marker = '_dormant(&"wind_ridge_bear", &"wind", &"bear", Vector2(990, -411)),'
+            if ([regex]::Matches($original,[regex]::Escape($marker)).Count -ne 1) { throw 'Roster anchor mismatch' }
+            $newline = [Environment]::NewLine
+            $patch = $marker + "`n`t" + '_dormant(&"lab_veteran_goblin", &"wind", &"goblin_veteran", Vector2(805, -176)),'
+            [IO.File]::WriteAllText($combat,$original.Replace($marker,$patch))
+            git diff -- godot_game/combat.gd | Set-Content -LiteralPath (Join-Path $out 'disposable-roster.diff') -Encoding utf8
+            Invoke-Probe $candidateGame 'roster'
+          } finally {
+            git restore --source=HEAD -- godot_game/combat.gd
+            if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+            Remove-Item -LiteralPath (Join-Path $candidateGame $temporary) -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath (Join-Path $candidateGame ($temporary+'.uid')) -Force -ErrorAction SilentlyContinue
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected product mutation in lab' }
+          }
+      - name: Existing combat, progression, saves and world regressions
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-veteran-regressions'
+          $out = Join-Path $PWD 'veteran-proof'
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'regression-import.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $suites = @('verify_saves','verify_guild','verify_goblin_poise','verify_goblin_utility','verify_goblin_pressure','verify_goblin_tactics','verify_integrated_spacing','verify_progression','verify_combat_balance','world/verify_wind_encounters','verify_world_speed','verify_player_guard','verify_cave')
+          $failed = @()
+          foreach ($suite in $suites) {
+            $name = $suite.Replace('/','-')
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$suite.gd" 2>&1 | Tee-Object -FilePath (Join-Path $out "$name.log")
+            if ($LASTEXITCODE -ne 0) { $failed += $suite }
+          }
+          if ($failed.Count -ne 0) { throw ($failed -join ', ') }
+          Write-Host "CARLOS_VETERAN_REGRESSION PASS suites=$($suites.Count) commit=$env:GITHUB_SHA"
+      - name: Retain all evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: carlos-world-02c2b2-veteran
+          path: veteran-proof/
+          retention-days: 7
+          if-no-files-found: error
