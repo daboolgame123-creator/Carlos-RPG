@@ -2,6 +2,7 @@ extends "res://verify_cave_guardian.gd"
 ## Real canonical bear, immutable identity and reward ledger. Controlled
 ## initial placement and one confirmed arrow-contact fixture only.
 ## The approach itself runs native AI against the real public crossing.
+const MonsterActor=preload("res://monster_actor.gd")
 const DT:=1.0/60.0
 const ID:=&"bear_ruins"
 var report: Dictionary={}
@@ -30,7 +31,7 @@ func settle(n: Node) -> bool:
 func count_bears(n: Node,home: Vector2) -> int:
 	var count:=0
 	for actor in n._actors.get_children():
-		if actor is preload("res://monster_actor.gd") and actor.kind==&"bear" and actor.home==home: count+=1
+		if actor is MonsterActor and actor.kind==&"bear" and actor.home==home: count+=1
 	return count
 
 func finish(n: Node) -> void:
