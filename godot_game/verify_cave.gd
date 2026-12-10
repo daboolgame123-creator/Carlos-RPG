@@ -5,6 +5,7 @@ const Store = preload("res://save_store.gd")
 const Codec = preload("res://save_codec.gd")
 const Routes = preload("res://horse_routes.gd")
 const Recovery = preload("res://recovery.gd")
+const Design = preload("res://world/region_design.gd")
 var checks := 0
 var errors: Array[String] = []
 var evidence := {}
@@ -53,6 +54,48 @@ func atlas_check(n: Node, inside: bool) -> void:
 		expect(n.atlas._map._world.end.x < Cave.ORIGIN.x,"surface atlas expanded to detached coordinates")
 	n.atlas.close()
 
+func _check_open_surface(surface: Image,closed: Image) -> void:
+	# The southern river continuation is the ONLY new polygon in hollow.
+	# Inspect the actual terrain metadata, not a regenerated candidate.
+	var basin:=PackedVector2Array()
+	var origin:=Vector2(1536,576)
+	var count:=0
+	for poly in Routes._recovery_water:
+		if Rect2(origin,Vector2(1536,576)).has_point(poly[1]):
+			count+=1
+			for p in poly: basin.append(p-origin)
+	expect(count==1 and basin.size()==9,"exact one tagged hollow basin")
+	# The new north transition is confined to rows 0..52, columns
+	# 10..1525, plus row zero where the old river edge is restored.
+	# Only the new basin may extend below that strip (one raster pixel
+	# around its polygon accounts for integer fill rounding).
+	var extent:=Rect2i(0,102,1536,474)
+	expect(surface.get_region(extent).get_data()==closed.get_region(extent).get_data(),"all terrain below north transition unchanged")
+	var escaped:=0
+	var basin_pixels:=0
+	var transition_pixels:=0
+	for y in range(102):
+		for x in range(1536):
+			var p:=Vector2i(x,y)
+			if surface.get_pixelv(p)==closed.get_pixelv(p): continue
+			if y==0 or (y<=52 and x>=10 and x<1526):
+				transition_pixels+=1
+				continue
+			var wet:=false
+			if basin.size()>=3 and x>=736 and x<=871:
+				wet=Geometry2D.is_point_in_polygon(Vector2(p),basin)
+				if not wet:
+					for i in range(basin.size()):
+						var near:=Geometry2D.get_closest_point_to_segment(Vector2(p),basin[i],basin[(i+1)%basin.size()])
+						if Vector2(p).distance_squared_to(near)<=2.0:
+							wet=true
+							break
+			if wet: basin_pixels+=1
+			else: escaped+=1
+	expect(escaped==0,"open world art escaped authorized river transition: "+str(escaped))
+	expect(basin_pixels>0 and transition_pixels>0,"new basin and seam visibly present")
+	evidence["open_surface"]={"outside_changed":escaped,"basin_pixels_below_strip":basin_pixels,"transition_pixels":transition_pixels,"unchanged_lower_rows":474}
+
 func run() -> void:
 	var n = game()
 	var surface := Image.load_from_file(ProjectSettings.globalize_path("res://assets/regions/hollow.png"))
@@ -61,9 +104,20 @@ func run() -> void:
 	# Former exposed floor/corridor/crystals now have opaque mountain material.
 	for point in [Vector2i(1064,168),Vector2i(1200,180),Vector2i(1307,146),Vector2i(1355,191),Vector2i(1120,220)]:
 		expect(surface.get_pixelv(point) != previous.get_pixelv(point) and surface.get_pixelv(point).a == 1.0,"old recess/crystal sample survived: "+str(point))
-	# The facade must not disturb the RNG-generated grove or neighboring content.
+	# Preserve the historical facade-only invariant against the original
+	# closed-world painter, and independently restrict WORLD-02C1 art to
+	# the precise new north transition and basin. Never exempt the cave.
+	var reference: Image=surface
+	if not Routes._recovery_water.is_empty():
+		var closed:=Design.new()
+		closed.paint_hollow()
+		reference=closed.image()
+		reference.convert(Image.FORMAT_RGBA8)
+		surface.convert(Image.FORMAT_RGBA8)
+		previous.convert(Image.FORMAT_RGBA8)
+		_check_open_surface(surface,reference)
 	for rect in [Rect2i(0,0,1536,48),Rect2i(0,48,885,246),Rect2i(1486,48,50,246),Rect2i(0,294,1536,282)]:
-		expect(surface.get_region(rect).get_data() == previous.get_region(rect).get_data(),"facade altered exterior terrain outside its bounds")
+		expect(reference.get_region(rect).get_data() == previous.get_region(rect).get_data(),"facade altered exterior terrain outside its bounds")
 	expect(n.stream.INTERIOR.bounds == Cave.BOUNDS,"interior definition mismatch")
 	expect(n.stream.definitions.map(func(r): return r.id) == [&"oak",&"forest",&"willow",&"hollow",&"wind"],"exterior region roster or cave isolation changed")
 	expect(Cave.contains_floor(Cave.ARRIVAL) and Cave.contains_floor(Cave.EXIT_POINT),"portal floor")
@@ -179,7 +233,7 @@ func run() -> void:
 		expect(original.load_result.ok and actual == expected,"authentic07A2 relocation changed unrelated state")
 		atlas_check(original,true)
 		original.free()
-	evidence={"checks":checks,"errors":errors,"godot":Engine.get_version_info().string}
+	evidence.merge({"checks":checks,"errors":errors,"godot":Engine.get_version_info().string},true)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="):
 			var folder := arg.trim_prefix("--output=")
