@@ -1,0 +1,172 @@
+name: Carlos - WORLD-02C2D cumulative Windows playtest
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2d-playtest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verified-playtest:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify exact C5 tested product and historical source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REF -ne 'refs/heads/feature/godot-world-02c2-balance') { throw 'Only the isolated balance branch may export' }
+          New-Item -ItemType Directory -Force -Path 'balance-playtest-proof' | Out-Null
+          $verified = '189e3b51a111ccb855f3a6c979f0beee46e4f10f'
+          $bases = @{ released='ee14e133820dc4475a16cd3885e79a02eb1b77e7'; b4='e6e2ee52cec321c59d7f60aa562c1fb64310679c' }
+          git fetch --no-tags --depth=1 origin $verified
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tree = git rev-parse HEAD:godot_game
+          $tested = git rev-parse "${verified}:godot_game"
+          if ($LASTEXITCODE -ne 0 -or $tree -ne $tested) { throw 'Product differs from C5 verified by run 48544890511' }
+          foreach ($tag in @('released','b4')) {
+            $sha = $bases[$tag]
+            git fetch --no-tags --depth=1 origin $sha
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $old = Join-Path $env:RUNNER_TEMP "balance-history-$tag"
+            git worktree add --detach $old $sha
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((git -C $old rev-parse HEAD) -ne $sha) { throw 'Wrong history' }
+            if ($tag -eq 'released' -and (git -C $old rev-parse HEAD:godot_game) -ne 'f4f033f6b6e45b9f5105710365c3ff47857ab8e2') { throw 'Wrong released tree' }
+          }
+          "BALANCE_TREE=$tree" >> $env:GITHUB_ENV
+          @{ commit=$env:GITHUB_SHA; tree=$tree; verified_commit=$verified; verified_run=48544890511; verified_regression_groups=42; history=$bases } | ConvertTo-Json -Depth 5 | Set-Content 'balance-playtest-proof/metadata.json' -Encoding utf8
+      - name: Install pinned Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+      - name: Repeat ten historical save restores and canonical encounter checks
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-balance-migration'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'balance-playtest-proof'
+          $game = Join-Path $PWD 'godot_game'
+          $migration = 'lab_group_migration.gd'
+          $site = 'lab_group_canonical.gd'
+          $source = Join-Path $PWD 'tools/carlos-lab/verify_group_migration.gd'
+          try {
+            foreach ($tag in @('released','b4')) {
+              $old = Join-Path $env:RUNNER_TEMP "balance-history-$tag/godot_game"
+              Copy-Item -LiteralPath $source -Destination (Join-Path $old $migration)
+              & $env:GODOT_EDITOR --headless --path $old --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out "$tag-import.log")
+              if ($LASTEXITCODE -ne 0) { throw "$tag import failed" }
+              & $env:GODOT_EDITOR --headless --fixed-fps 60 --path $old --script "res://$migration" -- '--mode=generate' "--source=$tag" "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out "$tag-old-saves.log")
+              if ($LASTEXITCODE -ne 0) { throw "$tag save generation failed" }
+            }
+            Copy-Item -LiteralPath $source -Destination (Join-Path $game $migration)
+            Copy-Item -LiteralPath 'tools/carlos-lab/verify_group_canonical.gd' -Destination (Join-Path $game $site)
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$migration" -- '--mode=migrate' "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'migration.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Historical migration failed' }
+            $migrationLine = (Select-String -LiteralPath (Join-Path $out 'migration.log') -Pattern 'CARLOS_GROUP_MIGRATION ' | Select-Object -Last 1).Line
+            if (-not $migrationLine) { throw 'Missing migration proof' }
+            $m = ($migrationLine -replace '^.*CARLOS_GROUP_MIGRATION ','') | ConvertFrom-Json
+            if ($m.fixtures -ne 10 -or $m.errors.Count -ne 0 -or @($m.restores | Where-Object parity -eq $true).Count -ne 10) { throw 'Incomplete historical restores' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$site" -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'group.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Canonical group gate failed' }
+            $siteResult = Get-Content -Raw -LiteralPath (Join-Path $out 'group-site.json') | ConvertFrom-Json
+            if ($siteResult.errors.Count -ne 0 -or $siteResult.reports.Count -ne 5 -or $siteResult.disk.Count -ne 4) { throw 'Incomplete group proof' }
+            Write-Host "CARLOS_BALANCE_SAVE_GATE PASS restores=10 migration_checks=$($m.checks) group_checks=$($siteResult.checks)"
+          } finally {
+            foreach ($name in @($migration,$site)) {
+              Remove-Item -LiteralPath (Join-Path $game $name) -Force -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath (Join-Path $game ($name+'.uid')) -Force -ErrorAction SilentlyContinue
+            }
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected product mutation' }
+          }
+      - name: Install pinned Windows template in isolated export profile
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-balance-export-user'
+          $zip = Join-Path $env:RUNNER_TEMP 'balance-templates.tpz'
+          $staging = Join-Path $env:RUNNER_TEMP 'balance-template'
+          $templateDir = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
+          New-Item -ItemType Directory -Force -Path $staging,$templateDir | Out-Null
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar.exe -xf $zip -C $staging templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$staging/templates/windows_release_x86_64.exe" $templateDir
+      - name: Download the exact installed WORLD-02C1 release
+        uses: actions/download-artifact@v4
+        with:
+          name: Carlos-WORLD-02C1-Windows-Verified
+          run-id: 48508001554
+          github-token: ${{ github.token }}
+          path: previous-playtest
+      - name: Export verify and update previous executable without touching saves
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-balance-export-user'
+          $install = Join-Path $env:RUNNER_TEMP 'Carlos-balance-install'
+          $game = Join-Path $install 'Game'
+          $old = @(Get-ChildItem -LiteralPath 'previous-playtest' -Recurse -File -Filter 'Carlos-RPG.exe')
+          if ($old.Count -ne 1) { throw 'Prior verified executable missing or ambiguous' }
+          $priorHash = '09c2c4e5655472ae38a654942b21cb299e86f828fbc3139466ff2a71f8b95a38'
+          if ((Get-FileHash -LiteralPath $old[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $priorHash) { throw 'Prior executable checksum mismatch' }
+          New-Item -ItemType Directory -Force -Path $game | Out-Null
+          Copy-Item -LiteralPath $old[0].FullName -Destination (Join-Path $game 'Carlos-RPG.exe')
+          # Real old saves made by the exact previous build, isolated from user data.
+          $legacy = Join-Path $env:RUNNER_TEMP 'Carlos-balance-migration/CarlosRPG/saves/tests'
+          $saves = Join-Path $env:APPDATA 'CarlosRPG/saves'
+          New-Item -ItemType Directory -Force -Path $saves | Out-Null
+          Copy-Item -LiteralPath (Join-Path $legacy 'group-released-paid/world.carlos') -Destination (Join-Path $saves 'world.carlos')
+          Copy-Item -LiteralPath (Join-Path $legacy 'group-released-wounded/world.carlos') -Destination (Join-Path $saves 'world.backup.carlos')
+          $saveHashes = @{}
+          foreach ($file in @('world.carlos','world.backup.carlos')) { $saveHashes[$file]=(Get-FileHash -LiteralPath (Join-Path $saves $file) -Algorithm SHA256).Hash }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File godot_game/tools/update-local.ps1 -GodotEditor $env:GODOT_EDITOR -InstallRoot $install -SkipShortcut 2>&1 | Tee-Object -FilePath 'balance-playtest-proof/update.log'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath 'balance-playtest-proof/update.log' -SimpleMatch 'CARLOS_VERIFY PASS' -Quiet)) { throw 'Export verification marker absent' }
+          $exe = Join-Path $game 'Carlos-RPG.exe'
+          $backup = Join-Path $install 'Previous/Carlos-RPG.exe'
+          if ((Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash.ToLowerInvariant() -ne $priorHash) { throw 'Old executable backup mismatch' }
+          foreach ($file in @('world.carlos','world.backup.carlos')) {
+            if ((Get-FileHash -LiteralPath (Join-Path $saves $file) -Algorithm SHA256).Hash -ne $saveHashes[$file]) { throw "Updater changed isolated save $file" }
+          }
+          git diff --exit-code -- godot_game
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked product mutation' }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $package = Join-Path $PWD 'balance-playtest-package'
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item -LiteralPath $exe -Destination $package
+          Copy-Item -LiteralPath 'godot_game/tools/install-local.ps1' -Destination $package
+          @{ commit=$env:GITHUB_SHA; game_tree=$env:BALANCE_TREE; verified_c5='189e3b51a111ccb855f3a6c979f0beee46e4f10f'; verified_c5_run=48544890511; godot='4.7.2-stable'; run=$env:GITHUB_RUN_ID; executable='Carlos-RPG.exe'; sha256=$hash; local_verify='PASS'; prior_executable_sha256=$priorHash; prior_executable_backup='PASS'; old_save_bytes='PASS'; historical_restores=10; candidate_only=$true } | ConvertTo-Json | Set-Content "$package/BUILD.json" -Encoding utf8
+          "$hash  Carlos-RPG.exe" | Set-Content "$package/SHA256SUMS.txt" -Encoding ascii
+          Copy-Item "$package/BUILD.json" 'balance-playtest-proof/BUILD.json'
+          Write-Host "CARLOS_BALANCE_UPDATE PASS source=$env:GITHUB_SHA sha256=$hash backup=PASS saves=PASS"
+      - name: Retain verified Windows candidate
+        uses: actions/upload-artifact@v6
+        with:
+          name: Carlos-WORLD-02C2-Windows-Verified
+          path: balance-playtest-package/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Retain diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: carlos-world-02c2d-playtest-proof
+          path: balance-playtest-proof/
+          retention-days: 14
+          if-no-files-found: error
