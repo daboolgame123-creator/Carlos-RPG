@@ -2012,10 +2012,21 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 	if to_home.length_squared() > 0.2:
 		var heading:=to_home.normalized()
 		var travel_speed:=minf(speed,to_home.length()/delta)
+		# A visitor may outlive the loading window of its home. Move
+		# directly toward home while the approach is clear, then rest
+		# at the temporary gate instead of searching sideways along it.
+		# Ordinary obstacle avoidance resumes when the home is mounted.
+		var stream: Variant=_world_stream()
+		var waiting_for_home: bool=stream!=null and threat.region!=Cave.REGION_ID and not stream.loaded.has(threat.region)
+		if waiting_for_home:
+			var motion:=heading*travel_speed*delta
+			if not _terrain_allowed(threat,actor.global_position+motion) or actor.test_move(actor.global_transform,motion):
+				heading=Vector2.ZERO
+				travel_speed=0.0
 		# Extended pursuit may finish beyond the old patrol radius.
 		# Return using the same bounded collision-aware alternative
 		# steps, without using the cleared alert to keep chasing.
-		if actor.global_position.distance_to(threat.home)>float(SPECIES[threat.kind].leash):
+		elif actor.global_position.distance_to(threat.home)>float(SPECIES[threat.kind].leash):
 			var toward_home:=heading
 			heading=Vector2.ZERO
 			for candidate in [toward_home,toward_home.rotated(PI*0.25),toward_home.rotated(-PI*0.25),toward_home.orthogonal(),-toward_home.orthogonal()]:
