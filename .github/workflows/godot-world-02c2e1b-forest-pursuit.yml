@@ -1,0 +1,77 @@
+name: Carlos - WORLD-02C2E1b native forest pursuit
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2e1b-forest-pursuit.yml'
+      - 'tools/carlos-lab/verify_forest_pursuit.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pin installed gameplay and Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = '348b7f829d1257bc10f2e57241f5dc9b1d4cad65'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $changed = @(git diff --name-only $base HEAD -- godot_game)
+          if ($LASTEXITCODE -ne 0 -or @($changed | Where-Object { $_ -ne 'godot_game/AGENTS.md' }).Count -ne 0) { throw 'Native diagnosis must preserve installed gameplay' }
+          New-Item -ItemType Directory -Force -Path 'forest-pursuit-proof' | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          @{ commit=$env:GITHUB_SHA; reference=$base; changed=$changed; godot=$version } | ConvertTo-Json -Depth 5 | Set-Content 'forest-pursuit-proof/metadata.json' -Encoding utf8
+      - name: Actual forest routes and rendered loss frames
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-forest-pursuit'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'forest-pursuit-proof'
+          $lab = 'godot_game/lab_forest_pursuit.gd'
+          try {
+            Copy-Item -LiteralPath 'tools/carlos-lab/verify_forest_pursuit.gd' -Destination $lab
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://lab_forest_pursuit.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'trace.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic failed' }
+            & $env:GODOT_EDITOR --windowed --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --fixed-fps 60 --path godot_game --script res://lab_forest_pursuit.gd -- "--output=$out" '--visual' 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Native rendered diagnostic failed' }
+            $trace = Get-Content -Raw -LiteralPath (Join-Path $out 'forest-pursuit-trace.json') | ConvertFrom-Json
+            $visual = Get-Content -Raw -LiteralPath (Join-Path $out 'forest-pursuit-visual.json') | ConvertFrom-Json
+            foreach ($result in @($trace,$visual)) {
+              if ($result.cases.Count -ne 8 -or $result.errors.Count -ne 0 -or $result.affected.Count -ne 2) { throw 'Native proof incomplete' }
+            }
+            if ($visual.stills.Count -ne 2) { throw 'Missing native frames' }
+            foreach ($shot in $visual.stills) {
+              $file = Join-Path $out ($shot.tag+'.png')
+              if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $shot.sha256) { throw 'Still hash mismatch' }
+            }
+            Write-Host "CARLOS_FOREST_E1B PASS trace_checks=$($trace.checks) visual_checks=$($visual.checks) native_reproductions=$($trace.reproduced_cases) affected=$($trace.affected -join ',') commit=$env:GITHUB_SHA"
+          } finally {
+            Remove-Item -LiteralPath $lab -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath ($lab+'.uid') -Force -ErrorAction SilentlyContinue
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected product mutation' }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-world-02c2e1b-forest-pursuit
+          path: forest-pursuit-proof/
+          retention-days: 14
+          if-no-files-found: error
