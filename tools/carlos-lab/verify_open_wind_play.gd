@@ -53,6 +53,20 @@ func leg(n: Node, target: Vector2, sprint: bool, mode: String) -> bool:
 	legs.append({"mode":mode,"ticks":metrics.frames-ticks,"distance":distance,"from":[start.x,start.y],"to":[n.player.position.x,n.player.position.y],"region":str(n.current_region),"reached":reached,"mounted":n.player.mounted,"stamina_before":initial_stamina,"stamina_after":n.combat.resources.state.stamina})
 	return reached
 
+func diff_values(a: Variant, b: Variant, key: String, out: Array[String]) -> void:
+	if out.size()>=40 or a==b: return
+	if a is Dictionary and b is Dictionary:
+		for k in a:
+			if not b.has(k): out.append(key+"/"+str(k)+": missing after")
+			else: diff_values(a[k],b[k],key+"/"+str(k),out)
+		for k in b:
+			if not a.has(k): out.append(key+"/"+str(k)+": added after")
+	elif a is Array and b is Array and a.size()==b.size():
+		for i in range(a.size()):
+			diff_values(a[i],b[i],key+"/"+str(i),out)
+	else:
+		out.append(key+": "+str(a).left(140)+" -> "+str(b).left(140))
+
 func roundtrip(n: Node, name: String) -> Node:
 	release_controls()
 	n._update_context()
@@ -65,7 +79,11 @@ func roundtrip(n: Node, name: String) -> Node:
 	n.free()
 	await process_frame
 	var next:=game(readback.state)
-	expect(next.load_result.ok and next._snapshot.capture(next)==saved,name+" exact restore")
+	var restored:Dictionary=next._snapshot.capture(next)
+	var differences:Array[String]=[]
+	diff_values(saved,restored,"",differences)
+	print("CARLOS_OPEN_SEAM_RESTORE_DIFF ",JSON.stringify({"case":name,"load_ok":next.load_result.ok,"differences":differences}))
+	expect(next.load_result.ok and restored==saved,name+" exact restore")
 	expect(next.current_region==&"willow" and next.world_audit().valid,name+" region and world audit")
 	await settle(next)
 	return next
