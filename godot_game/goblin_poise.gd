@@ -3,6 +3,7 @@ extends RefCounted
 ## ordinary sword hits on living unclaimed melee goblins enter this pilot.
 ## One light hit builds pressure; a second within the window or a finisher
 ## breaks balance. Damage and hit feedback are never suppressed by poise.
+const Tactics=preload("res://goblin_tactics.gd")
 const BUILD:=&"build"
 const STAGGER:=&"stagger"
 const RESIST:=&"resist"
@@ -59,7 +60,7 @@ static func valid(data: Variant,threats: Array) -> bool:
 			if candidate.id==id:
 				threat=candidate
 				break
-		if threat.is_empty() or threat.kind!=&"goblin" or threat.hp<=0 or threat.pose.is_empty(): return false
+		if threat.is_empty() or not Tactics.is_melee_kind(threat.kind) or threat.hp<=0 or threat.pose.is_empty(): return false
 		var entry: Variant=data[id]
 		if not entry is Dictionary or entry.size()!=2 or not entry.has("phase") or not entry.has("time"): return false
 		if entry.phase not in [BUILD,STAGGER,RESIST] or not entry.phase is StringName or typeof(entry.time) not in [TYPE_INT,TYPE_FLOAT]: return false
