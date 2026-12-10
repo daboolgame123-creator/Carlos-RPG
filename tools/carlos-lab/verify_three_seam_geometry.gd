@@ -1,6 +1,7 @@
 extends "res://world/verify_regions.gd"
 ## All inherited map, road, resident and texture checks stay active.
-## Only the three deliberately opened shared edges have new expectations.
+## Only deliberately opened shared edges have new expectations.
+var five: bool="--candidate-five-seams" in OS.get_cmdline_user_args()
 
 func _check_boundaries(bounds: Rect2) -> void:
 	for x in range(int(bounds.position.x) + 12, int(bounds.end.x) - 12, 8):
@@ -8,7 +9,7 @@ func _check_boundaries(bounds: Rect2) -> void:
 			var north: bool = y == 0 and absi(x - 2436) <= 18
 			var south: bool = y == 576 and absi(x - 2036) <= 18
 			var wind_south: bool = y == 0 and absi(x - 700) <= 18
-			var opened: bool = y == 0 and x > 0 and x < 1536
+			var opened: bool = (y == 0 and x > 0 and x < 1536) or (five and x > 1536 and (y == 0 or y == 576))
 			if not opened and not north and not south and not wind_south:
 				_expect_blocked("horizontal boundary", Vector2(x, y))
 	for y in range(int(bounds.position.y) + 12, int(bounds.end.y) - 12, 8):
@@ -42,11 +43,27 @@ func _check_obstacles() -> void:
 		_expect_blocked("continuous west exterior cap",point)
 	# The two river-adjacent joins are deliberately still sealed outside
 	# their public roads. Never change the existing water polygons here.
-	_expect_blocked("deferred north join",Vector2(2400,0))
-	_expect_blocked("deferred south join",Vector2(2100,576))
+	if five:
+		_check_final_joins()
+	else:
+		_expect_blocked("deferred north join",Vector2(2400,0))
+		_expect_blocked("deferred south join",Vector2(2100,576))
 	_expect_blocked("north river",Vector2(2236,12))
 	_expect_blocked("south river",Vector2(2336,565))
 	for x: int in [64,250,480,700,960,1100,1500]:
 		_clear("wind-oak free land "+str(x),PackedVector2Array([Vector2(x,-26),Vector2(x,26)]))
 	for y: int in [96,180,244,306,376,480]:
 		_clear("oak-forest free land "+str(y),PackedVector2Array([Vector2(1510,y),Vector2(1562,y)]))
+
+func _check_final_joins() -> void:
+	for x: int in [1600,1786,2016,2136,2356,2436,2596,2726,3000]:
+		_clear("willow-forest free land "+str(x),PackedVector2Array([Vector2(x,-26),Vector2(x,26)]))
+	for x: int in [1600,1786,1936,2036,2136,2226,2506,2586,2766,3000]:
+		_clear("forest-hollow free land "+str(x),PackedVector2Array([Vector2(x,550),Vector2(x,602)]))
+	# Both old river mouths and the new water basins block the same disc.
+	for p: Vector2 in [Vector2(2236,-45),Vector2(2236,-25),Vector2(2236,0),Vector2(2236,12),Vector2(2336,565),Vector2(2336,576),Vector2(2336,600),Vector2(2336,640)]:
+		_expect_blocked("continuous natural water",p)
+	for p: Vector2 in [Vector2(3072,-12),Vector2(3072,-4),Vector2(3072,0),Vector2(3072,4),Vector2(3072,12),Vector2(3072,572),Vector2(3072,576),Vector2(3072,580),Vector2(1536,580),Vector2(1536,588),Vector2(1532,576)]:
+		_expect_blocked("continuous outer boundary at junction",p)
+	_clear("four-way diagonal northwest-southeast",PackedVector2Array([Vector2(1510,-26),Vector2(1562,26)]))
+	_clear("four-way diagonal northeast-southwest",PackedVector2Array([Vector2(1562,-26),Vector2(1510,26)]))
