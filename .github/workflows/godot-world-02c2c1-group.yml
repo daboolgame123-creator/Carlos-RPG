@@ -1,0 +1,91 @@
+name: Carlos - WORLD-02C2C1 group pilot
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2c1-group.yml'
+      - 'tools/carlos-lab/verify_group_pilot.gd'
+      - 'tools/carlos-lab/verify_group_site.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  group:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify B4 product tree and install pinned Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'group-proof' | Out-Null
+          git fetch --no-tags --depth=1 origin e6e2ee52cec321c59d7f60aa562c1fb64310679c
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $verified = git rev-parse 'e6e2ee52cec321c59d7f60aa562c1fb64310679c:godot_game'
+          $tree = git rev-parse HEAD:godot_game
+          if ($LASTEXITCODE -ne 0 -or $verified -ne $tree) { throw 'Verified B4 product tree changed' }
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          @{ commit=$env:GITHUB_SHA; verified_b4='e6e2ee52cec321c59d7f60aa562c1fb64310679c'; product_tree=$tree; godot=$version } | ConvertTo-Json | Set-Content -LiteralPath 'group-proof/metadata.json' -Encoding utf8
+      - name: Physical group matrix and disposable native site
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-group-pilot'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'group-proof'
+          $game = Join-Path $PWD 'godot_game'
+          $combat = Join-Path $game 'combat.gd'
+          $original = [IO.File]::ReadAllText($combat)
+          $temps = @('lab_group_pilot.gd','lab_group_site.gd')
+          Copy-Item -LiteralPath 'tools/carlos-lab/verify_group_pilot.gd' -Destination (Join-Path $game $temps[0])
+          Copy-Item -LiteralPath 'tools/carlos-lab/verify_group_site.gd' -Destination (Join-Path $game $temps[1])
+          $failures = @()
+          try {
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://lab_group_pilot.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'group.log')
+            if ($LASTEXITCODE -ne 0) { $failures += 'group matrix' }
+            $marker = '_dormant(&"wind_north_veteran", &"wind", &"goblin_veteran", Vector2(1300, -455)),'
+            if ([regex]::Matches($original,[regex]::Escape($marker)).Count -ne 1) { throw 'Roster anchor mismatch' }
+            $patch = $marker + "`n`t" + '_dormant(&"lab_forest_wolf", &"forest", &"wolf", Vector2(1700, 470)),' + "`n`t" + '_dormant(&"lab_forest_goblin", &"forest", &"goblin", Vector2(1770, 480)),'
+            [IO.File]::WriteAllText($combat,$original.Replace($marker,$patch))
+            git diff -- godot_game/combat.gd | Set-Content -LiteralPath (Join-Path $out 'disposable-roster.diff') -Encoding utf8
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'site-import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Site import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://lab_group_site.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'site.log')
+            if ($LASTEXITCODE -ne 0) { $failures += 'native site' }
+          } finally {
+            git restore --source=HEAD -- godot_game/combat.gd
+            if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+            foreach ($name in $temps) {
+              Remove-Item -LiteralPath (Join-Path $game $name) -Force -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath (Join-Path $game ($name+'.uid')) -Force -ErrorAction SilentlyContinue
+            }
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected product mutation' }
+          }
+          if ($failures.Count -ne 0) { throw ($failures -join '; ') }
+          $group = Get-Content -Raw -LiteralPath (Join-Path $out 'group.json') | ConvertFrom-Json
+          $site = Get-Content -Raw -LiteralPath (Join-Path $out 'group-site.json') | ConvertFrom-Json
+          if ($group.errors.Count -ne 0 -or $group.rows.Count -ne 30 -or $site.errors.Count -ne 0 -or $site.reports.Count -ne 5) { throw 'Incomplete diagnostic evidence' }
+          $proof = @{ commit=$env:GITHUB_SHA; group_checks=$group.checks; rows=$group.rows.Count; site_checks=$site.checks; site_reports=$site.reports.Count; product_unchanged=$true; placement_approved=$false }
+          $proof | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
+          Write-Host ('CARLOS_GROUP_PILOT_PASS ' + ($proof | ConvertTo-Json -Depth 6 -Compress))
+      - name: Retain pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: carlos-world-02c2c1-group
+          path: group-proof/
+          retention-days: 7
+          if-no-files-found: error
