@@ -34,8 +34,8 @@ static func attack_scores(previous: float,distance: float,health: float,closing_
 	var counter: bool=opening and distance<=Tactics.FOLLOW_REACH and previous!=Tactics.LEGACY and previous!=Tactics.RUSH and not Tactics.defended(previous)
 	return {QUICK:clampf(q,0.0,1.0) if distance<=46.0 else 0.0,HEAVY:clampf(h,0.0,1.0),COUNTER:0.97 if counter else 0.0}
 
-static func pursuit_scores(previous: float,distance: float,closing_speed: float,path_clear: bool) -> Dictionary:
-	var eligible: bool=previous!=Tactics.RUSH and distance>=56.0 and distance<=96.0 and closing_speed< -24.0 and path_clear
+static func pursuit_scores(previous: float,distance: float,closing_speed: float,path_clear: bool,kind: StringName=&"goblin") -> Dictionary:
+	var eligible: bool=previous!=Tactics.RUSH and distance>=56.0 and distance<=96.0 and Tactics.rush_pressure(kind,closing_speed) and path_clear
 	return {PRESS:0.60,RUSH:0.92 if eligible else 0.0}
 
 static func chain_scores(eligible: bool) -> Dictionary:
