@@ -86,6 +86,10 @@ const TERRITORIES := {
 	&"wind": Rect2(0, -576, 1536, 576),
 	&"rock_cave": Cave.BOUNDS,
 }
+# Villages have no native hostile roster but are real exterior terrain.
+# These two bounds complement the existing immutable home territories.
+const VILLAGE_TERRITORIES := {&"oak":Rect2(0,0,1536,576),&"willow":Rect2(1536,-576,1536,576)}
+const REGION_IDS: Array[StringName]=[&"oak",&"forest",&"willow",&"hollow",&"wind",Cave.REGION_ID]
 const SPECIES := {
 	&"wolf": {"name": "ذئب", "loot": &"hide", "hp": 6, "radius": 8.0, "speed": 90.0,
 		"detect": 114.0, "leash": 150.0, "reach": 26.0, "cone": 0.47, "tell": 0.28,
@@ -192,12 +196,45 @@ func _ready() -> void:
 	_enemy_view.draw.connect(_draw_enemy_shots)
 
 
+# Home identity never changes. The physical position, not the home
+# identifier, decides which exterior scene owns a currently visible actor.
+static func position_region(home_region: StringName, point: Vector2) -> StringName:
+	if home_region==Cave.REGION_ID:
+		return Cave.REGION_ID if Cave.BOUNDS.has_point(point) else &""
+	for id in TERRITORIES:
+		if id!=Cave.REGION_ID and TERRITORIES[id].has_point(point): return id
+	for id in VILLAGE_TERRITORIES:
+		if VILLAGE_TERRITORIES[id].has_point(point): return id
+	return &""
+
+# Plain-value contract, also used by the threaded save validator.
+# Old legal home positions remain legal. A visiting exterior threat
+# must remain within the maximum existing ranged response distance.
+static func valid_threat_position(threat: Dictionary) -> bool:
+	var point: Vector2=threat.position
+	if not point.is_finite(): return false
+	if TERRITORIES[threat.region].has_point(point): return true
+	return threat.region!=Cave.REGION_ID and position_region(threat.region,point)!=&"" and point.distance_to(threat.home)<=RANGED_RESPONSE_RADIUS+1.0
+
+func _world_stream() -> Variant:
+	var scene:=get_parent()
+	return scene.get("stream") if scene!=null else null
+
+func _terrain_allowed(threat: Dictionary, point: Vector2) -> bool:
+	if threat.region==Cave.REGION_ID: return TERRITORIES[threat.region].has_point(point)
+	var stream: Variant=_world_stream()
+	# Standalone combat arenas retain their explicit territory fixtures.
+	if stream==null: return TERRITORIES[threat.region].has_point(point)
+	return position_region(threat.region,point)!=&"" and stream.contains_loaded_point(point)
+
 func set_region_active(id: StringName, active: bool) -> void:
 	_active_regions[id] = active
 	for threat in all_threats():
-		if threat.region != id:
-			continue
 		var actor: MonsterActor = threat.actor
+		var point: Vector2=actor.global_position if is_instance_valid(actor) else threat.position
+		var physical: StringName=position_region(threat.region,point) if _world_stream()!=null else threat.region
+		if physical!=id:
+			continue
 		if active and not is_instance_valid(actor) and (lifecycle == null or lifecycle.spawned(threat.id)):
 			_spawn(threat)
 		elif not active and is_instance_valid(actor):
@@ -1260,7 +1297,7 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 	for candidate in GoblinTactics.directions(intent,facing,threat.step_clock):
 		var motion:=candidate*speed*delta
 		var destination:=actor.global_position+motion
-		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat): continue
+		if not _terrain_allowed(threat,destination) or destination.distance_to(threat.home)>movement_leash(threat): continue
 		if threat.region==Cave.REGION_ID and ranged_alerts.has(threat.id) and not Cave.contains_floor(destination): continue
 		if actor.test_move(actor.global_transform,motion): continue
 		heading=candidate
@@ -1275,7 +1312,7 @@ func _move_goblin(threat: Dictionary, actor: MonsterActor, facing: Vector2, dist
 
 func _goblin_path_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
 	var end:=actor.global_position+motion
-	if not TERRITORIES[threat.region].has_point(end) or end.distance_to(threat.home)>movement_leash(threat): return false
+	if not _terrain_allowed(threat,end) or end.distance_to(threat.home)>movement_leash(threat): return false
 	if threat.region==Cave.REGION_ID and not Cave.contains_floor(end): return false
 	if actor.test_move(actor.global_transform,motion): return false
 	# Monster feet collide with terrain, not the player's body. Avoid
@@ -1424,7 +1461,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(threat.step_clock,previous_cooldown,threat.cooldown)
 		var movement:=heading*travel
 		var destination:=actor.global_position+movement
-		if not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat) or actor.test_move(actor.global_transform,movement):
+		if not _terrain_allowed(threat,destination) or destination.distance_to(threat.home)>movement_leash(threat) or actor.test_move(actor.global_transform,movement):
 			travel=0.0
 		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
 		actor.facing=threat.aim
@@ -1613,7 +1650,7 @@ func _test_passive_enemy(threat: Dictionary,actor: MonsterActor,delta: float) ->
 	var offset:=target-actor.global_position
 	var distance:=offset.length()
 	var detection: float=response_radius(threat) if threat.engaged else base.detect
-	if not same_space(target,actor.global_position) or target.distance_to(threat.home)>base.leash or not TERRITORIES[threat.region].has_point(target) or distance>detection or _blocked(actor.global_position,target):
+	if not same_space(target,actor.global_position) or target.distance_to(threat.home)>base.leash or not _terrain_allowed(threat,target) or distance>detection or _blocked(actor.global_position,target):
 		_return_home(threat,actor,base.speed,delta)
 		return
 	threat.engaged=true
@@ -1643,11 +1680,11 @@ func movement_leash(threat: Dictionary) -> float:
 func _response_target(threat: Dictionary,actor: MonsterActor,target: Vector2) -> bool:
 	if not same_space(target,actor.global_position): return false
 	if target.distance_to(threat.home)>response_radius(threat): return false
-	# Adjacent exterior regions are not invisible walls for awareness.
-	# A monster's feet still remain inside its own loaded territory.
+	# Physical geometry and loaded terrain, not the immutable home ID,
+	# determine local exterior awareness. Keep the original ranged radius.
 	if ranged_alerts.has(threat.id):
-		return target.distance_to(actor.global_position)<=RANGED_RESPONSE_RADIUS
-	return TERRITORIES[threat.region].has_point(target)
+		return target.distance_to(actor.global_position)<=RANGED_RESPONSE_RADIUS and (_world_stream()==null or _terrain_allowed(threat,target))
+	return _terrain_allowed(threat,target)
 
 func _ranged_approach_speed(threat: Dictionary,distance: float,ordinary: float) -> float:
 	if not ranged_alerts.has(threat.id) or not RANGED_APPROACH_SPEEDS.has(threat.kind) or ordinary<=0.0: return ordinary
@@ -1661,7 +1698,7 @@ func _ranged_attack_reach(threat: Dictionary,ordinary: float) -> float:
 
 func _ranged_step_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
 	var end:=actor.global_position+motion
-	return TERRITORIES[threat.region].has_point(end) and end.distance_to(threat.home)<=movement_leash(threat) and (threat.region!=Cave.REGION_ID or Cave.contains_floor(end)) and not actor.test_move(actor.global_transform,motion)
+	return _terrain_allowed(threat,end) and end.distance_to(threat.home)<=movement_leash(threat) and (threat.region!=Cave.REGION_ID or Cave.contains_floor(end)) and not actor.test_move(actor.global_transform,motion)
 
 func _ranged_heading(threat: Dictionary,actor: MonsterActor,heading: Vector2,speed: float,delta: float) -> Vector2:
 	if heading.is_zero_approx() or speed<=0.0: return Vector2.ZERO
@@ -1838,7 +1875,7 @@ func _tick_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionary
 				stopped=true
 		var motion:=heading*amount
 		var destination:=actor.global_position+motion
-		var blocked: bool=not TERRITORIES[threat.region].has_point(destination) or destination.distance_to(threat.home)>movement_leash(threat) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(destination)) or actor.test_move(actor.global_transform,motion)
+		var blocked: bool=not _terrain_allowed(threat,destination) or destination.distance_to(threat.home)>movement_leash(threat) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(destination)) or actor.test_move(actor.global_transform,motion)
 		if blocked: amount=0.0
 		if not blocked and _try_spear_intercept(threat,actor,motion,delta,float(attack.cooldown)): return false
 		actor.drive(heading if amount>0.0 else Vector2.ZERO,amount/maxf(delta,HeavyPursuit.EPS),delta)
@@ -1869,6 +1906,9 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 	var clearance := aim.dot(player.global_position - actor.global_position) - actor.body_radius - 7.0
 	var speed := clampf(clearance / delta, 0.0, 138.0)
 	if ranged_alerts.has(threat.id) and not _ranged_step_clear(threat,actor,aim*speed*delta): speed=0.0
+	elif _world_stream()!=null and threat.region!=Cave.REGION_ID:
+		var next:=actor.global_position+aim*speed*delta
+		if not _terrain_allowed(threat,next) or (position_region(threat.region,next)!=threat.region and next.distance_to(threat.home)>movement_leash(threat)): speed=0.0
 	if _try_spear_intercept(threat,actor,aim*speed*delta,delta,float(profile.cooldown)): return false
 	actor.drive(aim if speed > 0.0 else Vector2.ZERO, speed, delta)
 	threat.position = actor.global_position
@@ -1922,8 +1962,7 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 		heading=_ranged_heading(threat,actor,heading,speed,delta)
 	else:
 		var destination := actor.global_position + heading * speed * delta
-		var territory: Rect2 = TERRITORIES[threat.region]
-		if not territory.has_point(destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
+		if not _terrain_allowed(threat,destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 			heading = Vector2.ZERO
 	actor.drive(heading, speed, delta)
 	if speed>ordinary: actor.running=actor.moving
@@ -1934,8 +1973,7 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 func _can_retreat(threat: Dictionary, actor: MonsterActor, facing: Vector2, delta: float) -> bool:
 	var motion: Vector2 = -facing * SPECIES[&"archer"].speed * delta
 	var destination := actor.global_position + motion
-	var territory: Rect2 = TERRITORIES[threat.region]
-	return territory.has_point(destination) and destination.distance_to(threat.home) <= movement_leash(threat) \
+	return _terrain_allowed(threat,destination) and destination.distance_to(threat.home) <= movement_leash(threat) \
 		and not actor.test_move(actor.global_transform, motion)
 
 func sync_weapon_view() -> void:
@@ -1983,9 +2021,10 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 			for candidate in [toward_home,toward_home.rotated(PI*0.25),toward_home.rotated(-PI*0.25),toward_home.orthogonal(),-toward_home.orthogonal()]:
 				var motion: Vector2=candidate*travel_speed*delta
 				var end:=actor.global_position+motion
-				if not TERRITORIES[threat.region].has_point(end) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(end)) or actor.test_move(actor.global_transform,motion): continue
+				if not _terrain_allowed(threat,end) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(end)) or actor.test_move(actor.global_transform,motion): continue
 				heading=candidate
 				break
+		if _world_stream()!=null and threat.region!=Cave.REGION_ID and not _terrain_allowed(threat,actor.global_position+heading*travel_speed*delta): heading=Vector2.ZERO
 		actor.drive(heading,travel_speed,delta)
 	elif actor.moving or actor.flash > 0.0 or actor.swing > 0.0:
 		actor.drive(Vector2.ZERO, 0.0, delta)
@@ -2065,7 +2104,7 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 		var travel:=minf(left,SwordSweep.STEP)
 		var motion:=unit*travel
 		var point:=actor.global_position+motion
-		if not TERRITORIES[threat.region].has_point(point) or point.distance_to(home)>leash: break
+		if not _terrain_allowed(threat,point) or point.distance_to(home)>leash: break
 		if threat.region==Cave.REGION_ID and not Cave.contains_floor(point): break
 		if actor.test_move(actor.global_transform,motion): break
 		# Other monsters do not normally collide with each other. For
