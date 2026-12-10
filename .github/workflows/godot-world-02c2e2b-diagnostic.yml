@@ -1,0 +1,81 @@
+name: Carlos - WORLD-02C2E2B pursuit diagnosis
+on:
+  push:
+    branches: ['feature/godot-world-02c2-balance']
+    paths:
+      - '.github/workflows/godot-world-02c2e2b-diagnostic.yml'
+      - 'tools/carlos-lab/verify_pursuit_e2b_diagnostic.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnosis:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pin exactly verified E2A runtime and Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = '3c464dc41e22561ab608925b41466a29e1dd581f'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code $base HEAD -- godot_game
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic must retain exact verified E2A runtime' }
+          New-Item -ItemType Directory -Force -Path 'pursuit-e2b-proof' | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+          $version = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw "Unexpected Godot $version" }
+          @{ commit=$env:GITHUB_SHA; tested_base=$base; product_tree=(git rev-parse HEAD:godot_game); reference_run=48574199014; godot=$version } | ConvertTo-Json -Depth 4 | Set-Content 'pursuit-e2b-proof/metadata.json' -Encoding utf8
+      - name: Actual recovery, return paths and native contact evidence
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'Carlos-pursuit-e2b'
+          New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+          $out = Join-Path $PWD 'pursuit-e2b-proof'
+          $parent = 'godot_game/lab_forest_e2_parent.gd'
+          $lab = 'godot_game/lab_pursuit_e2b_diagnostic.gd'
+          try {
+            Copy-Item -LiteralPath 'tools/carlos-lab/verify_forest_pursuit_e2.gd' -Destination $parent
+            Copy-Item -LiteralPath 'tools/carlos-lab/verify_pursuit_e2b_diagnostic.gd' -Destination $lab
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Import failed' }
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://lab_pursuit_e2b_diagnostic.gd -- "--output=$out" 2>&1 | Tee-Object -FilePath (Join-Path $out 'trace.log')
+            $traceExit = $LASTEXITCODE
+            & $env:GODOT_EDITOR --windowed --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --fixed-fps 60 --path godot_game --script res://lab_pursuit_e2b_diagnostic.gd -- "--output=$out" '--visual' 2>&1 | Tee-Object -FilePath (Join-Path $out 'visual.log')
+            $visualExit = $LASTEXITCODE
+            if ($traceExit -ne 0 -or $visualExit -ne 0) { throw "Diagnostic failed: trace=$traceExit visual=$visualExit" }
+            $t = Get-Content -Raw -LiteralPath (Join-Path $out 'e2b-trace.json') | ConvertFrom-Json
+            $v = Get-Content -Raw -LiteralPath (Join-Path $out 'e2b-visual.json') | ConvertFrom-Json
+            if ($t.errors.Count -ne 0 -or $v.errors.Count -ne 0 -or $t.recovery.Count -ne 6 -or $t.return.Count -ne 4 -or $t.rect42.Count -ne 2 -or $v.rect42.Count -ne 2 -or $v.stills.Count -lt 1) { throw 'Diagnostic evidence incomplete' }
+            foreach ($shot in $v.stills) {
+              $file = Join-Path $out ($shot.tag+'.png')
+              if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $shot.sha256) { throw 'Still hash mismatch' }
+            }
+            $confirmed = @($t.recovery | Where-Object { $_.cover -and $_.first_drop.PSObject.Properties.Name -contains 'tick' }).Count
+            $returned = @($t.return | Where-Object { $_.arrived_tick -ge 0 }).Count
+            Write-Host "CARLOS_E2B_DIAGNOSTIC PASS trace_checks=$($t.checks) visual_checks=$($v.checks) recovery_drop_cases=$confirmed return_arrivals=$returned"
+          } finally {
+            foreach ($name in @($parent,$lab)) {
+              Remove-Item -LiteralPath $name -Force -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath ($name+'.uid') -Force -ErrorAction SilentlyContinue
+            }
+            git diff --exit-code -- godot_game
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected tracked change' }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-world-02c2e2b-diagnostic
+          path: pursuit-e2b-proof/
+          retention-days: 14
+          if-no-files-found: error
