@@ -10,6 +10,9 @@ on:
       - 'tools/carlos-lab/verify_open_wind_ai.gd'
       - 'tools/carlos-lab/verify_open_wind_custody.gd'
       - 'godot_game/game.gd'
+      - 'godot_game/guild.gd'
+      - 'godot_game/guild_combat_adapter.gd'
+      - 'godot_game/verify_guild.gd'
       - 'godot_game/combat.gd'
       - 'godot_game/region_stream.gd'
       - 'godot_game/snapshot.gd'
@@ -69,6 +72,8 @@ jobs:
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/lab_custody_open.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'custody.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://world/verify_wind_encounters.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'encounters-regression.log')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_guild.gd 2>&1 | Tee-Object -FilePath (Join-Path $out 'guild-regression.log')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($suite in @('verify_hammer_slam','verify_player_dagger')) {
             $proof = Join-Path $out $suite
