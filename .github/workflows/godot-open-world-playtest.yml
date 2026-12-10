@@ -168,15 +168,22 @@ jobs:
             'verify_combat_poses','verify_combat_resources','verify_hit_feedback','verify_roll_cancel','verify_goblin_tactics',
             'verify_archer_tactics','verify_cave_test_respawn'
           )
+          $failedSuites = @()
           foreach ($suite in $suites) {
             $name = $suite.Replace('/','-')
             $proof = Join-Path $out "final-$name"
             New-Item -ItemType Directory -Force -Path $proof | Out-Null
             & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script "res://$suite.gd" -- "--output=$proof" 2>&1 | Tee-Object -FilePath (Join-Path $out "final-$name.log")
-            if ($LASTEXITCODE -ne 0) { throw "Final committed regression failed: $suite" }
+            if ($LASTEXITCODE -ne 0) {
+              $failedSuites += $suite
+              Write-Warning "Final committed regression failed: $suite"
+            }
           }
           & $env:GODOT_EDITOR --headless --fixed-fps 60 --path godot_game --script res://verify_cave_test_respawn.gd -- --cave-test-respawn 2>&1 | Tee-Object -FilePath (Join-Path $out 'final-cave-test-mode.log')
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { $failedSuites += 'verify_cave_test_respawn (playtest)' }
+          if ($failedSuites.Count -gt 0) {
+            throw "Final regression blocked publication: $($failedSuites -join ', ')"
+          }
           if ((git rev-parse HEAD:godot_game) -ne $env:PLAYTEST_TREE -or (git diff HEAD --name-only)) { throw 'Committed game tree changed during verification' }
           Write-Host "CARLOS_FINAL_WORLD_REGRESSION PASS suites=$($suites.Count+1) commit=$env:PLAYTEST_COMMIT"
       - name: Install pinned Windows export template in isolated profile
