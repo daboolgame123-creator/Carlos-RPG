@@ -19,6 +19,7 @@ const Special = preload("res://player_special.gd")
 const Resources = preload("res://combat_resources.gd")
 const SwordCombo = preload("res://sword_combo.gd")
 const Mount = preload("res://mount.gd")
+const TerrainResume = preload("res://terrain_resume.gd")
 const CaveInterior = preload("res://cave_interior.gd")
 const PEOPLE := [&"salma", &"adel", &"hazem", &"rashid", &"layla", &"faris", &"suhail", &"maryam"]
 const VILLAGES := [&"oak", &"willow"]
@@ -395,6 +396,15 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 		state = _upgrade_cave_rewards(state)
 		checked = validate(state)
 		if not checked.ok: return checked
+	# New authored water may cover a previously legal saved position.
+	# This is a main-thread resume transformation, not save validation.
+	# It runs only after semantic validation and before scene mutation.
+	var recovered: Dictionary=TerrainResume.recover(state,game.stream.definitions)
+	if not recovered.ok: return _bad(recovered.error)
+	if recovered.moves>0:
+		state=recovered.state
+		checked=validate(state)
+		if not checked.ok: return checked
 	var target_modules: Variant = game.get("persistence_modules")
 	if not target_modules is Dictionary:
 		target_modules = {}
@@ -593,6 +603,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._update_inventory()
 	game._progression_changed()
 	game._update_context(false)
+	if recovered.moves>0:
+		game.hud.notify("تغيرت بعض التضاريس؛ أُعيد وضع الكائنات المتأثرة على اليابسة بأمان.")
 	return {"ok": true, "error": ""}
 
 func _trade_valid(data: Variant, hour: float) -> bool:
