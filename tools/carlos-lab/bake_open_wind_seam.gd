@@ -34,6 +34,29 @@ class WillowLayers:
 	var substrate: Image
 	var terrain: Image
 	var prewall: Image
+	var capture_north_canopies:=false
+	var north_canopy: Image
+	func _tree(base: Vector2i,pine: bool) -> void:
+		# Forest pines can be 56px tall and their northernmost pixels
+		# were previously clipped at y=0. Replay the identical tree
+		# on a transparent translated canvas to recover those pixels.
+		# Restore the random state and remove the temporary collider:
+		# the original painter still produces the exact canonical tree.
+		if capture_north_canopies and pine and base.y<=56:
+			if north_canopy==null:
+				north_canopy=Image.create_empty(1536,65,false,Image.FORMAT_RGBA8)
+				north_canopy.fill(Color.TRANSPARENT)
+			var original: Image=_paint
+			var state: int=_rng.state
+			var count: int=solids.size()
+			_paint=Image.create_empty(1536,576,false,Image.FORMAT_RGBA8)
+			_paint.fill(Color.TRANSPARENT)
+			super._tree(base+Vector2i(0,64),pine)
+			north_canopy.blend_rect(_paint,Rect2i(0,0,1536,65),Vector2i.ZERO)
+			solids.resize(count)
+			_paint=original
+			_rng.state=state
+		super._tree(base,pine)
 	func _road_strip(points: Array[Vector2i],half_width: int) -> void:
 		if substrate==null: substrate=image().duplicate()
 		super._road_strip(points,half_width)
@@ -314,6 +337,7 @@ func river_land_art(first,second,forest,north: bool,portal: int,label: String) -
 	var kept:=0
 	var changed:=0
 	var water_edge:=0
+	var canopy_pixels:=0
 	for x in range(10,W-10):
 		var river_y:int=0 if north else H-1
 		var wet:Color=forest.prewall.get_pixel(x,river_y)
@@ -327,7 +351,19 @@ func river_land_art(first,second,forest,north: bool,portal: int,label: String) -
 				var source:Color=design.prewall.get_pixelv(p)
 				var road:=absi(x-portal)<=19
 				var protected:bool=source!=design.terrain.get_pixelv(p) and not road
-				if d==0 and river_water(wet):
+				var canopy:=Color.TRANSPARENT
+				if north and forest.north_canopy!=null and d<=64 and (side==0 or d==0):
+					canopy=forest.north_canopy.get_pixel(x,64-d)
+				if canopy.a>0.0:
+					if side==0 and protected:
+						push_error("Pine canopy overlaps existing willow overlay "+str(p))
+						return false
+					if d==0 and canopy!=forest.prewall.get_pixel(x,0):
+						push_error("Recovered pine edge differs from original tree "+str(p))
+						return false
+					out.set_pixelv(p,canopy)
+					canopy_pixels+=1
+				elif d==0 and river_water(wet):
 					if design!=forest and protected:
 						push_error("River extension meets existing edge object")
 						return false
@@ -343,10 +379,13 @@ func river_land_art(first,second,forest,north: bool,portal: int,label: String) -
 					var blend:=1.0-smoothstep(8.0,float(width),float(d))
 					out.set_pixelv(p,source.lerp(river_material(x,signed_depth,portal,north),blend))
 				if out.get_pixelv(p)!=original: changed+=1
+	if north and canopy_pixels==0:
+		push_error("Expected original clipped pine canopy was not recovered")
+		return false
 	if water_edge<90:
 		push_error("Expected original water edge missing "+label)
 		return false
-	stats[label]={"changed_pixels":changed,"preserved_overlay_pixels":kept,"water_edge_pixels":water_edge,"width_each_side":width}
+	stats[label]={"changed_pixels":changed,"preserved_overlay_pixels":kept,"water_edge_pixels":water_edge,"width_each_side":width,"continued_canopy_pixels":canopy_pixels}
 	return true
 
 func rect_polygon(rect: Rect2i) -> PackedVector2Array:
@@ -480,6 +519,7 @@ func finish_river_joins(wind,willow,oak,forest) -> bool:
 
 func extend_safe_land_joins(wind,oak,willow) -> bool:
 	var forest:=WillowLayers.new()
+	forest.capture_north_canopies="--candidate-five-seams" in OS.get_cmdline_user_args()
 	forest.paint_forest()
 	# Remove exactly the recorded two segments from each side.
 	if not remove_horizontal(wind,H-8,700) or not remove_horizontal(oak,0,700):
