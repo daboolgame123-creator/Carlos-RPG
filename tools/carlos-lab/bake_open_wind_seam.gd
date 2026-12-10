@@ -200,6 +200,92 @@ func extra_land_art(first,second,horizontal: bool,portal: int,width: int,label: 
 	stats[label]={"changed_pixels":changed,"preserved_overlay_pixels":keep,"width_each_side":width,"retained_junction_margin":10}
 	return changed>0
 
+# A two-dimensional material field for the north approach. Do not stretch
+# the pixels of the shared edge into a band. Vary the noise along BOTH axes.
+func north_material(along: int,signed_depth: int) -> Color:
+	var p:=Vector2(floorf(float(along)/2.0)*2.0,floorf(float(signed_depth)/2.0)*2.0)
+	var t:=smoothstep(-80.0,80.0,float(signed_depth))
+	var n:=broad.get_noise_2dv(p+Vector2(731,1189))
+	var g:=grain.get_noise_2dv(p+Vector2(213,459))
+	var level:=floorf(clampf(0.53+0.68*n+0.28*g,0.0,0.999)*7.0)/6.0
+	var dark:=Color("#41634b").lerp(Color("#61714c"),t)
+	var light:=Color("#98aa74").lerp(Color("#78855b"),t)
+	var grass:=dark.lerp(light,level)
+	# The northern village lane bends at depth 55. Only reconstruct the
+	# straight approach before that bend, using a taper from the plateau.
+	var half_width:=lerpf(20.0,11.0,smoothstep(-46.0,46.0,float(signed_depth)))
+	var dist:=absf(float(along-700))
+	var verge:=1.0-smoothstep(half_width-2.5,half_width+2.0,dist+g*2.8)
+	var dirt_level:=floorf(clampf(0.57+0.58*n+0.47*g,0.0,0.999)*6.0)/5.0
+	var dirt:=Color("#948762").lerp(Color("#a58a62"),t).lerp(Color("#cdbd94").lerp(Color("#b99b70"),t),dirt_level)
+	return grass.lerp(dirt,verge)
+
+func north_land_art(wind,oak) -> bool:
+	var width:=88
+	var layers:Array=[wind,oak]
+	var originals:Array[Image]=[wind.image().duplicate(),oak.image().duplicate()]
+	var kept:=0
+	var changed:=0
+	var depth_changes:=0
+	for side in range(2):
+		var design=layers[side]
+		var out:Image=design.image()
+		var original:Image=originals[side]
+		for x in range(10,W-10):
+			for d in range(width+1):
+				var p:=join_pixel(true,side==1,x,d)
+				var source:Color=design.prewall.get_pixelv(p)
+				var road:bool=side==1 and absi(x-700)<=24 and d<=48
+				var protected:bool=source!=design.terrain.get_pixelv(p) and not road
+				if protected:
+					if d==0:
+						push_error("Protected object intersects new north seam")
+						return false
+					out.set_pixelv(p,source)
+					kept+=1
+					continue
+				var s:=d if side==1 else -d
+				var weight:=1.0-smoothstep(8.0,float(width),float(d))
+				# The existing road becomes authoritative before the bend.
+				# Outside the lane, keep the broad two-dimensional grass blend.
+				if absi(x-700)<=26:
+					weight=1.0-smoothstep(16.0,48.0,float(d))
+				if d>=10: weight*=smoothstep(10.0,30.0,float(mini(x,W-1-x)))
+				var c:=source.lerp(north_material(x,s),weight)
+				out.set_pixelv(p,c)
+				if out.get_pixelv(p)!=original.get_pixelv(p): changed+=1
+		# Verify the exact preservation of overlays and all pixels outside
+		# this pass. Later independent east-join art is tested separately.
+		for y in range(H):
+			for x in range(W):
+				var d:int=y if side==1 else H-1-y
+				var p:=Vector2i(x,y)
+				if x<10 or x>=W-10 or d>width:
+					if out.get_pixelv(p)!=original.get_pixelv(p):
+						push_error("North art outside its assigned strip")
+						return false
+				else:
+					var road:bool=side==1 and absi(x-700)<=24 and d<=48
+					var protected:bool=design.prewall.get_pixelv(p)!=design.terrain.get_pixelv(p) and not road
+					if protected and out.get_pixelv(p)!=design.prewall.get_pixelv(p):
+						push_error("North art altered a protected overlay")
+						return false
+	for x in range(W):
+		if wind.image().get_pixel(x,H-1)!=oak.image().get_pixel(x,0):
+			push_error("North seam mismatch "+str(x))
+			return false
+	# Detect the exact former failure mode in the generated field:
+	# each ground column used to be the same seam sample at every depth.
+	# Sample the field away from the lane and compare distinct depth values.
+	for x in range(40,W-40,16):
+		if absi(x-700)<=40: continue
+		if north_material(x,4)!=north_material(x,28): depth_changes+=1
+	if depth_changes<50:
+		push_error("North material lacks variation across depth")
+		return false
+	stats["wind_oak"]={"changed_pixels":changed,"preserved_overlay_pixels":kept,"width_each_side":width,"depth_varying_columns":depth_changes,"method":"two dimensional world-space noise; no extruded edge sample","retained_junction_margin":10}
+	return changed>0 and kept>0
+
 func extend_safe_land_joins(wind,oak) -> bool:
 	var forest:=WillowLayers.new()
 	forest.paint_forest()
@@ -218,7 +304,7 @@ func extend_safe_land_joins(wind,oak) -> bool:
 	var wp: Array[PackedVector2Array]=wind.polygon_solids.duplicate(true)
 	var op: Array[PackedVector2Array]=oak.polygon_solids.duplicate(true)
 	var fp: Array[PackedVector2Array]=forest.polygon_solids.duplicate(true)
-	if not extra_land_art(wind,oak,true,700,48,"wind_oak"): return false
+	if not north_land_art(wind,oak): return false
 	if not extra_land_art(oak,forest,false,306,48,"oak_forest"): return false
 	if wind.solids!=wind_rects or oak.solids!=oak_rects or forest.solids!=forest_rects or wind.polygon_solids!=wp or oak.polygon_solids!=op or forest.polygon_solids!=fp:
 		push_error("New art changed geometry")
