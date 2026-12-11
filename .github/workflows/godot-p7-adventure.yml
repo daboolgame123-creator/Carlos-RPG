@@ -20,21 +20,16 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Run isolated profile and unchanged save gates
+      - name: Run isolated profile and unchanged save gates on Linux
+        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/carlos-p7"
           mkdir -p "$dir"/{data,config,cache,appdata,local,bin} evidence
-          asset=linux.x86_64
-          if [ "$RUNNER_OS" = Windows ]; then asset=win64.exe; fi
-          url="https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_${asset}.zip"
+          url='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           curl -fsSL --retry 3 "$url" -o "$dir/godot.zip"
           unzip -q "$dir/godot.zip" -d "$dir/bin"
-          if [ "$RUNNER_OS" = Windows ]; then
-            editor="$(find "$dir/bin" -name '*_console.exe' -print -quit)"
-          else
-            editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
-          fi
+          editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
           test -f "$editor"
           export XDG_DATA_HOME="$dir/data" XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache"
           export APPDATA="$dir/appdata" LOCALAPPDATA="$dir/local" CARLOS_P7A_TEST=1
@@ -51,6 +46,44 @@ jobs:
           run_gate verify_p7a_profiles CARLOS_P7A_PROFILES
           # The unchanged legacy verifier is explicitly a compatibility gate.
           CARLOS_LEGACY_TIMER_TEST=1 run_gate verify_saves CARLOS_SAVES
+      - name: Run isolated profile and unchanged save gates on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'carlos-p7'
+          New-Item -ItemType Directory -Path $dir,evidence | Out-Null
+          $zip = Join-Path $dir 'godot.zip'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Godot download failed' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          $editor = @(Get-ChildItem -Path $dir -Recurse -Filter '*_console.exe')
+          if ($editor.Count -ne 1) { throw 'Unexpected Godot archive layout' }
+          $exe = $editor[0].FullName
+          $version = & $exe --version
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.7\.2\.stable') { throw 'Godot version mismatch' }
+          $env:APPDATA = Join-Path $dir 'appdata'
+          $env:LOCALAPPDATA = Join-Path $dir 'local'
+          New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+          $env:CARLOS_P7A_TEST = '1'
+          Copy-Item tools/carlos-lab/verify_p7a_profiles.gd godot_game/
+          function Check-Log($path) {
+            if (Select-String -Path $path -Pattern '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):') { throw "Unexpected diagnostics in $path" }
+          }
+          & $exe --headless --path godot_game --editor --import *> evidence/import.log
+          if ($LASTEXITCODE -ne 0) { Get-Content evidence/import.log; throw 'Import failed' }
+          Check-Log evidence/import.log
+          function Run-Gate($script, $marker) {
+            $path = "evidence/$script.log"
+            & $exe --headless --fixed-fps 60 --quit-after 20000 --path godot_game --script "res://$script.gd" *> $path
+            $code = $LASTEXITCODE
+            Get-Content $path
+            if ($code -ne 0 -or @(Select-String -Path $path -Pattern "^$marker ").Count -ne 1) { throw "Gate failed: $script ($code)" }
+            Check-Log $path
+          }
+          Run-Gate verify_p7a_profiles CARLOS_P7A_PROFILES
+          $env:CARLOS_LEGACY_TIMER_TEST = '1'
+          Run-Gate verify_saves CARLOS_SAVES
       - uses: actions/upload-artifact@v6
         if: always()
         with:
