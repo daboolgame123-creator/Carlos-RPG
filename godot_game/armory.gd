@@ -38,6 +38,7 @@ const GENESIS := {
 }
 var state: Dictionary = initial_state()
 var sale_protected: Callable
+var armor_burden: Callable
 var _trade: RefCounted
 var _trade_context: Callable
 var _can_switch: Callable
@@ -146,7 +147,8 @@ static func family_of(id: StringName) -> StringName:
 
 func equipped_load() -> int:
 	var id: StringName=state.equipped
-	return Weapons.definition_load(GENESIS[id].definition) if GENESIS.has(id) else 0
+	var base := Weapons.definition_load(GENESIS[id].definition) if GENESIS.has(id) else 0
+	return clampi(base+int(armor_burden.call()),0,2) if armor_burden.is_valid() else base
 
 func equipped_family() -> StringName:
 	return family_of(state.equipped)

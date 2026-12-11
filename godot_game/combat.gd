@@ -473,16 +473,26 @@ func resource_rejected() -> void:
 	last_error=&"stamina_low"
 	rejected.emit(last_error)
 
+var equipped_shield: Callable
+var protection: Callable
+var spell_power: Callable
+
+func _has_shield() -> bool:
+	return equipped_shield.is_valid() and equipped_shield.call()
+
 func supports_guard() -> bool:
+	if _has_shield(): return true
 	return weapon_id in [&"sword",&"axe",&"spear"] and armory.equipped_family()==weapon_id
 
 func guard_start_cost() -> float:
+	if _has_shield(): return Resources.GUARD_COST
 	if weapon_id==&"spear": return Guard.INTERCEPT_COST
 	return Weapons.action_cost(Guard.BRACE_COST,armory.equipped_load()) if weapon_id==&"axe" else Resources.GUARD_COST
 
 func begin_guard(aim: Vector2) -> bool:
 	if player_staggered() or player.mounted or player.hp<=0 or not supports_guard() or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
 	if not resources.can_spend_stamina(guard_start_cost()): return false
+	if _has_shield(): return guard.begin_shield(aim)
 	if weapon_id==&"sword": return guard.begin(aim)
 	if player.dodging: return false
 	var started:=guard.begin_intercept(aim) if weapon_id==&"spear" else guard.begin_brace(aim)
@@ -1065,7 +1075,7 @@ func _spell_effect(event: Dictionary) -> void:
 	var origin:=player.global_position
 	var end:=origin
 	if rule.strategy==&"self_heal":
-		player.hp=mini(player.max_hp,player.hp+rule.heal)
+		player.hp=mini(player.max_hp,player.hp+rule.heal+(int(spell_power.call()) if spell_power.is_valid() else 0))
 		player.queue_redraw()
 	else:
 		end=origin+event.aim*rule.range
@@ -1086,7 +1096,9 @@ func _spell_effect(event: Dictionary) -> void:
 			nearest=forward
 		if not best.is_empty():
 			end=best.actor.global_position
-			if damage_threat(best,best.actor,rule.damage,&"",origin):
+			var damage: Dictionary=rule.damage.duplicate()
+			if spell_power.is_valid(): damage[&"magic"] = int(damage.get(&"magic",0)) + int(spell_power.call())
+			if damage_threat(best,best.actor,damage,&"",origin):
 				_apply_burn(best)
 	_arcana_cue.flash(origin+AIM_OFFSET,end+AIM_OFFSET,rule.color)
 	hit_audio.trigger(event.id)
@@ -2907,7 +2919,7 @@ func respawn_threat(threat: Dictionary, generation: int) -> void:
 # source vector is supplied by the actual impact, never the current aim.
 # Radial impacts and damage without a known source cannot be deflected.
 func receive_player_hit(impact: Variant, toward_source: Vector2, unblockable := false, melee:=false, impulse:=0, kind: StringName=&"neutral") -> int:
-	var amount:=Damage.total(impact,kind)
+	var amount:=Damage.total(impact,kind,protection.call() if protection.is_valid() else {})
 	var before: int=player.hp
 	if amount<=0 or before<=0: return 0
 	var actual := amount

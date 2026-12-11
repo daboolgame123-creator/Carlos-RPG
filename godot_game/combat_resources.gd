@@ -22,20 +22,29 @@ const GUARD_STAMINA_RATE := 8.0
 const EPS := 0.000001
 
 var state := initial()
+var capacity := Vector2(MAX_STAMINA,MAX_MANA)
+
+func set_caps(caps: Vector2) -> void:
+	capacity = caps
+	for key in ["stamina","mana"]:
+		var limit := capacity.x if key == "stamina" else capacity.y
+		state[key] = minf(state[key],limit)
+		if state[key] >= limit: state[key+"_delay"] = 0.0
+	if state.stamina >= capacity.x: state.guard_slow = 0.0
 var test_stamina:=false
 var test_mana:=false
 
 func refill_test_pools() -> void:
 	if test_stamina:
-		state.stamina=MAX_STAMINA
+		state.stamina=capacity.x
 		state.stamina_delay=0.0
 		state.guard_slow=0.0
 	if test_mana:
-		state.mana=MAX_MANA
+		state.mana=capacity.y
 		state.mana_delay=0.0
 
-static func initial() -> Dictionary:
-	return {"version":2,"stamina":MAX_STAMINA,"mana":MAX_MANA,"stamina_delay":0.0,"mana_delay":0.0,"guard_slow":0.0}
+static func initial(caps := Vector2(MAX_STAMINA,MAX_MANA)) -> Dictionary:
+	return {"version":2,"stamina":caps.x,"mana":caps.y,"stamina_delay":0.0,"mana_delay":0.0,"guard_slow":0.0}
 
 static func upgrade_save(data: Dictionary) -> Dictionary:
 	var upgraded:=data.duplicate()
@@ -45,10 +54,10 @@ static func upgrade_save(data: Dictionary) -> Dictionary:
 	return upgraded
 
 func full() -> bool:
-	return state==initial()
+	return state==initial(capacity)
 
 func reset() -> void:
-	state=initial()
+	state=initial(capacity)
 
 static func normal_attack_cost(family: StringName, load:=0) -> float:
 	# Medium load affects travel, rolls and focused actions; basic
@@ -104,12 +113,12 @@ func advance(delta: float) -> void:
 	var slow:=minf(delta,float(state.guard_slow))
 	state.guard_slow=maxf(0.0,float(state.guard_slow)-delta)
 	if state.guard_slow<=EPS: state.guard_slow=0.0
-	if state.stamina<MAX_STAMINA:
-		if slow>0.0: _recover("stamina","stamina_delay",MAX_STAMINA,GUARD_STAMINA_RATE,slow)
-		if delta>slow and state.stamina<MAX_STAMINA: _recover("stamina","stamina_delay",MAX_STAMINA,STAMINA_RATE,delta-slow)
-	if state.stamina==MAX_STAMINA: state.guard_slow=0.0
-	if state.mana<MAX_MANA:
-		_recover("mana","mana_delay",MAX_MANA,MANA_RATE,delta)
+	if state.stamina<capacity.x:
+		if slow>0.0: _recover("stamina","stamina_delay",capacity.x,GUARD_STAMINA_RATE,slow)
+		if delta>slow and state.stamina<capacity.x: _recover("stamina","stamina_delay",capacity.x,STAMINA_RATE,delta-slow)
+	if state.stamina==capacity.x: state.guard_slow=0.0
+	if state.mana<capacity.y:
+		_recover("mana","mana_delay",capacity.y,MANA_RATE,delta)
 
 func _recover(pool: String, delay: String, maximum: float, rate: float, delta: float) -> void:
 	var waiting: float=state[delay]
@@ -125,14 +134,14 @@ func _recover(pool: String, delay: String, maximum: float, rate: float, delta: f
 static func _bounded(value: Variant, high: float) -> bool:
 	return typeof(value) in [TYPE_FLOAT,TYPE_INT] and is_finite(float(value)) and value>=0.0 and value<=high
 
-static func validate(data: Variant) -> bool:
+static func validate(data: Variant, caps := Vector2(MAX_STAMINA,MAX_MANA)) -> bool:
 	if not data is Dictionary or typeof(data.get("version"))!=TYPE_INT or data.version not in [1,2]: return false
 	if data.size()!=(5 if data.version==1 else 6): return false
 	if data.version==2 and not _bounded(data.get("guard_slow"),GUARD_SLOW_TIME): return false
-	if not _bounded(data.get("stamina"),MAX_STAMINA) or not _bounded(data.get("mana"),MAX_MANA): return false
+	if not _bounded(data.get("stamina"),caps.x) or not _bounded(data.get("mana"),caps.y): return false
 	if not _bounded(data.get("stamina_delay"),STAMINA_DELAY) or not _bounded(data.get("mana_delay"),MANA_DELAY): return false
-	if data.stamina==MAX_STAMINA and data.stamina_delay!=0.0: return false
-	if data.mana==MAX_MANA and data.mana_delay!=0.0: return false
+	if data.stamina==caps.x and data.stamina_delay!=0.0: return false
+	if data.mana==caps.y and data.mana_delay!=0.0: return false
 	# Fully recovered state is represented by absence of the optional extension.
-	if data.stamina==MAX_STAMINA and data.get("guard_slow",0.0)!=0.0: return false
-	return upgrade_save(data)!=initial()
+	if data.stamina==caps.x and data.get("guard_slow",0.0)!=0.0: return false
+	return upgrade_save(data)!=initial(caps)

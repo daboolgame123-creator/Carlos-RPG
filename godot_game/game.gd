@@ -99,11 +99,14 @@ var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
 var lifecycle: RefCounted
+const HeroKit = preload("res://hero_kit.gd")
+var hero_kit := HeroKit.new()
 const AdventureBag = preload("res://adventure_bag.gd")
 var adventure_bag := AdventureBag.new()
 const CharacterSlots = preload("res://character_slots.gd")
 var character_id := ""
 var starter_kit := 0
+var _last_progress_checkpoint: Array = []
 var _save_milestone_pending := false
 var initial_character_name := "كارلوس"
 var probe := Probe.new()
@@ -203,6 +206,12 @@ func _ready() -> void:
 	# A committed roll cannot swap its load before the next physics tick.
 	armory.configure(trade, _weapon_trade_allowed, func() -> bool: return not dodge.active() and combat.can_switch_weapon())
 	progression.armory = armory
+	hero_kit.enabled = not character_id.is_empty()
+	progression.hero = hero_kit
+	armory.armor_burden = _armor_load
+	combat.equipped_shield = func() -> bool: return hero_kit.enabled and hero_kit.state.slots.has(&"shield")
+	combat.protection = _gear_resistance
+	combat.spell_power = func() -> int: return int(progression.attribute_rank(&"intellect") / 2.0)
 	progression.initialize(combat.threats, initial_character_name)
 	add_child(_light)
 	add_child(clock)
@@ -488,7 +497,7 @@ func _physics_process(delta: float) -> void:
 	# F/current guard mapping is a distinct lateral step for paired
 	# daggers. Normal roll wins simultaneous requests; both share one
 	# clock and the established no-cancel-before-contact contract.
-	if guard_pressed and not _interact_pending and dodge_allowed and combat.weapon_id==&"dagger" and armory.equipped_family()==&"dagger" and not dodge.active() and dodge.state.cooldown<=0.0 and combat.can_roll_during_attack():
+	if guard_pressed and not _interact_pending and dodge_allowed and not combat._has_shield() and combat.weapon_id==&"dagger" and armory.equipped_family()==&"dagger" and not dodge.active() and dodge.state.cooldown<=0.0 and combat.can_roll_during_attack():
 		if not combat.resources.can_spend_stamina(Dodge.STEP_COST): combat.resource_rejected()
 		elif dodge.begin_sidestep(_aim_heading(player.facing),direction):
 			combat.resources.spend_stamina(Dodge.STEP_COST)
@@ -496,7 +505,7 @@ func _physics_process(delta: float) -> void:
 	var dodging_this_frame: bool = dodge.active()
 	var stepping_this_frame: bool=dodge.sidestepping()
 	var step_facing: Vector2=dodge.locked_heading() if stepping_this_frame else Vector2.ZERO
-	var guard_requested:=guard_pressed if combat.weapon_id in [&"axe",&"spear"] else wants_guard
+	var guard_requested:=guard_pressed if not combat._has_shield() and combat.weapon_id in [&"axe",&"spear"] else wants_guard
 	if guard_requested and guard_allowed and not dodging_this_frame and not combat.guard.active() and not combat.guard.broken and combat.can_switch_weapon() and combat._attack_cooldown<=0.0:
 		var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
 		if not combat.begin_guard(heading) and guard_pressed and not combat.resources.can_spend_stamina(combat.guard_start_cost()): combat.resource_rejected()
@@ -664,6 +673,7 @@ func _process(delta: float) -> void:
 		developer_panel.show_poise_readout(false,"")
 		return
 	_refresh_poise_readout()
+	_refresh_arcana_slots()
 	stream.update_position(player.position)
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
@@ -1298,6 +1308,7 @@ func _can_read_cave_inscription() -> bool:
 
 func _record_adventure_loot(id: StringName, kind: StringName, region: StringName, generation: int) -> void:
 	if not _uses_profiles(): return
+	if id == CaveInterior.GUARDIAN_ID and hero_kit.claim(&"guardian"): _progression_changed()
 	var found := adventure_bag.record_corpse(id, kind, region, generation)
 	if found != &"": hud.notify("وجدت أيضًا: " + AdventureBag.FINDS[found][1])
 	_save_milestone()
@@ -1307,6 +1318,9 @@ func _read_cave_inscription() -> bool:
 	# A legacy explorer can return to the original source once, not get
 	# automatically awarded an item solely by importing old bytes.
 	if _uses_profiles() and adventure_bag.record_inscription(): _save_milestone()
+	if hero_kit.claim(&"inscription"):
+		_learn_arcana(&"ember")
+		_progression_changed()
 	if CaveInterior.INSCRIPTION_ID not in discovered:
 		discovered.append(CaveInterior.INSCRIPTION_ID)
 		hud.notify("اكتشفت نقش الرحّال. سُجّل في الأطلس.")
@@ -1418,6 +1432,7 @@ func _inspect_wind_cache() -> bool:
 	if WindCache.ID not in discovered:
 		if &"wind" not in discovered: discovered.append(&"wind")
 		discovered.append(WindCache.ID)
+		if hero_kit.claim(&"wind_cache"): _progression_changed()
 		_sync_wind_cache()
 		atlas.update_player(player.position,discovered)
 		hud.notify("تحت الحجارة المتآكلة صندوق صغير... اكتشفت مخبأ المراقب.")
@@ -1586,7 +1601,7 @@ func _update_context(discover := true) -> void:
 	elif not _modal_open() and hint.is_empty():
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
-	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
+	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana,combat.resources.capacity)
 	hud.show_dodge(dodge.active() and not dodge.sidestepping(),combat.resources.can_spend_stamina(Weapons.action_cost(Resources.DODGE_COST,armory.equipped_load())))
 	if combat.weapon_id==&"axe":
 		hud.show_hammer_brace(combat.guard.bracing(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(combat.guard_start_cost()))
@@ -2266,8 +2281,94 @@ func _toggle_progression() -> void:
 	_attack_pending = false
 	progression_panel.toggle()
 
-func _progression_changed() -> void:
+func _sync_hero_caps() -> void:
+	var caps := HeroKit.caps(hero_kit.state,progression.state.attributes) if hero_kit.enabled else Vector2(100,100)
+	combat.resources.set_caps(caps)
+
+func _refresh_arcana_slots() -> void:
+	if not hero_kit.enabled or not combat.arcana_enabled or combat.enhancements.slots != 1 or progression.character_track().level < 3 or _player_in_combat(): return
+	var current: Array[StringName]=combat.enhancements.equipped.duplicate()
+	current.append(&"stride")
+	if combat.setup_arcana(2,current,false):
+		hud.notify("فُتحت خانة التعزيز الثانية · خطوة خفيفة على 8.")
+		_save_milestone()
+
+func _learn_arcana(enhancement: StringName) -> void:
+	var current: Array[StringName]=combat.enhancements.equipped.duplicate()
+	if current.is_empty(): current.append(enhancement)
+	var slots := maxi(combat.enhancements.slots,2 if progression.character_track().level >= 3 else 1)
+	if combat.setup_arcana(slots,current,false):
+		hud.notify("تعلّمت الشرارة والشفاء · Z وX، وتعزيزًا على 7.")
+		_save_milestone()
+
+func _armor_load() -> int:
+	if not hero_kit.enabled: return 0
+	var mass := 0
+	for id in hero_kit.state.slots.values(): mass += HeroKit.GEAR[id].mass
+	return maxi(0,mass-int(progression.attribute_rank(&"endurance") / 2.0))
+
+func _gear_resistance() -> Dictionary:
+	var factors := {}
+	if not hero_kit.enabled: return factors
+	for id in hero_kit.state.slots.values():
+		var kind: StringName=HeroKit.GEAR[id].get("resist",&"")
+		if kind != &"":
+			factors[kind] = float(factors.get(kind,1.0)) * (0.60 if hero_kit.state.gear_ranks.has(id) else 0.75)
+	return factors
+
+func _safe_to_gear() -> bool:
+	return hero_kit.enabled and session_started and player.hp > 0 and not _player_in_combat() and not dodge.active() and combat.can_switch_weapon() and not mount.state.mounted
+
+func _smith_ready() -> bool:
+	return _safe_to_gear() and residents[&"rashid"].at_work and player.position.distance_to(residents[&"rashid"].position) <= 34.0
+
+func _pay_smith(price: int) -> bool:
+	if not _smith_ready() or trade.player[&"copper"] < price: return false
+	trade.player[&"copper"] -= price
+	economy.sites[&"smith"].copper += price
+	economy._record(&"oak",&"hero_smith_payment",{"copper":price})
+	return true
+
+func buy_gear(id: StringName) -> bool:
+	if not HeroKit.GEAR.has(id) or hero_kit.state.owned.has(id) or not _pay_smith(HeroKit.GEAR[id].price): return false
+	hero_kit.state.owned[id]=true
 	_save_milestone()
+	return true
+
+func equip_gear(id: StringName) -> bool:
+	if not _safe_to_gear() or not hero_kit.state.owned.has(id): return false
+	var slot: StringName=HeroKit.GEAR[id].slot
+	if hero_kit.state.slots.get(slot) == id: hero_kit.state.slots.erase(slot)
+	else: hero_kit.state.slots[slot]=id
+	_sync_hero_caps()
+	_save_milestone()
+	return true
+
+func upgrade_gear(id: StringName) -> bool:
+	var weapon: bool = armory.state.owners.get(id) == &"player"
+	if not weapon and not hero_kit.state.owned.has(id): return false
+	if not weapon and not HeroKit.GEAR[id].has("resist"): return false
+	var ranks: Dictionary=hero_kit.state.weapon_ranks if weapon else hero_kit.state.gear_ranks
+	if ranks.has(id) or not _pay_smith(3): return false
+	ranks[id]=1
+	if not combat.arcana_enabled: _learn_arcana(&"power")
+	_save_milestone()
+	return true
+
+func respec_attributes() -> bool:
+	if not combat._shots.is_empty() or progression.attribute_rank(&"intellect")+Progression._sum(progression.state.attributes)==0 or not _pay_smith(2): return false
+	for id in progression.state.attributes: progression.state.attributes[id]=0
+	hero_kit.state.intellect=0
+	player.hp=mini(player.hp,progression.max_health())
+	_progression_changed()
+	return true
+
+func _progression_changed() -> void:
+	_sync_hero_caps()
+	var checkpoint: Array=[progression.character_track().level,progression.state.attributes.duplicate(),progression.attribute_rank(&"intellect")]
+	if checkpoint != _last_progress_checkpoint:
+		_last_progress_checkpoint=checkpoint
+		_save_milestone()
 	# Increasing vitality raises the cap only; it never heals or resurrects.
 	player.max_hp = progression.max_health()
 	_update_inventory()

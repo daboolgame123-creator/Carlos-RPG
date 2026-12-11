@@ -10,8 +10,8 @@ func _deny(code: StringName) -> bool:
 	return false
 
 func attribute_reason(id: StringName) -> StringName:
-	if id not in ATTRIBUTES: return &"invalid"
-	if state.attributes[id] >= ATTRIBUTE_LIMIT: return &"limit"
+	if id not in attribute_ids(): return &"invalid"
+	if attribute_rank(id) >= ATTRIBUTE_LIMIT: return &"limit"
 	return &"points" if attribute_points() <= 0 else &""
 
 func mastery_reason(id: StringName, upgrade: StringName) -> StringName:
@@ -19,10 +19,13 @@ func mastery_reason(id: StringName, upgrade: StringName) -> StringName:
 	if state.masteries[id].upgrades[upgrade] >= UPGRADE_LIMIT: return &"limit"
 	return &"points" if mastery_points(id) <= 0 else &""
 
+const HeroKit = preload("res://hero_kit.gd")
+var hero: RefCounted
 const Weapons = preload("res://weapons.gd")
 const Combat = preload("res://combat.gd")
 const ATTRIBUTES := [&"strength", &"vitality", &"agility", &"endurance"]
-const ATTRIBUTE_NAMES := {&"strength": "القوة", &"vitality": "الحيوية", &"agility": "الرشاقة", &"endurance": "التحمل"}
+const ATTRIBUTE_NAMES := {&"strength": "القوة", &"vitality": "الحيوية", &"agility": "الرشاقة", &"endurance": "التحمل", &"intellect": "الذكاء"}
+const INTELLECT := &"intellect"
 const UPGRADES := [&"damage", &"handling"]
 const KILL_XP := {&"slime": 40, &"wolf": 60, &"goblin": 70, &"goblin_veteran": 120, &"bear": 100, &"archer": 60, &"armored": 120, &"guardian": 180}
 const ATTRIBUTE_LIMIT := 5
@@ -131,13 +134,22 @@ static func track(total: int, mastery := false) -> Dictionary:
 	return {"level": k + 1, "xp": total - used, "needed": needed}
 
 func character_track() -> Dictionary:
-	return track(state.total_xp)
+	return track(state.total_xp + (HeroKit.reward_xp(hero.state) if adventure_enabled() else 0))
+
+func adventure_enabled() -> bool:
+	return hero != null and hero.enabled
+
+func attribute_ids() -> Array:
+	return ATTRIBUTES + [INTELLECT] if adventure_enabled() else ATTRIBUTES
+
+func attribute_rank(id: StringName) -> int:
+	return hero.state.intellect if id == INTELLECT and adventure_enabled() else state.attributes.get(id,0)
 
 func mastery_track(id: StringName) -> Dictionary:
 	return track(state.masteries[id].xp, true)
 
 func attribute_points() -> int:
-	return (character_track().level - 1) * 2 - _sum(state.attributes)
+	return (character_track().level - 1) * 2 - _sum(state.attributes) - attribute_rank(INTELLECT)
 
 func mastery_points(id: StringName) -> int:
 	return mastery_track(id).level - 1 - _sum(state.masteries[id].upgrades)
@@ -145,7 +157,8 @@ func mastery_points(id: StringName) -> int:
 func spend_attribute(id: StringName) -> bool:
 	last_error = attribute_reason(id)
 	if last_error != &"": return _deny(last_error)
-	state.attributes[id] += 1
+	if id == INTELLECT: hero.state.intellect += 1
+	else: state.attributes[id] += 1
 	changed.emit()
 	return true
 
@@ -166,7 +179,7 @@ func run_speed() -> float:
 	return 180.0 + state.attributes[&"agility"] * 4.0
 
 func weapon_profile(id: StringName) -> Dictionary:
-	return profile_for(state, id, _base_profile(id))
+	return preview_profile(state, id, _base_profile(id))
 
 func _base_profile(id: StringName) -> Dictionary:
 	if armory != null:
@@ -175,7 +188,11 @@ func _base_profile(id: StringName) -> Dictionary:
 			return armory.base_profile(item)
 	return Weapons.DATA[id]
 
-static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {}) -> Dictionary:
+func preview_profile(data: Dictionary, id: StringName, base: Dictionary = {}) -> Dictionary:
+	var ranked: bool = adventure_enabled() and armory != null and hero.state.weapon_ranks.has(armory.preferred_item(id))
+	return profile_for(data,id,base,adventure_enabled(),ranked)
+
+static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {}, adventure := false, ranked := false) -> Dictionary:
 	var result: Dictionary = (Weapons.DATA[id] if base.is_empty() else base).duplicate()
 	var ranks: Dictionary = data.masteries[id].upgrades
 	# Both earned ranks retain their value; the previous +1 per rank
@@ -183,6 +200,14 @@ static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {})
 	# retains its existing projectile/save contract until its own pass.
 	var mastery_damage: int=ranks[&"damage"]
 	var bonus: float=float(mastery_damage) if id==&"bow" else (float(mastery_damage)+float(data.attributes[&"strength"]))*MELEE_DAMAGE_PER_RANK
+	if adventure:
+		var attr: Dictionary=data.attributes
+		if id==&"axe": bonus+=0.25*attr[&"strength"]
+		if id in [&"dagger",&"bow",&"spear"]:
+			result.cooldown *= 1.0-0.025*attr[&"agility"]
+		if ranked:
+			if id==&"bow": result.cooldown *= 0.92
+			else: bonus+=0.5
 	result.damage_rating=float(result.damage)+bonus
 	result.damage=Weapons.hit_damage(result)
 	result.range *= 1.0 + 0.01 * data.attributes[&"agility"] + 0.02 * ranks[&"handling"]
@@ -192,7 +217,7 @@ static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {})
 	return result
 
 func attribute_preview(id: StringName) -> String:
-	var rank: int = state.attributes[id]
+	var rank := attribute_rank(id)
 	match id:
 		&"strength":
 			# Preview the equipped melee family; a bow or empty hands uses
@@ -202,18 +227,19 @@ func attribute_preview(id: StringName) -> String:
 			var current:=weapon_profile(family)
 			var next:=state.duplicate(true)
 			next.attributes[&"strength"]+=1
-			var improved:=profile_for(next,family,_base_profile(family))
+			var improved:=preview_profile(next,family,_base_profile(family))
 			return "%s: قيمة %.1f ← %.1f · عادي %d ← %d" % [Weapons.DATA[family].title,current.damage_rating,improved.damage_rating,current.damage,improved.damage]
 		&"vitality": return "الصحة القصوى %d ← %d (دون علاج)" % [max_health(), max_health() + 2]
 		&"agility": return "مشي %.0f ← %.0f · جري %.0f ← %.0f · مدى +1%%" % [walk_speed(), walk_speed() + 3, run_speed(), run_speed() + 4]
-		&"endurance": return "تقليل فترة الهجوم %d%% ← %d%%" % [rank * 3, (rank + 1) * 3]
+		&"endurance": return "تحمّل +5 وسعة تجهيز أعلى" if adventure_enabled() else "تقليل فترة الهجوم %d%% ← %d%%" % [rank * 3, (rank + 1) * 3]
+		&"intellect": return "مانا +6 وكفاءة السحر أعلى"
 	return ""
 
 func mastery_preview(id: StringName, upgrade: StringName) -> String:
 	var current := weapon_profile(id)
 	var next := state.duplicate(true)
 	next.masteries[id].upgrades[upgrade] += 1
-	var improved := profile_for(next, id, _base_profile(id))
+	var improved := preview_profile(next, id, _base_profile(id))
 	if upgrade == &"damage":
 		return "قيمة الضرر %.1f ← %.1f · عادي %d ← %d" % [current.damage_rating,improved.damage_rating,current.damage,improved.damage]
 	return "الفترة %.3f ← %.3fث · المدى %.1f ← %.1f" % [current.cooldown, improved.cooldown, current.range, improved.range]
@@ -227,7 +253,7 @@ static func valid_name(value: Variant) -> bool:
 			return false
 	return true
 
-static func validate(data: Variant, threats: Array) -> bool:
+static func validate(data: Variant, threats: Array, bonus_xp := 0, intellect := 0) -> bool:
 	if not data is Dictionary: return false
 	var recurrent: bool = data.get("version") == 3
 	if not _shape(data, ["version", "name", "total_xp", "attributes", "masteries", "encounters"] + (["archived_xp", "archived_damage"] if recurrent else [])) \
@@ -263,7 +289,7 @@ static func validate(data: Variant, threats: Array) -> bool:
 			earned += reward(threat, encounter.player_damage)
 		for id in families:
 			weapon_damage[id] += encounter.weapons[id]
-	if earned != data.total_xp or _sum(data.attributes) > (track(earned).level - 1) * 2:
+	if earned != data.total_xp or _sum(data.attributes) + intellect > (track(earned + bonus_xp).level - 1) * 2:
 		return false
 	for id in families:
 		var mastery: Variant = data.masteries[id]

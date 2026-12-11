@@ -117,11 +117,13 @@ func _ready() -> void:
 	_build_toast()
 
 
-func show_resources(stamina: float,mana: float) -> void:
+func show_resources(stamina: float,mana: float,caps:=Vector2(100,100)) -> void:
+	_stamina_bar.max_value=caps.x
+	_mana_bar.max_value=caps.y
 	_stamina_bar.value=stamina
 	_mana_bar.value=mana
-	var stamina_text:="%d / 100" % floori(stamina+0.000001)
-	var mana_text:="%d / 100" % floori(mana+0.000001)
+	var stamina_text:="%d / %d" % [floori(stamina+0.000001),int(caps.x)]
+	var mana_text:="%d / %d" % [floori(mana+0.000001),int(caps.y)]
 	if _stamina_number.text!=stamina_text: _stamina_number.text=stamina_text
 	if _mana_number.text!=mana_text: _mana_number.text=mana_text
 

@@ -12,6 +12,8 @@ var _summary: Label
 var _body: Control
 var _preview: Label
 var _confirm: Button
+var _respec: Button
+var _respec_armed:=false
 var _tab: StringName = &"character"
 var _selection: StringName = &""
 var _buttons: Dictionary = {}
@@ -44,6 +46,16 @@ func _ready() -> void:
 	_preview = _skin._label(_panel, Rect2(154, 270, 390, 44), "اختر ترقية لمعاينة أثرها قبل الإنفاق.", 11, Hud.TEXT)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_confirm = _skin._button(_panel, Rect2(14, 277, 130, 28), "أنفق نقطة واحدة", _purchase)
+	_respec = _skin._button(_panel,Rect2(14,306,160,18),"إعادة التوزيع · 2 نحاس",func():
+		if not _respec_armed:
+			_respec_armed=true
+			_respec.text="أكّد الدفع · 2 نحاس"
+			return
+		_respec_armed=false
+		var accepted: bool=get_parent().respec_attributes()
+		refresh()
+		_preview.text="أُعيدت النقاط دون مساس بالخبرة أو الإتقان." if accepted else "تحتاج الحداد قربك ورصيدًا كافيًا."
+	)
 	_overlay.hide()
 
 func toggle() -> void:
@@ -55,6 +67,7 @@ func toggle() -> void:
 		refresh()
 
 func close() -> void:
+	_respec_armed=false
 	_overlay.hide()
 
 func is_open() -> bool:
@@ -68,13 +81,16 @@ func refresh() -> void:
 		child.queue_free()
 	for id in _buttons:
 		Feedback.button(_buttons[id], &"selected" if id == _tab else &"")
+	_respec.visible=_model.adventure_enabled() and _tab==&"character"
+	if not _respec_armed: _respec.text="إعادة التوزيع · 2 نحاس"
 	if _tab == &"character":
 		var track: Dictionary = _model.character_track()
 		_summary.text = "%s · إنسان · مستوى %d · خبرة %d من %d · نقاط الخصائص %d" % [_model.state.name, track.level, track.xp, track.needed, _model.attribute_points()]
-		for index in Progression.ATTRIBUTES.size():
-			var id: StringName = Progression.ATTRIBUTES[index]
-			var rank: int = _model.state.attributes[id]
-			_row(id, index * 38, "%s  %d من %d" % [Progression.ATTRIBUTE_NAMES[id], rank, Progression.ATTRIBUTE_LIMIT], _model.attribute_preview(id), rank < Progression.ATTRIBUTE_LIMIT)
+		var attributes: Array=_model.attribute_ids()
+		for index in attributes.size():
+			var id: StringName = attributes[index]
+			var rank: int = _model.attribute_rank(id)
+			_row(id, index * (31 if attributes.size()==5 else 38), "%s  %d من %d" % [Progression.ATTRIBUTE_NAMES[id], rank, Progression.ATTRIBUTE_LIMIT], _model.attribute_preview(id), rank < Progression.ATTRIBUTE_LIMIT)
 	else:
 		var track: Dictionary = _model.mastery_track(_tab)
 		_summary.text = "%s · إتقان %d · خبرة %d من %d · نقاط هذه العائلة %d" % [Weapons.DATA[_tab].title, track.level, track.xp, track.needed, _model.mastery_points(_tab)]
@@ -88,7 +104,7 @@ func refresh() -> void:
 	if _selection != &"":
 		_preview.text = _model.attribute_preview(_selection) if _tab == &"character" else _model.mastery_preview(_tab, _selection)
 		var points: int = _model.attribute_points() if _tab == &"character" else _model.mastery_points(_tab)
-		var rank: int = _model.state.attributes[_selection] if _tab == &"character" else _model.state.masteries[_tab].upgrades[_selection]
+		var rank: int = _model.attribute_rank(_selection) if _tab == &"character" else _model.state.masteries[_tab].upgrades[_selection]
 		var limit: int = Progression.ATTRIBUTE_LIMIT if _tab == &"character" else Progression.UPGRADE_LIMIT
 		Feedback.button(_confirm, _model.attribute_reason(_selection) if _tab == &"character" else _model.mastery_reason(_tab, _selection))
 		if rank >= limit:

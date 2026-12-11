@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 signal changed
+const HeroKit = preload("res://hero_kit.gd")
 const AdventureBag = preload("res://adventure_bag.gd")
 const Hud = preload("res://hud.gd")
 const Weapons = preload("res://weapons.gd")
@@ -34,6 +35,7 @@ var _category_button: Button
 var _sort_button: Button
 var _favorite_button: Button
 var _bag_rows: Dictionary = {}
+var _upgrade_button: Button
 
 func _ready() -> void:
 	layer = 20
@@ -64,6 +66,8 @@ func _ready() -> void:
 	_sort_button = _skin._button(panel, Rect2(428, 82, 128, 20), "الفرز", func():
 		_favorite_first = not _favorite_first
 		refresh())
+	_upgrade_button = _skin._button(panel, Rect2(148, 190, 128, 27), "ترقية · 3 نحاس", _upgrade)
+	_upgrade_button.hide()
 	_favorite_button = _skin._button(panel, Rect2(12, 221, 264, 23), "المفضلة", _mark_selected)
 	_items = ItemList.new()
 	_items.layout_direction = Control.LAYOUT_DIRECTION_LTR
@@ -140,6 +144,12 @@ func refresh() -> void:
 		for row in get_parent().adventure_bag.rows(AdventureBag.CATEGORIES[_category], armory, inventory, _favorite_first):
 			listed.append(row.id)
 			rendered[row.id] = row
+		if _category == 1 and get_parent().hero_kit.enabled:
+			for id in HeroKit.GEAR:
+				var hero = get_parent().hero_kit
+				if not hero.state.owned.has(id) and not get_parent()._smith_ready(): continue
+				listed.append(id)
+				rendered[id]={"id":id,"label":HeroKit.GEAR[id].name,"count":1,"favorite":false}
 	if listed != _listed or rendered != _bag_rows:
 		_bag_rows = rendered
 		_listed = listed
@@ -155,17 +165,34 @@ func refresh() -> void:
 	Feedback.button(_equip_button, &"select")
 	Feedback.button(_buy_button, &"stock")
 	Feedback.button(_sell_button, &"not_owned")
+	_sell_button.show()
+	_upgrade_button.hide()
 	_details.text = "لا توجد قطع في هذا المخزون."
 	_details.tooltip_text = ""
 	Feedback.button(_favorite_button, &"select" if _selected == &"" else &"")
+	_favorite_button.visible = show_bag and _selected not in HeroKit.GEAR
 	_favorite_button.text = "إزالة الحماية والمفضلة" if get_parent().adventure_bag.state.favorites.has(_selected) else "أضف للمفضلة واحمِ من البيع"
-	if _selected != &"" and _selected not in Armory.GENESIS:
+	if HeroKit.GEAR.has(_selected):
+		var gear: Dictionary=HeroKit.GEAR[_selected]
+		var hero=get_parent().hero_kit
+		var owned: bool=hero.state.owned.has(_selected)
+		var on: bool=hero.state.slots.get(gear.slot)==_selected
+		var smith: bool=get_parent()._smith_ready()
+		_details.text="%s · %s · وزن %d%s" % [gear.name,gear.tier,gear.mass," · مطوَّر" if hero.state.gear_ranks.has(_selected) else ""]
+		_equip_button.text="انزع القطعة" if on else "جهّز القطعة المحددة"
+		Feedback.button(_equip_button,&"" if owned and get_parent()._safe_to_gear() else &"not_owned")
+		_buy_button.text="اشترِ بـ %d" % gear.price
+		Feedback.button(_buy_button,&"" if smith and not owned else &"stock")
+		_sell_button.hide()
+		_upgrade_button.visible=gear.has("resist") and owned
+		Feedback.button(_upgrade_button,&"" if smith and not hero.state.gear_ranks.has(_selected) else &"invalid")
+	elif _selected != &"" and _selected not in Armory.GENESIS:
 		var row: Dictionary = _bag_rows[_selected]
 		_details.text = "%s ×%s" % [row.label, row.count]
 		if _selected in AdventureBag.FINDS: _details.text += "\nمقتنى مغامرة؛ غير معروض للتجارة."
 	elif _selected != &"":
 		var base: Dictionary = Armory.base_profile(_selected)
-		var profile: Dictionary = Progression.profile_for(_combat.progression.state, base.family, base)
+		var profile: Dictionary = _combat.progression.preview_profile(_combat.progression.state, base.family, base)
 		if base.family==&"axe": profile=Weapons.hammer_first_profile(profile)
 		if base.family==&"dagger": profile=preload("res://dagger_action.gd").normal_profile(profile)
 		var definition: Dictionary = Weapons.CATALOG[Armory.GENESIS[_selected].definition]
@@ -176,11 +203,16 @@ func refresh() -> void:
 		if base.load>0: _details.tooltip_text+="\nحمل إضافي %d · حركة %d%% · مدى الدحرجة %d%%" % [base.load,roundi(100*Weapons.ground_speed_factor(base.load)),roundi(100*Weapons.roll_speed_factor(base.load))]
 		if base.family==&"spear": _details.tooltip_text+="\nQ: الطعنة المركزة أطول وأضيق. إصابة الطرف البعيد تضيف نقطة ضرر."
 		if base.family==&"dagger": _details.tooltip_text+="\nثلاث ضربات متتابعة: يمين، يسار، قطع متقاطع (6 تحمّل للأخيرة).\nQ: اندفاع وطعنتان؛ إصابة الظهر في الثانية تزيد الضرر."
+		_equip_button.text="جهّز القطعة المحددة"
 		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))
 		_buy_button.text = "اشترِ بـ %d" % definition.buy
 		_sell_button.text = "بِع بـ %d" % definition.sell
 		Feedback.button(_buy_button, armory.buy_reason(_selected, _village))
 		Feedback.button(_sell_button, armory.sell_reason(_selected, _village))
+		if _owner == &"player" and get_parent()._smith_ready():
+			_upgrade_button.show()
+			_sell_button.hide()
+			Feedback.button(_upgrade_button,&"" if not get_parent().hero_kit.state.weapon_ranks.has(_selected) else &"limit")
 	Feedback.button(_heal, _trade.gel_reason(_combat.player))
 	Feedback.button(_bread, _economy.bread_reason() if _economy != null else &"invalid")
 
@@ -190,8 +222,15 @@ func _mark_selected() -> void:
 		get_parent()._save_milestone()
 		refresh()
 
+func _upgrade() -> void:
+	_feedback.text="حُفظت الترقية على القطعة نفسها." if get_parent().upgrade_gear(_selected) else "الترقية غير متاحة."
+	refresh()
+
 func _equip_selected() -> void:
-	_equip(_selected)
+	if HeroKit.GEAR.has(_selected):
+		_feedback.text="حُدّث تجهيزك." if get_parent().equip_gear(_selected) else "لا يمكنك تجهيز القطعة الآن."
+		refresh()
+	else: _equip(_selected)
 
 func _equip(id: StringName) -> void:
 	_feedback.text = "جُهزت القطعة المملوكة." if _combat.equip(id) else Feedback.message(_combat.last_error)
@@ -199,6 +238,10 @@ func _equip(id: StringName) -> void:
 	changed.emit()
 
 func _buy() -> void:
+	if HeroKit.GEAR.has(_selected):
+		_feedback.text="اشتريت قطعة جديدة." if get_parent().buy_gear(_selected) else "الشراء غير متاح."
+		refresh()
+		return
 	_feedback.text = "انتقلت القطعة إليك ودُفع النحاس للتاجر." if _combat.armory.buy(_selected, _village) else Feedback.message(_combat.armory.last_error)
 	refresh()
 
