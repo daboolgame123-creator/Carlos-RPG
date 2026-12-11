@@ -34,7 +34,7 @@ jobs:
           export XDG_DATA_HOME="$dir/data" XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache"
           export APPDATA="$dir/appdata" LOCALAPPDATA="$dir/local" CARLOS_P7A_TEST=1
           "$editor" --version | grep '^4\.7\.2\.stable'
-          cp tools/carlos-lab/verify_p7a_profiles.gd godot_game/
+          cp tools/carlos-lab/verify_p7{a_profiles,b_bag}.gd godot_game/
           "$editor" --headless --path godot_game --editor --import 2>&1 | tee evidence/import.log
           if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' evidence/import.log; then exit 1; fi
           run_gate() {
@@ -44,6 +44,7 @@ jobs:
             ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "evidence/$script.log"
           }
           run_gate verify_p7a_profiles CARLOS_P7A_PROFILES
+          run_gate verify_p7b_bag CARLOS_P7B_BAG
           # The unchanged legacy verifier is explicitly a compatibility gate.
           CARLOS_LEGACY_TIMER_TEST=1 run_gate verify_saves CARLOS_SAVES
       - name: Run isolated profile and unchanged save gates on Windows
@@ -66,7 +67,7 @@ jobs:
           $env:LOCALAPPDATA = Join-Path $dir 'local'
           New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
           $env:CARLOS_P7A_TEST = '1'
-          Copy-Item tools/carlos-lab/verify_p7a_profiles.gd godot_game/
+          Copy-Item tools/carlos-lab/verify_p7a_profiles.gd,tools/carlos-lab/verify_p7b_bag.gd godot_game/
           function Check-Log($path) {
             if (Select-String -Path $path -Pattern '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):') { throw "Unexpected diagnostics in $path" }
           }
@@ -82,6 +83,7 @@ jobs:
             Check-Log $path
           }
           Run-Gate verify_p7a_profiles CARLOS_P7A_PROFILES
+          Run-Gate verify_p7b_bag CARLOS_P7B_BAG
           $env:CARLOS_LEGACY_TIMER_TEST = '1'
           Run-Gate verify_saves CARLOS_SAVES
       - uses: actions/upload-artifact@v6

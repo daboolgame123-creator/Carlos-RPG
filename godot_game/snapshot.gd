@@ -1,5 +1,6 @@
 extends RefCounted
 
+const AdventureBag = preload("res://adventure_bag.gd")
 const Codec = preload("res://save_codec.gd")
 const Economy = preload("res://economy.gd")
 const EconomicRecovery = preload("res://economic_recovery.gd")
@@ -120,6 +121,7 @@ func capture(game: Node) -> Dictionary:
 				"aim": threat.actor._warn_aim, "loot_visible": threat.actor.loot_visible}
 		combat.threats.append(saved)
 	var extensions := {}
+	if game.adventure_bag.content(): extensions[&"adventure_bag"] = game.adventure_bag.capture()
 	if game.combat.arcana_enabled: extensions[&"arcana"]=game.combat.capture_arcana()
 	if not game.combat.balance.states.is_empty(): extensions[&"impact_balance"]=game.combat.balance.states.duplicate(true)
 	extensions[&"recovery"] = game.recovery.state.duplicate()
@@ -186,6 +188,8 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_SPEAR_FINISH_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
+	if state.extensions.has(&"adventure_bag") and not AdventureBag.valid(state.extensions[&"adventure_bag"]):
+		return _bad("SNAPSHOT_ADVENTURE_BAG_INVALID")
 	if state.extensions.has(&"recovery") and not Recovery.validate(state.extensions[&"recovery"]):
 		return _bad("SNAPSHOT_RECOVERY_INVALID")
 	if state.extensions.has(&"dodge") and not Dodge.validate(state.extensions[&"dodge"]):
@@ -363,6 +367,8 @@ func validate(state: Dictionary) -> Dictionary:
 		if place not in _places or seen.has(place):
 			return _bad("SNAPSHOT_DISCOVERY_INVALID")
 		seen[place] = true
+	if state.extensions.get(&"adventure_bag", {}).get("finds", {}).has(&"traveler_rubbing") and not seen.has(CaveInterior.INSCRIPTION_ID):
+		return _bad("SNAPSHOT_INSCRIPTION_CUSTODY_INVALID")
 	var secret_known := seen.has(CaveInterior.SECRET_ID)
 	if CaveInterior.secret_position(state.player.position) and not secret_known:
 		return _bad("SNAPSHOT_SECRET_POSITION_INVALID")
@@ -380,7 +386,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
+		if name in [&"adventure_bag", &"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -437,7 +443,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
+		if name in [&"adventure_bag", &"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -537,6 +543,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	else:
 		game.lifecycle.initialize(state.clock.hours)
 		game.clock.rate = 1
+	game.adventure_bag.state = state.extensions.get(&"adventure_bag", AdventureBag.initial()).duplicate(true)
 	game.news.entries = state.news.entries.duplicate(true)
 	game.news._seen = state.news.seen.duplicate(true)
 	game._world_genesis = state.world.genesis.duplicate(true)

@@ -1262,6 +1262,8 @@ func has_loot_nearby() -> bool:
 	return not _find_loot().is_empty()
 
 
+signal corpse_looted(id: StringName, kind: StringName, region: StringName, generation: int)
+
 func collect_loot() -> bool:
 	var threat := _find_loot()
 	if threat.is_empty():
@@ -1274,6 +1276,8 @@ func collect_loot() -> bool:
 	var actor: MonsterActor = threat.actor
 	actor.show_loot(false)
 	_notify("التقطت غنيمة: %s." % RESOURCE_NAMES[resource])
+	if lifecycle != null:
+		corpse_looted.emit(threat.id, threat.kind, threat.region, int(lifecycle.state.lives.get(threat.id, {}).get("generation", -1)))
 	inventory_changed.emit()
 	return true
 

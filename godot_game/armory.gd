@@ -37,6 +37,7 @@ const GENESIS := {
 	WIND_SPEAR: {"definition": &"spear_watchman", "owner": WIND_OWNER},
 }
 var state: Dictionary = initial_state()
+var sale_protected: Callable
 var _trade: RefCounted
 var _trade_context: Callable
 var _can_switch: Callable
@@ -204,6 +205,7 @@ func sell_reason(id: StringName, village: StringName) -> StringName:
 	var context := market_reason(village)
 	if context != &"": return context
 	if state.owners.get(id) != &"player": return &"not_owned"
+	if sale_protected.is_valid() and sale_protected.call(id): return &"protected_item"
 	if id == state.equipped and not can_switch(): return &"busy"
 	if _trade.villages[village].merchant_copper < Weapons.CATALOG[GENESIS[id].definition].sell: return &"merchant_funds"
 	return &""

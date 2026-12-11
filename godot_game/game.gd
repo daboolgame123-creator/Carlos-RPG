@@ -99,6 +99,8 @@ var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
 var lifecycle: RefCounted
+const AdventureBag = preload("res://adventure_bag.gd")
+var adventure_bag := AdventureBag.new()
 const CharacterSlots = preload("res://character_slots.gd")
 var character_id := ""
 var starter_kit := 0
@@ -195,6 +197,8 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
 	armory = combat.armory
+	armory.sale_protected = adventure_bag.protected_from_sale
+	trade.sale_protected = adventure_bag.protected_from_sale
 	# Equipped load is recovered from the owned item, including mid-roll.
 	# A committed roll cannot swap its load before the next physics tick.
 	armory.configure(trade, _weapon_trade_allowed, func() -> bool: return not dodge.active() and combat.can_switch_weapon())
@@ -276,6 +280,7 @@ func _ready() -> void:
 	combat.progression = progression
 	combat.world_hour = func() -> float: return clock.hours
 	combat.inventory_changed.connect(_update_inventory)
+	combat.corpse_looted.connect(_record_adventure_loot)
 	add_child(combat)
 	_world_genesis = _world_explained()
 	if DisplayServer.get_name() != "headless":
@@ -1291,8 +1296,17 @@ func _can_read_cave_inscription() -> bool:
 	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.INSCRIPTION_POINT) \
 		and not combat._blocked(player.position,CaveInterior.INSCRIPTION_POINT)
 
+func _record_adventure_loot(id: StringName, kind: StringName, region: StringName, generation: int) -> void:
+	if not _uses_profiles(): return
+	var found := adventure_bag.record_corpse(id, kind, region, generation)
+	if found != &"": hud.notify("وجدت أيضًا: " + AdventureBag.FINDS[found][1])
+	_save_milestone()
+
 func _read_cave_inscription() -> bool:
 	if not session_started or not _can_read_cave_inscription(): return false
+	# A legacy explorer can return to the original source once, not get
+	# automatically awarded an item solely by importing old bytes.
+	if _uses_profiles() and adventure_bag.record_inscription(): _save_milestone()
 	if CaveInterior.INSCRIPTION_ID not in discovered:
 		discovered.append(CaveInterior.INSCRIPTION_ID)
 		hud.notify("اكتشفت نقش الرحّال. سُجّل في الأطلس.")

@@ -4,6 +4,7 @@ signal changed
 signal rejected(code: StringName)
 var last_error: StringName = &""
 var context_reason: Callable
+var sale_protected: Callable
 
 func _deny(code: StringName) -> bool:
 	last_error = code
@@ -20,6 +21,7 @@ func buy_reason(village: StringName, resource: StringName) -> StringName:
 	return &""
 
 func offer_reason(village: StringName, resource: StringName) -> StringName:
+	if sale_protected.is_valid() and sale_protected.call(resource): return &"protected_item"
 	if not villages.has(village) or resource not in RESOURCES: return &"invalid"
 	if villages[village].offers.has(resource): return &"offer_exists"
 	return &"stock" if player[resource] < 1 else &""
