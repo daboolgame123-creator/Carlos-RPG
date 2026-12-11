@@ -1,6 +1,7 @@
 extends RefCounted
 ## Held directional sword guard. Input is transient, never a timed action
 ## or a saved promise to block a future hit after restarting the game.
+const Defense=preload("res://defense_contract.gd")
 const CONE := 0.5
 const MOVE_FACTOR := 0.35
 # Hammer: one committed brace, not a held shield. The shared normal
@@ -23,6 +24,8 @@ const LEGACY_COOLDOWN := 1.20
 var state := idle()
 var broken:=false
 var brace_left:=0.0
+var shield_active:=false
+var perfect_left:=0.0
 var timed_family: StringName=&""
 
 static func idle() -> Dictionary:
@@ -34,6 +37,16 @@ func begin(direction: Vector2) -> bool:
 	if broken or active() or not direction.is_finite() or direction.is_zero_approx(): return false
 	state.direction=direction.normalized()
 	return true
+
+# Limited shield contract for the combat lab; no item or shop is created.
+func begin_shield(direction: Vector2) -> bool:
+	if not begin(direction): return false
+	shield_active=true
+	perfect_left=Defense.SHIELD_PERFECT_TIME
+	return true
+
+func close_perfect_window() -> void:
+	perfect_left=0.0
 
 func timed_active() -> bool:
 	return active() and brace_left>0.0 and timed_family!=&""
@@ -69,6 +82,7 @@ static func intercept_contact(heading: Vector2,offset: Vector2,motion: Vector2,r
 	return offset.length()<=minf(reach,INTERCEPT_REACH) and heading.normalized().dot(toward_enemy)>=INTERCEPT_CONE and motion.normalized().dot(-toward_enemy)>=INTERCEPT_APPROACH
 
 func advance(delta: float) -> void:
+	perfect_left=maxf(0.0,perfect_left-delta)
 	if not timed_active(): return
 	brace_left=maxf(0.0,brace_left-delta)
 	if brace_left<=0.000001: cancel()
@@ -77,6 +91,8 @@ func cancel() -> void:
 	state.direction=Vector2.ZERO
 	brace_left=0.0
 	timed_family=&""
+	shield_active=false
+	perfect_left=0.0
 
 func reset() -> void:
 	cancel()

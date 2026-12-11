@@ -300,6 +300,7 @@ func equip(id: StringName) -> bool:
 	return true
 
 const Guard = preload("res://player_guard.gd")
+const Defense=preload("res://defense_contract.gd")
 var guard := Guard.new()
 const Special = preload("res://player_special.gd")
 var special := Special.new()
@@ -440,10 +441,10 @@ func supports_guard() -> bool:
 
 func guard_start_cost() -> float:
 	if weapon_id==&"spear": return Guard.INTERCEPT_COST
-	return Guard.BRACE_COST if weapon_id==&"axe" else Resources.GUARD_COST
+	return Weapons.action_cost(Guard.BRACE_COST,armory.equipped_load()) if weapon_id==&"axe" else Resources.GUARD_COST
 
 func begin_guard(aim: Vector2) -> bool:
-	if player.mounted or player.hp<=0 or not supports_guard() or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
+	if player_staggered() or player.mounted or player.hp<=0 or not supports_guard() or not can_switch_weapon() or _attack_cooldown>0.0 or guard.broken: return false
 	if not resources.can_spend_stamina(guard_start_cost()): return false
 	if weapon_id==&"sword": return guard.begin(aim)
 	if player.dodging: return false
@@ -2725,26 +2726,31 @@ func receive_player_hit(impact: Variant, toward_source: Vector2, unblockable := 
 	if amount<=0 or before<=0: return 0
 	var actual := amount
 	var deflected:=false
-	if not unblockable and weapon_id==&"sword" and armory.equipped_family()==&"sword" and not player.mounted and guard.deflect(toward_source):
-		if resources.spend_block(amount):
-			# Keep the established sword's one-point mitigation. Strong
-			# attacks can still deal chip damage; a sword is not a shield.
-			actual=maxi(0,amount-1)
-			deflected=true
-			_notify("صد بالسيف — خُفّض الضرر بمقدار 1.")
-		else:
+	var mode: StringName=Defense.NONE
+	if not player.mounted and guard.active():
+		if guard.shield_active: mode=Defense.SHIELD
+		elif weapon_id==&"sword" and armory.equipped_family()==&"sword": mode=Defense.SWORD
+		elif weapon_id==&"axe" and armory.equipped_family()==&"axe" and guard.bracing(): mode=Defense.BRACE
+	var contact:=Defense.contact(mode,guard.state.direction,toward_source,unblockable,melee,guard.perfect_left>0.0)
+	if contact!=Defense.NONE:
+		var cost:=Defense.contact_cost(contact,amount,Resources.GUARD_COST)
+		if cost>0.0 and not resources.spend_guard_contact(cost):
 			guard.break_guard()
 			player.show_sword_guard(false,Vector2.ZERO)
 			_notify("انكسر الدفاع — التحمّل غير كافٍ.")
-	elif not unblockable and melee and weapon_id==&"axe" and armory.equipped_family()==&"axe" and not player.mounted and guard.bracing() and guard.deflect(toward_source):
-		# One real frontal melee impact. No counter-damage, stun,
-		# projectile protection, radial protection or invulnerability.
-		actual=maxi(0,amount-Guard.BRACE_REDUCTION)
-		deflected=true
-		guard.cancel()
-		player.show_sword_guard(false,Vector2.ZERO)
-		if actual==0: player.show_brace_contact(-toward_source)
-		_notify("ثبات المطرقة — اعتُرضت الضربة.")
+		else:
+			actual=amount-Defense.absorption(contact,amount)
+			deflected=true
+			if contact==Defense.BRACE:
+				guard.cancel()
+				player.show_sword_guard(false,Vector2.ZERO)
+				if actual==0: player.show_brace_contact(-toward_source)
+				_notify("ثبات المطرقة — اعتُرضت الضربة.")
+			elif contact==Defense.SWORD:
+				_notify("صد بالسيف — خُفّض الضرر بمقدار 1.")
+			elif contact==Defense.PERFECT:
+				guard.close_perfect_window()
+				_notify("صدّ مثالي — فرصة للرد.")
 	var style: StringName=HitFeedback.ARMOR if deflected else (HitFeedback.HEAVY if actual>=2 else HitFeedback.NORMAL)
 	player.hurt(actual,-toward_source,style)
 	if player.hp<=0: balance.states.erase(&"player")

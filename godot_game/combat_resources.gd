@@ -73,11 +73,13 @@ func spend_stamina(cost: float) -> bool:
 # Charge only at a real directional impact. An unaffordable hit drains
 # what remains and breaks the guard; no negative stamina or free block.
 func spend_block(amount: int) -> bool:
-	if amount<=0: return false
+	return spend_guard_contact(GUARD_COST*amount)
+
+func spend_guard_contact(cost: float) -> bool:
+	if not is_finite(cost) or cost<=0.0: return false
 	if test_stamina:
 		refill_test_pools()
 		return true
-	var cost:=GUARD_COST*amount
 	var funded:=can_spend_stamina(cost)
 	state.stamina=maxf(0.0,float(state.stamina)-cost)
 	state.stamina_delay=STAMINA_DELAY

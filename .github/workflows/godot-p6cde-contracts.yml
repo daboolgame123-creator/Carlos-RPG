@@ -51,6 +51,12 @@ jobs:
           run_gate verify_p6c_impact CARLOS_P6C_IMPACT
           if test -f godot_game/verify_p6d_defense.gd; then run_gate verify_p6d_defense CARLOS_P6D_DEFENSE; fi
           if test -f godot_game/verify_p6e_ability.gd; then run_gate verify_p6e_ability CARLOS_P6E_ABILITY; fi
+          if test -f godot_game/verify_p6d_defense.gd; then
+            cp tools/carlos-lab/verify_p6b_weight.gd godot_game/verify_p6b_weight.gd
+            run_gate verify_p6b_weight CARLOS_P6B_WEIGHT
+            run_gate verify_player_dodge CARLOS_PLAYER_DODGE
+            run_gate verify_combat_resources CARLOS_COMBAT_RESOURCES
+          fi
           run_gate verify_saves CARLOS_SAVES
           run_gate verify_player_spear CARLOS_PLAYER_SPEAR
           run_gate verify_hammer_combo CARLOS_HAMMER_COMBO

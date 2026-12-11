@@ -447,7 +447,7 @@ func _physics_process(delta: float) -> void:
 			if dodge.state.cooldown<=0.0:
 				var roll_cost:=Weapons.action_cost(Resources.DODGE_COST,load)
 				if not combat.resources.can_spend_stamina(roll_cost): combat.resource_rejected()
-				elif dodge.begin(heading):
+				elif dodge.begin(heading,load):
 					combat.resources.spend_stamina(roll_cost)
 					combat.commit_roll_cancel()
 	# F/current guard mapping is a distinct lateral step for paired
@@ -492,7 +492,7 @@ func _physics_process(delta: float) -> void:
 	combat.sync_guard_view()
 	if dodging_this_frame:
 		direction=dodge.state.direction
-		var roll_factor:=1.0 if stepping_this_frame else Weapons.roll_speed_factor(load)
+		var roll_factor:=1.0 if stepping_this_frame else Weapons.roll_speed_factor(dodge.state.get("load",load))
 		speed=dodge.motion_speed()*roll_factor*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	# A new normal sword stroke begins before movement so its slowdown applies
 	# on the commitment frame as well. Keep E/portal interaction priority.
@@ -1511,7 +1511,7 @@ func _update_context(discover := true) -> void:
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
 	hud.show_dodge(dodge.active() and not dodge.sidestepping(),combat.resources.can_spend_stamina(Weapons.action_cost(Resources.DODGE_COST,armory.equipped_load())))
 	if combat.weapon_id==&"axe":
-		hud.show_hammer_brace(combat.guard.bracing(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(Guard.BRACE_COST))
+		hud.show_hammer_brace(combat.guard.bracing(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(combat.guard_start_cost()))
 	elif combat.weapon_id==&"spear":
 		hud.show_spear_intercept(combat.guard.intercepting(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(Guard.INTERCEPT_COST))
 	elif combat.weapon_id==&"dagger":
