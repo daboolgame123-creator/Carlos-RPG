@@ -120,6 +120,7 @@ func capture(game: Node) -> Dictionary:
 				"aim": threat.actor._warn_aim, "loot_visible": threat.actor.loot_visible}
 		combat.threats.append(saved)
 	var extensions := {}
+	if not game.combat.balance.states.is_empty(): extensions[&"impact_balance"]=game.combat.balance.states.duplicate(true)
 	extensions[&"recovery"] = game.recovery.state.duplicate()
 	# Idle dodge is omitted: every older snapshot keeps its exact shape.
 	if game.dodge.state.cooldown > 0.0: extensions[&"dodge"] = game.dodge.state.duplicate()
@@ -230,6 +231,8 @@ func validate(state: Dictionary) -> Dictionary:
 				if not CaveInterior.contains(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
 			elif not _inside(shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_INVALID")
 		all_threats.append_array(lifecycle.extra)
+	if state.extensions.has(&"impact_balance") and not Combat.Balance.valid(state.extensions[&"impact_balance"],all_threats,state.player.get("hp",0) if state.player is Dictionary else 0):
+		return _bad("SNAPSHOT_IMPACT_BALANCE_INVALID")
 	if state.extensions.has(&"goblin_poise") and not preload("res://goblin_poise.gd").valid(state.extensions[&"goblin_poise"],all_threats):
 		return _bad("SNAPSHOT_GOBLIN_POISE_INVALID")
 	if state.extensions.has(&"hammer_stuns") and not preload("res://hammer_action.gd").valid_stuns(state.extensions[&"hammer_stuns"],all_threats):
@@ -357,7 +360,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -414,7 +417,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -454,6 +457,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))
 	game.combat.discard_spear_buffer()
 	game.combat.discard_dagger_buffer()
+	game.combat.balance.states=state.extensions.get(&"impact_balance",{}).duplicate(true)
 	game.combat.goblin_poise.states=state.extensions.get(&"goblin_poise",{}).duplicate(true)
 	game.combat.hammer_stuns=state.extensions.get(&"hammer_stuns",{}).duplicate()
 	game.combat.spear_bleeds=state.extensions.get(&"spear_bleeds",{}).duplicate()

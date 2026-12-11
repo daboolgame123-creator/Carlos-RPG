@@ -422,6 +422,10 @@ func _physics_process(delta: float) -> void:
 		direction = _pad.movement() if _pad.using_pad else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if mount.state.mounted: speed = Mount.SPEED
 	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
+	# Do not tear down an already committed dodge. New presses wait for balance.
+	if combat.player_staggered() and not dodge.active():
+		direction=Vector2.ZERO
+		dodge_allowed=false
 	var guard_allowed: bool = dodge_allowed and combat.supports_guard()
 	if combat.special.active() and (not dodge_allowed or combat.special.state.family!=combat.weapon_id):
 		combat.special.cancel()

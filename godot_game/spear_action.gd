@@ -31,10 +31,7 @@ static func can_bleed(kind: StringName) -> bool:
 	return kind in [&"wolf",&"bear",&"goblin",&"archer"]
 
 static func bleed_ticks(previous: float,current: float) -> int:
-	var count:=0
-	for boundary in [BLEED_INTERVAL,0.0]:
-		if previous>boundary+EPS and current<=boundary+EPS: count+=1
-	return count
+	return preload("res://status_contract.gd").ticks(&"bleed",previous,current)
 
 static func valid_bleeds(data: Variant,threats: Array) -> bool:
 	if not data is Dictionary or data.is_empty() or data.size()>threats.size(): return false

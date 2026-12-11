@@ -19,6 +19,9 @@ const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
+const Damage = preload("res://damage_contract.gd")
+const Balance = preload("res://impact_balance.gd")
+var balance:=Balance.new()
 const GoblinPoise = preload("res://goblin_poise.gd")
 const GoblinUtility=preload("res://goblin_utility.gd")
 var goblin_poise:=GoblinPoise.new()
@@ -263,6 +266,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			pursuit_memory.erase(threat.id)
 			clear_hammer_stun(threat.id)
 			clear_spear_bleed(threat.id)
+			balance.states.erase(threat.id)
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
 			clear_heavy_pursuit(threat)
@@ -517,6 +521,7 @@ func assisted_heading(heading: Vector2) -> Vector2:
 	return assist_solution(heading).heading
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
+	if player_staggered(): return
 	if guard.active() or special.active(): return
 	if player.mounted:
 		last_error = &"mounted_combat"
@@ -699,6 +704,7 @@ func _momentum_contact_allowed(threat: Dictionary) -> bool:
 	return momentum.enabled and player.hp>0 and not momentum_training() and not road_claims.has(threat.id)
 
 func begin_special(aim: Vector2) -> bool:
+	if player_staggered(): return false
 	if player.mounted or player.hp<=0 or not Special.DATA.has(weapon_id) or armory.equipped_family()!=weapon_id or not can_switch_weapon() or _attack_cooldown>0.0: return false
 	_test_refresh_cooldown()
 	if momentum.enabled:
@@ -945,7 +951,7 @@ func clear_hammer_stun(id: StringName) -> void:
 
 func _apply_hammer_stun(threat: Dictionary,actor: MonsterActor) -> void:
 	var duration:=Hammer.stun_duration(threat.kind)
-	if duration<=0.0 or threat.hp<=0 or road_claims.has(threat.id) or hammer_stuns.has(threat.id): return
+	if duration<=0.0 or threat.hp<=0 or road_claims.has(threat.id) or hammer_stuns.has(threat.id) or balance.phase(threat.id) in [Balance.STAGGER,Balance.RESIST]: return
 	hammer_stuns[threat.id]=duration
 	clear_heavy_pursuit(threat)
 	threat.windup=0.0
@@ -983,9 +989,16 @@ func tick(delta: float) -> bool:
 	# Age visual reactions once per combat tick, even for stationary/claimed
 	# targets. Never advance them with the multiplied world simulation.
 	hit_audio.advance(delta)
+	balance.advance(&"player",delta)
 	bow_cycle.advance(delta)
 	player.advance_hit_feedback(delta)
 	for target in all_threats():
+		if not balance.states.is_empty() and balance.states.has(target.id):
+			if target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
+				balance.states.erase(target.id)
+			else: balance.advance(target.id,delta)
+			if is_instance_valid(target.actor):
+				target.actor.show_stagger(float(balance.states.get(target.id,{}).get("left",0.0)) if balance.phase(target.id)==Balance.STAGGER else 0.0)
 		if pursuit_memory.has(target.id):
 			var memory: Dictionary=pursuit_memory[target.id]
 			memory.left=maxf(0.0,float(memory.left)-delta)
@@ -1057,7 +1070,7 @@ func tick(delta: float) -> bool:
 				actor.show_guard(false)
 				actor.show_evade(-1.0)
 			continue
-		if hammer_stuns.has(threat.id):
+		if hammer_stuns.has(threat.id) or balance.phase(threat.id)==Balance.STAGGER:
 			actor.drive(Vector2.ZERO,0.0,delta)
 			threat.position=actor.global_position
 			continue
@@ -1299,7 +1312,7 @@ func _step_guardian_charge(threat: Dictionary,actor: MonsterActor,delta: float) 
 	if hit:
 		var toward:=closest-player.global_position
 		if toward.length_squared()<0.01: toward=-Vector2(threat.aim)
-		receive_player_hit(2,toward,false,true)
+		receive_player_hit({&"crush":1,&"magic":1},toward,false,true,5)
 		_finish_guardian_charge(threat,actor)
 		return true
 	if threat.lunge<=0.0:
@@ -2075,7 +2088,8 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
 	if connected and not _blocked(actor.global_position, player.global_position):
-		receive_player_hit(profile.damage,-offset,profile.cone<0.0,true)
+		receive_player_hit(profile.damage,-offset,profile.cone<0.0,true,0,
+			&"pierce" if threat.kind==&"wolf" else &"crush")
 		return true
 	return false
 
@@ -2422,10 +2436,12 @@ func _step_projectiles(delta: float) -> void:
 func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0) -> void:
 	damage_threat(threat, actor, amount, weapon, source,pierce_guard,heavy,sword_move)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0,bleed_on_hit:=false,periodic:=false) -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0,bleed_on_hit:=false,periodic:=false) -> bool:
 	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
+	var amount:=Damage.total(impact,Damage.WEAPON_TYPES.get(weapon,&"neutral") if not periodic else &"neutral",
+		Damage.RESISTANCE.get(threat.kind,{}))
 	if before <= 0 or amount <= 0:
 		return false
 	var armor_contact:=false
@@ -2460,6 +2476,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
 	if after==0:
+		balance.states.erase(threat.id)
 		pursuit_memory.erase(threat.id)
 		ranged_alerts.erase(threat.id)
 		clear_heavy_pursuit(threat)
@@ -2468,6 +2485,13 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	elif bleed_on_hit and not armor_contact and after<before and is_instance_valid(actor):
 		if not (actor.guarding and GoblinTactics.mitigates(threat,source-target,heavy)):
 			_apply_spear_bleed(threat,actor)
+	if after>0 and after<before and not periodic and not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and not hammer_stuns.has(threat.id) and Balance.PROFILE.has(threat.kind) and source.is_finite() and source.distance_to(player.global_position)<=0.1:
+		var impulse:=5 if weapon==&"axe" and armory.state.equipped==Armory.MINE_AXE else 0
+		var moving_attack: bool=threat.lunge>0.0 and (threat.kind==&"guardian" or HeavyPursuit.active(threat))
+		# Committed boss rush is armoured against the prototype impulse;
+		# pressure can still build and cancel a later telegraph.
+		if balance.hit(threat.id,threat.kind,impulse,not moving_attack,moving_attack):
+			_interrupt_balance(threat,actor)
 	if GoblinTactics.is_melee_kind(threat.kind) and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in Weapons.IDS and (not periodic or after==0):
 		if after==0: _poise_last_contact.erase(threat.id)
 		elif armor_contact: _poise_last_contact[threat.id]="صدّ الضربة: لا تراكم."
@@ -2528,6 +2552,43 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, amount: int, weapon:
 	return true
 
 
+func player_staggered() -> bool:
+	return balance.phase(&"player")==Balance.STAGGER
+
+func _interrupt_balance(threat: Dictionary, actor: MonsterActor) -> void:
+	clear_heavy_pursuit(threat)
+	pursuit_memory.erase(threat.id)
+	threat.windup=0.0
+	threat.lunge=0.0
+	threat.cooldown=0.0
+	threat.step_clock=GuardianTactics.IDLE if threat.kind==&"guardian" else 0.0
+	threat.engaged=true
+	actor.velocity=Vector2.ZERO
+	actor.swing=0.0
+	actor.moving=false
+	actor.running=false
+	actor.show_warning(0.0,1.0,threat.aim)
+	actor.show_guard(false)
+	if threat.kind==&"guardian": actor.show_guardian(GuardianTactics.IDLE,-1.0,0.0)
+	actor.show_stagger(Balance.ENEMY_TIME)
+	hit_audio.trigger_stagger()
+
+func _interrupt_player() -> void:
+	# Existing projectiles and independent effects have already executed.
+	# Cancel only this player's remaining unexecuted action and buffers.
+	discard_hammer_buffer()
+	discard_spear_buffer()
+	discard_dagger_buffer()
+	sword_combo.reset()
+	_pending_weapon=&""
+	_pending_time=0.0
+	special.cancel()
+	sync_special_view()
+	_effect.advance(_effect.time_left,weapon_id,player.facing)
+	player.swing=0.0
+	sync_combat_presentation()
+	hit_audio.trigger_stagger()
+
 func _clear_attacks() -> void:
 	if player.hp<=0: pursuit_memory.clear()
 	if guard.timed_active():
@@ -2552,6 +2613,7 @@ func _clear_attacks() -> void:
 	_shots.clear()
 
 func clear_boundary_attacks() -> void:
+	if player.hp<=0: balance.states.erase(&"player")
 	pursuit_memory.clear()
 	ranged_alerts.clear()
 	_clear_attacks()
@@ -2598,6 +2660,8 @@ func _spawn(threat: Dictionary) -> void:
 		actor.show_evade(GoblinTactics.evade_progress(threat))
 		actor.show_stagger(goblin_poise.remaining(threat.id) if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER else 0.0)
 		if actor.guarding or actor.evade_progress>=0.0: actor.facing=threat.aim
+	elif balance.phase(threat.id)==Balance.STAGGER:
+		actor.show_stagger(float(balance.states[threat.id].left))
 	actors.add_child(actor)
 	# Authoritative live combat bodies also collide with one another.
 	# Player mask, terrain layer, damage areas and authored radii remain
@@ -2655,7 +2719,8 @@ func respawn_threat(threat: Dictionary, generation: int) -> void:
 # All directional enemy hits use one authoritative reduction path. The
 # source vector is supplied by the actual impact, never the current aim.
 # Radial impacts and damage without a known source cannot be deflected.
-func receive_player_hit(amount: int, toward_source: Vector2, unblockable := false, melee:=false) -> int:
+func receive_player_hit(impact: Variant, toward_source: Vector2, unblockable := false, melee:=false, impulse:=0, kind: StringName=&"neutral") -> int:
+	var amount:=Damage.total(impact,kind)
 	var before: int=player.hp
 	if amount<=0 or before<=0: return 0
 	var actual := amount
@@ -2682,6 +2747,9 @@ func receive_player_hit(amount: int, toward_source: Vector2, unblockable := fals
 		_notify("ثبات المطرقة — اعتُرضت الضربة.")
 	var style: StringName=HitFeedback.ARMOR if deflected else (HitFeedback.HEAVY if actual>=2 else HitFeedback.NORMAL)
 	player.hurt(actual,-toward_source,style)
+	if player.hp<=0: balance.states.erase(&"player")
+	elif not deflected and before>player.hp and balance.hit(&"player",&"player",impulse,not player.mounted and not player.dodging):
+		_interrupt_player()
 	if deflected or before>player.hp: hit_audio.trigger(style)
 	return before-player.hp
 

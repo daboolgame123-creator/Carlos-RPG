@@ -3,6 +3,7 @@ extends RefCounted
 ## ordinary sword hits on living unclaimed melee goblins enter this pilot.
 ## One light hit builds pressure; a second within the window or a finisher
 ## breaks balance. Damage and hit feedback are never suppressed by poise.
+const ImpactBalance=preload("res://impact_balance.gd")
 const Tactics=preload("res://goblin_tactics.gd")
 const BUILD:=&"build"
 const STAGGER:=&"stagger"
@@ -42,8 +43,9 @@ func advance(id: StringName,delta: float) -> void:
 	if left>EPS:
 		entry.time=left
 		return
-	if entry.phase==STAGGER and RESIST_TIME+left>EPS:
-		states[id]={"phase":RESIST,"time":RESIST_TIME+left}
+	var resist:=ImpactBalance.next_legacy_phase(entry.phase,left,RESIST_TIME)
+	if resist>EPS:
+		states[id]={"phase":RESIST,"time":resist}
 		return
 	clear(id)
 
