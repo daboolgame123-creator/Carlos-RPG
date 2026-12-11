@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_PLAYER_CONTROLLER {"checks":440,"errors":[],"method":"synthetic native Joypad events routed through gameplay input; analog deadzone, all five families, trigger edges, mode switching, focus and disconnect, pause and save; real modal focus, disabled controls, item lists, owned transactions and HUD navigation; complete gameplay button swaps, trigger holds, fixed menu safety, draft/apply/reset, local config reload, invalid preferences and unchanged world saves; optional movement-facing with right override, optional bow assistance at commitment; not hardware acceptance","observations":[{"damage":6,"rate":1,"retreat_distance":23.76171875},{"damage":6,"rate":2,"retreat_distance":23.76171875},{"damage":6,"rate":4,"retreat_distance":23.76171875}]}

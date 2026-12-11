@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_WORLD_SPEED_BOW {"draw_displacement":12.8698120117188,"draw_ticks":11,"post_draw_displacement":12.5999145507813,"post_draw_ticks":7,"rate":1,"total_displacement":25.4697265625}
+CARLOS_WORLD_SPEED_BOW {"draw_displacement":12.8698120117188,"draw_ticks":11,"post_draw_displacement":12.5999145507813,"post_draw_ticks":7,"rate":2,"total_displacement":25.4697265625}
+CARLOS_WORLD_SPEED_BOW {"draw_displacement":12.8698120117188,"draw_ticks":11,"post_draw_displacement":12.5999145507813,"post_draw_ticks":7,"rate":4,"total_displacement":25.4697265625}
+CARLOS_WORLD_SPEED PASS checks=454 world_hours=6 rates=1,2,4

@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_ARCHER_TACTICS {"checks":97,"errors":[],"observations":[{"aim":"(0.0, -1.0)","damage_taken":0,"release_recovery_seconds":0.24,"scenario":"cave tell and sidestep"},{"displacement":"(24.72949, 18.86426)","next_shot":true,"scenario":"clear retreat"},{"displacement":"(-0.084961, 28.5166)","next_shot":true,"scenario":"blocked retreat"},{"avoided":true,"damage":2,"normal_again":true,"scenario":"red arrow","speed":340.0},{"hp":0,"push":24.0,"scenario":"kick shove"},{"hp":0,"push":0.0,"scenario":"kick blocked"},{"hp":0,"push":0.0,"scenario":"kick sidestepped"},{"damage_received":1,"distance":26.9979648590088,"scenario":"physical evade"}],"scope":"x1 cave archers; faster normal shot, red committed projectile, collision-tested kick/guard/miss, physical evade/open cycle and disk parity"}

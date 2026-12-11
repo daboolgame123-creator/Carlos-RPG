@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_SPECIAL_RATE {"rate":1,"shared_cooldown":3.0,"sword_contact":0.352}
+CARLOS_SPECIAL_RATE {"rate":2,"shared_cooldown":3.0,"sword_contact":0.352}
+CARLOS_SPECIAL_RATE {"rate":4,"shared_cooldown":3.0,"sword_contact":0.352}
+CARLOS_SPECIAL_ARENA {"breaker_damage":4,"focused_damage":4,"normal_axe_damage":2,"rear_untouched":true,"wall_blocked":true}
+CARLOS_PLAYER_SPECIAL {"checks":116,"errors":[],"godot":"4.7.2-stable (official)","method":"Q input, committed normal tick, real collision/armor, shared cooldown and disk resume"}

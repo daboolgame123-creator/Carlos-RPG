@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_COMBAT_POSES {"checks":487,"errors":[],"godot":"4.7.2-stable (official)","method":"pure body/hand sampling; actual sword, roll, guard, special and goblin impact; disk parity"}

@@ -1,0 +1,8 @@
+﻿{
+    "engine_completion_marker":  true,
+    "max_sampled_working_set_bytes":  219398144,
+    "peak_working_set_bytes":  219463680,
+    "native_exit":  null,
+    "sample_interval_ms":  250,
+    "task":  "record"
+}

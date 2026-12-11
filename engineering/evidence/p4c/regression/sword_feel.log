@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_SWORD_FEEL {"checks":69,"errors":[],"godot":"4.7.2-stable (official)","method":"normal sword pilot; true contact, movement, audio identity, visual hold vs authority, goblin reaction and disk restore; human feel acceptance pending","observations":[{"early_movement":7.01995849609375,"rate":1,"recovery_movement":11.3399658203125},{"early_movement":7.01995849609375,"rate":2,"recovery_movement":11.3399658203125},{"early_movement":7.01995849609375,"rate":4,"recovery_movement":11.3399658203125},{"confirmed_damage":2,"engine_time_scale":1.0,"normal_hold_seconds":0.0333333333333333,"save_exact":true}]}

@@ -1,0 +1,7 @@
+{
+	"checks": 27,
+	"errors": [],
+	"same_trace": true,
+	"scope": "sample only; native Combat/Actor/Dodge; real physics and damage",
+	"trace_frames_each": 150
+}

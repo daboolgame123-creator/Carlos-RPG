@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_COMBAT_MOMENTUM {"charge_results":[{"first_ready_seconds":2.26666666666667,"focused_damage":4,"normal_contacts":7,"weapon":"sword"},{"first_ready_seconds":2.01666666666667,"focused_damage":4,"normal_contacts":4,"weapon":"axe"},{"first_ready_seconds":2.11666666666667,"focused_damage":6,"normal_contacts":6,"weapon":"spear"},{"first_ready_seconds":4.68333333333333,"focused_damage":4,"normal_contacts":6,"weapon":"bow"},{"first_ready_seconds":2.8,"focused_damage":2,"normal_contacts":13,"weapon":"dagger"}],"checks":1199,"errors":[],"method":"real ordinary hits, finite stamina, all five special abilities, capped cleaves, misses/walls/claimed/training exclusions, legacy and active saves, real F8 menu/RT event, overhead pixel fill, pose anchoring, pause/mount visibility, timer HUD parity, x1/x2/x4"}

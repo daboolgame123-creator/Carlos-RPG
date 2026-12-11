@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_PLAYER_SPEAR {"checks":290,"errors":[],"godot":"4.7.2-stable (official)","method":"real shop and input, three independent contacts, bounded bleed, active and periodic disk resume, legacy spear geometry and mastery, two-click spear combo, old/new Q clocks, wall and retarget rejection","observations":[{"focus_cost":18,"focus_recovery_displacement":8.6400146484375,"normal_cost":9,"normal_draw_displacement":8.6400146484375,"rate":1},{"direct_damage":4,"periodic_damage":2,"rate":1,"total_damage":6},{"focus_cost":18,"focus_recovery_displacement":8.6400146484375,"normal_cost":9,"normal_draw_displacement":8.6400146484375,"rate":2},{"direct_damage":4,"periodic_damage":2,"rate":2,"total_damage":6},{"focus_cost":18,"focus_recovery_displacement":8.6400146484375,"normal_cost":9,"normal_draw_displacement":8.6400146484375,"rate":4},{"direct_damage":4,"periodic_damage":2,"rate":4,"total_damage":6},{"mastery_xp":70,"near_damage":3,"side_untouched":true,"tip_damage":4}]}

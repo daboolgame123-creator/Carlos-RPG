@@ -1,0 +1,182 @@
+﻿[
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "combat"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "combat_repairs"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_dodge"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "combat_resources"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "combat_poses"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "hit_feedback"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "sword_combo_model"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "sword_combo_live"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "sword_feel"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "sword_sweep"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "roll_cancel"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "goblin_poise"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "goblin_utility"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "goblin_pressure"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "goblin_tactics"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "archer_tactics"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "integrated_spacing"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "combat_momentum"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "hammer_slam"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "hammer_combo"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_axe"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_bow"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_spear"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_dagger"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_guard"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_special"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_aim"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "player_controller"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "combat_balance"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "progression"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "world_speed"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "saves"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "guild_saves"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "mount"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "armory"
+    },
+    {
+        "exit":  0,
+        "script_error":  false,
+        "test":  "cave_complete"
+    }
+]

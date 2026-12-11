@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_SAVE_PENDING {"categories":{"job":true,"manual":true,"order_delivering":true,"order_inputs":true,"order_working":true,"travel":true},"hour":39.0599999999988,"maintenance":0,"orders":1}
+CARLOS_SAVE_IO {"directory":"user://saves/tests/verify-3205374","payload_bytes":37844,"threaded_usec":1197349}
+CARLOS_SAVES PASS checks=86

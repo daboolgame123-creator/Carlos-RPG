@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_HAMMER_COMBO {"checks":155,"errors":[],"observations":[{"first_damage":3,"kind":"arena","second_cooldown":0.899,"second_cost":16.0,"second_damage":4,"second_windup":0.32},{"enemy_hp":1,"kind":"disk","load_travel":4.1015625,"rate":1},{"enemy_hp":1,"kind":"disk","load_travel":4.1015625,"rate":2},{"enemy_hp":1,"kind":"disk","load_travel":4.1015625,"rate":4}],"scope":"optional two-hit chain, early/mid/late click acceptance, no idle frame, pose continuity, costs, locked single target, no ordinary stun, miss/roll/poor stamina, actual mouse events and disk resume at world speeds"}

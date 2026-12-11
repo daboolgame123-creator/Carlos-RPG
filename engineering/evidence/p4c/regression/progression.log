@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_PROGRESSION_INITIAL_ACTIVATION {"activated":["archer_ridge","armored_ruin","cave_archer","cave_guardian","cave_mine_goblin","cave_deep_archer","wind_tower_goblin","wind_pass_wolf","wind_ridge_bear","wind_north_veteran","forest_south_wolf","forest_south_goblin"],"mastery_unchanged":true,"only_encounters_changed":true,"xp_after":0,"xp_before":0}
+CARLOS_PROGRESSION PASS checks=177

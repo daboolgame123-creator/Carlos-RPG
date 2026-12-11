@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_GOBLIN_UTILITY {"checks":2235,"errors":[],"observations":[{"action":"flank","health":7,"next_attack":2.0,"scores":{"counter":0.0,"evade":0.0,"flank":0.78,"guard":0.0,"press":0.46,"reactive_guard":0.0,"withdraw":0.0},"travel":22.8689441680908},{"action":"withdraw","health":2,"next_attack":3.0,"scores":{"counter":0.0,"evade":0.0,"flank":0.0,"guard":0.784285714285714,"press":0.46,"reactive_guard":0.0,"withdraw":0.922857142857143},"travel":23.5234375}],"scope":"normalized choices, bounded deterministic ties, observation-only attack/recovery, real maneuver commitment, exact active save restore and fair next attack"}

@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_GOBLIN_PRESSURE {"checks":53,"errors":[],"observations":[{"damage":0,"kind":"rush","travel":48.0},{"damage":2,"dodged":false,"kind":"chain"},{"damage":1,"dodged":true,"kind":"chain"},{"dodged_damage":0,"enemy_hp":7,"kind":"counter"}],"scope":"actual retreat motion, physical burst without damage, two independently telegraphed strikes, visible sword follow-through counter, interruption, save parity"}

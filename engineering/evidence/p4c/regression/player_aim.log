@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_PLAYER_AIM {"checks":75,"errors":[],"method":"real pointer and key event commitment, all five weapon families, retreat with Q and save parity, guard and movement dodge, modal/focus boundaries","observations":[{"hp_after":1,"rate":1,"retreat_distance":23.76171875},{"hp_after":1,"rate":2,"retreat_distance":23.76171875},{"hp_after":1,"rate":4,"retreat_distance":23.76171875}]}

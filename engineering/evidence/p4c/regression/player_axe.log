@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_PLAYER_AXE {"checks":94,"errors":[],"godot":"4.7.2-stable (official)","method":"actual input, motion, phase clocks and disk restore; damage/armor/nearest contact checked by existing special suite","observations":[{"focus_cost":28,"focus_recovery":0.45,"focus_windup":0.7,"focused_recovery_displacement":4.8599853515625,"leap":28.0,"normal_cost":12,"normal_draw_displacement":5.93994140625,"normal_windup":0.2,"rate":1},{"focus_cost":28,"focus_recovery":0.45,"focus_windup":0.7,"focused_recovery_displacement":4.8599853515625,"leap":28.0,"normal_cost":12,"normal_draw_displacement":5.93994140625,"normal_windup":0.2,"rate":2},{"focus_cost":28,"focus_recovery":0.45,"focus_windup":0.7,"focused_recovery_displacement":4.8599853515625,"leap":28.0,"normal_cost":12,"normal_draw_displacement":5.93994140625,"normal_windup":0.2,"rate":4}]}

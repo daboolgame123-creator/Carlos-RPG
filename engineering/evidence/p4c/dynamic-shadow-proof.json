@@ -1,0 +1,6 @@
+{
+	"gameplay_unchanged": true,
+	"limit": "animated foliage/water may contribute a few edge pixels; large stationary stone/trunk changes must also be visually reviewed",
+	"native_size": "(640, 360)",
+	"pixels_changed_over_0_04": 5359
+}

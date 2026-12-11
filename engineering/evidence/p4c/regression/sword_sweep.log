@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_SWORD_SWEEP {"checks":130,"errors":[],"observations":[{"damage":4,"heavy_push":9.99994850158691,"kind":"arena","light_push":24.0000267028809,"wall_limited_push":10.0},{"damage":4,"kind":"save","legacy":false,"push":23.9990406036377},{"damage":0,"kind":"save","legacy":true,"push":0.0}],"scope":"real Q, half-circle, multi-target contact, bounded collision-aware shove, mass and claimed guard, versioned old/new save restore"}

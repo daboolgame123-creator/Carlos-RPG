@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+ERROR: The InputMap action "move_left" doesn't exist. Did you mean "ui_left"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_controls (res://verify_combat_resources.gd:7)
+       [1] run (res://verify_combat_resources.gd:268)
+ERROR: The InputMap action "move_right" doesn't exist. Did you mean "ui_right"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_controls (res://verify_combat_resources.gd:7)
+       [1] run (res://verify_combat_resources.gd:268)
+ERROR: The InputMap action "move_up" doesn't exist. Did you mean "ui_up"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_controls (res://verify_combat_resources.gd:7)
+       [1] run (res://verify_combat_resources.gd:268)
+ERROR: The InputMap action "move_down" doesn't exist. Did you mean "ui_down"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_controls (res://verify_combat_resources.gd:7)
+       [1] run (res://verify_combat_resources.gd:268)
+ERROR: The InputMap action "run" doesn't exist.
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_controls (res://verify_combat_resources.gd:7)
+       [1] run (res://verify_combat_resources.gd:268)
+CARLOS_RESOURCES_RATE {"exhaustion_walk_distance":108.0,"one_second_sprint_cost":8.0,"one_second_sprint_distance":180.0,"rate":1}
+CARLOS_RESOURCES_RATE {"exhaustion_walk_distance":108.0,"one_second_sprint_cost":8.0,"one_second_sprint_distance":180.0,"rate":2}
+CARLOS_RESOURCES_RATE {"exhaustion_walk_distance":108.0,"one_second_sprint_cost":8.0,"one_second_sprint_distance":180.0,"rate":4}
+CARLOS_COMBAT_RESOURCES {"checks":167,"errors":[],"godot":"4.7.2-stable (official)","method":"actual input and movement, per-family physical action costs, independent mana API, real-time recovery, disk parity and legacy saves","weapon_costs":[{"family":"sword","normal_charged":8.0,"resume_single_charge":true,"unfunded_rejected":true},{"family":"axe","focus_charged":28.0,"normal_charged":12.0,"resume_single_charge":true,"unfunded_rejected":true},{"family":"bow","normal_charged":8.0,"resume_single_charge":true,"unfunded_rejected":true},{"family":"spear","normal_charged":9.0,"resume_single_charge":true,"unfunded_rejected":true},{"family":"dagger","normal_charged":4.0,"resume_single_charge":true,"unfunded_rejected":true}]}

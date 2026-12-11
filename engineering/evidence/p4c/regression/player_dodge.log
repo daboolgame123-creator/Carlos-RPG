@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+ERROR: The InputMap action "move_left" doesn't exist. Did you mean "ui_left"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_movement (res://verify_player_dodge.gd:21)
+       [1] run (res://verify_player_dodge.gd:210)
+ERROR: The InputMap action "move_right" doesn't exist. Did you mean "ui_right"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_movement (res://verify_player_dodge.gd:21)
+       [1] run (res://verify_player_dodge.gd:210)
+ERROR: The InputMap action "move_up" doesn't exist. Did you mean "ui_up"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_movement (res://verify_player_dodge.gd:21)
+       [1] run (res://verify_player_dodge.gd:210)
+ERROR: The InputMap action "move_down" doesn't exist. Did you mean "ui_down"?
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_movement (res://verify_player_dodge.gd:21)
+       [1] run (res://verify_player_dodge.gd:210)
+ERROR: The InputMap action "run" doesn't exist.
+   at: action_release (core/input/input.cpp:1429)
+   GDScript backtrace (most recent call first):
+       [0] release_movement (res://verify_player_dodge.gd:21)
+       [1] run (res://verify_player_dodge.gd:210)
+CARLOS_DODGE_RATE {"distance":67.999755859375,"hidden_gap_after_motion":0.08,"rate":1}
+CARLOS_DODGE_RATE {"distance":67.999755859375,"hidden_gap_after_motion":0.08,"rate":2}
+CARLOS_DODGE_RATE {"distance":67.999755859375,"hidden_gap_after_motion":0.08,"rate":4}
+CARLOS_PLAYER_DODGE {"checks":91,"errors":[],"godot":"4.7.2-stable (official)","method":"real mouse/key event, ordinary physics, save store, physical sweep comparison"}

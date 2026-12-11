@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_HAMMER_SLAM {"checks":68,"errors":[],"observations":[{"damage":4,"heavy_stun":0.6,"kind":"radial","small_stun":1.5,"travel":28.0},{"kind":"wall","travel":8.0},{"damage":4,"kind":"disk","legacy":false,"travel":27.99755859375},{"damage":4,"kind":"disk","legacy":true,"travel":0.0}],"scope":"actual Q leap, radial collision, mass stun, no boss or road interruption, save parity for new/old actions"}
