@@ -80,6 +80,7 @@ func _test_refresh_cooldown() -> void:
 const ArcherTactics = preload("res://archer_tactics.gd")
 const GuardianTactics = preload("res://guardian_tactics.gd")
 const HeavyPursuit=preload("res://heavy_pursuit.gd")
+const ReturnNavigation=preload("res://return_navigation.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const TERRITORIES := {
@@ -2166,8 +2167,18 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 				if not _terrain_allowed(threat,end) or (threat.region==Cave.REGION_ID and not Cave.contains_floor(end)) or actor.test_move(actor.global_transform,motion): continue
 				heading=candidate
 				break
-		if not waiting_for_home and not was_arrow_alert and _ordinary_pursuit_supported(threat) and actor.global_position.distance_to(threat.home)<=float(SPECIES[threat.kind].leash) and actor.test_move(actor.global_transform,heading*travel_speed*delta):
-			heading=_ordinary_pursuit_heading(threat,actor,heading,travel_speed,delta)
+		if not waiting_for_home and not was_arrow_alert and _ordinary_pursuit_supported(threat) and actor.global_position.distance_to(threat.home)<=float(SPECIES[threat.kind].leash):
+			# Inspect the complete body route to home, not just the next
+			# short step: a locally clear diagonal can lead straight back
+			# to the same long obstruction. No change to clear return gait.
+			var allowed:=func(point: Vector2) -> bool: return _pursuit_point_in_bounds(threat,point) and _terrain_allowed(threat,point)
+			var waypoint: Vector2=ReturnNavigation.waypoint(actor,threat.home,actor.body_radius,allowed)
+			if waypoint.is_finite() and waypoint!=threat.home:
+				var offset:=waypoint-actor.global_position
+				heading=offset.normalized()
+				travel_speed=minf(travel_speed,offset.length()/delta)
+			elif not waypoint.is_finite() and actor.test_move(actor.global_transform,heading*travel_speed*delta):
+				heading=Vector2.ZERO
 		if _world_stream()!=null and threat.region!=Cave.REGION_ID and not _terrain_allowed(threat,actor.global_position+heading*travel_speed*delta): heading=Vector2.ZERO
 		actor.drive(heading,travel_speed,delta)
 	elif actor.moving or actor.flash > 0.0 or actor.swing > 0.0:

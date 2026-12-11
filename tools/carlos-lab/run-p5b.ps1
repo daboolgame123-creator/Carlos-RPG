@@ -27,6 +27,7 @@ $copies = [ordered]@{
   'verify_forest_pursuit_e2.gd' = 'lab_forest_e2_parent.gd'
   'verify_pursuit_e2b_diagnostic.gd' = 'lab_p5b_e2b_parent.gd'
   'verify_p5b_recovery.gd' = 'lab_p5b_recovery.gd'
+  'verify_p5b_return.gd' = 'lab_p5b_return.gd'
 }
 $created = @()
 $summary = @()
@@ -73,7 +74,8 @@ try {
   Invoke-GodotCase 'lab_p5a_movement.gd' 'movement' 'p5a-baseline.json' 196 'CARLOS_P5A_BASELINE' 11
   Invoke-GodotCase 'lab_pursuit_e2_matrix.gd' 'e2a-matrix' 'pursuit-candidate.json' 0 'CARLOS_PURSUIT_CANDIDATE_GATE' 0
   Invoke-GodotCase 'lab_forest_e2_parent.gd' 'e2a-native' 'forest-e2-trace.json' 0 'CARLOS_FOREST_E2_GATE' 12
-  Invoke-GodotCase 'lab_p5b_recovery.gd' 'recovery' 'p5b-recovery.json' 0 'CARLOS_P5B_RECOVERY_GATE' 0
+  Invoke-GodotCase 'lab_p5b_recovery.gd' 'recovery' 'p5b-recovery.json' 819 'CARLOS_P5B_RECOVERY_GATE' 0
+  Invoke-GodotCase 'lab_p5b_return.gd' 'return' 'p5b-return.json' 0 'CARLOS_P5B_RETURN_GATE' 6
   Invoke-GodotCase 'verify_combat_resources.gd' 'resources' 'resources.json' 167 'CARLOS_COMBAT_RESOURCES' 20
   Invoke-GodotCase 'verify_player_dodge.gd' 'dodge' 'dodge.json' 91 'CARLOS_PLAYER_DODGE' 14
   function Read-Proof([string]$folder,[string]$file) {
@@ -115,14 +117,30 @@ try {
     if ($before -cne $after) { throw "Unrelated physical baseline diverged: $file" }
     $controls++
   }
+  $returns=Read-Proof $out 'return/p5b-return.json'
+  if ($returns.cases.Count -ne 18 -or $returns.saves.Count -ne 2 -or @($returns.saves | Where-Object { $_.exact -and $_.replay_equal }).Count -ne 2) { throw 'Incomplete corrected return or disk replay matrix' }
+  $resolvedReturns=0
+  foreach ($kind in @('wolf','goblin')) {
+    foreach ($layout in @('short','long')) {
+      $height=if ($layout -eq 'short') { 16 } else { 64 }
+      $before=(Read-Proof $BaselineDir "e2b/return-$kind-$height.json").case
+      $after=@($returns.cases | Where-Object { $_.kind -eq $kind -and $_.layout -eq $layout })[0]
+      if ($after.arrived_tick -lt 0 -or $after.unsafe_ticks -ne 0 -or $after.direction_reversals -gt 3 -or $after.travel -ge 175) { throw "Original return geometry failed: $kind/$layout" }
+      if ($layout -eq 'long') {
+        if ($before.arrived_tick -ge 0 -or $after.travel -ge $before.travel -or $after.direction_reversals -ge $before.direction_reversals) { throw 'Expected proven return improvement' }
+        $resolvedReturns++
+      }
+    }
+  }
+  if ($resolvedReturns -ne 2 -or @($returns.cases | Where-Object { $_.layout -eq 'long' -and $_.arrived_tick -ge 0 }).Count -ne 6 -or @($returns.cases | Where-Object { $_.layout -eq 'open' -and $_.arrived_tick -ge 0 }).Count -ne 6) { throw 'Incomplete shared return fix' }
   [long]$total=0
   foreach ($group in $summary) { $total += [long]$group['checks'] }
-  if ($summary.Count -ne 6 -or $total -le 0 -or $controls -ne 24) { throw 'Incomplete candidate gate' }
+  if ($summary.Count -ne 7 -or $total -le 0 -or $controls -ne 24) { throw 'Incomplete candidate gate' }
   $commit=(git -C $repo rev-parse HEAD).Trim()
   if ($LASTEXITCODE -ne 0) { throw 'Cannot identify HEAD' }
-  $report=[ordered]@{schema=1;stage='P5B1';commit=$commit;base=$baseline.commit;godot=$version;groups=$summary;checks=$total;historical_checks=3541;controls=$controls;recovery_cases=9;resolved_original_drops=3;early_reappearances=3;disk_checkpoints=2;unexpected_diagnostics=0;log_policy_cases=25}
+  $report=[ordered]@{schema=1;stage='P5B2';commit=$commit;base=$baseline.commit;godot=$version;groups=$summary;checks=$total;historical_checks=3541;controls=$controls;recovery_cases=9;resolved_original_drops=3;early_reappearances=3;disk_checkpoints=4;return_cases=18;resolved_original_returns=$resolvedReturns;shared_long_returns=6;unexpected_diagnostics=0;log_policy_cases=25}
   $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
-  Write-Host ('CARLOS_P5B1_GATE ' + ($report | ConvertTo-Json -Depth 12 -Compress))
+  Write-Host ('CARLOS_P5B2_GATE ' + ($report | ConvertTo-Json -Depth 12 -Compress))
 } finally {
   foreach ($path in $created) {
     Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue

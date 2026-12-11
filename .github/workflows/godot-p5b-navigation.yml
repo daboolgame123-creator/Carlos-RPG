@@ -27,7 +27,8 @@ jobs:
           git fetch --no-tags --depth=1 origin $base
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $diff = @(git diff --name-only $base HEAD -- godot_game)
-          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 1 -or $diff[0] -ne 'godot_game/combat.gd') { throw 'P5B1 runtime scope exceeded' }
+          $allowed=@('godot_game/combat.gd','godot_game/return_navigation.gd')
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 2 -or @($diff | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'P5B2 runtime scope exceeded' }
           git diff --exit-code $base HEAD -- tools/carlos-lab/run-p5a.ps1 tools/carlos-lab/p5a-log-policy.ps1 tools/carlos-lab/verify_p5a_movement.gd tools/carlos-lab/verify_pursuit_e2_matrix.gd tools/carlos-lab/verify_forest_pursuit_e2.gd tools/carlos-lab/verify_pursuit_e2b_diagnostic.gd .github/workflows/godot-p5a-movement-lab.yml docs/P5A_MOVEMENT_LAB_20261211.md
           if ($LASTEXITCODE -ne 0) { throw 'Historical gate changed' }
           $baseline = Join-Path $env:RUNNER_TEMP 'carlos-p5a-baseline'
@@ -35,7 +36,7 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or (git -C $baseline rev-parse HEAD) -ne $base) { throw 'Incorrect P5A checkout' }
           "P5A_BASELINE=$baseline" >> $env:GITHUB_ENV
           New-Item -ItemType Directory -Path 'p5b-proof' | Out-Null
-          @{commit=$env:GITHUB_SHA;base=$base;runtime_changes=$diff;stage='P5B1'} | ConvertTo-Json | Set-Content 'p5b-proof/metadata.json'
+          @{commit=$env:GITHUB_SHA;base=$base;runtime_changes=$diff;stage='P5B2'} | ConvertTo-Json | Set-Content 'p5b-proof/metadata.json'
       - name: Install pinned Godot
         run: |
           $ErrorActionPreference = 'Stop'
@@ -50,7 +51,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & (Join-Path $env:P5A_BASELINE 'tools/carlos-lab/run-p5a.ps1') -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5b-proof/baseline')
-      - name: Gate corrected recovery and preserve controls
+      - name: Gate corrected recovery and return, preserve controls
         run: |
           $ErrorActionPreference = 'Stop'
           & 'tools/carlos-lab/run-p5b.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5b-proof/candidate') -BaselineDir (Join-Path $PWD 'p5b-proof/baseline')
