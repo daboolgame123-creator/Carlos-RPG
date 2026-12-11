@@ -61,7 +61,11 @@ func _ready() -> void:
 	_action_buttons.append(_horse_button)
 	_momentum_button=skin._button(panel,Rect2(405,273,125,28),"القدرة: مؤقت",func(): action_requested.emit(&"momentum"))
 	_action_buttons.append(_momentum_button)
-	_status=skin._label(panel,Rect2(12,303,518,32),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+	var arcana_actions: Array=[ [&"arcana_kit","السحر + خانة تعزيز"], [&"arcana_slots","فتح ثلاث خانات"], [&"arcana_cycle","تغيير الخانة الأولى"] ]
+	for index in arcana_actions.size():
+		var id: StringName=arcana_actions[index][0]
+		_action_buttons.append(skin._button(panel,Rect2(12+174*index,303,170,19),arcana_actions[index][1],func(): action_requested.emit(id)))
+	_status=skin._label(panel,Rect2(12,323,518,17),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
 	_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var readout:=Control.new()
 	readout.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -94,6 +98,6 @@ func refresh(options: Dictionary,message: String,busy:=false) -> void:
 		button.disabled=busy
 	for button in _action_buttons: button.disabled=busy
 	var momentum: bool=get_parent().combat.momentum.enabled
-	_momentum_button.text="القدرة: زخم تجريبي" if momentum else "القدرة: مؤقت"
+	_momentum_button.text="القدرة: زخم" if momentum else "القدرة: مؤقت"
 	_momentum_button.add_theme_color_override("font_color",Color("#b6e69a") if momentum else Hud.GOLD)
 	_status.text=message

@@ -1,0 +1,74 @@
+name: Carlos - P6FG focused default combat gates
+on:
+  push:
+    branches: ['feature/godot-p6fg-review']
+    paths:
+      - '.github/workflows/godot-p6fg-focused.yml'
+      - 'tools/carlos-lab/verify_p6[cdefg]*.gd'
+      - 'godot_game/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install pinned Godot and isolate saves
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/carlos-godot"
+          mkdir -p "$dir"/{data,config,cache,bin}
+          url='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          curl -fsSL --retry 3 "$url" -o "$dir/godot.zip"
+          unzip -q "$dir/godot.zip" -d "$dir/bin"
+          editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
+          "$editor" --version | grep '^4\.7\.2\.stable'
+          printf '%s\n' "GODOT_EDITOR=$editor" "XDG_DATA_HOME=$dir/data" "XDG_CONFIG_HOME=$dir/config" "XDG_CACHE_HOME=$dir/cache" >> "$GITHUB_ENV"
+      - name: Focused and affected compatibility gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          run_gate() {
+            local script="$1" marker="$2"
+            shift 2
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 20000 --path godot_game --script "res://$script.gd" -- "$@" 2>&1 | tee "evidence/${script##*/}.log"
+            if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "evidence/${script##*/}.log"; then return 1; fi
+            test "$(grep -c "^$marker " "evidence/${script##*/}.log")" -eq 1
+          }
+          for script in tools/carlos-lab/verify_p6[cdefg]_*.gd; do
+            filename="${script##*/}"
+            test ! -e "godot_game/$filename"
+            cp "$script" "godot_game/$filename"
+          done
+          "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee evidence/import.log
+          if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' evidence/import.log; then exit 1; fi
+          run_gate verify_p6f_arcana CARLOS_P6F_ARCANA
+          if test -f godot_game/verify_p6g_live.gd; then run_gate verify_p6g_live CARLOS_P6G_LIVE; fi
+          if test -f godot_game/verify_p6e_ability.gd; then
+            run_gate verify_p6e_ability CARLOS_P6E_ABILITY
+            export CARLOS_LEGACY_TIMER_TEST=1
+          fi
+          run_gate verify_p6c_impact CARLOS_P6C_IMPACT
+          if test -f godot_game/verify_p6d_defense.gd; then run_gate verify_p6d_defense CARLOS_P6D_DEFENSE; fi
+          if test -f godot_game/verify_p6d_defense.gd; then
+            cp tools/carlos-lab/verify_p6b_weight.gd godot_game/verify_p6b_weight.gd
+            run_gate verify_p6b_weight CARLOS_P6B_WEIGHT
+            run_gate verify_player_dodge CARLOS_PLAYER_DODGE
+            run_gate verify_combat_resources CARLOS_COMBAT_RESOURCES
+          fi
+          run_gate verify_saves CARLOS_SAVES
+          run_gate verify_player_spear CARLOS_PLAYER_SPEAR
+          run_gate verify_hammer_combo CARLOS_HAMMER_COMBO
+          run_gate verify_goblin_poise CARLOS_GOBLIN_POISE
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p6fg-focused
+          path: evidence/
+          retention-days: 30

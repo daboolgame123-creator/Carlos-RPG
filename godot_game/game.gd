@@ -60,6 +60,8 @@ var _pad_quick:=false
 var _pad_confirming:=false
 var _pad_session_pending:=false
 var _special_pending := false
+var _spell_pending: StringName=&""
+var _enhancement_pending:=0
 const Resources = preload("res://combat_resources.gd")
 var _sprint_exhausted := false
 const Mount = preload("res://mount.gd")
@@ -431,6 +433,18 @@ func _physics_process(delta: float) -> void:
 	if combat.player_staggered() and not dodge.active():
 		direction=Vector2.ZERO
 		dodge_allowed=false
+	if _enhancement_pending!=0:
+		var keys:=_enhancement_pending
+		_enhancement_pending=0
+		if dodge_allowed:
+			for index in range(3):
+				if keys & (1<<index): combat.activate_enhancement(index)
+	if _spell_pending!=&"":
+		var spell_id:=_spell_pending
+		_spell_pending=&""
+		if dodge_allowed and not dodge.active(): combat.begin_spell(spell_id,_aim_heading(player.facing))
+	var casting_now: bool=combat.casting.busy()
+	if casting_now: speed*=0.70
 	var guard_allowed: bool = dodge_allowed and combat.supports_guard()
 	if combat.special.active() and (not dodge_allowed or combat.special.state.family!=combat.weapon_id):
 		combat.cancel_special_preparation()
@@ -518,8 +532,8 @@ func _physics_process(delta: float) -> void:
 	var dagger_factor: float=combat.dagger_movement_factor() if not dodging_this_frame else 1.0
 	speed*=dagger_factor
 	var sprinting:=false
-	var run_cost:=Resources.SPRINT_PER_SECOND*delta
-	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and axe_factor>=1.0 and spear_factor>=1.0 and dagger_factor>=1.0 and not direction.is_zero_approx():
+	var run_cost:=Resources.SPRINT_PER_SECOND*delta*(0.65 if combat.enhancements.active(&"stride") else 1.0)
+	if wants_sprint and not casting_now and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and axe_factor>=1.0 and spear_factor>=1.0 and dagger_factor>=1.0 and not direction.is_zero_approx():
 		if combat.resources.can_spend_stamina(run_cost):
 			speed=progression.run_speed()*ground_factor
 			sprinting=true
@@ -669,7 +683,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_attack_direction = (click_world - player.position - Combat.AIM_OFFSET).normalized()
 			_attack_pending = true
 		return
-	if event.is_action_pressed(&"interact"):
+	if event.is_action_pressed(&"spell_spark") and not event.is_echo():
+		if not _modal_open(): _spell_pending=&"spark"
+	elif event.is_action_pressed(&"spell_mend") and not event.is_echo():
+		if not _modal_open(): _spell_pending=&"mend"
+	elif event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode in [KEY_7,KEY_8,KEY_9]:
+		if not _modal_open(): _enhancement_pending|=1<<int(event.physical_keycode-KEY_7)
+	elif event.is_action_pressed(&"interact"):
 		_interact_pending = true
 	elif event.is_action_pressed(&"dodge") and not event.is_echo():
 		if not _modal_open(): _dodge_pending=true
@@ -990,6 +1010,25 @@ func _developer_action(id: StringName) -> void:
 			_update_context(false)
 			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
 			_refresh_poise_readout()
+		&"arcana_kit", &"arcana_slots", &"arcana_cycle":
+			var in_combat:=_player_in_combat() or combat.casting.busy()
+			var count: int=combat.enhancements.slots
+			var ids: Array[StringName]=combat.enhancements.equipped.duplicate()
+			if id==&"arcana_slots":
+				count=3
+				ids.assign([&"ember",&"power",&"stride"])
+			elif id==&"arcana_kit" and ids.is_empty(): ids.append(&"ember")
+			elif id==&"arcana_cycle":
+				var defs: Array=Combat.Enhancements.DATA.keys()
+				var index:=defs.find(ids[0])+1 if not ids.is_empty() else 0
+				for offset in defs.size():
+					var choice: StringName=defs[(index+offset)%defs.size()]
+					if not ids.has(choice):
+						if ids.is_empty(): ids.append(choice)
+						else: ids[0]=choice
+						break
+			var configured: bool=combat.setup_arcana(count,ids,in_combat)
+			developer_panel.refresh(developer_options,"السحر Z / X · التعزيز 7–9" if configured else "غيّر التجهيزات خارج القتال.")
 		&"grant_weapons":
 			var added: int=armory.grant_test_weapons()
 			_update_inventory()
@@ -1184,6 +1223,8 @@ func _bind_input() -> void:
 	_add_action(&"equip_bow", [KEY_3])
 	_add_action(&"equip_spear", [KEY_4])
 	_add_action(&"equip_dagger", [KEY_5])
+	_add_action(&"spell_spark", [KEY_Z])
+	_add_action(&"spell_mend", [KEY_X])
 
 func _add_action(action: StringName, keys: Array) -> void:
 	if not InputMap.has_action(action):

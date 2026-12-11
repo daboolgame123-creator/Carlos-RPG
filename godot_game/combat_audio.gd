@@ -15,6 +15,7 @@ const SWORD_EDGE:=&"sword_edge"
 const SWORD_FINISH:=&"sword_finish"
 const STAGGER_BREAK:=&"stagger_break"
 const HAMMER_SLAM:=&"hammer_slam"
+const SPELL_TELL:=&"spell_tell"
 var stagger_events:=0
 var last_kind: StringName=&""
 var last_sample: StringName=&""
@@ -46,6 +47,9 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 		var noise:=float((i*7919+104729)%2047)/1023.0-1.0
 		var wave:=0.0
 		match kind:
+			SPELL_TELL, &"spark", &"mend", &"ember", &"power", &"stride":
+				var pitch: float={SPELL_TELL:370.0,&"spark":680.0,&"mend":520.0,&"ember":490.0,&"power":310.0,&"stride":810.0}[kind]
+				wave=0.57*sin(TAU*(pitch*t+260.0*t*t))+0.23*sin(TAU*pitch*1.5*t)
 			ARCHER_CHARGE:
 				envelope=sin(PI*u)*minf(1.0,float(i)/12.0)
 				wave=0.45*sin(TAU*(340.0*t+720.0*t*t))+0.10*sin(TAU*620.0*t)
@@ -90,7 +94,7 @@ static func make_sample(kind: StringName) -> AudioStreamWAV:
 	return stream
 
 func _ready() -> void:
-	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,BOW_THIRD_DRAW,BOW_THIRD_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH,STAGGER_BREAK,HAMMER_SLAM]:
+	for kind in [Hit.NORMAL,Hit.HEAVY,Hit.ARMOR,ARCHER_CHARGE,ARCHER_RELEASE,BOW_THIRD_DRAW,BOW_THIRD_RELEASE,GUARDIAN_WINDUP,GUARDIAN_RUSH,GUARDIAN_SLAM,SWORD_EDGE,SWORD_FINISH,STAGGER_BREAK,HAMMER_SLAM,SPELL_TELL,&"spark",&"mend",&"ember",&"power",&"stride"]:
 		_remaining[kind]=0.0
 		if DisplayServer.get_name()=="headless": continue
 		var voice:=AudioStreamPlayer.new()

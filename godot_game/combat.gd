@@ -20,6 +20,15 @@ const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const Damage = preload("res://damage_contract.gd")
+const Enhancements=preload("res://weapon_enhancements.gd")
+const Spells=preload("res://spell_cast.gd")
+const ArcanaCue=preload("res://arcana_cue.gd")
+const Statuses=preload("res://status_contract.gd")
+var enhancements:=Enhancements.new()
+var casting:=Spells.new()
+var arcana_enabled:=false
+var burning: Dictionary={}
+var _arcana_cue: ArcanaCue
 const Balance = preload("res://impact_balance.gd")
 var balance:=Balance.new()
 const GoblinPoise = preload("res://goblin_poise.gd")
@@ -213,6 +222,10 @@ func _init() -> void:
 	add_child(hit_audio)
 
 func _ready() -> void:
+	_arcana_cue=ArcanaCue.new()
+	_arcana_cue.caster=player
+	_arcana_cue.z_index=4
+	add_child(_arcana_cue)
 	_effect = WeaponEffect.new()
 	player.add_child(_effect)
 	player.combat_pose_changed.connect(_effect.queue_redraw)
@@ -268,6 +281,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 			pursuit_memory.erase(threat.id)
 			clear_hammer_stun(threat.id)
 			clear_spear_bleed(threat.id)
+			burning.erase(threat.id)
 			balance.states.erase(threat.id)
 			goblin_poise.clear(threat.id)
 			goblin_decisions.erase(threat.id)
@@ -498,6 +512,7 @@ func committed_heading() -> Vector2:
 	return Vector2.ZERO
 
 func can_switch_weapon() -> bool:
+	if casting.busy(): return false
 	if is_instance_valid(player) and player.sidestepping(): return false
 	return hammer_buffer_aim.is_zero_approx() and spear_buffer_aim.is_zero_approx() and dagger_buffer_aim.is_zero_approx() and not sword_combo.active() and not guard.active() and not special.active() and _pending_weapon == &"" and (not is_instance_valid(_effect) or _effect.time_left <= 0.0)
 
@@ -545,7 +560,7 @@ func assisted_heading(heading: Vector2) -> Vector2:
 	return assist_solution(heading).heading
 
 func attack(direction: Vector2 = Vector2.ZERO) -> void:
-	if player_staggered(): return
+	if casting.busy() or player_staggered(): return
 	if guard.active() or special.active(): return
 	if player.mounted:
 		last_error = &"mounted_combat"
@@ -639,7 +654,7 @@ func _advance_sword_combo(delta: float) -> void:
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:
-	return not guard.active() and not special.active() and not axe_focus_recovering() and not hammer_finish_active() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
+	return not casting.busy() and not guard.active() and not special.active() and not axe_focus_recovering() and not hammer_finish_active() and _pending_weapon==&"" and (not sword_combo.active() or sword_combo.can_roll_cancel())
 
 func commit_roll_cancel() -> void:
 	discard_hammer_buffer()
@@ -1014,6 +1029,119 @@ func _resolve_hammer_slam(aim: Vector2,profile: Dictionary) -> void:
 	_effect.begin(&"axe",aim,Hammer.RECOVERY,0.0,Hammer.RADIUS)
 	hit_audio.trigger(CombatAudio.HAMMER_SLAM)
 
+func setup_arcana(count: int, ids: Array[StringName], in_combat: bool) -> bool:
+	if not enhancements.configure(count,ids,in_combat): return false
+	arcana_enabled=true
+	return true
+
+func activate_enhancement(index: int) -> bool:
+	if not arcana_enabled or player.hp<=0 or player.mounted or player_staggered(): return false
+	var id:=enhancements.activate(index)
+	if id==&"": return false
+	var point:=player.global_position+Vector2(0,-9)
+	_arcana_cue.flash(point,point,Enhancements.DATA[id].color)
+	hit_audio.trigger(id)
+	_notify("تفعيل تعزيز "+Enhancements.DATA[id].label)
+	return true
+
+func begin_spell(id: StringName, aim: Vector2) -> bool:
+	if not arcana_enabled or player.hp<=0 or player.mounted or player.dodging or player_staggered() or not can_switch_weapon() or _attack_cooldown>0.0: return false
+	if id==&"mend" and player.hp>=player.max_hp: return false
+	if not casting.start(id,aim,resources): return false
+	player.facing=aim.normalized()
+	var point:=player.global_position+AIM_OFFSET
+	_arcana_cue.flash(point,point,Spells.DATA[id].color)
+	hit_audio.trigger(CombatAudio.SPELL_TELL)
+	player_attacked.emit()
+	return true
+
+func _interrupt_cast() -> void:
+	if casting.interrupt(): _notify("انقطع إلقاء التعويذة.")
+
+func _spell_effect(event: Dictionary) -> void:
+	if player.hp<=0 or player.mounted: return
+	var rule: Dictionary=Spells.DATA[event.id]
+	var origin:=player.global_position
+	var end:=origin
+	if rule.strategy==&"self_heal":
+		player.hp=mini(player.max_hp,player.hp+rule.heal)
+		player.queue_redraw()
+	else:
+		end=origin+event.aim*rule.range
+		var ray:=PhysicsRayQueryParameters2D.create(origin,end,1)
+		ray.hit_from_inside=true
+		var wall:=player.get_world_2d().direct_space_state.intersect_ray(ray)
+		if not wall.is_empty(): end=wall.position
+		var best: Dictionary={}
+		var before_wall:=origin.distance_to(end)
+		var nearest:=before_wall
+		for target in all_threats():
+			var actor: MonsterActor=target.actor
+			if not is_instance_valid(actor) or actor.hp<=0 or road_claims.has(target.id) or not same_space(origin,actor.global_position): continue
+			var offset:=actor.global_position-origin
+			var forward: float=offset.dot(event.aim)
+			if forward<=0.0 or forward>=nearest or absf(offset.cross(event.aim))>actor.body_radius or _blocked(origin,actor.global_position): continue
+			best=target
+			nearest=forward
+		if not best.is_empty():
+			end=best.actor.global_position
+			if damage_threat(best,best.actor,rule.damage,&"",origin):
+				_apply_burn(best)
+	_arcana_cue.flash(origin+AIM_OFFSET,end+AIM_OFFSET,rule.color)
+	hit_audio.trigger(event.id)
+
+func _apply_burn(target: Dictionary) -> void:
+	if target.hp>0 and not road_claims.has(target.id) and not burning.has(target.id):
+		burning[target.id]=Statuses.RULES[&"burn"].duration
+
+func _advance_burn(target: Dictionary,delta: float) -> void:
+	if not burning.has(target.id): return
+	var actor: MonsterActor=target.actor
+	if not is_instance_valid(actor) or actor.hp<=0 or road_claims.has(target.id) or not same_space(player.global_position,actor.global_position):
+		burning.erase(target.id)
+		return
+	var old: float=burning[target.id]
+	var left:=maxf(0.0,old-delta)
+	burning[target.id]=left
+	for i in Statuses.ticks(&"burn",old,left):
+		if actor.hp<=0: break
+		damage_threat(target,actor,{&"fire":1},&"",Vector2.INF,false,false,0,false,true)
+	if left<=Statuses.EPS or actor.hp<=0: burning.erase(target.id)
+
+func _arcana_step(delta: float) -> void:
+	if not arcana_enabled: return
+	enhancements.advance(delta)
+	var event:=casting.advance(delta)
+	if not event.is_empty(): _spell_effect(event)
+	var tint:=Color.TRANSPARENT
+	for id in enhancements.equipped:
+		if enhancements.active(id): tint=tint.lerp(Enhancements.DATA[id].color,0.70)
+	if casting.preparing(): tint=Spells.DATA[casting.clock.id].color
+	_arcana_cue.advance(delta,tint)
+
+func capture_arcana() -> Dictionary:
+	return {} if not arcana_enabled else {"loadout":enhancements.capture(),"cast":casting.clock.duplicate(),"burning":burning.duplicate()}
+
+func restore_arcana(data: Dictionary) -> void:
+	arcana_enabled=not data.is_empty()
+	enhancements.restore(data.get("loadout",{}))
+	casting.clock=data.get("cast",{}).duplicate()
+	burning=data.get("burning",{}).duplicate()
+
+static func valid_arcana(data: Variant, threats: Array) -> bool:
+	if not data is Dictionary or data.size()!=3 or not Enhancements.valid(data.get("loadout")) or not data.get("cast") is Dictionary or not data.get("burning") is Dictionary: return false
+	if not data.cast.is_empty() and not Spells.valid(data.cast): return false
+	if data.burning.size()>threats.size(): return false
+	for id in data.burning:
+		if not id is StringName or not Enhancements._number(data.burning[id],Statuses.RULES[&"burn"].duration) or data.burning[id]<=0.0: return false
+		var found:=false
+		for t in threats:
+			if t.id==id and t.hp>0 and not t.pose.is_empty():
+				found=true
+				break
+		if not found: return false
+	return true
+
 func tick(delta: float) -> bool:
 	# Age visual reactions once per combat tick, even for stationary/claimed
 	# targets. Never advance them with the multiplied world simulation.
@@ -1035,6 +1163,7 @@ func tick(delta: float) -> bool:
 				pursuit_memory.erase(target.id)
 		if is_instance_valid(target.actor): target.actor.advance_hit_feedback(delta)
 		_advance_spear_bleed(target,delta)
+		if not burning.is_empty(): _advance_burn(target,delta)
 		if hammer_stuns.has(target.id):
 			var left:=float(hammer_stuns[target.id])-delta
 			if left<=Hammer.EPS or target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
@@ -1088,6 +1217,7 @@ func tick(delta: float) -> bool:
 	if ability.family!=&"" and ability.family!=pending_ability_family(): ability.cancel()
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)
+	_arcana_step(delta)
 	_step_projectiles(delta)
 	if test_enemy_attacks and not enemy_shots.is_empty():
 		enemy_shots.clear()
@@ -2349,7 +2479,14 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 func _melee_contact(threat: Dictionary,actor: MonsterActor,amount: int,family: StringName,pierce_guard: bool,heavy: bool,sword_move: int,ordinary: bool) -> bool:
 	var eligible:=ordinary and _momentum_contact_allowed(threat)
 	var before:=actor.hp
-	_damage(threat,actor,amount,family,player.global_position,pierce_guard,heavy,sword_move)
+	if ordinary and enhancements.active(&"power"): amount+=1
+	if ordinary and enhancements.active(&"ember"):
+		var damage_kind: StringName=Damage.WEAPON_TYPES.get(family,&"neutral")
+		var impact: Dictionary={damage_kind:amount,&"fire":1}
+		if damage_threat(threat,actor,impact,family,player.global_position,pierce_guard,heavy,sword_move):
+			_apply_burn(threat)
+	else:
+		_damage(threat,actor,amount,family,player.global_position,pierce_guard,heavy,sword_move)
 	return eligible and actor.hp<before
 
 func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_guard := false, heavy := false,sword_move:=0,ordinary:=false) -> void:
@@ -2403,7 +2540,13 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 func _arrow_damage(threat: Dictionary,actor: MonsterActor,amount: int,direction: Vector2,focused: bool,third:=false) -> void:
 	var eligible:=not focused and _momentum_contact_allowed(threat)
 	var before:=actor.hp
-	_damage(threat,actor,amount,&"bow",actor.global_position-direction*32.0,false,focused or third)
+	var source:=actor.global_position-direction*32.0
+	if not focused and enhancements.active(&"power"): amount+=1
+	if not focused and enhancements.active(&"ember"):
+		if damage_threat(threat,actor,{&"pierce":amount,&"fire":1},&"bow",source,false,third):
+			_apply_burn(threat)
+	else:
+		_damage(threat,actor,amount,&"bow",source,false,focused or third)
 	if eligible and actor.hp<before: momentum.award(&"bow")
 	if actor.hp<=0 or actor.hp>=before or test_enemy_attacks or test_enemy_motion or road_claims.has(threat.id) or player.hp<=0: return
 	var target:=player.global_position
@@ -2509,6 +2652,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 			hit_audio.trigger(style,sword_move)
 	threat.hp = after
 	if after==0:
+		burning.erase(threat.id)
 		balance.states.erase(threat.id)
 		pursuit_memory.erase(threat.id)
 		ranged_alerts.erase(threat.id)
@@ -2607,6 +2751,7 @@ func _interrupt_balance(threat: Dictionary, actor: MonsterActor) -> void:
 	hit_audio.trigger_stagger()
 
 func _interrupt_player() -> void:
+	_interrupt_cast()
 	# Existing projectiles and independent effects have already executed.
 	# Cancel only this player's remaining unexecuted action and buffers.
 	discard_hammer_buffer()
@@ -2648,6 +2793,8 @@ func _clear_attacks() -> void:
 	_shots.clear()
 
 func clear_boundary_attacks() -> void:
+	casting.clear()
+	burning.clear()
 	if player.hp<=0: balance.states.erase(&"player")
 	pursuit_memory.clear()
 	ranged_alerts.clear()
@@ -2787,6 +2934,7 @@ func receive_player_hit(impact: Variant, toward_source: Vector2, unblockable := 
 				_notify("صدّ مثالي — فرصة للرد.")
 	var style: StringName=HitFeedback.ARMOR if deflected else (HitFeedback.HEAVY if actual>=2 else HitFeedback.NORMAL)
 	player.hurt(actual,-toward_source,style)
+	if actual>0: _interrupt_cast()
 	if player.hp<=0: balance.states.erase(&"player")
 	elif not deflected and before>player.hp and balance.hit(&"player",&"player",impulse,not player.mounted and not player.dodging):
 		_interrupt_player()
