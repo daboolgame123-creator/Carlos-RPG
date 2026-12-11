@@ -27,11 +27,23 @@ function Run-Editor([string]$Tag,[string[]]$Arguments,[string]$Marker,[int]$Leak
   if ($code -ne 0 -or -not $audit.passed) { throw "Editor $Tag failed: $code $($audit.unexpected -join '; ')" }
 }
 function Run-Exe([string]$Tag,[string[]]$Arguments,[string]$LogName,[string]$Marker,[int]$Leaks) {
-  $log=Join-Path $review $LogName
-  $p=Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $package -PassThru
+  # Absolute log path follows the established updater's invocation contract.
+  # The default log of a separate normal boot proves the packed user namespace.
+  $log=Join-Path $proof ($Tag+'.log')
+  $stdout=Join-Path $proof ($Tag+'-stdout.log')
+  $stderr=Join-Path $proof ($Tag+'-stderr.log')
+  if ($LogName) {
+    $log=Join-Path $review $LogName
+  } else {
+    $Arguments=@('--log-file',('"{0}"' -f $log))+$Arguments
+  }
+  $p=Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $package -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
   if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Export $Tag timed out" }
-  if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) { throw "Export $Tag did not finish in the review user namespace: exit=$($p.ExitCode)" }
-  Copy-Item -LiteralPath $log -Destination (Join-Path $proof ($Tag+'.log'))
+  if ($LogName -and (Test-Path -LiteralPath $log)) { Copy-Item -LiteralPath $log -Destination (Join-Path $proof ($Tag+'.log')) }
+  if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) {
+    foreach ($f in @($log,$stdout,$stderr)) { if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f | Select-Object -Last 100 | Write-Host } }
+    throw "Export $Tag failed: exit=$($p.ExitCode); log_exists=$(Test-Path -LiteralPath $log)"
+  }
   $audit=Get-P5ALogAudit -Lines @(Get-Content -LiteralPath $log) -Marker $Marker -MaxLeaks $Leaks
   $audit | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $proof ($Tag+'-audit.json'))
   if (-not $audit.passed) { throw "Export $Tag unexpected diagnostics: $($audit.unexpected -join '; ')" }
@@ -95,10 +107,12 @@ try {
   $exe=Join-Path $package 'Carlos-RPG-P5-Review.exe'
   Run-Editor 'export' @('--headless','--path',$stage,'--export-release','Windows Desktop',$exe) '' 0
   if (-not (Test-Path -LiteralPath $exe) -or (Get-Item -LiteralPath $exe).Length -lt 1000000) { throw 'Export missing' }
-  # Actual release binary. user:// log path is resolved by the exported
-  # engine, so a mistaken packaged setting cannot pass this check.
-  Run-Exe 'export-verify' @('--verbose','--headless','--fixed-fps','60','--log-file','user://p5e-export-verify.log','--','--verify') 'p5e-export-verify.log' 'CARLOS_VERIFY' 12
-  Run-Exe 'normal-rendered-boot' @('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--audio-driver','Dummy','--resolution','960x540','--quit-after','120','--log-file','user://p5e-normal-boot.log') 'p5e-normal-boot.log' '' 0
+  # Actual release binary: smoke verification plus independent default-log namespace proof.
+  Run-Exe 'export-verify' @('--verbose','--headless','--fixed-fps','60','--','--verify') '' 'CARLOS_VERIFY' 12
+  # Remove only synthetic review logs so the normal executable must create a new one.
+  $reviewLogs=Join-Path $review 'logs'
+  if (Test-Path -LiteralPath $reviewLogs) { Remove-Item -LiteralPath $reviewLogs -Recurse -Force }
+  Run-Exe 'normal-rendered-boot' @('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--audio-driver','Dummy','--resolution','960x540','--quit-after','120') 'logs/godot.log' '' 0
   foreach ($item in $sentinels) {
     if ((Get-FileHash -LiteralPath (Join-Path $original $item) -Algorithm SHA256).Hash -ne $hashes[$item]) { throw 'Normal save/config namespace changed' }
   }
