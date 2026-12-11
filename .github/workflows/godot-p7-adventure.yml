@@ -26,7 +26,7 @@ jobs:
           dir="$RUNNER_TEMP/carlos-p7"
           mkdir -p "$dir"/{data,config,cache,appdata,local,bin} evidence
           asset=linux.x86_64
-          if [ "$RUNNER_OS" = Windows ]; then asset=win64; fi
+          if [ "$RUNNER_OS" = Windows ]; then asset=win64.exe; fi
           url="https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_${asset}.zip"
           curl -fsSL --retry 3 "$url" -o "$dir/godot.zip"
           unzip -q "$dir/godot.zip" -d "$dir/bin"
@@ -41,7 +41,7 @@ jobs:
           "$editor" --version | grep '^4\.7\.2\.stable'
           cp tools/carlos-lab/verify_p7a_profiles.gd godot_game/
           "$editor" --headless --path godot_game --editor --import 2>&1 | tee evidence/import.log
-          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' evidence/import.log
+          if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' evidence/import.log; then exit 1; fi
           run_gate() {
             local script="$1" marker="$2"
             "$editor" --headless --fixed-fps 60 --quit-after 20000 --path godot_game --script "res://$script.gd" 2>&1 | tee "evidence/$script.log"
