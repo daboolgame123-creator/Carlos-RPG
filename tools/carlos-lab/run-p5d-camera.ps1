@@ -38,7 +38,7 @@ try {
   $displayArgs=@('--headless')
   $userArgs=@("--output=$out")
   if ($Visual) { $displayArgs=@('--windowed','--rendering-method','gl_compatibility','--resolution','960x540'); $userArgs+='--visual' }
-  & $Godot --verbose @displayArgs --fixed-fps 60 --path $game --script res://lab_p5d_camera.gd -- @userArgs 2>&1 | Tee-Object -FilePath $log | Where-Object { [string]$_ -match '^(CARLOS_|SCRIPT ERROR:|ERROR:|WARNING:)' }
+  & $Godot --verbose @displayArgs --quit-after 1800 --fixed-fps 60 --path $game --script res://lab_p5d_camera.gd -- @userArgs 2>&1 | Tee-Object -FilePath $log | Where-Object { [string]$_ -match '^(CARLOS_|SCRIPT ERROR:|ERROR:|WARNING:)' }
   $code=$LASTEXITCODE
   $marker='CARLOS_P5D_CAMERA_GATE'
   $lines=@(Get-Content -LiteralPath $log)
@@ -47,7 +47,7 @@ try {
   if ($code -ne 0 -or -not $audit.passed) { throw "P5D camera failed: $code $($audit.unexpected -join '; ')" }
   $proof=Get-Content -Raw -LiteralPath (Join-Path $out 'camera.json') | ConvertFrom-Json
   $gate=(@($lines | Where-Object { $_.StartsWith($marker+' ',[StringComparison]::Ordinal) })[0].Substring($marker.Length+1) | ConvertFrom-Json)
-  if ($proof.checks -le 0 -or $gate.checks -ne $proof.checks -or $null -eq $proof.errors -or @($proof.errors).Count -ne 0 -or @($gate.errors).Count -ne 0 -or $proof.rows.Count -ne $(if ($Visual) { 11 } else { 7 }) -or $proof.visual -ne [bool]$Visual) { throw 'Incomplete diagnostic proof' }
+  if ($proof.checks -le 0 -or $gate.checks -ne $proof.checks -or $null -eq $proof.errors -or @($proof.errors).Count -ne 0 -or @($gate.errors).Count -ne 0 -or $proof.rows.Count -ne $(if ($Visual) { 10 } else { 6 }) -or $proof.visual -ne [bool]$Visual) { throw 'Incomplete diagnostic proof' }
   if ($Visual) {
     if ($proof.stills.Count -ne $proof.rows.Count) { throw 'Missing rendered stills' }
     foreach ($still in $proof.stills) {

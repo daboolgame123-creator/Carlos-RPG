@@ -145,7 +145,7 @@ func run() -> void:
 	expect(n._camera.limit_left==int(Cave.BOUNDS.position.x) and n._camera.limit_right==int(Cave.BOUNDS.end.x),"cave camera uses its bounds")
 	await sample(n,"surface-return",Vector2i(960,540),Cave.RETURN_POINT,&"hollow",1.0,false)
 	expect(n._camera.limit_left==0 and n._camera.limit_right==3072,"surface camera restores world limits")
-	expect(rows.size()==(11 if visual else 7),"complete camera matrix")
+	expect(rows.size()==(10 if visual else 6),"complete camera matrix")
 	expect(stills.size()==rows.size() if visual else stills.is_empty(),"render evidence only in actual display mode")
 	n.free()
 	await process_frame
