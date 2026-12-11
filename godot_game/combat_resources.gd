@@ -1,6 +1,7 @@
 extends RefCounted
 ## Real-time player resources. Never advances on accelerated world ticks.
 ## No magic spell or new economic resource is introduced in this batch.
+const Weapons = preload("res://weapons.gd")
 const MAX_STAMINA := 100.0
 const MAX_MANA := 100.0
 const STAMINA_DELAY := 0.60
@@ -49,11 +50,13 @@ func full() -> bool:
 func reset() -> void:
 	state=initial()
 
-static func normal_attack_cost(family: StringName) -> float:
-	return float(NORMAL_ATTACK_COSTS.get(family,0.0))
+static func normal_attack_cost(family: StringName, load:=0) -> float:
+	# Medium load affects travel, rolls and focused actions; basic
+	# swings pay a premium only at the highest load in this slice.
+	return Weapons.action_cost(float(NORMAL_ATTACK_COSTS.get(family,0.0)),2 if load>=2 else 0)
 
-static func focused_attack_cost(family: StringName) -> float:
-	return float(FOCUSED_ATTACK_COSTS.get(family,0.0))
+static func focused_attack_cost(family: StringName, load:=0) -> float:
+	return Weapons.action_cost(float(FOCUSED_ATTACK_COSTS.get(family,0.0)),load)
 
 func can_spend_stamina(cost: float) -> bool:
 	return is_finite(cost) and cost>0.0 and (test_stamina or state.stamina+EPS>=cost)

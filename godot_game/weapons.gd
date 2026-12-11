@@ -20,10 +20,10 @@ const DATA := {
 # Definitions are not possessions. More definitions can share one family.
 const CATALOG := {
 	&"sword_basic": {"family": &"sword", "title": "سيف أساسي", "buy": 6, "sell": 3, "overrides": {}},
-	&"sword_long": {"family": &"sword", "title": "سيف طويل", "buy": 12, "sell": 6, "overrides": {"damage": 3, "range": 46.0, "cooldown": 0.44}},
+	&"sword_long": {"family": &"sword", "load": 1, "title": "سيف طويل", "buy": 12, "sell": 6, "overrides": {"damage": 3, "range": 46.0, "cooldown": 0.44}},
 	&"sword_wayfarer": {"family": &"sword", "title": "نصل الرحّال", "buy": 14, "sell": 7, "overrides": {"damage": 3, "range": 42.0, "cooldown": 0.40}},
 	&"axe_basic": {"family": &"axe", "title": "مطرقة حديدية", "buy": 6, "sell": 3, "overrides": {}},
-	&"axe_miner": {"family": &"axe", "title": "مطرقة المنجمي", "buy": 6, "sell": 3, "overrides": {}},
+	&"axe_miner": {"family": &"axe", "load": 2, "title": "مطرقة المنجمي", "buy": 6, "sell": 3, "overrides": {}},
 	&"bow_basic": {"family": &"bow", "title": "قوس صيد", "buy": 8, "sell": 4, "overrides": {}},
 	&"spear_basic": {"family": &"spear", "title": "رمح حديدي", "buy": 7, "sell": 3, "overrides": {}},
 	# A modest reach variant, not a new combat family or damage tier.
@@ -40,8 +40,32 @@ static func definition_profile(id: StringName) -> Dictionary:
 	result.merge(definition.overrides, true)
 	result.title = definition.title
 	result.family = definition.family
+	result.load = definition_load(id)
 	return result
 
+
+# P6B: normalized extra equipment load, not kilograms or a family rule.
+# Default definitions/unarmed keep the original movement and resource costs.
+static func definition_load(id: StringName) -> int:
+	return int(CATALOG.get(id, {}).get("load", 0))
+
+static func ground_speed_factor(load: int) -> float:
+	return 1.0 - 0.04 * clampi(load, 0, 2)
+
+static func roll_speed_factor(load: int) -> float:
+	return 1.0 - 0.06 * clampi(load, 0, 2)
+
+static func action_cost(base: float, load: int) -> float:
+	return base + roundf(base * 0.125 * clampi(load, 0, 2))
+
+# The heavier hammer extends ordinary follow-through, not the pre-contact
+# tell or the distinct second stroke/Q. The original effect owns its clock.
+static func hammer_first_profile(base: Dictionary) -> Dictionary:
+	var result:=base.duplicate()
+	var extension:=0.045 * clampi(int(result.get("load", 0)), 0, 2)
+	result.animation+=extension
+	result.cooldown+=extension
+	return result
 
 # Runtime profiles can carry a half-point rating. Keep health, confirmed
 # damage, projectiles and save ledgers integer-valued; round once after the

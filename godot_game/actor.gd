@@ -318,7 +318,7 @@ func face_aim(heading: Vector2) -> void:
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
-func drive(direction: Vector2, speed: float, delta: float) -> void:
+func drive(direction: Vector2, speed: float, delta: float, sprinting:=false) -> void:
 	if test_freeze_movement:
 		direction=Vector2.ZERO
 		speed=0.0
@@ -332,7 +332,7 @@ func drive(direction: Vector2, speed: float, delta: float) -> void:
 	moving = traveled > 0.04
 	if moving != was_moving:
 		motion_changed.emit()
-	running = speed >= RUN
+	running = sprinting or speed >= RUN
 	stride = fposmod(stride + traveled, 24.0) if moving else 0.0
 	var was_animated := swing > 0.0 or flash > 0.0
 	swing = maxf(0.0, swing - delta)

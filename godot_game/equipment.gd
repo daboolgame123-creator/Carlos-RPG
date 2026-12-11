@@ -131,12 +131,14 @@ func refresh() -> void:
 	if _selected != &"":
 		var base: Dictionary = Armory.base_profile(_selected)
 		var profile: Dictionary = Progression.profile_for(_combat.progression.state, base.family, base)
+		if base.family==&"axe": profile=Weapons.hammer_first_profile(profile)
 		if base.family==&"dagger": profile=preload("res://dagger_action.gd").normal_profile(profile)
 		var definition: Dictionary = Weapons.CATALOG[Armory.GENESIS[_selected].definition]
-		var normal_cost:=Resources.normal_attack_cost(base.family)
-		var focus_cost:=Resources.focused_attack_cost(base.family)
+		var normal_cost:=Resources.normal_attack_cost(base.family,base.load)
+		var focus_cost:=Resources.focused_attack_cost(base.family,base.load)
 		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nتحمّل %d%s\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, int(normal_cost), " · مركز %d" % int(focus_cost) if focus_cost>0.0 else "", _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
 		_details.tooltip_text = _details.text
+		if base.load>0: _details.tooltip_text+="\nحمل إضافي %d · حركة %d%% · مدى الدحرجة %d%%" % [base.load,roundi(100*Weapons.ground_speed_factor(base.load)),roundi(100*Weapons.roll_speed_factor(base.load))]
 		if base.family==&"spear": _details.tooltip_text+="\nQ: الطعنة المركزة أطول وأضيق. إصابة الطرف البعيد تضيف نقطة ضرر."
 		if base.family==&"dagger": _details.tooltip_text+="\nثلاث ضربات متتابعة: يمين، يسار، قطع متقاطع (6 تحمّل للأخيرة).\nQ: اندفاع وطعنتان؛ إصابة الظهر في الثانية تزيد الضرر."
 		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))

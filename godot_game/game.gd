@@ -188,7 +188,9 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
 	armory = combat.armory
-	armory.configure(trade, _weapon_trade_allowed, combat.can_switch_weapon)
+	# Equipped load is recovered from the owned item, including mid-roll.
+	# A committed roll cannot swap its load before the next physics tick.
+	armory.configure(trade, _weapon_trade_allowed, func() -> bool: return not dodge.active() and combat.can_switch_weapon())
 	progression.armory = armory
 	progression.initialize(combat.threats, initial_character_name)
 	add_child(_light)
@@ -411,7 +413,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _aim_allowed(): _aim.clear()
 	var direction := Vector2.ZERO
-	var speed := progression.walk_speed()
+	var load: int=armory.equipped_load()
+	var ground_factor:=Weapons.ground_speed_factor(load)
+	var speed := progression.walk_speed()*ground_factor
 	var wants_sprint:=_pad.run_held if _pad.using_pad else Input.is_action_pressed(&"run")
 	if not wants_sprint: _sprint_exhausted=false
 	if not _modal_open():
@@ -437,9 +441,10 @@ func _physics_process(delta: float) -> void:
 		if dodge_allowed and combat.can_roll_during_attack():
 			var heading: Vector2 = (_aim_heading(player.facing) if _pad.using_pad else player.facing) if direction.is_zero_approx() else direction
 			if dodge.state.cooldown<=0.0:
-				if not combat.resources.can_spend_stamina(Resources.DODGE_COST): combat.resource_rejected()
+				var roll_cost:=Weapons.action_cost(Resources.DODGE_COST,load)
+				if not combat.resources.can_spend_stamina(roll_cost): combat.resource_rejected()
 				elif dodge.begin(heading):
-					combat.resources.spend_stamina(Resources.DODGE_COST)
+					combat.resources.spend_stamina(roll_cost)
 					combat.commit_roll_cancel()
 	# F/current guard mapping is a distinct lateral step for paired
 	# daggers. Normal roll wins simultaneous requests; both share one
@@ -483,7 +488,8 @@ func _physics_process(delta: float) -> void:
 	combat.sync_guard_view()
 	if dodging_this_frame:
 		direction=dodge.state.direction
-		speed=dodge.motion_speed()*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
+		var roll_factor:=1.0 if stepping_this_frame else Weapons.roll_speed_factor(load)
+		speed=dodge.motion_speed()*roll_factor*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	# A new normal sword stroke begins before movement so its slowdown applies
 	# on the commitment frame as well. Keep E/portal interaction priority.
 	if _attack_pending and combat.weapon_id in [&"sword",&"bow",&"axe",&"spear",&"dagger"] and not _interact_pending:
@@ -506,7 +512,7 @@ func _physics_process(delta: float) -> void:
 	var run_cost:=Resources.SPRINT_PER_SECOND*delta
 	if wants_sprint and not _sprint_exhausted and not mount.state.mounted and not dodging_this_frame and not guarding_this_frame and not special_this_frame and not sword_this_frame and not bow_draw_this_frame and axe_factor>=1.0 and spear_factor>=1.0 and dagger_factor>=1.0 and not direction.is_zero_approx():
 		if combat.resources.can_spend_stamina(run_cost):
-			speed=progression.run_speed()
+			speed=progression.run_speed()*ground_factor
 			sprinting=true
 		else:
 			# Holding Shift after exhaustion never oscillates between walk/run.
@@ -516,7 +522,7 @@ func _physics_process(delta: float) -> void:
 	var previous_position := player.position
 	player.show_dodge(dodging_this_frame,dodge.state.direction if stepping_this_frame else Vector2.ZERO)
 	combat.sync_combat_presentation(dodge.progress())
-	player.drive(direction, speed, delta)
+	player.drive(direction, speed, delta, sprinting)
 	if stepping_this_frame: player.face_aim(step_facing)
 	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
@@ -1499,7 +1505,7 @@ func _update_context(discover := true) -> void:
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana)
-	hud.show_dodge(dodge.active() and not dodge.sidestepping(),combat.resources.can_spend_stamina(Resources.DODGE_COST))
+	hud.show_dodge(dodge.active() and not dodge.sidestepping(),combat.resources.can_spend_stamina(Weapons.action_cost(Resources.DODGE_COST,armory.equipped_load())))
 	if combat.weapon_id==&"axe":
 		hud.show_hammer_brace(combat.guard.bracing(),combat.can_switch_weapon() and combat._attack_cooldown<=0.0 and not dodge.active(),combat.resources.can_spend_stamina(Guard.BRACE_COST))
 	elif combat.weapon_id==&"spear":
@@ -1508,7 +1514,7 @@ func _update_context(discover := true) -> void:
 		hud.show_dagger_step(dodge.sidestepping(),dodge.state.cooldown<=0.0 and combat.can_roll_during_attack(),combat.resources.can_spend_stamina(Dodge.STEP_COST))
 	else:
 		hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
-	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id)),combat.momentum.points if combat.momentum.enabled else -1)
+	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id,armory.equipped_load())),combat.momentum.points if combat.momentum.enabled else -1)
 	_sync_momentum_meter()
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")

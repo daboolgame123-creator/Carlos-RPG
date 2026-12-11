@@ -143,6 +143,10 @@ func items_for(owner: StringName) -> Array:
 static func family_of(id: StringName) -> StringName:
 	return Weapons.CATALOG[GENESIS[id].definition].family if GENESIS.has(id) else &""
 
+func equipped_load() -> int:
+	var id: StringName=state.equipped
+	return Weapons.definition_load(GENESIS[id].definition) if GENESIS.has(id) else 0
+
 func equipped_family() -> StringName:
 	return family_of(state.equipped)
 

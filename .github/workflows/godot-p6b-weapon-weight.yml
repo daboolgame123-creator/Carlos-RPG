@@ -1,0 +1,121 @@
+name: Carlos - P6B individual weapon load and regressions
+on:
+  push:
+    branches: ['feature/godot-p6b-weapon-weight']
+    paths:
+      - '.github/workflows/godot-p6b-weapon-weight.yml'
+      - 'tools/carlos-lab/verify_p6b_weight.gd'
+      - 'tools/carlos-lab/run-p6a.ps1'
+      - 'tools/carlos-lab/verify_p6a_contract.gd'
+      - 'godot_game/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        partition: [0, 1, 2]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scope and pinned Godot
+        id: scope
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='5af94f357fb2c1234764bfece7b3ceb4c8dac13c'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $changed=@(git diff --name-only $base HEAD -- godot_game)
+          $allowed=@('godot_game/weapons.gd','godot_game/armory.gd','godot_game/combat_resources.gd','godot_game/sword_combo.gd','godot_game/combat.gd','godot_game/actor.gd','godot_game/game.gd','godot_game/equipment.gd')
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 8 -or @($changed | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected P6B runtime scope' }
+          git diff --exit-code $base HEAD -- 'tools/carlos-lab/*p5*' 'tools/carlos-lab/verify_wolf_body_cue.gd' '.github/workflows/godot-p5*' 'docs/P5*' 'tools/carlos-lab/*p6a*' '.github/workflows/godot-p6a-contract.yml' 'docs/P6A*'
+          if ($LASTEXITCODE -ne 0) { throw 'Approved P5/P6A gates or evidence altered' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          "GODOT_EDITOR=$((Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName)" >> $env:GITHUB_ENV
+      - name: Focused P6B weight and persistence
+        if: matrix.partition == 0
+        run: |
+          $lab=Join-Path $PWD 'godot_game/lab_p6b.gd'
+          $out=Join-Path $PWD 'p6b-focused'
+          $isolated=Join-Path $env:RUNNER_TEMP 'carlos-p6b-synthetic'
+          New-Item -ItemType Directory -Path $out,$isolated | Out-Null
+          $previous=@{}
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) {
+            $previous[$key]=[Environment]::GetEnvironmentVariable($key,'Process')
+            $folder=Join-Path $isolated $key
+            New-Item -ItemType Directory -Path $folder | Out-Null
+            [Environment]::SetEnvironmentVariable($key,$folder,'Process')
+          }
+          . ./tools/carlos-lab/p5a-log-policy.ps1
+          try {
+            if ((Test-Path $lab) -or (Test-Path ($lab+'.uid'))) { throw 'Refusing lab overwrite' }
+            Copy-Item ./tools/carlos-lab/verify_p6b_weight.gd $lab
+            & $env:GODOT_EDITOR --headless --path godot_game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log') | Out-Null
+            if ($LASTEXITCODE -ne 0 -or -not (Get-P5ALogAudit -Lines @(Get-Content (Join-Path $out 'import.log')) -Marker '' -MaxLeaks 0).passed) { throw 'P6B import failed' }
+            $log=Join-Path $out 'run.log'
+            & $env:GODOT_EDITOR --headless --fixed-fps 60 --quit-after 10000 --path godot_game --script res://lab_p6b.gd 2>&1 | Tee-Object -FilePath $log
+            $code=$LASTEXITCODE
+            $marker='CARLOS_P6B_WEIGHT'
+            $lines=@(Get-Content $log)
+            $audit=Get-P5ALogAudit -Lines $lines -Marker $marker -MaxLeaks 0
+            $found=@($lines | Where-Object { $_.StartsWith($marker+' ') })
+            if ($code -ne 0 -or -not $audit.passed -or $found.Count -ne 1) { throw 'P6B focused log failed' }
+            $proof=$found[0].Substring($marker.Length+1) | ConvertFrom-Json
+            if ($proof.measurements.Count -ne 4 -or $proof.checks -lt 120 -or $null -eq $proof.errors -or @($proof.errors).Count -ne 0) { throw 'Incomplete P6B proof' }
+            $proof | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $out 'summary.json')
+          } finally {
+            Remove-Item $lab,($lab+'.uid') -Force -ErrorAction SilentlyContinue
+            foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key,$previous[$key],'Process') }
+            Remove-Item $isolated -Recurse -Force
+          }
+      - name: Unchanged P6A native and visual proof
+        if: matrix.partition == 0
+        run: |
+          & 'tools/carlos-lab/run-p6a.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-focused')
+      - name: Exact fifteen historical saves and general save gate
+        if: matrix.partition == 1
+        run: |
+          & 'tools/carlos-lab/run-p5e.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-migration') -Mode migration
+      - name: Existing native forest group and cave integration
+        if: matrix.partition == 2
+        run: |
+          & 'tools/carlos-lab/run-p5e.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-functional') -Mode functional
+      - name: Unmodified historical suite partition
+        if: always() && steps.scope.conclusion == 'success'
+        run: |
+          # Previous gates import Godot metadata in the original checkout.
+          # Use an exact, fresh disposable worktree for the historical runner.
+          $reg=Join-Path $env:RUNNER_TEMP 'p6a-regression-worktree'
+          $out=Join-Path $PWD 'p6a-regression'
+          $head=(git rev-parse HEAD).Trim()
+          git worktree add --detach $reg $head
+          if ($LASTEXITCODE -ne 0 -or (git -C $reg rev-parse HEAD) -ne $head) { throw 'Regression checkout failed' }
+          try {
+            & (Join-Path $reg 'tools/carlos-lab/run-p5b-regressions.ps1') -Godot $env:GODOT_EDITOR -OutputDir $out -Partition ${{ matrix.partition }}
+          } finally {
+            git worktree remove --force $reg
+            if ($LASTEXITCODE -ne 0) { throw 'Regression worktree cleanup failed' }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p6b-review-${{ matrix.partition }}
+          path: |
+            p6b-focused/
+            p6a-focused/
+            p6a-migration/
+            p6a-functional/
+            p6a-regression/
+          retention-days: 30
+          if-no-files-found: error

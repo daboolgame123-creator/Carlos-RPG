@@ -31,8 +31,8 @@ static func contact_time(move: int, period: float) -> float:
 	if move<1 or move>FOCUS: return 0.0
 	return duration(move,period)*float(MOVES[move-1].contact)
 
-static func cost(move: int) -> float:
-	return Resources.focused_attack_cost(&"sword") if move==FOCUS else Resources.normal_attack_cost(&"sword")
+static func cost(move: int, load:=0) -> float:
+	return Resources.focused_attack_cost(&"sword",load) if move==FOCUS else Resources.normal_attack_cost(&"sword",load)
 
 static func movement_factor(move: int,progress_value:=0.0) -> float:
 	if move<1 or move>FOCUS: return 1.0
@@ -92,7 +92,7 @@ func buffer_open() -> bool:
 	var opening:=maxf(contact_time(state.move,state.period),total-BUFFER_SECONDS)
 	return state.elapsed>=opening and state.elapsed<total
 
-func request_normal(aim: Vector2, period: float, pool: Resources) -> StringName:
+func request_normal(aim: Vector2, period: float, pool: Resources, load:=0) -> StringName:
 	if not _aim_ok(aim) or not _period_ok(period): return &"invalid"
 	if active():
 		if not buffer_open(): return &"busy"
@@ -100,19 +100,19 @@ func request_normal(aim: Vector2, period: float, pool: Resources) -> StringName:
 		_buffered=true
 		_next_aim=aim.normalized()
 		return &"buffered"
-	if not pool.spend_stamina(cost(1)): return &"stamina_low"
+	if not pool.spend_stamina(cost(1,load)): return &"stamina_low"
 	_begin(1,aim,period)
 	return &"started"
 
-func request_focus(aim: Vector2, period: float, pool: Resources) -> StringName:
+func request_focus(aim: Vector2, period: float, pool: Resources, load:=0) -> StringName:
 	# The game-level Q cooldown and action exclusions remain outside this model.
 	if not _aim_ok(aim) or not _period_ok(period): return &"invalid"
 	if active(): return &"busy"
-	if not pool.spend_stamina(cost(FOCUS)): return &"stamina_low"
+	if not pool.spend_stamina(cost(FOCUS,load)): return &"stamina_low"
 	_begin(FOCUS,aim,period,Sweep.VERSION)
 	return &"started"
 
-func advance(delta: float, pool: Resources) -> Array[Dictionary]:
+func advance(delta: float, pool: Resources, load:=0) -> Array[Dictionary]:
 	var events: Array[Dictionary]=[]
 	if not is_finite(delta) or delta<=0.0: return events
 	var left:=delta
@@ -136,7 +136,7 @@ func advance(delta: float, pool: Resources) -> Array[Dictionary]:
 		reset()
 		if queued and move<3:
 			var next:=move+1
-			if pool.spend_stamina(cost(next)):
+			if pool.spend_stamina(cost(next,load)):
 				_begin(next,aim,period)
 				events.append({"type":&"started","move":next,"aim":aim})
 			else:

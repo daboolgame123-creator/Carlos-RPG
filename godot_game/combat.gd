@@ -332,7 +332,7 @@ func _start_hammer_finish() -> void:
 	var aim:=hammer_buffer_aim
 	discard_hammer_buffer()
 	if aim.is_zero_approx() or player.hp<=0 or player.mounted or player.dodging or guard.active() or special.active() or weapon_id!=&"axe" or armory.equipped_family()!=&"axe" or _pending_weapon!=&"": return
-	if not resources.spend_stamina(Hammer.FINISH_COST):
+	if not resources.spend_stamina(Weapons.action_cost(Hammer.FINISH_COST,armory.equipped_load())):
 		resource_rejected()
 		return
 	var profile:=Hammer.finish_profile(weapon_profile(&"axe"))
@@ -529,7 +529,7 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	if weapon_id==&"sword":
 		# Accept one deliberate late press; old in-flight attacks retain their old clock.
 		if not sword_combo.active() and (_attack_cooldown>0.0 or not can_switch_weapon()): return
-		var outcome:=sword_combo.request_normal(aim,weapon.cooldown,resources)
+		var outcome:=sword_combo.request_normal(aim,weapon.cooldown,resources,armory.equipped_load())
 		if outcome==&"stamina_low": resource_rejected()
 		elif outcome==&"started":
 			_start_sword_stroke(aim)
@@ -551,12 +551,14 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 		if _hammer_buffer_open() and hammer_buffer_aim.is_zero_approx(): hammer_buffer_aim=aim
 		if _spear_buffer_open() and spear_buffer_aim.is_zero_approx(): spear_buffer_aim=aim
 		return
+	if weapon_id==&"axe":
+		weapon=Weapons.hammer_first_profile(weapon)
 	if weapon_id==&"bow":
 		if not bow_cycle.ready(): return
 		weapon=bow_cycle.normal_profile(weapon)
 	discard_hammer_buffer()
 	discard_spear_buffer()
-	if not resources.spend_stamina(Resources.normal_attack_cost(weapon_id)):
+	if not resources.spend_stamina(Resources.normal_attack_cost(weapon_id,armory.equipped_load())):
 		resource_rejected()
 		return
 	player.facing = aim
@@ -583,7 +585,7 @@ func _start_sword_stroke(aim: Vector2) -> void:
 	player_attacked.emit()
 
 func _advance_sword_combo(delta: float) -> void:
-	for event in sword_combo.advance(delta,resources):
+	for event in sword_combo.advance(delta,resources,armory.equipped_load()):
 		match event.type:
 			&"started": _start_sword_stroke(event.aim)
 			&"rejected": resource_rejected()
@@ -706,7 +708,7 @@ func begin_special(aim: Vector2) -> bool:
 			return false
 	elif special.state.cooldown>0.0: return false
 	if weapon_id==&"sword":
-		var outcome:=sword_combo.request_focus(aim,weapon_profile(weapon_id).cooldown,resources)
+		var outcome:=sword_combo.request_focus(aim,weapon_profile(weapon_id).cooldown,resources,armory.equipped_load())
 		if outcome==&"stamina_low": resource_rejected()
 		if outcome!=&"started": return false
 		special.start_cooldown(momentum.enabled)
@@ -715,7 +717,7 @@ func begin_special(aim: Vector2) -> bool:
 		_attack_cooldown=sword_combo.remaining()
 		sync_combat_presentation()
 		return true
-	var cost:=Resources.focused_attack_cost(weapon_id)
+	var cost:=Resources.focused_attack_cost(weapon_id,armory.equipped_load())
 	if not resources.can_spend_stamina(cost):
 		resource_rejected()
 		return false
@@ -1012,8 +1014,11 @@ func tick(delta: float) -> bool:
 	_effect.advance(delta, weapon_id, player.facing)
 	sync_weapon_view()
 	if _pending_weapon != &"":
+		var before:=_pending_time
 		_pending_time -= delta
-		if _pending_time <= 0.0:
+		# Older accepted snapshots may already be at the boundary with a
+		# pending strike; settle it once, then clear the same saved field.
+		if before<=0.0 or AttackContract.crosses_contact(-before,-_pending_time,0.0):
 			_resolve_attack(_pending_weapon, _pending_direction)
 			_pending_weapon = &""
 	# The first contact must finish before the chain. Skip only the silent
