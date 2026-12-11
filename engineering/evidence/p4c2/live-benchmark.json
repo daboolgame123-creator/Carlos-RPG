@@ -1,0 +1,71 @@
+{
+	"cap": 60,
+	"engine": "4.7.2-stable (official)",
+	"gpu": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+	"method": "normal render + physics; 120 warmup and 600 timed frames each; scripted movement, native attacks/rolls; explicit encounter reset every 180 frames included in timing; no Movie Maker or per-frame GPU queries",
+	"native": "640x360",
+	"results": [
+		{
+			"body_warnings": 9,
+			"distance": 189.005126953125,
+			"fps_from_mean": 60.0015240387106,
+			"frames": 600,
+			"hit_events": 11,
+			"mean_ms": 16.6662433333333,
+			"mode": "A-day",
+			"over_33_4ms": 0,
+			"p50_ms": 16.668,
+			"p95_ms": 18.442,
+			"p99_ms": 19.202,
+			"static_bytes": 41834042.0,
+			"video_bytes": 13486541.0
+		},
+		{
+			"body_warnings": 9,
+			"distance": 189.005126953125,
+			"fps_from_mean": 59.9991660115924,
+			"frames": 600,
+			"hit_events": 11,
+			"mean_ms": 16.6668983333333,
+			"mode": "B-day",
+			"over_33_4ms": 0,
+			"p50_ms": 16.692,
+			"p95_ms": 19.946,
+			"p99_ms": 20.88,
+			"static_bytes": 41841166.0,
+			"video_bytes": 21941229.0
+		},
+		{
+			"body_warnings": 9,
+			"distance": 189.005126953125,
+			"fps_from_mean": 60.0044763339345,
+			"frames": 600,
+			"hit_events": 11,
+			"mean_ms": 16.6654233333333,
+			"mode": "A-night",
+			"over_33_4ms": 0,
+			"p50_ms": 16.652,
+			"p95_ms": 18.478,
+			"p99_ms": 19.059,
+			"static_bytes": 41843906.0,
+			"video_bytes": 21941229.0
+		},
+		{
+			"body_warnings": 9,
+			"distance": 189.005126953125,
+			"fps_from_mean": 60.0139772553028,
+			"frames": 600,
+			"hit_events": 11,
+			"mean_ms": 16.662785,
+			"mode": "B-night",
+			"over_33_4ms": 0,
+			"p50_ms": 16.666,
+			"p95_ms": 18.346,
+			"p99_ms": 19.281,
+			"static_bytes": 41844702.0,
+			"video_bytes": 21941229.0
+		}
+	],
+	"vsync": 0,
+	"window": "(1280, 720)"
+}

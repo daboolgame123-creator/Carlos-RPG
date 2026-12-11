@@ -56,7 +56,7 @@ func functional() -> void:
 		for dark in [false,true]:
 			n.set_style(use_dynamic,dark)
 			expect(n.gameplay_signature()==signature,"graphics changed gameplay state")
-			expect(n.lights.filter(func(l): return l.enabled).size()==(3 if dark else 1) if use_dynamic else n.lights.all(func(l): return not l.enabled),"light budget")
+			expect(n.lights.filter(func(l): return l.enabled).size()==(2 if dark else 1) if use_dynamic else n.lights.all(func(l): return not l.enabled),"light budget")
 	# Tree: clear path in front, clear path behind, solid trunk at foot.
 	var tree: Node2D=n.props[0]
 	n.player.position=tree.position+Vector2(-30,16)
@@ -72,12 +72,36 @@ func functional() -> void:
 	n.player.position=tree.position+Vector2(0,-35)
 	n.automation_move=Vector2.ZERO
 	await fixed_step(n,20)
-	expect(tree.faded and tree.front.modulate.a<=0.31,"cover does not fade")
+	expect(tree.cover_strength.x>=0.99 and tree.art.modulate.a==1.0,"cover is not localized to the actor")
 	await capture("behind-tree")
 	n.player.position=tree.position+Vector2(0,18)
 	await fixed_step(n,20)
-	expect(not tree.faded and tree.front.modulate.a>=0.99,"front cover fails to restore")
+	expect(tree.cover_strength==Vector2.ZERO,"front cover fails to restore")
 	await capture("in-front-tree")
+	var other_tree: Node2D=n.props[1]
+	var other_site:=other_tree.position
+	other_tree.position=tree.position+Vector2(16,4)
+	n.player.position=tree.position+Vector2(-12,-35)
+	n.enemy.position=tree.position+Vector2(17,-39)
+	var subjects: Array[CharacterBody2D]=[n.player,n.enemy]
+	for cover in [tree,other_tree]:
+		cover.update_cover(subjects,1.0)
+		expect(cover.cover_strength==Vector2.ONE,"overlapping trees did not reveal both actors")
+		expect(cover.cover_centers[0]!=cover.cover_centers[1],"actors share an occlusion center")
+	for view in n.views:
+		expect(view.sprite.modulate.a==1.0,"cover changed actor opacity")
+	n.player.reset_physics_interpolation()
+	n.enemy.reset_physics_interpolation()
+	await capture("overlapping-cover")
+	n.player.position=tree.position+Vector2(-110,-35)
+	n.enemy.position=tree.position+Vector2(17,16)
+	for cover in [tree,other_tree]:
+		cover.update_cover(subjects,0.04)
+		expect(cover.cover_strength.x>0.0 and cover.cover_strength.x<1.0,"cover restore snapped")
+		cover.update_cover(subjects,0.2)
+		expect(cover.cover_strength==Vector2.ZERO,"cover stayed faded after horizontal or front exit")
+	other_tree.position=other_site
+	n.reset_encounter()
 	n.player.position=tree.position+Vector2(-30,0)
 	await physics_frame
 	n.automation_move=Vector2.RIGHT
@@ -90,6 +114,15 @@ func functional() -> void:
 	await physics_frame
 	await fixed_step(n,40)
 	expect(n.player.position.y<arch.position.y-30,"arch opening blocked")
+	n.player.position=arch.position+Vector2(-63,34)
+	await physics_frame
+	await fixed_step(n,30)
+	expect(n.player.position.y>arch.position.y,"arch pier collision missing")
+	n.player.position=n.ORIGIN+Vector2(445,224)
+	n.automation_move=Vector2.RIGHT
+	await physics_frame
+	await fixed_step(n,28)
+	expect(n.player.position.x<n.ORIGIN.x+465,"pond collision missing")
 	n.automation_move=Vector2.ZERO
 	# Existing roll integration; no enemy within range on the left clearing.
 	n.player.position=n.ORIGIN+Vector2(210,303)
@@ -98,9 +131,33 @@ func functional() -> void:
 	await physics_frame
 	var start: Vector2=n.player.position
 	expect(n.begin_roll(Vector2.RIGHT),"native roll rejected")
-	await fixed_step(n,12)
+	var roll_poses: Array[int]=[]
+	for i in 12:
+		await fixed_step(n,1)
+		var view: Node2D=n.views[0]
+		if view.key_pose not in roll_poses:
+			roll_poses.append(view.key_pose)
+			await capture("roll-%d" % view.key_pose)
+		expect(is_zero_approx(view.sprite.rotation) and view.sprite.modulate.a==1.0,"roll changed rotation or opacity")
+	expect(roll_poses==[0,1,2,3,4],"roll did not play ordered key poses")
 	expect(absf(n.player.position.distance_to(start)-68.0)<0.7,"native roll distance")
 	expect(absf(n.combat.resources.state.stamina-82.0)<0.01,"native roll stamina")
+	expect(not n.dodge.active(),"roll duration changed")
+	await fixed_step(n,1)
+	expect(n.views[0].key_pose==-1,"roll failed to recover upright")
+	n.player.position=n.ORIGIN+Vector2(210,275)
+	n.automation_move=Vector2.RIGHT
+	n.combat.resources.reset()
+	var walk_start: float=n.player.position.x
+	await fixed_step(n,24)
+	var walk_distance: float=n.player.position.x-walk_start
+	n.player.position.x=walk_start
+	n.automation_sprint=true
+	await fixed_step(n,24)
+	expect(n.player.position.x-walk_start>walk_distance+10.0,"sprint control did not increase speed")
+	expect(n.combat.resources.state.stamina<100.0,"sprint resource cost missing")
+	n.automation_move=Vector2.ZERO
+	n.automation_sprint=false
 	# Real attack contact, tell and hit audio. Do not directly inject damage.
 	n.reset_encounter()
 	n.player.position=n.enemy.position-Vector2(26,0)
@@ -123,6 +180,15 @@ func functional() -> void:
 	expect(saw_tell and n.cue_count>0,"body warning not reached")
 	expect(n.player.hp<8,"enemy never applied actual damage")
 	expect(n.audio.step_events>0 and n.audio.tell_events>0,"surface/tell audio not exercised")
+	var death_start: int=n.player.hp
+	for i in 1200:
+		if n.player.hp<=0: break
+		await fixed_step(n,1)
+	expect(death_start>0 and n.player.hp==0,"native encounter did not produce a fall")
+	if n.player.hp==0:
+		await fixed_step(n,12)
+		expect(n.views[0].key_pose==6 and is_zero_approx(n.views[0].sprite.rotation),"fall did not reach the grounded pose")
+		await capture("fall")
 	n.free()
 	await process_frame
 	var a:=await trace(false)

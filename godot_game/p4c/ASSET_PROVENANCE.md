@@ -1,5 +1,21 @@
 # P4C asset provenance — 11 December 2026
 
+## P4C-2 authored derivatives
+
+`bake_p4c2.gd` is the editable source for `ground-day.png`, `ground-night.png`, and `key-poses.png`. The pass keeps the original source atlases below. It reduces their terrain material to low-amplitude texture and authors the flagstone threshold, shoreline, tuft placement, and separate day/night palettes. The runtime uses the baked terrain and draws only the ripples each frame.
+
+The pose atlas uses two rows of seven 64×64 cells. Five cells capture lowering, tuck, turn, landing, and rising. The two remaining cells are hit-to-ground poses. Key points define shoulders, hips, knees, boots, hands, sword tip, and cloak hem per frame. The hero and raider share the pose layout and have separate cloth and mantle palettes. `actor_view.gd` maps these rows to the same physics clock and documents the per-frame foot anchors for the original walk and attack art. Foot anchoring, silhouettes, and the sword hand are inspected in native pixels and in the recorded encounter.
+
+With the isolated engine prepared by `run.ps1`, bake from the repository root and reimport before running the scene:
+
+```powershell
+& .pixel-qa/p4c/engine/Godot_v4.7.2-stable_win64_console.exe --headless --path godot_game --script res://p4c/bake_p4c2.gd
+```
+
+The authored pass demonstrates repeatable terrain materials and a second actor skin through the same layout. A distinct rig, run cycle, and front/back combat sprite set still need their own authored poses and review. The moving-walk and attack source remains the generated sheet described below; using foot anchors does not correct all proportion drift within that sheet.
+
+## Original P4C source atlases
+
 All three source atlases were generated specifically for this experiment with the built-in OpenAI image generation tool. No marketplace packs, downloaded game art, named-artist references, extracted game sprites, third-party audio, or unknown-license assets were introduced. These are AI-generated project materials supplied to the owner; they are not represented as third-party CC0 assets, hand-painted production art, or proof of exclusive copyright. Keep this provenance and the prompts with future derivatives.
 
 - `assets/source-atlas.png`: first generation; environment props and initial character studies; 1536×1024. Generation tool call: 48.7 seconds.

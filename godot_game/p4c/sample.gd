@@ -10,8 +10,11 @@ const View=preload("res://p4c/actor_view.gd")
 const Ground=preload("res://p4c/ground.gd")
 const Audio=preload("res://p4c/surface_audio.gd")
 const ORIGIN:=Vector2(1900,0)
+const LANTERN_FOOT:=Vector2(374,196)
+const LANTERN_LIGHT:=Vector2(374,181)
 var player: CharacterBody2D
 var enemy: CharacterBody2D
+var ground:=Ground.new()
 var combat:=Combat.new()
 var dodge:=Dodge.new()
 var actors:=Node2D.new()
@@ -19,7 +22,8 @@ var props: Array[Node2D]=[]
 var views: Array[Node2D]=[]
 var ambient:=CanvasModulate.new()
 var lights: Array[PointLight2D]=[]
-var painted:=Node2D.new()
+var painted:=Sprite2D.new()
+var lantern:=Node2D.new()
 var status:=Label.new()
 var audio:=Audio.new()
 var dynamic:=false
@@ -28,12 +32,12 @@ var attack_pending:=false
 var roll_pending:=false
 var automated:=false
 var automation_move:=Vector2.ZERO
+var automation_sprint:=false
 var aim_active:=false
 var last_step:=0.0
 var total_distance:=0.0
 var cue_count:=0
 var was_warning:=false
-var last_attack_hp:=7
 var spawn_time_usec:=0
 
 func _ready() -> void:
@@ -44,7 +48,6 @@ func _ready() -> void:
 	window.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
 	window.content_scale_stretch=Window.CONTENT_SCALE_STRETCH_INTEGER
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	var ground:=Ground.new()
 	ground.position=ORIGIN
 	ground.z_index=-20
 	add_child(ground)
@@ -91,9 +94,6 @@ func _ready() -> void:
 	for subject in [player,enemy]:
 		var view:=View.new()
 		view.configure(subject,subject==enemy)
-		var ink:=CanvasItemMaterial.new()
-		ink.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
-		view.material=ink
 		views.append(view)
 		# Only the art adapter draws the body; preserve damage sparks and text.
 		if subject==enemy and is_instance_valid(subject._warning_overlay): subject._warning_overlay.hide()
@@ -104,29 +104,35 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	add_child(ambient)
-	painted.position=ORIGIN
-	painted.z_index=-2
+	var pool:=light_texture()
+	painted.texture=pool
+	painted.position=ORIGIN+LANTERN_LIGHT
+	painted.scale=Vector2(0.64,0.47)
+	painted.modulate=Color(0.59,0.33,0.13,0.42)
+	var add:=CanvasItemMaterial.new()
+	add.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
+	add.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	painted.material=add
+	painted.z_index=-18
 	add_child(painted)
-	painted.draw.connect(paint_pools)
-	make_light(ORIGIN+Vector2(-50,-80),1000.0)
-	make_light(ORIGIN+Vector2(353,184),230.0)
-	make_light(ORIGIN+Vector2(504,226),170.0)
-	# Small sconces give the light positions an explicit visual source.
-	var torches:=Node2D.new()
-	torches.position=ORIGIN
-	add_child(torches)
-	torches.draw.connect(func() -> void:
-		for p in [Vector2(353,184),Vector2(504,226)]:
-			torches.draw_rect(Rect2(p-Vector2(2,9),Vector2(4,12)),Color("#453b32"))
-			torches.draw_rect(Rect2(p-Vector2(2,12),Vector2(4,4)),Color("#eac27a")))
+	make_light(ORIGIN+Vector2(83,25),1340.0,pool)
+	make_light(ORIGIN+LANTERN_LIGHT,176.0,pool)
+	lantern.position=ORIGIN+LANTERN_FOOT
+	var iron:=CanvasItemMaterial.new()
+	iron.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	lantern.material=iron
+	actors.add_child(lantern)
+	lantern.draw.connect(paint_lantern)
 	add_child(audio)
 	build_ui()
 	set_style(false,false)
 	spawn_time_usec=Time.get_ticks_usec()-start
 
-func make_light(point: Vector2,size: float) -> void:
+func light_texture() -> GradientTexture2D:
 	var gradient:=Gradient.new()
-	gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,0)])
+	gradient.offsets=PackedFloat32Array([0.0,0.36,0.72,1.0])
+	gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,0.62),Color(1,1,1,0.19),Color(1,1,1,0)])
+	gradient.interpolation_mode=Gradient.GRADIENT_INTERPOLATE_CUBIC
 	var texture:=GradientTexture2D.new()
 	texture.width=256
 	texture.height=256
@@ -134,6 +140,9 @@ func make_light(point: Vector2,size: float) -> void:
 	texture.fill=GradientTexture2D.FILL_RADIAL
 	texture.fill_from=Vector2(0.5,0.5)
 	texture.fill_to=Vector2(1,0.5)
+	return texture
+
+func make_light(point: Vector2,size: float,texture: Texture2D) -> void:
 	var light:=PointLight2D.new()
 	light.position=point
 	light.texture=texture
@@ -147,20 +156,26 @@ func make_light(point: Vector2,size: float) -> void:
 func set_style(use_dynamic: bool,is_night: bool) -> void:
 	dynamic=use_dynamic
 	night=is_night
-	ambient.color=Color("#61718e") if night else Color("#efebd9")
+	ambient.color=Color("#829bbf") if night else Color("#f5f0df")
+	ground.set_night(night)
 	for i in lights.size():
 		lights[i].enabled=dynamic and (night or i==0)
-		lights[i].energy=(0.23 if night else 0.20) if i==0 else 0.68
-		lights[i].color=Color("#9caece") if i==0 and night else Color("#ffce86")
-	for prop in props: prop.set_mode(dynamic)
+		lights[i].energy=(0.14 if night else 0.12) if i==0 else 0.53
+		lights[i].color=(Color("#8faee6") if night else Color("#e6e6ca")) if i==0 else Color("#ffc072")
+	for prop in props: prop.set_mode(dynamic,night)
+	for view in views: view.set_light(night,ORIGIN+LANTERN_LIGHT)
 	painted.visible=night and not dynamic
-	painted.queue_redraw()
+	lantern.queue_redraw()
 	update_status()
 
-func paint_pools() -> void:
-	for point in [Vector2(353,184),Vector2(504,226)]:
-		for i in range(8,0,-1):
-			painted.draw_circle(point,float(i)*8,Color(0.8,0.60,0.32,0.022))
+func paint_lantern() -> void:
+	lantern.draw_rect(Rect2(-5,-4,10,5),Color("#3a3b38"))
+	lantern.draw_rect(Rect2(-3,-10,6,8),Color("#5c5d54"))
+	lantern.draw_rect(Rect2(-5,-20,10,11),Color("#292a2d"))
+	lantern.draw_colored_polygon(PackedVector2Array([Vector2(-6,-20),Vector2(-2,-24),Vector2(3,-24),Vector2(6,-20)]),Color("#4b4b46"))
+	lantern.draw_rect(Rect2(-3,-19,6,8),Color("#f4c681") if night else Color("#a1916c"))
+	lantern.draw_rect(Rect2(-1,-19,1,8),Color("#453633"))
+	if night: lantern.draw_rect(Rect2(0,-17,2,4),Color("#fff0bf"))
 
 func build_ui() -> void:
 	var canvas:=CanvasLayer.new()
@@ -226,11 +241,16 @@ func _physics_process(delta: float) -> void:
 		attack_pending=false
 		if not dodge.active(): combat.attack(aim)
 	var speed: float=Actor.WALK
-	var sprint:=not automated and Input.is_physical_key_pressed(KEY_SHIFT) and not direction.is_zero_approx() and not combat.sword_combo.active() and not dodge.active() and combat.resources.can_spend_stamina(Resources.SPRINT_PER_SECOND*delta)
+	var wants_sprint:=automation_sprint if automated else Input.is_physical_key_pressed(KEY_SHIFT)
+	var sprint:=wants_sprint and not direction.is_zero_approx() and not combat.sword_combo.active() and not dodge.active() and combat.resources.can_spend_stamina(Resources.SPRINT_PER_SECOND*delta)
 	if sprint: speed=Actor.RUN
 	if combat.sword_combo.active(): speed*=combat.sword_movement_factor()
-	if dodge.active():
+	var rolling:=dodge.active()
+	var roll_heading:=Vector2.ZERO
+	var roll_phase:=dodge.progress()
+	if rolling:
 		direction=dodge.state.direction
+		roll_heading=direction
 		speed=dodge.motion_speed()*minf(1.0,float(dodge.state.remaining)/maxf(delta,Dodge.EPS))
 	player.show_dodge(dodge.active())
 	combat.sync_combat_presentation(dodge.progress())
@@ -239,9 +259,11 @@ func _physics_process(delta: float) -> void:
 	var traveled:=before.distance_to(player.position)
 	total_distance+=traveled
 	if sprint and traveled>0.04: combat.resources.spend_stamina(Resources.SPRINT_PER_SECOND*delta)
-	if total_distance-last_step>18.0:
+	if not rolling and total_distance-last_step>18.0:
 		last_step=total_distance
-		audio.step(absf(player.position.x-ORIGIN.x-305)<60)
+		audio.step(ground.is_stone(player.position-ORIGIN))
+	elif rolling:
+		last_step=total_distance
 	dodge.advance(delta)
 	if not dodge.active() and not aim.is_zero_approx():
 		var locked: Vector2=combat.committed_heading()
@@ -250,8 +272,10 @@ func _physics_process(delta: float) -> void:
 	var warning: bool=enemy._warn_time>0.0
 	if warning and not was_warning: cue_count+=1; audio.tell()
 	was_warning=warning
-	for view in views: view.sync(delta)
-	for prop in props: prop.update_cover(player.position,delta)
+	views[0].sync(delta,traveled,sprint,roll_heading,roll_phase)
+	views[1].sync(delta)
+	var subjects: Array[CharacterBody2D]=[player,enemy]
+	for prop in props: prop.update_cover(subjects,delta)
 	update_status()
 
 func reset_encounter() -> void:
@@ -273,6 +297,7 @@ func reset_encounter() -> void:
 	enemy._hurtbox.collision_layer=8
 	enemy.reset_physics_interpolation()
 	enemy.show_warning(0,1,Vector2.LEFT)
+	for view in views: view.reset_motion()
 
 func gameplay_signature() -> Dictionary:
 	return {"player":player.position,"hp":player.hp,"enemy":enemy.position,"enemy_hp":enemy.hp,"stamina":combat.resources.state.duplicate(true),"dodge":dodge.state.duplicate(true),"threat":combat.threats[0].duplicate(true),"player_layers":Vector2i(player.collision_layer,player.collision_mask),"enemy_layers":Vector2i(enemy.collision_layer,enemy.collision_mask)}

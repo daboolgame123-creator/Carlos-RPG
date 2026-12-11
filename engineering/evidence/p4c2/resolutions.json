@@ -1,0 +1,33 @@
+{
+	"method": "actual GPU framebuffer capture; native SubViewport composed at nearest integer scale; output may exceed physical monitor; no display hardware certification",
+	"records": [
+		{
+			"integer_scale": 1,
+			"native": "640x360",
+			"offset": "(0.0, 0.0)",
+			"output": "(640, 360)",
+			"pixel_blocks_exact": true
+		},
+		{
+			"integer_scale": 2,
+			"native": "640x360",
+			"offset": "(0.0, 0.0)",
+			"output": "(1280, 720)",
+			"pixel_blocks_exact": true
+		},
+		{
+			"integer_scale": 2,
+			"native": "640x360",
+			"offset": "(43.0, 24.0)",
+			"output": "(1366, 768)",
+			"pixel_blocks_exact": true
+		},
+		{
+			"integer_scale": 3,
+			"native": "640x360",
+			"offset": "(0.0, 0.0)",
+			"output": "(1920, 1080)",
+			"pixel_blocks_exact": true
+		}
+	]
+}

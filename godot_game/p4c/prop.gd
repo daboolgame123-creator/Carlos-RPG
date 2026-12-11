@@ -1,11 +1,13 @@
 extends Node2D
-## Foot anchor sorts with actors; front artwork is independent of physics.
-var front: Sprite2D
-var back: Sprite2D
+## The entire illustration sorts at the foot. Colliders have their own footprint.
+var art: Sprite2D
 var shadow: Node2D
 var occluders: Array[LightOccluder2D]=[]
 var kind: String
-var faded:=false
+var cover_strength:=Vector2.ZERO
+var cover_centers: Array[Vector2]=[Vector2.ZERO,Vector2.ZERO]
+var shader: ShaderMaterial
+var span: Vector2
 
 func configure(id: String,point: Vector2,parent: Node,phase:=0.0) -> void:
 	kind=id
@@ -13,37 +15,32 @@ func configure(id: String,point: Vector2,parent: Node,phase:=0.0) -> void:
 	parent.add_child(self)
 	var tex: Texture2D=load("res://p4c/assets/%s.png" % id)
 	var size:=tex.get_size()
-	var split:=int(size.y*0.70) if id=="oak" else (int(size.y*0.50) if id=="arch" else 0)
-	front=Sprite2D.new()
-	front.texture=tex
-	front.centered=false
-	front.position=Vector2(-size.x/2,-size.y)
-	add_child(front)
-	if split>0:
-		front.region_enabled=true
-		front.region_rect=Rect2(0,0,size.x,split)
-		back=Sprite2D.new()
-		back.texture=tex
-		back.centered=false
-		back.region_enabled=true
-		back.region_rect=Rect2(0,split,size.x,size.y-split)
-		back.position=Vector2(-size.x/2,-size.y+split)
-		add_child(back)
-	if id=="oak" or id=="ferns":
-		var shader:=ShaderMaterial.new()
-		shader.shader=load("res://p4c/foliage.gdshader")
+	art=Sprite2D.new()
+	art.texture=tex
+	art.centered=false
+	# Keep the established pier footprints while correcting the facade proportions.
+	art.scale=Vector2(1.0,0.78) if id=="arch" else Vector2.ONE
+	if id in ["oak","ferns"]: art.modulate=Color("#d4dec6")
+	span=size*art.scale
+	art.position=Vector2(-span.x/2,-span.y)
+	add_child(art)
+	if id in ["oak","arch","ferns"]:
+		shader=ShaderMaterial.new()
+		shader.shader=preload("res://p4c/foliage.gdshader")
 		shader.set_shader_parameter("phase",phase)
-		front.material=shader
+		shader.set_shader_parameter("sway",1.8 if id=="oak" else (0.8 if id=="ferns" else 0.0))
+		shader.set_shader_parameter("span",span)
+		art.material=shader
 	shadow=Node2D.new()
 	shadow.z_index=-1
 	add_child(shadow)
 	# Fixed alpha silhouette projected onto the ground, shared sun direction.
-	shadow.transform=Transform2D(Vector2(0.76,0.08),Vector2(-0.35,-0.21),Vector2(0,2))
 	var silhouette:=Sprite2D.new()
 	silhouette.texture=tex
 	silhouette.centered=false
-	silhouette.position=Vector2(-size.x/2,-size.y)
-	silhouette.modulate=Color(0.035,0.055,0.07,0.32)
+	silhouette.scale=art.scale
+	silhouette.position=art.position
+	silhouette.modulate=Color(0.025,0.045,0.075,0.27)
 	shadow.add_child(silhouette)
 	if id=="oak":
 		body(Rect2(-7,-9,14,13))
@@ -77,12 +74,23 @@ func caster(rect: Rect2) -> void:
 	add_child(c)
 	occluders.append(c)
 
-func update_cover(point: Vector2,delta: float) -> void:
-	var tex_size:=front.texture.get_size()
-	var relative:=point-global_position
-	faded=kind in ["oak","arch"] and relative.y < -10 and relative.y > -tex_size.y+18 and absf(relative.x)<tex_size.x*0.42
-	front.modulate.a=move_toward(front.modulate.a,0.30 if faded else 1.0,delta*5.0)
+func update_cover(subjects: Array[CharacterBody2D],delta: float) -> void:
+	if kind not in ["oak","arch"]: return
+	var prior:=cover_strength
+	for i in subjects.size():
+		var subject:=subjects[i]
+		var foot:=subject.global_position-global_position
+		var behind: bool=subject.hp>0 and foot.y<=0.0 and foot.y>=-span.y-4.0
+		var near:=absf(foot.x)<span.x*0.5+12.0
+		cover_strength[i]=move_toward(cover_strength[i],1.0 if behind and near else 0.0,delta*9.0)
+		if cover_strength[i]>0.0:
+			cover_centers[i]=foot+Vector2(span.x*0.5,span.y-24)
+	if prior==Vector2.ZERO and cover_strength==Vector2.ZERO: return
+	shader.set_shader_parameter("exposure",cover_strength)
+	shader.set_shader_parameter("first_actor",cover_centers[0])
+	shader.set_shader_parameter("second_actor",cover_centers[1])
 
-func set_mode(dynamic: bool) -> void:
-	shadow.visible=not dynamic
+func set_mode(dynamic: bool,night: bool) -> void:
+	shadow.transform=Transform2D(Vector2(0.82,0.025),Vector2(-0.36,-0.22) if not night else Vector2(-0.26,-0.16),Vector2(0,-2))
+	shadow.modulate.a=(0.72 if dynamic else 1.0) if not night else 0.58
 	for c in occluders: c.visible=dynamic

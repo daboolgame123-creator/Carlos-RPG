@@ -1,10 +1,11 @@
-param([string]$Godot, [switch]$SkipVerified, [switch]$OnlyRecord)
+param([string]$Godot, [switch]$SkipVerified, [switch]$OnlyRecord, [string]$OutputDirectory)
 $ErrorActionPreference='Stop'
 $repository=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $scratch=Join-Path $repository '.pixel-qa/p4c'
 if (!$Godot) { $Godot=Join-Path $scratch 'engine/Godot_v4.7.2-stable_win64_console.exe' }
 $native=$Godot.Replace('_console.exe','.exe')
-$proof=Join-Path $scratch 'evidence'
+$proof=if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $scratch 'evidence' }
+New-Item -ItemType Directory -Force -Path $proof | Out-Null
 $oldAppData=$env:APPDATA
 $oldLocal=$env:LOCALAPPDATA
 try {

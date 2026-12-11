@@ -1,0 +1,14 @@
+{
+  "resolution": [
+    1280,
+    720
+  ],
+  "frame_rate": 30,
+  "frame_count": 540,
+  "duration_seconds": 18,
+  "avi_bytes": 57688756,
+  "avi_sha256": "1c0556252dd8a26e28524b253d58a4d13af675000d38eb8cc607e3760f1b1fdd",
+  "audio_bytes": 3456000,
+  "compressed_bytes": 6762820,
+  "xz_sha256": "790b9fe81a7c92c20454d3e2c066bcc5fbbf4ceaa675fe8c05bdc47bff370332"
+}

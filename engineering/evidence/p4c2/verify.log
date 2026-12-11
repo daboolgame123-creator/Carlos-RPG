@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Your video card drivers are known to have low quality OpenGL 3.3 support, switching to ANGLE.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:8229)
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+P4C_BENCH_BEGIN A-day
+P4C_BENCH_FRAME A-day 0 0.433
+P4C_BENCH_FRAME A-day 300 5.726
+P4C_BENCH_FRAME A-day 600 4.57
+P4C_BENCH_FRAME A-day 900 4.772
+P4C_BENCH_BEGIN B-day
+P4C_BENCH_FRAME B-day 0 0.43
+P4C_BENCH_FRAME B-day 300 8.226
+P4C_BENCH_FRAME B-day 600 6.576
+P4C_BENCH_FRAME B-day 900 4.916
+P4C_BENCH_BEGIN A-night
+P4C_BENCH_FRAME A-night 0 0.465
+P4C_BENCH_FRAME A-night 300 9.356
+P4C_BENCH_FRAME A-night 600 5.205
+P4C_BENCH_FRAME A-night 900 9.659
+P4C_BENCH_BEGIN B-night
+P4C_BENCH_FRAME B-night 0 0.436
+P4C_BENCH_FRAME B-night 300 5.789
+P4C_BENCH_FRAME B-night 600 6.655
+P4C_BENCH_FRAME B-night 900 5.601
+P4C_VERIFY {"checks":85,"errors":[],"rendered":true}

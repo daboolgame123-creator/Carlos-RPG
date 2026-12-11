@@ -1,53 +1,56 @@
 extends Node2D
-## Baked deterministic original ground; animated water on a separate draw list.
-var water:=Node2D.new()
-var age:=0.0
+## Authored day/night terrain is baked offline. Only water crests redraw.
 const POND:=Rect2(461,182,133,84)
+const RIPPLES: Array[Vector3]=[
+	Vector3(-32,-17,13),Vector3(12,-23,11),Vector3(27,-10,18),
+	Vector3(-21,3,22),Vector3(6,14,16),Vector3(-39,19,10),Vector3(25,27,13),
+]
+var floor_art:=Sprite2D.new()
+var water:=Node2D.new()
+var day_texture: Texture2D
+var night_texture: Texture2D
+var age:=0.0
+var night:=false
 
 func _ready() -> void:
-	var image:=Image.create(640,360,false,Image.FORMAT_RGB8)
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=421101
-	var tiles: Array[Image]=[]
-	for i in 4:
-		var texture: Texture2D=load("res://p4c/assets/tile-%d.png" % i)
-		tiles.append(texture.get_image())
-	for y in 360:
-		for x in 640:
-			var edge:=41.0+sin(y*0.23)*2+sin(y*0.065)*3
-			var path:=absf(float(x)-305.0-sin(float(y)*0.014)*32.0)<edge or (y>234+sin(x*0.1)*3 and y<272+sin(x*0.07)*3 and x>290 and x<490)
-			var cobble:=y>95 and y<223 and absf(x-322)<42+sin(y*0.2)*2
-			var type:=2 if cobble else (1 if path else 0)
-			var radial: float=((Vector2(x,y)-POND.get_center())/(POND.size/2)).length()
-			var angle: float=(Vector2(x,y)-POND.get_center()).angle()
-			radial/=1.0+0.055*sin(angle*7.0)+0.020*sin(angle*13.0)
-			if radial<0.94: type=3
-			elif radial<1.04: type=1
-			var color:=tiles[type].get_pixel(x%96,y%96)
-			# Ground contrast is quieter than the silhouettes, without changing art hue.
-			if type==0: color=color.darkened(0.15)
-			image.set_pixel(x,y,color)
-	var ground:=Sprite2D.new()
-	ground.texture=ImageTexture.create_from_image(image)
-	ground.centered=false
-	add_child(ground)
-	# Texture clusters are baked once, without thousands of canvas primitives.
+	day_texture=load("res://p4c/assets/ground-day.png")
+	night_texture=load("res://p4c/assets/ground-night.png")
+	floor_art.texture=day_texture
+	floor_art.centered=false
+	add_child(floor_art)
 	add_child(water)
 	water.draw.connect(paint_water)
+
+static func path_center(y: float) -> float:
+	return 319.0 + 21.0*sin((y-184.0)*0.014)
+
+static func is_stone(p: Vector2) -> bool:
+	return absf(p.x-path_center(p.y))<39.0 and absf(p.y-191.0)<27.0
+
+static func shore_distance(p: Vector2) -> float:
+	var offset:=p-POND.get_center()
+	var angle:=offset.angle()
+	return (offset/(POND.size/2)).length()/(1.0+0.032*sin(angle*5.0)+0.022*sin(angle*9.0))
+
+func set_night(value: bool) -> void:
+	night=value
+	floor_art.texture=night_texture if night else day_texture
+	# The night palette already includes its own ambient values.
+	floor_art.modulate=Color(1.24,1.11,0.98) if night else Color.WHITE
 
 func _process(delta: float) -> void:
 	age+=delta
 	water.queue_redraw()
 
 func paint_water() -> void:
-	var center:=POND.get_center()
-	var shape:=PackedVector2Array()
-	for i in 48:
-		var a:=TAU*i/48.0
-		shape.append(center+Vector2(cos(a)*(POND.size.x/2+sin(a*7)*3),sin(a)*POND.size.y/2))
-	# The stream-bed texture was baked below; only moving crests redraw.
-	for j in 20:
-		var x:=center.x+sin(float(j)*9.7)*49
-		var y:=center.y+sin(float(j)*4.2)*28
-		var width:=4+int(sin(age*1.6+j)*3)
-		water.draw_line(Vector2(x,y),Vector2(x+width,y),Color("#7dabab"),1)
+	var hue:=Color("#88a5b5") if night else Color("#95b7a8")
+	for i in RIPPLES.size():
+		var ribbon:=RIPPLES[i]
+		var phase:=age*0.83+float(i)*1.83
+		var local:=Vector2(ribbon.x+roundf(sin(phase)*5.0),ribbon.y+roundf(cos(phase*0.61)*2.0))
+		var p:=POND.get_center()+local
+		var width:=roundf(ribbon.z*(0.84+0.16*sin(phase)))
+		hue.a=0.22+0.20*(0.5+0.5*cos(phase))
+		water.draw_line(p,p+Vector2(width-1,0),hue,1.0)
+		if i%3==0:
+			water.draw_line(p+Vector2(3,1),p+Vector2(width-4,1),Color(hue,0.16),1.0)
