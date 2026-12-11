@@ -2179,6 +2179,10 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 				travel_speed=minf(travel_speed,offset.length()/delta)
 			elif not waypoint.is_finite() and actor.test_move(actor.global_transform,heading*travel_speed*delta):
 				heading=Vector2.ZERO
+			# A failed complete path may still permit a short safe advance,
+			# never a step into forbidden/unloaded territory or beyond leash.
+			if not ReturnNavigation.segment_allowed(actor.global_position,actor.global_position+heading*travel_speed*delta,allowed):
+				heading=Vector2.ZERO
 		if _world_stream()!=null and threat.region!=Cave.REGION_ID and not _terrain_allowed(threat,actor.global_position+heading*travel_speed*delta): heading=Vector2.ZERO
 		actor.drive(heading,travel_speed,delta)
 	elif actor.moving or actor.flash > 0.0 or actor.swing > 0.0:
@@ -2579,6 +2583,10 @@ func _spawn(threat: Dictionary) -> void:
 		actor.show_stagger(goblin_poise.remaining(threat.id) if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER else 0.0)
 		if actor.guarding or actor.evade_progress>=0.0: actor.facing=threat.aim
 	actors.add_child(actor)
+	# Authoritative live combat bodies also collide with one another.
+	# Player mask, terrain layer, damage areas and authored radii remain
+	# unchanged; isolated presentation/shape probes keep their old mask.
+	actor.collision_mask |= 4
 	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
 	actor.global_position = threat.position
 	actor.home = threat.home
