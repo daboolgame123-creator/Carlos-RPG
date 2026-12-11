@@ -38,6 +38,8 @@ func model() -> void:
 
 func actions() -> void:
 	var n=game()
+	# InputMap is populated by the real game, not the test process startup.
+	release_controls()
 	n.player.position=Vector2(1000,306)
 	await physics_frame; await physics_frame
 	var r=n.combat.resources
@@ -265,7 +267,6 @@ func persistence() -> void:
 	n.free(); await process_frame
 
 func run() -> void:
-	release_controls()
 	model()
 	await actions()
 	await weapon_costs()

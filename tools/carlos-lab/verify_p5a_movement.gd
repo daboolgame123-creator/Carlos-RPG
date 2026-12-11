@@ -41,8 +41,9 @@ func sample_camera(n: Node) -> void:
 	expect(camera_row.actor_y_sort and c.get_parent() == n.player,"camera parent or actor order changed")
 
 func movement_case(rate: int, mode: String) -> void:
-	release_controls()
 	var n := game()
+	# Real game._ready() registers actions before releasing them.
+	release_controls()
 	n.clock.rate = rate
 	n.player.position = ORIGIN
 	await physics_frame

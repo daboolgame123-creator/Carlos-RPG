@@ -28,15 +28,24 @@ $copies = [ordered]@{
 }
 $created = @()
 $summary = @()
-function Invoke-GodotCase([string]$script,[string]$case,[string]$json,[int]$minimum) {
+. (Join-Path $PSScriptRoot 'p5a-log-policy.ps1')
+function Invoke-GodotCase([string]$script,[string]$case,[string]$json,[int]$expected,[string]$marker,[int]$maxLeaks) {
   $folder = Join-Path $out $case
   New-Item -ItemType Directory -Path $folder | Out-Null
   $log = Join-Path $folder 'run.log'
-  & $Godot --headless --fixed-fps 60 --path $game --script "res://$script" -- "--output=$folder" 2>&1 | Tee-Object -FilePath $log
-  if ($LASTEXITCODE -ne 0) { throw "$case failed: $LASTEXITCODE" }
+  & $Godot --verbose --headless --fixed-fps 60 --path $game --script "res://$script" -- "--output=$folder" 2>&1 | Tee-Object -FilePath $log | Where-Object { [string]$_ -match '^(CARLOS_|ERROR:|SCRIPT ERROR:|WARNING:|Leaked instance:|Resource still in use:|Godot Engine)' }
+  $exitCode = $LASTEXITCODE
+  $lines = @(Get-Content -LiteralPath $log)
+  $audit = Get-P5ALogAudit -Lines $lines -Marker $marker -MaxLeaks $maxLeaks
+  $audit | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $folder 'log-audit.json') -Encoding utf8
+  if ($exitCode -ne 0) { throw "$case failed: $exitCode" }
+  if (-not $audit.passed) { throw "$case unexpected engine diagnostics: $($audit.unexpected -join '; ')" }
   $proof = Get-Content -Raw -LiteralPath (Join-Path $folder $json) | ConvertFrom-Json
-  if ($null -eq $proof.checks -or $proof.checks -lt $minimum -or $null -eq $proof.errors -or @($proof.errors).Count -ne 0) { throw "$case incomplete or errors" }
-  $script:summary += [ordered]@{case=$case;checks=$proof.checks;errors=@($proof.errors);report="$case/$json"}
+  $gateLine = @($lines | Where-Object { $_.StartsWith($marker+' ',[StringComparison]::Ordinal) })
+  if ($gateLine.Count -ne 1) { throw "$case missing final gate" }
+  $gate = $gateLine[0].Substring($marker.Length+1) | ConvertFrom-Json
+  if ($null -eq $proof.checks -or $proof.checks -ne $expected -or $null -eq $proof.errors -or @($proof.errors).Count -ne 0 -or $gate.checks -ne $proof.checks -or $null -eq $gate.errors -or @($gate.errors).Count -ne 0) { throw "$case incomplete, inconsistent or errors" }
+  $script:summary += [ordered]@{case=$case;checks=[long]$proof.checks;errors=@($proof.errors);report="$case/$json";log_audit="$case/log-audit.json";inherited_exit_objects=$audit.reported_leaks;inherited_audio_resources=$audit.combat_audio_resources;unexpected_diagnostics=@($audit.unexpected)}
   return
 }
 try {
@@ -53,14 +62,18 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $source) -Destination $destination
     $created += $destination
   }
+  Test-P5ALogPolicy -Output (Join-Path $out 'log-policy-self-test.json')
   & $Godot --headless --path $game --editor --import 2>&1 | Tee-Object -FilePath (Join-Path $out 'import.log')
-  if ($LASTEXITCODE -ne 0) { throw 'Godot import failed' }
-  Invoke-GodotCase 'lab_p5a_movement.gd' 'movement' 'p5a-baseline.json' 1
-  Invoke-GodotCase 'lab_pursuit_e2_matrix.gd' 'e2a-matrix' 'pursuit-candidate.json' 1
-  Invoke-GodotCase 'lab_forest_e2_parent.gd' 'e2a-native' 'forest-e2-trace.json' 1
-  Invoke-GodotCase 'lab_pursuit_e2b_diagnostic.gd' 'e2b' 'e2b-trace.json' 1
-  Invoke-GodotCase 'verify_combat_resources.gd' 'resources' 'resources.json' 1
-  Invoke-GodotCase 'verify_player_dodge.gd' 'dodge' 'dodge.json' 1
+  $importExit = $LASTEXITCODE
+  $importAudit = Get-P5ALogAudit -Lines @(Get-Content -LiteralPath (Join-Path $out 'import.log')) -Marker '' -MaxLeaks 0
+  $importAudit | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'import-audit.json') -Encoding utf8
+  if ($importExit -ne 0 -or -not $importAudit.passed) { throw "Godot import failed or unexpected diagnostics: $($importAudit.unexpected -join '; ')" }
+  Invoke-GodotCase 'lab_p5a_movement.gd' 'movement' 'p5a-baseline.json' 196 'CARLOS_P5A_BASELINE' 11
+  Invoke-GodotCase 'lab_pursuit_e2_matrix.gd' 'e2a-matrix' 'pursuit-candidate.json' 1199 'CARLOS_PURSUIT_CANDIDATE_GATE' 0
+  Invoke-GodotCase 'lab_forest_e2_parent.gd' 'e2a-native' 'forest-e2-trace.json' 1029 'CARLOS_FOREST_E2_GATE' 12
+  Invoke-GodotCase 'lab_pursuit_e2b_diagnostic.gd' 'e2b' 'e2b-trace.json' 859 'CARLOS_E2B_GATE' 4
+  Invoke-GodotCase 'verify_combat_resources.gd' 'resources' 'resources.json' 167 'CARLOS_COMBAT_RESOURCES' 20
+  Invoke-GodotCase 'verify_player_dodge.gd' 'dodge' 'dodge.json' 91 'CARLOS_PLAYER_DODGE' 14
   $m = Get-Content -Raw -LiteralPath (Join-Path $out 'movement/p5a-baseline.json') | ConvertFrom-Json
   $a = Get-Content -Raw -LiteralPath (Join-Path $out 'e2a-matrix/pursuit-candidate.json') | ConvertFrom-Json
   $n = Get-Content -Raw -LiteralPath (Join-Path $out 'e2a-native/forest-e2-trace.json') | ConvertFrom-Json
@@ -70,7 +83,12 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Cannot identify HEAD' }
   $product = (git -C $repo rev-parse HEAD:godot_game).Trim()
   if ($LASTEXITCODE -ne 0) { throw 'Cannot identify product tree' }
-  $report = [ordered]@{schema=1;commit=$commit;product_tree=$product;godot=$version;groups=$summary;checks=($summary | Measure-Object -Property checks -Sum).Sum;method='fixed 60 Hz, synthetic isolated saves, no runtime changes'}
+  # Ordered dictionaries do not expose their keys reliably to Measure-Object.
+  # Explicitly sum integer counts; reject missing or incomplete groups.
+  [long]$total = 0
+  foreach ($group in $summary) { $total += [long]$group['checks'] }
+  if ($summary.Count -ne 6 -or $total -ne 3541) { throw "Unexpected total: $total across $($summary.Count) groups" }
+  $report = [ordered]@{schema=2;commit=$commit;product_tree=$product;godot=$version;groups=$summary;checks=$total;unexpected_diagnostics=0;log_policy_cases=14;method='fixed 60 Hz, synthetic isolated saves, runtime unchanged; test-only source fixes'}
   $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
   Write-Host ('CARLOS_P5A_GATE ' + ($report | ConvertTo-Json -Depth 10 -Compress))
 } finally {

@@ -22,6 +22,8 @@ func release_movement() -> void:
 
 func speed_test(rate: int) -> void:
 	var n=game()
+	# Release only after game._ready() binds the actual actions.
+	release_movement()
 	n.player.position=Vector2(1000,306)
 	n.clock.rate=rate
 	await physics_frame; await physics_frame
@@ -207,7 +209,6 @@ func restrictions() -> void:
 	n.free(); await process_frame
 
 func run() -> void:
-	release_movement()
 	for rate in [1,2,4]: await speed_test(rate)
 	await save_test()
 	await rapid_rolls()
