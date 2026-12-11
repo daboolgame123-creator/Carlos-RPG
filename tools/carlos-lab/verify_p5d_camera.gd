@@ -92,7 +92,8 @@ func sample(n: Node,tag: String,requested: Vector2i,point: Vector2,region: Strin
 	expect(clear,"legal sampled player position "+tag)
 	var dot_mouse:=1.0
 	# Point inward near the edge; test all cardinal directions in center.
-	var headings: Array[Vector2]=[Vector2.RIGHT,Vector2.DOWN] if edge else [Vector2.RIGHT,Vector2.UP,Vector2.LEFT,Vector2.DOWN,Vector2(3,4).normalized()]
+	var headings: Array[Vector2]=[]
+	headings.assign([Vector2.RIGHT,Vector2.DOWN] if edge else [Vector2.RIGHT,Vector2.UP,Vector2.LEFT,Vector2.DOWN,Vector2(3,4).normalized()])
 	for heading in headings:
 		dot_mouse=minf(dot_mouse,pointer(n,heading))
 	expect(dot_mouse>0.9999,"live viewport mouse transform "+tag)
@@ -130,7 +131,8 @@ func run() -> void:
 	var n:=game()
 	n.armory.grant_test_weapons()
 	expect(n.combat.equip(&"sword"),"owned sword")
-	var resolutions: Array[Vector2i]=[Vector2i(640,360),Vector2i(960,540),Vector2i(1280,720),Vector2i(1024,768),Vector2i(1600,900)] if visual else [Vector2i(640,360)]
+	var resolutions: Array[Vector2i]=[]
+	resolutions.assign([Vector2i(640,360),Vector2i(960,540),Vector2i(1280,720),Vector2i(1024,768),Vector2i(1600,900)] if visual else [Vector2i(640,360)])
 	for size in resolutions:
 		await resize_view(size)
 		await sample(n,"road-%dx%d"%[size.x,size.y],size,Vector2(1000,306),&"oak",1.0,false)
