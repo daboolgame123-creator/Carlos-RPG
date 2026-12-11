@@ -57,6 +57,7 @@ func still(n: Node,tag: String) -> void:
 	if img.is_empty(): return
 	var path:=output.path_join(tag+".png")
 	expect(img.save_png(path)==OK,"native PNG "+tag)
+	expect(absf(float(img.get_width())/float(img.get_height())-640.0/360.0)<0.01,"render preserves 16:9 aspect "+tag)
 	stills.append({"tag":tag,"width":img.get_width(),"height":img.get_height(),"sha256":FileAccess.get_sha256(path)})
 	# Small native thumbnail for direct visual inspection from CI logs.
 	var thumb:=img.duplicate()
@@ -80,6 +81,11 @@ func sample(n: Node,tag: String,requested: Vector2i,point: Vector2,region: Strin
 	n._activate_player_camera()
 	await physics_frame; await physics_frame
 	n._camera.force_update_scroll()
+	# Read after the first actually presented frame, not the physics-only
+	# transform left by the prior region. Headless still measures physics.
+	if visual:
+		await process_frame
+		await RenderingServer.frame_post_draw
 	# Interpolated camera transforms can update on a later rendered frame.
 	# Wait for the actual transform rather than trusting the zoom property.
 	for i in range(8):
@@ -89,6 +95,7 @@ func sample(n: Node,tag: String,requested: Vector2i,point: Vector2,region: Strin
 		await physics_frame
 		n._camera.force_update_scroll()
 	var rect:=visible_world(n)
+	if visual: expect(root.size==requested,"actual requested window size "+tag)
 	expect(absf(rect.size.x*zoom-n.get_viewport_rect().size.x)<0.5 and absf(rect.size.y*zoom-n.get_viewport_rect().size.y)<0.5,"actual zoom transform "+tag)
 	var camera: Camera2D=n._camera
 	var feet: Vector2=n.player.global_position

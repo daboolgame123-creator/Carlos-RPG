@@ -38,7 +38,7 @@ try {
   $log=Join-Path $out 'run.log'
   $displayArgs=@('--headless')
   $userArgs=@("--output=$out")
-  if ($Visual) { $displayArgs=@('--windowed','--rendering-method','gl_compatibility','--resolution','960x540'); $userArgs+='--visual' }
+  if ($Visual) { $displayArgs=@('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--audio-driver','Dummy','--resolution','960x540'); $userArgs+='--visual' }
   & $Godot --verbose @displayArgs --quit-after 1800 --fixed-fps 60 --path $game --script res://lab_p5d_camera_corrected.gd -- @userArgs 2>&1 | Tee-Object -FilePath $log | Where-Object { [string]$_ -match '^(CARLOS_|SCRIPT ERROR:|ERROR:|WARNING:)' }
   $code=$LASTEXITCODE
   $marker='CARLOS_P5D_CAMERA_CORRECTED_GATE'
