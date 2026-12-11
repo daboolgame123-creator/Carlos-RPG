@@ -48,7 +48,9 @@ function Invoke-Case([string]$Project,[string]$Name,[string]$Script,[string]$Mar
   $markerLine=@($lines | Where-Object { $_.StartsWith($Marker+' ',[StringComparison]::Ordinal) })
   if ($markerLine.Count -ne 1) { throw 'Missing or repeated final marker' }
   $payload=$markerLine[0].Substring($Marker.Length+1)
-  if ($Marker -eq 'CARLOS_SAVES' -and $payload -match '^PASS checks=(\d+)
+  if ($Marker -eq 'CARLOS_SAVES' -and $payload -match '^PASS checks=(\d+)$') {
+    $p=[pscustomobject]@{checks=[int]$Matches[1];errors=@()}
+  } else { $p=$payload | ConvertFrom-Json }
   if ($p.checks -le 0 -or $null -eq $p.errors -or @($p.errors).Count -ne 0) { throw "Bad proof $Name" }
   $p | ConvertTo-Json -Depth 25 | Set-Content -LiteralPath (Join-Path $folder 'proof.json')
   $script:rows+=@{name=$Name;checks=$p.checks;exit=$code;unexpected=0;inherited_objects=$audit.reported_leaks}

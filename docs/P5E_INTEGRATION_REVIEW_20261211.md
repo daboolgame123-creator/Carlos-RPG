@@ -8,3 +8,5 @@
 الحالة: نتائج معلقة حتى CI. بعد تحققها وثّق المقاييس من P5A-D، وديون التقنية والفن؛ أعد بوابات الحفظ المتأثرة، ثم تصدير Windows من نسخة staging مع namespace حفظ منفصل، تحقق actual exported exe وملف hash ودليل تجربة. لا installer ولا overwrite لنسخة المستخدم. توقف للمراجعة.
 
 [CI 48878654980](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48878654980)، job 150314032087: فشل السكربت الحي قبل القياس لعدم استنتاج نوع initial_hp من Node. إصلاح int صريح. بداية seam نُقلت إلى x=1000 قبل prefetch forest (1536-520=1016)، لا تغيير منتج. أضيفت إعادة verify_saves الصريحة 86/86 إلى بوابة الترحيل دون تغيير الاختبار التاريخي.
+
+[CI 48878862794](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48878862794) فشل parser PowerShell بسبب إدراج regex النصي غير الصحيح في بوابة جديدة، قبل أي فحص. أصلحنا سطر قراءة marker، لا تغيير المنتج أو الاختبارات القديمة. التشغيل الأول أثبت functional 1119/1119 (1011 forest، 71 group، 5 visual group، 32 cave)، migration 140/140 (17×3 +89)، 15/15 parity ومطابقة hash المصدر. لا تُعد نتائج التشغيل الثاني نجاحًا.
