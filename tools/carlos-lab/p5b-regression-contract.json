@@ -1,0 +1,429 @@
+{
+  "historical_run": 48574199014,
+  "historical_commit": "3c464dc41e22561ab608925b41466a29e1dd581f",
+  "artifact": 16420120428,
+  "sha256": "5a9b098543e65fffae925684dd699bbe504e443b3485afa3f40658cab5b4cfba",
+  "method": "Exact historical markers and check counts; per-suite observed exit object caps; no new diagnostics; InputMap exceptions only six historical guard releases x2, not already fixed dodge/resources.",
+  "suites": [
+    {
+      "name": "world-verify_regions",
+      "script": "world/verify_regions",
+      "marker": "REGION_GEOMETRY",
+      "checks": 9878,
+      "max_exit_objects": 0,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "world-verify_wind_connections",
+      "script": "world/verify_wind_connections",
+      "marker": "CARLOS_WIND_CONNECTIONS",
+      "checks": 61,
+      "max_exit_objects": 6,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "world-verify_wind_encounters",
+      "script": "world/verify_wind_encounters",
+      "marker": "CARLOS_WIND_ENCOUNTERS",
+      "checks": 57,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "world-verify_wind_cache",
+      "script": "world/verify_wind_cache",
+      "marker": "CARLOS_WIND_CACHE",
+      "checks": 36,
+      "max_exit_objects": 7,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_mount",
+      "script": "verify_mount",
+      "marker": "CARLOS_MOUNT",
+      "checks": 117,
+      "max_exit_objects": 19,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_follow",
+      "script": "verify_follow",
+      "marker": "CARLOS_FOLLOW",
+      "checks": 419,
+      "max_exit_objects": 35,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_caravan_paths",
+      "script": "verify_caravan_paths",
+      "marker": "CARLOS_CARAVAN_PATHS",
+      "checks": 35900,
+      "max_exit_objects": 3,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_cave",
+      "script": "verify_cave",
+      "marker": "CARLOS_CAVE_INTERIOR",
+      "checks": 74,
+      "max_exit_objects": 7,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_saves",
+      "script": "verify_saves",
+      "marker": "CARLOS_SAVES",
+      "checks": 86,
+      "max_exit_objects": 12,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_guild",
+      "script": "verify_guild",
+      "marker": "CARLOS_GUILD",
+      "checks": 8501,
+      "max_exit_objects": 11,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_dodge",
+      "script": "verify_player_dodge",
+      "marker": "CARLOS_PLAYER_DODGE",
+      "checks": 91,
+      "max_exit_objects": 14,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_sword_combo_model",
+      "script": "verify_sword_combo_model",
+      "marker": "CARLOS_SWORD_COMBO_MODEL",
+      "checks": 276,
+      "max_exit_objects": 0,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_sword_combo_live",
+      "script": "verify_sword_combo_live",
+      "marker": "CARLOS_SWORD_COMBO_LIVE",
+      "checks": 48,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_sword_feel",
+      "script": "verify_sword_feel",
+      "marker": "CARLOS_SWORD_FEEL",
+      "checks": 69,
+      "max_exit_objects": 7,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_goblin_poise",
+      "script": "verify_goblin_poise",
+      "marker": "CARLOS_GOBLIN_POISE",
+      "checks": 121,
+      "max_exit_objects": 10,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_goblin_utility",
+      "script": "verify_goblin_utility",
+      "marker": "CARLOS_GOBLIN_UTILITY",
+      "checks": 2235,
+      "max_exit_objects": 6,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_goblin_pressure",
+      "script": "verify_goblin_pressure",
+      "marker": "CARLOS_GOBLIN_PRESSURE",
+      "checks": 53,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_sword_sweep",
+      "script": "verify_sword_sweep",
+      "marker": "CARLOS_SWORD_SWEEP",
+      "checks": 130,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_developer_tools",
+      "script": "verify_developer_tools",
+      "marker": "CARLOS_DEVELOPER_TOOLS",
+      "checks": 86,
+      "max_exit_objects": 4,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_hammer_slam",
+      "script": "verify_hammer_slam",
+      "marker": "CARLOS_HAMMER_SLAM",
+      "checks": 68,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_hammer_combo",
+      "script": "verify_hammer_combo",
+      "marker": "CARLOS_HAMMER_COMBO",
+      "checks": 155,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_guard",
+      "script": "verify_player_guard",
+      "marker": "CARLOS_PLAYER_GUARD",
+      "checks": 900,
+      "max_exit_objects": 21,
+      "playtest": false,
+      "legacy_guard_input": true,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_special",
+      "script": "verify_player_special",
+      "marker": "CARLOS_PLAYER_SPECIAL",
+      "checks": 116,
+      "max_exit_objects": 13,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_dagger",
+      "script": "verify_player_dagger",
+      "marker": "CARLOS_PLAYER_DAGGER",
+      "checks": 324,
+      "max_exit_objects": 26,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_aim",
+      "script": "verify_player_aim",
+      "marker": "CARLOS_PLAYER_AIM",
+      "checks": 75,
+      "max_exit_objects": 12,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_controller",
+      "script": "verify_player_controller",
+      "marker": "CARLOS_PLAYER_CONTROLLER",
+      "checks": 440,
+      "max_exit_objects": 21,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_integrated_spacing",
+      "script": "verify_integrated_spacing",
+      "marker": "CARLOS_INTEGRATED_SPACING",
+      "checks": 802,
+      "max_exit_objects": 7,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_combat_momentum",
+      "script": "verify_combat_momentum",
+      "marker": "CARLOS_COMBAT_MOMENTUM",
+      "checks": 1199,
+      "max_exit_objects": 8,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_spear",
+      "script": "verify_player_spear",
+      "marker": "CARLOS_PLAYER_SPEAR",
+      "checks": 290,
+      "max_exit_objects": 20,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_axe",
+      "script": "verify_player_axe",
+      "marker": "CARLOS_PLAYER_AXE",
+      "checks": 94,
+      "max_exit_objects": 9,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_player_bow",
+      "script": "verify_player_bow",
+      "marker": "CARLOS_PLAYER_BOW",
+      "checks": 226,
+      "max_exit_objects": 17,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_progression",
+      "script": "verify_progression",
+      "marker": "CARLOS_PROGRESSION",
+      "checks": 177,
+      "max_exit_objects": 25,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_combat_balance",
+      "script": "verify_combat_balance",
+      "marker": "CARLOS_COMBAT_BALANCE",
+      "checks": 523,
+      "max_exit_objects": 15,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_world_speed",
+      "script": "verify_world_speed",
+      "marker": "CARLOS_WORLD_SPEED",
+      "checks": 454,
+      "max_exit_objects": 10,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_combat_poses",
+      "script": "verify_combat_poses",
+      "marker": "CARLOS_COMBAT_POSES",
+      "checks": 487,
+      "max_exit_objects": 7,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_combat_resources",
+      "script": "verify_combat_resources",
+      "marker": "CARLOS_COMBAT_RESOURCES",
+      "checks": 167,
+      "max_exit_objects": 20,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_hit_feedback",
+      "script": "verify_hit_feedback",
+      "marker": "CARLOS_HIT_FEEDBACK",
+      "checks": 67,
+      "max_exit_objects": 4,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_roll_cancel",
+      "script": "verify_roll_cancel",
+      "marker": "CARLOS_ROLL_CANCEL",
+      "checks": 61,
+      "max_exit_objects": 7,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_goblin_tactics",
+      "script": "verify_goblin_tactics",
+      "marker": "CARLOS_GOBLIN_TACTICS",
+      "checks": 176,
+      "max_exit_objects": 11,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "verify_archer_tactics",
+      "script": "verify_archer_tactics",
+      "marker": "CARLOS_ARCHER_TACTICS",
+      "checks": 97,
+      "max_exit_objects": 14,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": true
+    },
+    {
+      "name": "verify_cave_test_respawn",
+      "script": "verify_cave_test_respawn",
+      "marker": "CARLOS_CAVE_TEST_RESPAWN",
+      "checks": 40,
+      "max_exit_objects": 4,
+      "playtest": false,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    },
+    {
+      "name": "cave-test-mode",
+      "script": "verify_cave_test_respawn",
+      "marker": "CARLOS_CAVE_TEST_RESPAWN",
+      "checks": 51,
+      "max_exit_objects": 4,
+      "playtest": true,
+      "legacy_guard_input": false,
+      "legacy_archer_rid": false
+    }
+  ]
+}

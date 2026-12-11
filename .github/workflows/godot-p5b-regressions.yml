@@ -1,0 +1,54 @@
+name: Carlos - P5B cumulative regression
+on:
+  push:
+    branches: ['feature/godot-p5b-navigation']
+    paths:
+      - '.github/workflows/godot-p5b-regressions.yml'
+      - 'tools/carlos-lab/run-p5b-regressions.ps1'
+      - 'tools/carlos-lab/p5b-regression-contract.json'
+      - 'godot_game/combat.gd'
+      - 'godot_game/return_navigation.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  historical-regression:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        partition: [0, 1, 2]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scope and pinned Godot
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='3df4c771947b67b2fb2df3216183b09597fbcac3'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $changed=@(git diff --name-only $base HEAD -- godot_game)
+          $allowed=@('godot_game/combat.gd','godot_game/return_navigation.gd')
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 2 -or @($changed | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected P5B scope' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Run exact historical suites with bounded inherited diagnostics
+        run: |
+          $ErrorActionPreference='Stop'
+          & 'tools/carlos-lab/run-p5b-regressions.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5b-regression-proof') -Partition ${{ matrix.partition }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5b-regression-${{ matrix.partition }}
+          path: p5b-regression-proof/
+          retention-days: 14
+          if-no-files-found: error
