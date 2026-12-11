@@ -63,7 +63,7 @@ func group_case(policy: String) -> void:
 	if policy=="crossing":
 		specs=[{"kind":&"wolf","home":h+Vector2(-40,0),"start":h+Vector2(40,0)},{"kind":&"bear","home":h+Vector2(40,0),"start":h+Vector2(-40,0)}]
 	elif policy=="queue":
-		specs=[{"kind":&"wolf","home":h+Vector2(-45,-18),"start":h+Vector2(60,0)},{"kind":&"goblin","home":h+Vector2(-45,18),"start":h+Vector2(34,0)},{"kind":&"armored","home":h+Vector2(-74,0),"start":h+Vector2(8,0)}]
+		specs=[{"kind":&"wolf","home":h+Vector2(-54,-18),"start":h+Vector2(60,0)},{"kind":&"goblin","home":h+Vector2(-54,18),"start":h+Vector2(34,0)},{"kind":&"armored","home":h+Vector2(-82,0),"start":h+Vector2(8,0)}]
 	else:
 		point=h+Vector2(56,0)
 		specs=[{"kind":&"wolf","home":h+Vector2(-8,-12),"start":h+Vector2(-8,-12)},{"kind":&"goblin","home":h+Vector2(-8,12),"start":h+Vector2(-8,12)},{"kind":&"bear","home":h+Vector2(-38,0),"start":h+Vector2(-38,0)}]
@@ -73,6 +73,14 @@ func group_case(policy: String) -> void:
 		local_wall(x.scene,h+Vector2(0,-39),Vector2(80,52))
 	await physics_frame; await physics_frame
 	expect(pair_penetration(x.targets)<0.01 and validate_feet(x),"legal nonoverlapping initial group feet")
+	for t in x.targets:
+		var circle:=CircleShape2D.new()
+		circle.radius=t.actor.body_radius
+		var query:=PhysicsShapeQueryParameters2D.new()
+		query.shape=circle
+		query.collision_mask=1
+		query.transform=Transform2D(0.0,t.home)
+		expect(t.actor.get_world_2d().direct_space_state.intersect_shape(query,1).is_empty(),"legal destination footprint "+str(t.id))
 	var overlap_ticks:=0
 	var deepest:=0.0
 	var player_overlap:=0.0
@@ -136,7 +144,7 @@ func route_case(kind: StringName,layout: String) -> void:
 	await physics_frame; await physics_frame
 	expect(validate_feet(x),"legal return start "+label)
 	# Explicit legal route witness, independent of candidate navigation.
-	var witness: Array[Vector2]=[start,start+Vector2(0,-60),h+Vector2(0,-60),h]
+	var witness: Array[Vector2]=[start,start+Vector2(0,-63),h+Vector2(0,-63),h]
 	var legal:=true
 	for i in range(3):
 		var tr: Transform2D=act.global_transform
