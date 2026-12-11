@@ -1,0 +1,45 @@
+name: Carlos - P5C group movement diagnosis
+on:
+  push:
+    branches: ['feature/godot-p5c-group-movement']
+    paths:
+      - '.github/workflows/godot-p5c-diagnostic.yml'
+      - 'tools/carlos-lab/verify_p5c_diagnostic.gd'
+      - 'tools/carlos-lab/run-p5c-diagnostic.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnosis:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Prove P5B runtime unchanged and install pinned Godot
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='9b3c04d10d1d3503173c7207c1f25ae0d17541c3'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code $base HEAD -- godot_game tools/carlos-lab/run-p5a.ps1 tools/carlos-lab/run-p5b.ps1 tools/carlos-lab/p5a-log-policy.ps1 tools/carlos-lab/verify_p5b_recovery.gd tools/carlos-lab/verify_p5b_return.gd
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic must not change product or accepted gates' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Measure original bodies, groups, compound routes, native Rect42 and cost
+        run: |
+          & 'tools/carlos-lab/run-p5c-diagnostic.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5c-proof')
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5c-diagnosis
+          path: p5c-proof/
+          retention-days: 14
+          if-no-files-found: error
