@@ -69,6 +69,16 @@ try {
     [IO.File]::WriteAllText($path,('P5E-synthetic-normal-namespace-'+$item))
     $hashes[$item]=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
   }
+  # The established save verifier reads this pinned historical fixture via res://../engineering.
+  # Reproduce the repository-relative layout outside the exported project.
+  $fixtureRelative='engineering/evidence/godot05/b_pending_work.carlos'
+  $fixture=Join-Path $repo $fixtureRelative
+  $fixtureStage=Join-Path $temp $fixtureRelative
+  $fixtureHash='ef6fbd60a8cf56ce79538bce47403023d4a9c238e375e8afd4a61dd5da52cb9c'
+  if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'Historical save fixture hash changed' }
+  New-Item -ItemType Directory -Path (Split-Path -Parent $fixtureStage) -Force | Out-Null
+  Copy-Item -LiteralPath $fixture -Destination $fixtureStage
+  if ((Get-FileHash -LiteralPath $fixtureStage -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'Staged historical fixture hash changed' }
   Run-Editor 'import' @('--headless','--path',$stage,'--editor','--import') '' 0
   Run-Editor 'review-save' @('--verbose','--headless','--fixed-fps','60','--path',$stage,'--script','res://verify_saves.gd') 'CARLOS_SAVES' 12
   if (-not (Select-String -LiteralPath (Join-Path $proof 'review-save.log') -SimpleMatch 'CARLOS_SAVES PASS checks=86' -Quiet)) { throw 'Staged save verification failed' }
