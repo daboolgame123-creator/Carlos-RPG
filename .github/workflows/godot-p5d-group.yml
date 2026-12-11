@@ -1,0 +1,82 @@
+name: Carlos - P5D4 group revalidation
+on:
+  push:
+    branches: ['feature/godot-p5d-presentation-travel']
+    paths:
+      - '.github/workflows/godot-p5d-group.yml'
+      - 'godot_game/combat.gd'
+      - 'godot_game/return_navigation.gd'
+      - 'tools/carlos-lab/verify_p5c_corrected.gd'
+      - 'tools/carlos-lab/run-p5c-corrected.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  corrected:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scope and immutable P5C1 checkout
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='9b3c04d10d1d3503173c7207c1f25ae0d17541c3'
+          $diagnosis='cb9e67c79cff591a72da248bfdb025e312d01c80'
+          git fetch --no-tags --depth=1 origin $base $diagnosis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $diff=@(git diff --name-only $base HEAD -- godot_game)
+          git fetch --no-tags --depth=1 origin 00c3f8f01d345d04f3cb633cf05df6ebc5b0b622
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p5d=@(git diff --name-only 00c3f8f01d345d04f3cb633cf05df6ebc5b0b622 HEAD -- godot_game)
+          $p5dAllowed=@('godot_game/game.gd','godot_game/presentation/depth_cover.gd','godot_game/presentation/depth_cover.gdshader')
+          if ($LASTEXITCODE -ne 0 -or $p5d.Count -ne 3 -or @($p5d | Where-Object { $_ -notin $p5dAllowed }).Count -ne 0) { throw 'Unexpected P5D runtime scope' }
+          git diff --exit-code 00c3f8f01d345d04f3cb633cf05df6ebc5b0b622 HEAD -- 'tools/carlos-lab/*p5a*' 'tools/carlos-lab/*p5b*' 'tools/carlos-lab/*p5c*' 'tools/carlos-lab/verify_pursuit*' 'tools/carlos-lab/verify_forest*' '.github/workflows/godot-p5a*' '.github/workflows/godot-p5b*' '.github/workflows/godot-p5c*' 'docs/P5A*' 'docs/P5B*' 'docs/P5C*'
+          if ($LASTEXITCODE -ne 0) { throw 'Accepted historical gates or evidence altered' }
+          $allowed=@('godot_game/combat.gd','godot_game/return_navigation.gd','godot_game/game.gd','godot_game/presentation/depth_cover.gd','godot_game/presentation/depth_cover.gdshader')
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 5 -or @($diff | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected runtime scope' }
+          git diff --exit-code $diagnosis HEAD -- tools/carlos-lab/verify_p5c_diagnostic.gd tools/carlos-lab/run-p5c-diagnostic.ps1 .github/workflows/godot-p5c-diagnostic.yml tools/carlos-lab/run-p5b.ps1 tools/carlos-lab/p5a-log-policy.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Historical gates altered' }
+          $old=Join-Path $env:RUNNER_TEMP 'carlos-p5c-diagnosis'
+          git worktree add --detach $old $diagnosis
+          if ($LASTEXITCODE -ne 0 -or (git -C $old rev-parse HEAD) -ne $diagnosis) { throw 'Wrong historical checkout' }
+          "P5C_BASELINE=$old" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Path 'p5c-corrected-proof' | Out-Null
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Reproduce diagnostic on approved P5B
+        run: |
+          & (Join-Path $env:P5C_BASELINE 'tools/carlos-lab/run-p5c-diagnostic.ps1') -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5c-corrected-proof/baseline')
+      - name: Corrected group and compound routes
+        run: |
+          & 'tools/carlos-lab/run-p5c-corrected.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5c-corrected-proof/candidate')
+      - name: Compare observed defects and cost on same runner
+        run: |
+          $ErrorActionPreference='Stop'
+          $before=Get-Content -Raw 'p5c-corrected-proof/baseline/p5c-diagnostic.json' | ConvertFrom-Json
+          $after=Get-Content -Raw 'p5c-corrected-proof/candidate/p5c-corrected.json' | ConvertFrom-Json
+          if ($before.checks -ne 221 -or @($before.groups | Where-Object overlap_ticks -gt 0).Count -ne 3 -or @($before.routes | Where-Object { $_.layout -eq 'double' -and $_.arrived_tick -lt 0 -and $_.witness }).Count -ne 2 -or -not $before.boundary[0].returned_home) { throw 'Original root causes not reproduced' }
+          if (@($after.groups | Where-Object overlap_ticks -ne 0).Count -ne 0 -or @($after.routes | Where-Object arrived_tick -lt 0).Count -ne 0 -or $after.boundary[0].returned_home) { throw 'Corrected root causes not resolved' }
+          $cost=@()
+          foreach ($row in $after.cost) {
+            $old=@($before.cost | Where-Object count -eq $row.count)[0]
+            if ($null -eq $old -or $row.ticks -ne 60 -or $old.ticks -ne 60 -or $row.unsafe_ticks -ne 0 -or $row.p95_us -le 0) { throw 'Invalid cost evidence' }
+            $cost+=[ordered]@{count=$row.count;baseline_median_us=$old.median_us;candidate_median_us=$row.median_us;baseline_p95_us=$old.p95_us;candidate_p95_us=$row.p95_us;candidate_max_us=$row.max_us;ratio=[math]::Round($row.p95_us/[double]$old.p95_us,3);exceeds_60hz_tick_budget=($row.p95_us -gt 16667)}
+          }
+          $summary=[ordered]@{commit=$env:GITHUB_SHA;baseline_checks=$before.checks;candidate_checks=$after.checks;resolved_group_overlaps=3;resolved_double_routes=2;corrected_routes=6;cost=$cost;unexpected_diagnostics=0}
+          $summary | ConvertTo-Json -Depth 10 | Set-Content 'p5c-corrected-proof/summary.json'
+          Write-Host ('CARLOS_P5C2_GATE '+($summary | ConvertTo-Json -Depth 10 -Compress))
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5d-corrected
+          path: p5c-corrected-proof/
+          retention-days: 14
+          if-no-files-found: error

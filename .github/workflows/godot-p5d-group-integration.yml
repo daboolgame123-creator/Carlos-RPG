@@ -1,0 +1,55 @@
+name: Carlos - P5D4 group-integration revalidation
+on:
+  push:
+    branches: ['feature/godot-p5d-presentation-travel']
+    paths:
+      - '.github/workflows/godot-p5d-group-integration.yml'
+      - 'tools/carlos-lab/verify_p5c_integration.gd'
+      - 'tools/carlos-lab/run-p5c-integration.ps1'
+      - 'godot_game/combat.gd'
+      - 'godot_game/return_navigation.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: windows-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scope and Godot
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='9b3c04d10d1d3503173c7207c1f25ae0d17541c3'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $diff=@(git diff --name-only $base HEAD -- godot_game)
+          git fetch --no-tags --depth=1 origin 00c3f8f01d345d04f3cb633cf05df6ebc5b0b622
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p5d=@(git diff --name-only 00c3f8f01d345d04f3cb633cf05df6ebc5b0b622 HEAD -- godot_game)
+          $p5dAllowed=@('godot_game/game.gd','godot_game/presentation/depth_cover.gd','godot_game/presentation/depth_cover.gdshader')
+          if ($LASTEXITCODE -ne 0 -or $p5d.Count -ne 3 -or @($p5d | Where-Object { $_ -notin $p5dAllowed }).Count -ne 0) { throw 'Unexpected P5D runtime scope' }
+          git diff --exit-code 00c3f8f01d345d04f3cb633cf05df6ebc5b0b622 HEAD -- 'tools/carlos-lab/*p5a*' 'tools/carlos-lab/*p5b*' 'tools/carlos-lab/*p5c*' 'tools/carlos-lab/verify_pursuit*' 'tools/carlos-lab/verify_forest*' '.github/workflows/godot-p5a*' '.github/workflows/godot-p5b*' '.github/workflows/godot-p5c*' 'docs/P5A*' 'docs/P5B*' 'docs/P5C*'
+          if ($LASTEXITCODE -ne 0) { throw 'Accepted historical gates or evidence altered' }
+          $allowed=@('godot_game/combat.gd','godot_game/return_navigation.gd','godot_game/game.gd','godot_game/presentation/depth_cover.gd','godot_game/presentation/depth_cover.gdshader')
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 5 -or @($diff | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected runtime changes' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Native loaded routes and two-body disk replay
+        run: |
+          & 'tools/carlos-lab/run-p5c-integration.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5c-integration-proof')
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5d-integration
+          path: p5c-integration-proof/
+          retention-days: 14
+          if-no-files-found: error
