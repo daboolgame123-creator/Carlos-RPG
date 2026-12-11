@@ -504,6 +504,7 @@ func sync_guard_view() -> void:
 # Heading of an actual committed action, never a later pointer sample.
 # The held guard keeps its initial direction until released.
 func committed_heading() -> Vector2:
+	if casting.busy(): return casting.clock.aim
 	if guard.active(): return guard.state.direction
 	if special.active(): return special.state.direction
 	if sword_combo.active(): return sword_combo.state.aim
@@ -2311,7 +2312,7 @@ func player_threatened() -> bool:
 		if threat.hp > 0 and threat.engaged and not road_claims.has(threat.id): return true
 	for shot in enemy_shots:
 		if shot.position.distance_squared_to(player.position + AIM_OFFSET) < 250.0 * 250.0: return true
-	return sword_combo.active() or special.active() or _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
+	return casting.busy() or sword_combo.active() or special.active() or _pending_weapon != &"" or _attack_cooldown > 0.0 or not _shots.is_empty()
 
 
 func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: float) -> void:

@@ -442,7 +442,7 @@ func _physics_process(delta: float) -> void:
 	if _spell_pending!=&"":
 		var spell_id:=_spell_pending
 		_spell_pending=&""
-		if dodge_allowed and not dodge.active(): combat.begin_spell(spell_id,_aim_heading(player.facing))
+		if dodge_allowed and not dodge.active() and not _interact_pending: combat.begin_spell(spell_id,_aim_heading(player.facing))
 	var casting_now: bool=combat.casting.busy()
 	if casting_now: speed*=0.70
 	var guard_allowed: bool = dodge_allowed and combat.supports_guard()
@@ -491,7 +491,7 @@ func _physics_process(delta: float) -> void:
 			var heading: Vector2=_aim_heading(player.facing if direction.is_zero_approx() else direction)
 			combat.begin_special(_assist_pad_attack(heading))
 	var legacy_special_this_frame: bool=combat.special.active()
-	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active()
+	var special_this_frame: bool=legacy_special_this_frame or combat.sword_focus_active() or casting_now
 	if legacy_special_this_frame:
 		player.facing=combat.special.state.direction
 		if combat.special.dagger_active():
@@ -2311,6 +2311,8 @@ func _notification(what: int) -> void:
 		_attack_pending=false
 		_attack_direction=Vector2.ZERO
 		_special_pending=false
+		_spell_pending=&""
+		_enhancement_pending=0
 		_dodge_pending=false
 		_guard_pending=false
 		combat.guard.reset()

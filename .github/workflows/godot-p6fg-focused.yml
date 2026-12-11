@@ -1,12 +1,6 @@
 name: Carlos - P6FG focused default combat gates
 on:
-  push:
-    branches: ['feature/godot-p6fg-review']
-    paths:
-      - '.github/workflows/godot-p6fg-focused.yml'
-      - 'tools/carlos-lab/verify_p6[cdefg]*.gd'
-      - 'godot_game/**'
-  workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
