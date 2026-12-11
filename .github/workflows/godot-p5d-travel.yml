@@ -1,0 +1,47 @@
+name: Carlos - P5D3 native travel
+on:
+  push:
+    branches: ['feature/godot-p5d-presentation-travel']
+    paths:
+      - '.github/workflows/godot-p5d-travel.yml'
+      - 'tools/carlos-lab/verify_p5d_travel.gd'
+      - 'tools/carlos-lab/run-p5d-travel.ps1'
+      - 'godot_game/presentation/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  travel:
+    runs-on: windows-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify scope and install Godot
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='00c3f8f01d345d04f3cb633cf05df6ebc5b0b622'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $diff=@(git diff --name-only $base HEAD -- godot_game)
+          $allowed=@('godot_game/game.gd','godot_game/presentation/depth_cover.gd','godot_game/presentation/depth_cover.gdshader')
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 3 -or @($diff | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected presentation scope' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Native foot/mounted travel, obstacles and transitions
+        run: |
+          & 'tools/carlos-lab/run-p5d-travel.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5d-travel-proof')
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5d-travel
+          path: p5d-travel-proof/
+          retention-days: 14
+          if-no-files-found: error
