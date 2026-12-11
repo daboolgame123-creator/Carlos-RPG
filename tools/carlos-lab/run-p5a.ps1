@@ -88,7 +88,7 @@ try {
   [long]$total = 0
   foreach ($group in $summary) { $total += [long]$group['checks'] }
   if ($summary.Count -ne 6 -or $total -ne 3541) { throw "Unexpected total: $total across $($summary.Count) groups" }
-  $report = [ordered]@{schema=2;commit=$commit;product_tree=$product;godot=$version;groups=$summary;checks=$total;unexpected_diagnostics=0;log_policy_cases=20;method='fixed 60 Hz, synthetic isolated saves, runtime unchanged; test-only source fixes'}
+  $report = [ordered]@{schema=2;commit=$commit;product_tree=$product;godot=$version;groups=$summary;checks=$total;unexpected_diagnostics=0;log_policy_cases=25;method='fixed 60 Hz, synthetic isolated saves, runtime unchanged; test-only source fixes'}
   $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
   Write-Host ('CARLOS_P5A_GATE ' + ($report | ConvertTo-Json -Depth 10 -Compress))
 } finally {

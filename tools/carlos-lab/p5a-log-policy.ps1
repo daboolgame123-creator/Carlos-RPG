@@ -1,5 +1,14 @@
 # P5A: bounded, historically reproduced combat_audio shutdown debt only.
 # No blanket ignore of stderr, engine errors, InputMap, RID or script errors.
+# These stdout lines may interleave with stderr native frames. The main
+# audit still checks all diagnostics and leak detail; none is discarded.
+function Test-P5ACleanupStdout {
+  param([string]$Line)
+  if ($Line -eq '' -or $Line -cmatch '^(?:Leaked instance: |Resource still in use: |Orphan StringName: |StringName: \d+ unclaimed string names at exit\.$)') { return $true }
+  if ($Line -cmatch '^Hint: Leaked instances typically happen when nodes are removed from the scene tree \(.+\) but not freed \(.+\)\.$') { return $true }
+  return ($Line -cin @('XR: Clearing primary interface','XR: Removed interface "Native mobile"','XR: Removed interface "OpenXR"'))
+}
+
 function Get-P5ALogAudit {
   param([string[]]$Lines,[string]$Marker,[int]$MaxLeaks)
   $unexpected = [System.Collections.Generic.List[string]]::new()
@@ -7,6 +16,7 @@ function Get-P5ALogAudit {
   $reportedLeaks = 0; $nodes = 0; $scripts = 0; $nativeClasses = 0
   $scriptRefs = 0; $resourceDetails = 0; $orphans = 0; $pathDiagnostics = 0
   $seenMarker = $false
+  $matchedPathFrames = [System.Collections.Generic.HashSet[int]]::new()
   $audioNames = @('ARCHER_RELEASE','STAGGER_BREAK','_ready','last_kind','RATE','BOW_THIRD_RELEASE','last_sample','MIN_INTERVAL','"combat_audio.gd"','SWORD_EDGE','stagger_events','GUARDIAN_WINDUP','_remaining','GUARDIAN_RUSH','trigger','events','ARCHER_CHARGE','Node','_voices','trigger_stagger','SWORD_FINISH','advance','BOW_THIRD_DRAW','GUARDIAN_SLAM','HAMMER_SLAM','make_sample','Hit')
   $normalized = @($Lines | ForEach-Object { ($_ -replace '\x1B\[[0-?]*[ -/]*[@-~]','').Trim() })
   for ($i=0; $i -lt $normalized.Count; $i++) {
@@ -34,13 +44,21 @@ function Get-P5ALogAudit {
       # Verified from complete artifact 16565087895: verbose ObjectDB cleanup
       # tries to print the path of each orphan. Exact source, post-warning,
       # no GDScript backtrace and count equal to orphan nodes are required.
-      if ($line -ceq 'ERROR: Cannot get path of node as it is not in a scene tree.' -and $leakWarnings -eq 1 -and ($i+1) -lt $normalized.Count -and $normalized[$i+1] -ceq 'at: get_path (scene/main/node.cpp:2431)' -and (($i+2) -ge $normalized.Count -or $normalized[$i+2] -notmatch '^GDScript backtrace')) {
-        $pathDiagnostics++
-        $i++
-        continue
+      if ($line -ceq 'ERROR: Cannot get path of node as it is not in a scene tree.' -and $leakWarnings -eq 1) {
+        $frame = $i+1
+        while ($frame -lt $normalized.Count -and (Test-P5ACleanupStdout -Line $normalized[$frame])) { $frame++ }
+        if ($frame -lt $normalized.Count -and $normalized[$frame] -ceq 'at: get_path (scene/main/node.cpp:2431)' -and $matchedPathFrames.Add($frame)) {
+          $after = $frame+1
+          while ($after -lt $normalized.Count -and (Test-P5ACleanupStdout -Line $normalized[$after])) { $after++ }
+          if ($after -ge $normalized.Count -or $normalized[$after] -notmatch '^GDScript backtrace') {
+            $pathDiagnostics++
+            continue
+          }
+        }
       }
+      if ($line -ceq 'at: get_path (scene/main/node.cpp:2431)' -and $matchedPathFrames.Contains($i)) { continue }
     }
-    if ($line -match '^(?:SCRIPT ERROR|ERROR|WARNING|FATAL(?: ERROR)?|Parse Error|Leaked instance|Resource still in use|Orphan StringName):') { $unexpected.Add($line) }
+    if ($line -match '^(?:SCRIPT ERROR|ERROR|WARNING|FATAL(?: ERROR)?|Parse Error|Leaked instance|Resource still in use|Orphan StringName):|^GDScript backtrace|^at: get_path \(scene/main/node\.cpp:2431\)$') { $unexpected.Add($line) }
   }
   if ($Marker -and $markers -ne 1) { $unexpected.Add("Expected exactly one final marker $Marker; got $markers") }
   $hasDebt = ($leakWarnings+$resourceErrors+$nodes+$scripts+$nativeClasses+$resourceDetails+$orphans+$pathDiagnostics -gt 0)
@@ -90,7 +108,12 @@ function Test-P5ALogPolicy {
     @{name='missing_path_diagnostic';lines=@($known | Where-Object { $_ -notmatch '^(?:ERROR: Cannot get path| +at: get_path)' });max=3;pass=$false},
     @{name='wrong_script_refs';lines=@($known | ForEach-Object { $_ -replace 'GDScript:456 - Reference count: 1','GDScript:456 - Reference count: 2' });max=3;pass=$false},
     @{name='unknown_orphan_name';lines=$known+@('Orphan StringName: other_script (static: 0, total: 1)');max=3;pass=$false},
-    @{name='path_error_with_script_trace';lines=@($known | ForEach-Object { $_; if ($_ -match 'at: get_path') { 'GDScript backtrace (most recent call first):' } });max=3;pass=$false}
+    @{name='path_error_with_script_trace';lines=@($known | ForEach-Object { $_; if ($_ -match 'at: get_path') { 'GDScript backtrace (most recent call first):' } });max=3;pass=$false},
+    @{name='interleaved_known_cleanup';lines=@($known | Where-Object { $_ -notmatch '^Leaked instance: Node:' } | ForEach-Object { if ($_ -match 'at: get_path') { 'Leaked instance: Node:789 - Node path: '; 'XR: Removed interface "OpenXR"' }; $_ });max=3;pass=$true},
+    @{name='interleaved_unexpected_error';lines=@($known | ForEach-Object { if ($_ -match 'at: get_path') { 'ERROR: unexpected between streams' }; $_ });max=3;pass=$false},
+    @{name='interleaved_unrelated_output';lines=@($known | ForEach-Object { if ($_ -match 'at: get_path') { 'Unrelated gameplay output' }; $_ });max=3;pass=$false},
+    @{name='interleaved_script_trace';lines=@($known | ForEach-Object { $_; if ($_ -match 'at: get_path') { 'XR: Removed interface "OpenXR"'; 'GDScript backtrace (most recent call first):' } });max=3;pass=$false},
+    @{name='unpaired_native_frame';lines=$ok+@('at: get_path (scene/main/node.cpp:2431)');max=3;pass=$false}
   )
   $results = @()
   foreach ($test in $tests) {
