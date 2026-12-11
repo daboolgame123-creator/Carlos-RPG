@@ -980,6 +980,11 @@ func _developer_action(id: StringName) -> void:
 			var note: String="أضيفت %d أسلحة إلى الحقيبة دون شراء." % added if added>0 else "جميع أنواع الأسلحة متاحة في حقيبتك."
 			if cave_playtest: note+=" · جلسة دون حفظ."
 			developer_panel.refresh(developer_options,note)
+		&"grant_horse":
+			var granted: bool=mount.grant_test_horse()
+			var note: String="أصبح حصان عين السنديان ملكك دون شراء. موقعه لم يتغير." if granted else "الحصان ملكك بالفعل."
+			if cave_playtest: note+=" · جلسة دون حفظ."
+			developer_panel.refresh(developer_options,note)
 		&"revive":
 			_developer_revive()
 		&"village",&"entrance",&"goblin",&"archer",&"guardian":

@@ -11,7 +11,10 @@ const Projectile = preload("res://projectile.gd")
 const WeaponEffect = preload("res://weapon_effect.gd")
 const HitFeedback = preload("res://hit_feedback.gd")
 const CombatAudio = preload("res://combat_audio.gd")
-var hit_audio := CombatAudio.new()
+const AttackContract = preload("res://attack_contract.gd")
+# Snapshot builds detached Combat instances to read plain roster data.
+# Allocate the audio Node only when the actual scene owns its lifetime.
+var hit_audio: CombatAudio
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
@@ -202,6 +205,7 @@ func weapon_profile(id: StringName) -> Dictionary:
 
 
 func _ready() -> void:
+	hit_audio = CombatAudio.new()
 	add_child(hit_audio)
 	_effect = WeaponEffect.new()
 	player.add_child(_effect)
@@ -1845,6 +1849,9 @@ static func valid_ranged_alerts(data: Variant,threats: Array,claimed: Dictionary
 		if not found: return false
 	return true
 
+static func ordinary_attack_phase(threat: Dictionary) -> StringName:
+	return AttackContract.phase(float(threat.windup),float(threat.lunge),float(threat.cooldown))
+
 func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if threat.kind == &"guardian": return _tick_guardian(threat,actor,delta)
 	if GoblinTactics.is_melee_kind(threat.kind): return _tick_goblin(threat,actor,delta)
@@ -1863,13 +1870,15 @@ func _tick_threat(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 		_return_home(threat, actor, profile.speed, delta)
 		return false
 	if HeavyPursuit.active(threat): return _tick_heavy_pursuit(threat,actor,profile,delta)
-	if threat.lunge > 0.0:
+	var phase:=ordinary_attack_phase(threat)
+	if phase==AttackContract.EXECUTION:
 		return _wolf_lunge(threat, actor, profile, delta)
-	if threat.windup > 0.0:
-		threat.windup = maxf(0.0, threat.windup - delta)
+	if phase==AttackContract.WINDUP:
+		var before: float=threat.windup
+		threat.windup = AttackContract.countdown(before,delta)
 		actor.show_warning(threat.windup, profile.tell, threat.aim)
 		actor.drive(Vector2.ZERO, 0.0, delta)
-		if threat.windup > 0.0:
+		if not AttackContract.crosses_contact(-before,-float(threat.windup),0.0):
 			return false
 		if threat.kind == &"wolf":
 			threat.lunge = 0.13
@@ -1948,7 +1957,7 @@ func _start_heavy_pursuit(threat: Dictionary,actor: MonsterActor,base: Dictionar
 # existing recovery. No synthetic damage, stun, reward or hidden radius.
 func _try_spear_intercept(threat: Dictionary,actor: MonsterActor,motion: Vector2,delta: float,recovery: float) -> bool:
 	if weapon_id!=&"spear" or armory.equipped_family()!=&"spear" or not guard.intercepting() or player.hp<=0 or player.mounted or player.dodging: return false
-	if threat.kind not in [&"wolf",&"bear",&"armored"] or threat.lunge<=0.0 or threat.windup>0.0 or not threat.engaged or actor.hp<=0 or road_claims.has(threat.id): return false
+	if threat.kind not in [&"wolf",&"bear",&"armored"] or not AttackContract.permits_interruption(ordinary_attack_phase(threat),AttackContract.EXECUTION) or threat.windup>0.0 or not threat.engaged or actor.hp<=0 or road_claims.has(threat.id): return false
 	if threat.kind!=&"wolf" and not HeavyPursuit.active(threat): return false
 	if not same_space(actor.global_position,player.global_position): return false
 	var offset:=actor.global_position-player.global_position
@@ -2040,8 +2049,9 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 	if _try_spear_intercept(threat,actor,aim*speed*delta,delta,float(profile.cooldown)): return false
 	actor.drive(aim if speed > 0.0 else Vector2.ZERO, speed, delta)
 	threat.position = actor.global_position
-	threat.lunge = maxf(0.0, threat.lunge - delta)
-	return _impact(threat, actor, profile) if threat.lunge <= 0.0 else false
+	var before: float=threat.lunge
+	threat.lunge = AttackContract.countdown(before,delta)
+	return _impact(threat, actor, profile) if AttackContract.crosses_contact(-before,-float(threat.lunge),0.0) else false
 
 
 func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bool:

@@ -20,6 +20,7 @@ var _poise_label: Label
 var _buttons: Dictionary={}
 var _action_buttons: Array[Button]=[]
 var _grant_button: Button
+var _horse_button: Button
 var _momentum_button: Button
 
 func _ready() -> void:
@@ -53,10 +54,12 @@ func _ready() -> void:
 		var y:=207+floori(float(index)/3.0)*28.0
 		_action_buttons.append(skin._button(panel,Rect2(x,y,170,25),destinations[index][1],func(): action_requested.emit(id)))
 	_action_buttons.append(skin._button(panel,Rect2(360,235,170,25),"إحياء أعداء المنطقة",func(): action_requested.emit(&"revive")))
-	_action_buttons.append(skin._button(panel,Rect2(12,273,170,28),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
-	_grant_button=skin._button(panel,Rect2(186,273,170,28),"إضافة أسلحة الاختبار",func(): action_requested.emit(&"grant_weapons"))
+	_action_buttons.append(skin._button(panel,Rect2(12,273,125,28),"إلغاء كل الخيارات",func(): action_requested.emit(&"reset")))
+	_grant_button=skin._button(panel,Rect2(143,273,125,28),"إضافة أسلحة الاختبار",func(): action_requested.emit(&"grant_weapons"))
 	_action_buttons.append(_grant_button)
-	_momentum_button=skin._button(panel,Rect2(360,273,170,28),"القدرة: مؤقت",func(): action_requested.emit(&"momentum"))
+	_horse_button=skin._button(panel,Rect2(274,273,125,28),"الحصول على الحصان",func(): action_requested.emit(&"grant_horse"))
+	_action_buttons.append(_horse_button)
+	_momentum_button=skin._button(panel,Rect2(405,273,125,28),"القدرة: مؤقت",func(): action_requested.emit(&"momentum"))
 	_action_buttons.append(_momentum_button)
 	_status=skin._label(panel,Rect2(12,303,518,32),"",11,Hud.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
 	_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

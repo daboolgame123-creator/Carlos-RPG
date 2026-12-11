@@ -4,6 +4,7 @@ extends RefCounted
 ## One elapsed clock drives contact, recovery and the sampled visual pose.
 const Resources = preload("res://combat_resources.gd")
 const Sweep = preload("res://sword_sweep.gd")
+const AttackContract = preload("res://attack_contract.gd")
 const BUFFER_SECONDS := 0.16
 const FOCUS := 4
 # Provisional recovery-only cancel windows. Contact has already happened.
@@ -55,10 +56,16 @@ func progress() -> float:
 func remaining() -> float:
 	return maxf(0.0,duration(state.move,state.period)-float(state.elapsed)) if active() else 0.0
 
+func phase() -> StringName:
+	if not active(): return AttackContract.IDLE
+	# Sword execution is the instantaneous contact event, not another
+	# duration. On either side of it derive phase from the saved clock.
+	return AttackContract.phase(maxf(0.0,contact_time(state.move,state.period)-float(state.elapsed)),0.0,remaining())
+
 func can_roll_cancel() -> bool:
 	if not active(): return false
 	var threshold:=ROLL_CANCEL_FOCUS if state.move==FOCUS else ROLL_CANCEL_NORMAL
-	return progress()>=threshold and float(state.elapsed)>=contact_time(state.move,state.period)
+	return progress()>=threshold and AttackContract.permits_interruption(phase(),AttackContract.RECOVERY)
 
 func discard_buffer() -> void:
 	_buffered=false
@@ -121,8 +128,8 @@ func advance(delta: float, pool: Resources) -> Array[Dictionary]:
 		if consumed>=total-before: after=total
 		state.elapsed=after
 		left=maxf(0.0,left-consumed)
-		if before<contact and after>=contact:
-			events.append({"type":&"impact","move":move,"aim":state.aim,"version":state.version})
+		if AttackContract.crosses_contact(before,after,contact):
+			events.append({"type":AttackContract.IMPACT,"move":move,"aim":state.aim,"version":state.version})
 		if after<total: break
 		var queued:=_buffered
 		var aim:=_next_aim

@@ -72,6 +72,16 @@ func buy() -> bool:
 	changed.emit()
 	return true
 
+# Explicit developer entitlement only. Transfer the existing finite
+# horse at its existing position; no purchase, cash, travel or new asset.
+func grant_test_horse() -> bool:
+	if state.owner!=&"oak": return false
+	state.owner=&"player"
+	last_error=&""
+	sync()
+	changed.emit()
+	return true
+
 func ride_reason() -> StringName:
 	if not _game.session_started: return &"no_session"
 	if CaveInterior.contains(_game.player.position): return &"cave_horse"
