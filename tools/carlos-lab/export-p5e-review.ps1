@@ -70,6 +70,17 @@ try {
     if (-not (Test-Path -LiteralPath $target) -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) { throw "Staging difference: $relative" }
     $checked++
   }
+  # The built-in smoke verifier hardcodes the production namespace. Keep
+  # the same strict assertion, but require the explicitly isolated name
+  # in this review export. This is test code only; repository unchanged.
+  $verifier=Join-Path $stage 'verification.gd'
+  $oldVerifier=Get-Content -Raw -LiteralPath $verifier
+  $expectNormal='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG"'
+  $expectReview='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG-P5-Review"'
+  if ($oldVerifier.Split($expectNormal,[StringSplitOptions]::None).Count -ne 2) { throw 'Unexpected namespace verifier assertion' }
+  [IO.File]::WriteAllText($verifier,$oldVerifier.Replace($expectNormal,$expectReview),[Text.UTF8Encoding]::new($false))
+  if ((Get-Content -Raw -LiteralPath $verifier).Replace($expectReview,$expectNormal) -cne $oldVerifier) { throw 'Unexpected verifier alteration' }
+  $checked--
   $original=Join-Path $env:APPDATA 'CarlosRPG'
   $review=Join-Path $env:APPDATA 'CarlosRPG-P5-Review'
   New-Item -ItemType Directory -Path (Join-Path $original 'saves') | Out-Null
@@ -120,7 +131,7 @@ try {
   if ($normalFiles.Count -ne $sentinels.Count) { throw 'Unexpected file in normal namespace' }
   $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
   $tree=(git -C $repo rev-parse HEAD:godot_game).Trim()
-  $build=[ordered]@{source=(git -C $repo rev-parse HEAD).Trim();game_tree=$tree;verified_commit='c564d04dccf9bd8e63f0c53de7caa3f83fcf6745';verified_run=48879141133;run=$env:GITHUB_RUN_ID;godot=$version;executable='Carlos-RPG-P5-Review.exe';sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;review_user_dir='CarlosRPG-P5-Review';original_user_dir='CarlosRPG';source_files_identical=$checked;staging_override=$to;staged_saves=86;synthetic_save_files=$testSaves.Count;original_sentinels_preserved=$sentinels.Count;actual_export_verify='PASS';normal_rendered_boot_exit=0;owner_acceptance_pending=$true}
+  $build=[ordered]@{source=(git -C $repo rev-parse HEAD).Trim();game_tree=$tree;verified_commit='c564d04dccf9bd8e63f0c53de7caa3f83fcf6745';verified_run=48879141133;run=$env:GITHUB_RUN_ID;godot=$version;executable='Carlos-RPG-P5-Review.exe';sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;review_user_dir='CarlosRPG-P5-Review';original_user_dir='CarlosRPG';source_files_identical=$checked;staging_override=$to;staging_verifier_assertion=$expectReview;staged_saves=86;synthetic_save_files=$testSaves.Count;original_sentinels_preserved=$sentinels.Count;actual_export_verify='PASS';normal_rendered_boot_exit=0;owner_acceptance_pending=$true}
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'BUILD.json') -Encoding utf8
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $proof 'BUILD.json') -Encoding utf8
   "$hash  Carlos-RPG-P5-Review.exe" | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding ascii
