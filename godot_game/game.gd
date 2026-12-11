@@ -99,6 +99,10 @@ var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
 var lifecycle: RefCounted
+const CharacterSlots = preload("res://character_slots.gd")
+var character_id := ""
+var starter_kit := 0
+var _save_milestone_pending := false
 var initial_character_name := "كارلوس"
 var probe := Probe.new()
 var economy := Economy.new()
@@ -353,6 +357,13 @@ func _ready() -> void:
 			_open_session_menu(_save_error_text(load_result.error))
 	elif boot_mode == &"fresh" or (automated and not force_boot_menu):
 		_start_session()
+		if starter_kit == 1 and armory.state.owners.get(&"oak_bow") == &"oak":
+			armory.state.owners[&"oak_bow"] = &"player"
+			armory.state.equipped = &"oak_bow"
+			_armory_changed()
+		elif starter_kit == 2:
+			var ids: Array[StringName] = [&"ember"]
+			combat.setup_arcana(1, ids, false)
 	else:
 		_open_session_menu()
 	_update_inventory()
@@ -659,7 +670,8 @@ func _process(delta: float) -> void:
 		hud.show_performance(probe.performance_text())
 	if persistence_enabled and not session_menu.is_open() and not developer_panel.is_open():
 		_autosave_elapsed += delta
-		if _autosave_elapsed >= AUTOSAVE_SECONDS and _save_thread == null:
+		if (_autosave_elapsed >= AUTOSAVE_SECONDS or _save_milestone_pending) and _save_thread == null:
+			_save_milestone_pending = false
 			_autosave_elapsed = 0.0
 			_save_async()
 
@@ -1315,6 +1327,7 @@ func _open_cave_chest() -> bool:
 		hud.notify("اهزم رامِي الكهف أولًا لفتح الصندوق.")
 		return false
 	if not armory.claim_cave_blade(): return false
+	_save_milestone()
 	_sync_cave_chest()
 	hud.notify("وجدت نصل الرحّال! جهّزه من حقيبتك عبر I.")
 	return true
@@ -1336,6 +1349,7 @@ func _open_mine_cache() -> bool:
 		if not armory.claim_mine_axe(): return false
 		_sync_cave_chest()
 		hud.notify("وجدت مطرقة المنجمي! يمكنك تجهيزها من حقيبتك.")
+		_save_milestone()
 		return true
 	return false
 
@@ -1349,6 +1363,7 @@ func _reveal_secret() -> bool:
 	_sync_cave_chest()
 	atlas.update_player(player.position,discovered)
 	hud.notify("تحرك الحجر المتشقق... اكتشفت مخبأً قديمًا!")
+	_save_milestone()
 	return true
 
 func _near_secret_chest() -> bool:
@@ -1360,6 +1375,7 @@ func _open_secret_chest() -> bool:
 	if not armory.claim_secret_dagger():
 		hud.notify("صندوق المخبأ فارغ.")
 		return false
+	_save_milestone()
 	_sync_cave_chest()
 	hud.notify("وجدت ناب الظل، خنجرًا نادرًا!")
 	return true
@@ -1397,6 +1413,7 @@ func _inspect_wind_cache() -> bool:
 		return false
 	_sync_wind_cache()
 	hud.notify("وجدت رمح المراقب! مداه أطول قليلًا، ويمكنك تجهيزه من الحقيبة.")
+	_save_milestone()
 	return true
 
 func _interact(animated_crossing:=false) -> void:
@@ -2006,7 +2023,25 @@ func _open_session_menu(message := "") -> void:
 	player.show_sword_guard(false,Vector2.ZERO)
 	Input.action_release(&"guard")
 	_special_pending = false
-	session_menu.open_menu(session_started, _save_store.has_save(), message,cave_playtest)
+	var profiles: Array[Dictionary] = []
+	if _uses_profiles():
+		profiles = CharacterSlots.entries()
+		if CharacterSlots.legacy_available() and _legacy_save().has_save():
+			profiles.push_front({"id": CharacterSlots.LEGACY, "label": "استيراد الحفظ السابق"})
+	session_menu.configure_profiles(_uses_profiles(), profiles, character_id)
+	session_menu.open_menu(session_started, not profiles.is_empty() if _uses_profiles() else _save_store.has_save(), message,cave_playtest)
+
+func _uses_profiles() -> bool:
+	return persistence_enabled and not cave_playtest and (save_directory == "user://saves" or save_directory.begins_with(CharacterSlots.ROOT + "/"))
+
+func _legacy_save() -> RefCounted:
+	return SaveStore.new(_snapshot.validate)
+
+func _prepare_profile_switch() -> bool:
+	if not session_started: return true
+	var result := save_now()
+	if not result.ok: session_menu.feedback(_save_error_text(result.error))
+	return result.ok
 
 func _resume_session() -> void:
 	if session_started:
@@ -2066,14 +2101,26 @@ func _session_action(action: StringName) -> void:
 			var result := save_now()
 			session_menu.feedback("حُفظ العالم." if result.ok else _save_error_text(result.error))
 		&"new":
-			_replace_session(&"fresh", {}, session_menu.character_name())
+			if not _uses_profiles():
+				_replace_session(&"fresh", {}, session_menu.character_name())
+				return
+			if not _prepare_profile_switch(): return
+			var id := CharacterSlots.new_id()
+			if id.is_empty():
+				session_menu.feedback("تعذّر تخصيص معرّف للشخصية.")
+				return
+			_replace_session(&"fresh", {}, session_menu.character_name(), id, session_menu.starter(), true)
 		&"continue":
 			_finish_save()
-			var saved: Dictionary = _save_store.read()
+			var id := session_menu.selected_profile() if _uses_profiles() else ""
+			if _uses_profiles() and (not CharacterSlots.valid_id(id) or not _prepare_profile_switch()): return
+			var import_legacy := id == CharacterSlots.LEGACY and CharacterSlots.legacy_available()
+			var store: RefCounted = _legacy_save() if import_legacy else (_save_store if id.is_empty() else SaveStore.new(_snapshot.validate, CharacterSlots.path_for(id)))
+			var saved: Dictionary = store.read()
 			if not saved.ok:
 				session_menu.feedback(_save_error_text(saved.error))
 				return
-			var replacement := _replace_session(&"resume", saved.state)
+			var replacement := _replace_session(&"resume", saved.state, "كارلوس", id, 0, import_legacy)
 			if replacement != null and saved.get("recovered", false):
 				replacement.hud.notify("استُعيدت النسخة الاحتياطية للحفظ.")
 		&"quit":
@@ -2083,7 +2130,7 @@ func _session_action(action: StringName) -> void:
 			_quitting = true
 			get_tree().quit()
 
-func _replace_session(mode: StringName, state: Dictionary = {}, character_name := "كارلوس") -> Node:
+func _replace_session(mode: StringName, state: Dictionary = {}, character_name := "كارلوس", target_id := "", kit := 0, publish_initial := false) -> Node:
 	_finish_save()
 	if mode == &"resume":
 		var checked: Dictionary = _snapshot.validate(state)
@@ -2097,7 +2144,9 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	replacement.persistence_enabled = persistence_enabled
 	replacement.cave_playtest = cave_playtest
 	replacement.test_persistence_override = test_persistence_override
-	replacement.save_directory = save_directory
+	replacement.character_id = target_id
+	replacement.starter_kit = kit
+	replacement.save_directory = save_directory if target_id.is_empty() else CharacterSlots.path_for(target_id)
 	replacement.controller_settings_path=controller_settings_path
 	replacement._pad.set_bindings(_pad.bindings)
 	get_parent().add_child(replacement)
@@ -2105,6 +2154,13 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 		session_menu.feedback(_save_error_text(replacement.load_result.error))
 		replacement.queue_free()
 		return null
+	if publish_initial:
+		var created: Dictionary = replacement.save_now()
+		if not created.ok:
+			session_menu.feedback(_save_error_text(created.error))
+			replacement.queue_free()
+			_activate_player_camera()
+			return null
 	if get_tree().current_scene == self:
 		get_tree().current_scene = replacement
 	get_parent().remove_child(self)
@@ -2120,6 +2176,10 @@ func save_now() -> Dictionary:
 	var state: Dictionary = _snapshot.capture(self)
 	_last_save_result = _save_store.write(state)
 	return _last_save_result
+
+func _save_milestone() -> void:
+	if _uses_profiles() and not character_id.is_empty() and session_started:
+		_save_milestone_pending = true
 
 func _save_async() -> void:
 	if cave_playtest or not persistence_enabled or not session_started:
@@ -2193,6 +2253,7 @@ func _toggle_progression() -> void:
 	progression_panel.toggle()
 
 func _progression_changed() -> void:
+	_save_milestone()
 	# Increasing vitality raises the cap only; it never heals or resurrects.
 	player.max_hp = progression.max_health()
 	_update_inventory()
@@ -2222,6 +2283,7 @@ func _armory_changed() -> void:
 	progression_panel.refresh()
 
 func _armory_transaction(village: StringName, kind: StringName, item: StringName, copper: int) -> void:
+	_save_milestone()
 	economy._record(village, kind, {"item": item, "definition": Armory.GENESIS[item].definition, "copper": copper})
 
 func _toggle_guild() -> void:

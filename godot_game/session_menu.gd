@@ -25,6 +25,14 @@ var _has_save:=false
 var _base_message:=""
 var _pad_exit_armed:=false
 var _quit_caption:=""
+var _profiles: Array[Dictionary] = []
+var _index := 0
+var _starter := 0
+var _profile_mode := false
+var _previous: Button
+var _next: Button
+var _selection: Label
+const STARTERS := ["رحّال · سيف", "رامٍ · قوس وسيف", "متعلم · سيف وسحر"]
 
 func _ready() -> void:
 	layer = 40
@@ -60,7 +68,34 @@ func _ready() -> void:
 	_tools=_skin._button(panel,Rect2(155,228,135,25),"أدوات الاختبار · F8",func(): action_requested.emit(&"tools"))
 	_settings=_skin._button(panel,Rect2(12,228,135,25),"إعدادات التحكم",func(): action_requested.emit(&"settings"))
 	_tools.hide()
+	_previous = _skin._button(panel, Rect2(12, 65, 30, 23), "‹", func(): _shift(-1))
+	_next = _skin._button(panel, Rect2(248, 65, 42, 23), "›", func(): _shift(1))
+	_selection = _skin._label(panel, Rect2(45, 65, 198, 22), "", 11, Hud.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_selection.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_overlay.hide()
+
+func configure_profiles(enabled: bool, profiles: Array[Dictionary], current: String) -> void:
+	_profile_mode = enabled
+	_profiles = profiles
+	_index = 0
+	for i in _profiles.size():
+		if _profiles[i].id == current: _index = i
+
+func selected_profile() -> String:
+	return _profiles[_index].id if not _profiles.is_empty() else ""
+
+func starter() -> int: return _starter
+
+func _shift(direction: int) -> void:
+	if _confirm_new: _starter = posmod(_starter + direction, STARTERS.size())
+	elif not _profiles.is_empty(): _index = posmod(_index + direction, _profiles.size())
+	_refresh_picker()
+
+func _refresh_picker() -> void:
+	_previous.visible = _profile_mode and (_confirm_new or _profiles.size() > 1)
+	_next.visible = _previous.visible
+	_selection.visible = _profile_mode and (_confirm_new or not _profiles.is_empty())
+	_selection.text = STARTERS[_starter] if _confirm_new else (_profiles[_index].label if not _profiles.is_empty() else "")
 
 func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=false) -> void:
 	_in_session = in_session
@@ -83,6 +118,9 @@ func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=f
 	_new.text = "لعبة جديدة"
 	_quit.text = "احفظ واخرج" if in_session else "خروج"
 	_title.text = "كارلوس · استراحة" if in_session else "كارلوس · إقليم الطريق"
+	_continue.text = "استئناف الشخصية" if _profile_mode else "متابعة المحفوظة"
+	_message.size.y = 26 if _profile_mode else 46
+	_refresh_picker()
 	_message.text = message if not message.is_empty() else ("الحفظ تلقائي دوريًا وعند الخروج الطبيعي." if in_session else "عالم مستقل، وحياة تبدأ بقرارك.")
 	if _cave_playtest:
 		_title.text="كارلوس · اختبار الكهف"
@@ -137,6 +175,9 @@ func _request_new() -> void:
 		_quit.text="رجوع"
 		_new.text = "أنشئ الشخصية"
 		_message.text = "اختر اسم شخصيتك للاختبار؛ لن تتغير خانة الحفظ الأصلية." if _cave_playtest else "اختر اسمك أدناه؛ إنسان بلا فئة ثابتة. سيصبح العالم الجديد خانة المتابعة عند حفظه."
+		_starter = 0
+		if _profile_mode: _message.text = "اختر بداية واسمًا. لا تقيد البداية تطور شخصيتك."
+		_refresh_picker()
 		_name.show()
 		_name.grab_focus()
 		return

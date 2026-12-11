@@ -1,0 +1,59 @@
+name: Carlos - P7 adventure gates
+on:
+  push:
+    branches: [feature/godot-p7-adventure]
+    paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p7-adventure.yml']
+permissions:
+  contents: read
+jobs:
+  profiles:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run isolated profile and unchanged save gates
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/carlos-p7"
+          mkdir -p "$dir"/{data,config,cache,appdata,local,bin} evidence
+          asset=linux.x86_64
+          if [ "$RUNNER_OS" = Windows ]; then asset=win64; fi
+          url="https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_${asset}.zip"
+          curl -fsSL --retry 3 "$url" -o "$dir/godot.zip"
+          unzip -q "$dir/godot.zip" -d "$dir/bin"
+          if [ "$RUNNER_OS" = Windows ]; then
+            editor="$(find "$dir/bin" -name '*_console.exe' -print -quit)"
+          else
+            editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
+          fi
+          test -f "$editor"
+          export XDG_DATA_HOME="$dir/data" XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache"
+          export APPDATA="$dir/appdata" LOCALAPPDATA="$dir/local" CARLOS_P7A_TEST=1
+          "$editor" --version | grep '^4\.7\.2\.stable'
+          cp tools/carlos-lab/verify_p7a_profiles.gd godot_game/
+          "$editor" --headless --path godot_game --editor --import 2>&1 | tee evidence/import.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' evidence/import.log
+          run_gate() {
+            local script="$1" marker="$2"
+            "$editor" --headless --fixed-fps 60 --quit-after 20000 --path godot_game --script "res://$script.gd" 2>&1 | tee "evidence/$script.log"
+            test "$(grep -c "^$marker " "evidence/$script.log")" -eq 1
+            ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "evidence/$script.log"
+          }
+          run_gate verify_p7a_profiles CARLOS_P7A_PROFILES
+          # The unchanged legacy verifier is explicitly a compatibility gate.
+          CARLOS_LEGACY_TIMER_TEST=1 run_gate verify_saves CARLOS_SAVES
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: p7-profiles-${{ matrix.os }}
+          path: evidence/
+          retention-days: 30

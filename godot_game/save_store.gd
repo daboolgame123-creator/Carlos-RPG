@@ -14,23 +14,46 @@ var test_fail_at := &""
 func _init(validator: Callable = Callable(), directory := "user://saves") -> void:
 	_validate = validator
 	var simplified := directory.replace("\\", "/").simplify_path().trim_suffix("/")
-	if simplified != "user://saves" and not simplified.begins_with("user://saves/tests/"):
+	if directory != simplified or not (simplified == "user://saves" or simplified.begins_with("user://saves/tests/") or _is_profile_path(simplified)):
 		_path_error = "SAVE_DIRECTORY_REFUSED"
 		return
 	_directory = ProjectSettings.globalize_path(simplified)
 
+static func _is_profile_path(path: String) -> bool:
+	if not path.begins_with("user://saves/characters/"): return false
+	var id := path.get_file()
+	return path.get_base_dir() == "user://saves/characters" and (id == "legacy-world" or (id.length() == 32 and id == id.to_lower() and id.is_valid_hex_number(false)))
+
+func _linked(path: String) -> bool:
+	var parent := DirAccess.open(path.get_base_dir())
+	return parent != null and parent.is_link(path.get_file())
+
+func _safe_paths() -> bool:
+	if not _path_error.is_empty(): return false
+	# Reject linked containers as well as linked primary, backup and staging
+	# files. These are local save safeguards, not a concurrent hostile-FS sandbox.
+	var user_root := ProjectSettings.globalize_path("user://").trim_suffix("/")
+	var dir := _directory
+	while dir != user_root and dir.begins_with(user_root + "/"):
+		if _linked(dir): return false
+		dir = dir.get_base_dir()
+	if dir != user_root: return false
+	for name in [PRIMARY, BACKUP, "world.pending.carlos", "world.backup.pending.carlos"]:
+		if _linked(_file(name)): return false
+	return true
+
 func has_primary() -> bool:
-	return _path_error.is_empty() and FileAccess.file_exists(_file(PRIMARY))
+	return _safe_paths() and FileAccess.file_exists(_file(PRIMARY))
 
 func has_backup() -> bool:
-	return _path_error.is_empty() and FileAccess.file_exists(_file(BACKUP))
+	return _safe_paths() and FileAccess.file_exists(_file(BACKUP))
 
 func has_save() -> bool:
 	return has_primary() or has_backup()
 
 func read(prefer_backup := false) -> Dictionary:
-	if not _path_error.is_empty():
-		return _failure(_path_error)
+	if not _safe_paths():
+		return _failure("SAVE_DIRECTORY_REFUSED")
 	var names := [BACKUP, PRIMARY] if prefer_backup else [PRIMARY, BACKUP]
 	var errors: Array[String] = []
 	for name in names:
@@ -43,8 +66,8 @@ func read(prefer_backup := false) -> Dictionary:
 	return _failure("SAVE_UNAVAILABLE " + "; ".join(errors))
 
 func write(state: Dictionary) -> Dictionary:
-	if not _path_error.is_empty():
-		return _failure(_path_error)
+	if not _safe_paths():
+		return _failure("SAVE_DIRECTORY_REFUSED")
 	var valid := _semantic(state)
 	if not valid.ok:
 		return valid
