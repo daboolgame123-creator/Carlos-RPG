@@ -40,3 +40,5 @@ CI foundation مستقل يعيد P5A الأصلية عند 3df4c77 ثم P5B ا�
 
 ### تكامل إضافي P5C3
 اختبار في RegionStream الحقيقي (forest mounted / oak unmounted ثم mounted): جسم ذئب مؤقت في المختبر عند حد الغابة، مسار مباشر قانوني، هدف خارج التحميل/الموطن، عائق مؤقت قرب الحد يمنع البديل الأيسر ويجب أن يختار بديلًا قانونيًا يمينًا؛ تظل القرية ممنوعة بعد تحميلها. نقطتا حفظ زوج canonical forest_south_wolf/goblin: عودة متقاطعة، وعينة overlap مسموحة في مخطط الحفظ القديم؛ تطابق الاستعادة قبل أول tick ثم 180 tick، مع سلامة القدم والحدود وعدم تكرار التراكب بعد الفصل. لا تعديل schema أو حفظ شخصي أو خرائط، ولا ادعاء النجاح حتى CI.
+
+[CI 48873238669](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48873238669) فشل التكامل الأول: probe مؤقت غير مسجل في lifecycle استُخدم في tick الكامل، وArray غير typed عند restore_saved_regions وstarts. لا نتيجة صالحة (9 checks فقط، matrix incomplete). التصحيح للاختبار فقط: جسم مؤقت خارج roster يستدعي مسار _return_home المنتج مباشرة، typed Array[StringName] وassign إلى Array[Vector2]. لا تعديل runtime. نتائج P5A/P5B والانحدار من CI السابق لا تتأثر.

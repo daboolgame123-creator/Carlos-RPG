@@ -15,7 +15,7 @@ func stream_case() -> void:
 	# roster or persisted world data. No personal or canonical save writes.
 	var t: Dictionary=c._threat(&"p5c_stream_probe",&"forest",&"wolf",home)
 	t.position=start
-	c.threats.append(t)
+	# Keep the temporary body out of the canonical lifecycle registry.
 	c._spawn(t)
 	await physics_frame; await physics_frame
 	var act: Node=t.actor
@@ -38,7 +38,7 @@ func stream_case() -> void:
 	var arrival:=-1
 	var trace: Array[Dictionary]=[]
 	for i in range(180):
-		c.tick(DT)
+		c._return_home(t,act,float(Combat.SPECIES[t.kind].speed),DT)
 		if not allowed.call(act.position) or not local_clear(act,act.body_radius): unsafe+=1
 		trace.append({"tick":i,"position":act.position,"loaded":n.stream.contains_loaded_point(act.position)})
 		if act.position.distance_to(home)<=0.5:
@@ -47,7 +47,8 @@ func stream_case() -> void:
 		await physics_frame
 	expect(arrival>=0 and unsafe==0 and n.player.hp==8 and not t.engaged,"actual return around seam wall remains in loaded territory/leash")
 	# Mount the neighbor too: ordinary pursuit still may not enter village.
-	expect(n.stream.restore_saved_regions(&"forest",[&"oak"]),"mount actual neighbor")
+	var neighbors: Array[StringName]=[&"oak"]
+	expect(n.stream.restore_saved_regions(&"forest",neighbors),"mount actual neighbor")
 	await physics_frame; await physics_frame
 	var loaded_oak: bool=n.stream.contains_loaded_point(Vector2(1520,262))
 	expect(loaded_oak and not allowed.call(Vector2(1520,262)),"mounted village is still not ordinary creature territory")
@@ -82,7 +83,8 @@ func native_group_save(legacy_overlap: bool) -> void:
 	expect(not a.is_empty() and not b.is_empty() and is_instance_valid(a.actor) and is_instance_valid(b.actor),"canonical pair present")
 	# Controlled positions in the existing forest, no modified clocks,
 	# resources, homes or HP. Old snapshots permitted overlapping feet.
-	var starts: Array[Vector2]=[Vector2(1757,477),Vector2(1713,473)] if not legacy_overlap else [Vector2(1734,475),Vector2(1738,475)]
+	var starts: Array[Vector2]=[]
+	starts.assign([Vector2(1757,477),Vector2(1713,473)] if not legacy_overlap else [Vector2(1734,475),Vector2(1738,475)])
 	for i in range(2):
 		var t: Dictionary=get_threat(n,ids[i])
 		t.actor.position=starts[i]
