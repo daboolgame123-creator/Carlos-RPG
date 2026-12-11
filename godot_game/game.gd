@@ -99,6 +99,12 @@ var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
 var lifecycle: RefCounted
+const Journey = preload("res://journey_state.gd")
+const RestPanel = preload("res://rest_panel.gd")
+var journey := Journey.new()
+var rest_panel := RestPanel.new()
+var _rest_wait_until := 0.0
+var _essence_marker: Label
 const HeroKit = preload("res://hero_kit.gd")
 var hero_kit := HeroKit.new()
 const AdventureBag = preload("res://adventure_bag.gd")
@@ -296,6 +302,14 @@ func _ready() -> void:
 		combat.warm_up()
 	equipment = Equipment.new()
 	add_child(equipment)
+	add_child(rest_panel)
+	_essence_marker=Label.new()
+	_essence_marker.text="✦"
+	_essence_marker.modulate=Color("#a8dbc7")
+	_essence_marker.z_index=9
+	_essence_marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_essence_marker.hide()
+	add_child(_essence_marker)
 	equipment.configure(combat, trade, economy)
 	equipment.changed.connect(_update_inventory)
 	armory.changed.connect(_armory_changed)
@@ -439,6 +453,10 @@ func _sync_momentum_meter() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not _controller_gameplay(): _pad.suspend()
+	if _rest_wait_until>0.0:
+		_step_rest_wait()
+		return
+	if rest_panel.is_open(): return
 	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		_aim.clear()
 		_momentum_view.hide()
@@ -773,6 +791,7 @@ func _actual_menu_root() -> Control:
 	if controller_settings.is_open(): return controller_settings._overlay
 	if developer_panel.is_open(): return developer_panel._overlay
 	if session_menu.is_open(): return session_menu._overlay
+	if rest_panel.is_open(): return rest_panel.overlay
 	if mount_panel.is_open(): return mount_panel._overlay
 	if progression_panel.is_open(): return progression_panel._overlay
 	if guild_panel.is_open(): return guild_panel._overlay
@@ -965,6 +984,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _dismiss_current() -> void:
+	if rest_panel.is_open():
+		rest_panel.close()
+		return
 	if controller_settings.is_open(): controller_settings.back()
 	elif developer_panel.is_open():
 		if not developer_busy: developer_panel.close()
@@ -1308,9 +1330,13 @@ func _can_read_cave_inscription() -> bool:
 
 func _record_adventure_loot(id: StringName, kind: StringName, region: StringName, generation: int) -> void:
 	if not _uses_profiles(): return
-	if id == CaveInterior.GUARDIAN_ID and hero_kit.claim(&"guardian"): _progression_changed()
+	if id == CaveInterior.GUARDIAN_ID and hero_kit.claim(&"guardian"):
+		journey.grant(&"guardian")
+		_progression_changed()
 	var found := adventure_bag.record_corpse(id, kind, region, generation)
-	if found != &"": hud.notify("وجدت أيضًا: " + AdventureBag.FINDS[found][1])
+	if found != &"":
+		hud.notify("وجدت أيضًا: " + AdventureBag.FINDS[found][1])
+		if found==&"spring_pearl" and hero_kit.enabled: journey.grant(&"spring_pearl")
 	_save_milestone()
 
 func _read_cave_inscription() -> bool:
@@ -1447,6 +1473,13 @@ func _inspect_wind_cache() -> bool:
 
 func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
+	if hero_kit.enabled:
+		if _recover_essence(): return
+		if _near_rest() != &"" and _safe_to_gear() and economy.player_job.is_empty():
+			_close_pad_quick()
+			_discard_pad_intent()
+			rest_panel.open()
+			return
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT):
 			if animated_crossing: _begin_cave_loading(false)
@@ -1620,11 +1653,23 @@ func _update_context(discover := true) -> void:
 		var quick:=PadBindings.label_for(_pad.bindings,&"quick_menu")
 		hint=hint.replace("G أو E","{interact}").replace("E أو H","{interact} أو {horse}").replace("E ","{interact} ").replace("T ","{talk} ").replace("H ","{horse} ").replace("N  أخبار","{quick}  أخبار")
 		hint=hint.replace("{interact}",interact).replace("{horse}",horse).replace("{talk}",talk).replace("{quick}",quick)
+	if hero_kit.enabled:
+		_sync_essence_marker()
+		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
+		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	var destination:=SPAWN
+	var region: StringName=&"oak"
+	if hero_kit.enabled:
+		region=journey.state.last
+		destination=Journey.POINTS[region].position
+		journey.drop_at(_death_drop_point(player.position,destination))
+		_rest_wait_until=0.0
+		rest_panel.close()
 	combat.momentum.points=0
 	combat.bow_cycle.reset()
 	combat.resources.reset()
@@ -1655,15 +1700,19 @@ func _return_to_village() -> void:
 	equipment.close()
 	hud.close_market()
 	atlas.close()
-	stream.ensure_region(&"oak")
-	player.position = SPAWN
+	if not stream.ensure_region(region):
+		stream.ensure_region(&"oak")
+		destination=SPAWN
+	player.position = destination
 	player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
 	player.hp = player.max_hp
 	_update_environment()
 	_activate_player_camera()
 	_sync_momentum_meter()
-	hud.notify("أعادتك الإصابة إلى عين السنديان.")
+	hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.")
+	_sync_essence_marker()
+	_save_milestone()
 
 func _open_work(profession: StringName) -> void:
 	mount_panel.close()
@@ -1751,7 +1800,7 @@ func world_audit() -> Dictionary:
 		"horse": {"source": &"finite_oak_horse", "count": 1, "owner": mount.state.owner}}
 
 func _modal_open() -> bool:
-	return _pad_quick or controller_settings.is_open() or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return rest_panel.is_open() or _pad_quick or controller_settings.is_open() or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _player_in_combat() -> bool:
 	if combat.player_threatened(): return true
@@ -2033,6 +2082,8 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	if _rest_wait_until>0.0: return
+	rest_panel.close()
 	_close_pad_quick()
 	_pad.suspend()
 	_aim.clear()
@@ -2330,7 +2381,7 @@ func _pay_smith(price: int) -> bool:
 	return true
 
 func buy_gear(id: StringName) -> bool:
-	if not HeroKit.GEAR.has(id) or hero_kit.state.owned.has(id) or not _pay_smith(HeroKit.GEAR[id].price): return false
+	if id==&"pendant" or not HeroKit.GEAR.has(id) or hero_kit.state.owned.has(id) or not _pay_smith(HeroKit.GEAR[id].price): return false
 	hero_kit.state.owned[id]=true
 	_save_milestone()
 	return true
@@ -2500,3 +2551,104 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	_finish_save()
+
+func _near_rest() -> StringName:
+	if not hero_kit.enabled: return &""
+	for id in Journey.POINTS:
+		var point: Vector2=Journey.POINTS[id].position
+		if player.position.distance_to(point)<=30.0 and not combat._blocked(player.position,point): return id
+	return &""
+
+func _other_rest() -> StringName:
+	return &"oak" if _near_rest()==&"willow" else &"willow"
+
+func _rest_here() -> bool:
+	var id:=_near_rest()
+	if id==&"" or not _safe_to_gear() or not economy.player_job.is_empty(): return false
+	journey.state.last=id
+	journey.state.visited[id]=true
+	player.hp=player.max_hp
+	combat.resources.reset()
+	_sprint_exhausted=false
+	_update_inventory()
+	_save_milestone()
+	hud.notify("استعدت مواردك. سُجلت نقطة الراحة.")
+	return true
+
+func _begin_rest_wait(hour: float) -> bool:
+	if hour not in [7.0,19.0] or _rest_wait_until>0.0 or not _rest_here(): return false
+	var target:=floorf(clock.hours/24.0)*24.0+hour
+	_rest_wait_until=target if target>clock.hours+0.001 else target+24.0
+	return true
+
+func _step_rest_wait() -> void:
+	for i in 36:
+		if _rest_wait_until<=clock.hours+0.000001 or _near_rest()==&"" or _player_in_combat():
+			_rest_wait_until=0.0
+			rest_panel.refresh()
+			_save_milestone()
+			return
+		var step:=minf(0.15,(_rest_wait_until-clock.hours)*clock.SECONDS_PER_HOUR)
+		_world_step(step,0.0)
+	_sync_caravan_views(0.0)
+	guild_views.sync(0.0)
+
+func _travel_to_rest(id: StringName) -> bool:
+	if not Journey.POINTS.has(id) or not journey.state.visited.has(id) or id==_near_rest() or _near_rest()==&"" \
+		or _rest_wait_until>0.0 or not _safe_to_gear() or not economy.player_job.is_empty(): return false
+	for contract in guild.contracts.values():
+		if contract.escort==&"player" and contract.status in [&"active",&"accepted"]: return false
+	if not stream.ensure_region(id): return false
+	combat.clear_boundary_attacks()
+	_discard_pad_intent()
+	player.position=Journey.POINTS[id].position
+	player.velocity=Vector2.ZERO
+	player.reset_physics_interpolation()
+	rest_panel.close()
+	_activate_player_camera()
+	_update_context()
+	_save_milestone()
+	return true
+
+func _death_drop_point(origin: Vector2, fallback: Vector2) -> Vector2:
+	var definition: Resource=stream.region_at(origin)
+	var circle:=CircleShape2D.new()
+	circle.radius=7.0
+	var query:=PhysicsShapeQueryParameters2D.new()
+	query.shape=circle
+	query.collision_mask=1
+	var space:=player.get_world_2d().direct_space_state
+	for offset in [Vector2.ZERO,Vector2(14,0),Vector2(-14,0),Vector2(0,14),Vector2(0,-14),Vector2(20,20),Vector2(-20,20),Vector2(20,-20),Vector2(-20,-20)]:
+		var point: Vector2=origin+offset
+		if not definition.bounds.grow(-8).has_point(point): continue
+		if CaveInterior.contains(origin) and not CaveInterior.contains_floor(point): continue
+		if not offset.is_zero_approx() and combat._blocked(origin,point): continue
+		query.transform=Transform2D(0,point)
+		if space.intersect_shape(query,1).is_empty(): return point
+	if journey.state.essence>0: hud.notify("تعذّر تثبيت الجوهر قرب موضع السقوط؛ نُقل إلى موقدك.")
+	return fallback
+
+func _essence_in_reach() -> bool:
+	if journey.state.drop.is_empty() or player.hp<=0 or mount.state.mounted: return false
+	var point: Vector2=journey.state.drop.point
+	return Combat.same_space(player.position,point) and player.position.distance_to(point)<=24.0 and not combat._blocked(player.position,point)
+
+func _recover_essence() -> bool:
+	if not _essence_in_reach() or not journey.take(): return false
+	_sync_essence_marker()
+	_save_milestone()
+	hud.notify("استعدت جوهر الأرواح.")
+	return true
+
+func _sync_essence_marker() -> void:
+	if not is_instance_valid(_essence_marker): return
+	var point: Vector2=journey.state.drop.get("point",Vector2.INF)
+	_essence_marker.visible=point.is_finite() and Combat.same_space(player.position,point)
+	if _essence_marker.visible: _essence_marker.position=point+Vector2(-5,-13)
+
+func _buy_essence_pendant() -> bool:
+	if _near_rest()==&"" or not _safe_to_gear() or _rest_wait_until>0.0 or hero_kit.state.owned.has(&"pendant") or not journey.spend_pendant(): return false
+	hero_kit.state.owned[&"pendant"]=true
+	_save_milestone()
+	hud.notify("اكتسبت قلادة الرحّال بالجوهر. جهّزها من الحقيبة.")
+	return true
