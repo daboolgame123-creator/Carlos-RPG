@@ -45,7 +45,7 @@ function Invoke-GodotCase([string]$script,[string]$case,[string]$json,[int]$expe
   if ($gateLine.Count -ne 1) { throw "$case missing final gate" }
   $gate = $gateLine[0].Substring($marker.Length+1) | ConvertFrom-Json
   if ($null -eq $proof.checks -or $proof.checks -ne $expected -or $null -eq $proof.errors -or @($proof.errors).Count -ne 0 -or $gate.checks -ne $proof.checks -or $null -eq $gate.errors -or @($gate.errors).Count -ne 0) { throw "$case incomplete, inconsistent or errors" }
-  $script:summary += [ordered]@{case=$case;checks=[long]$proof.checks;errors=@($proof.errors);report="$case/$json";log_audit="$case/log-audit.json";inherited_exit_objects=$audit.reported_leaks;inherited_audio_resources=$audit.combat_audio_resources;unexpected_diagnostics=@($audit.unexpected)}
+  $script:summary += [ordered]@{case=$case;checks=[long]$proof.checks;errors=@($proof.errors);report="$case/$json";log_audit="$case/log-audit.json";inherited_exit_objects=$audit.reported_leaks;inherited_audio_resources=$audit.combat_audio_resources;verbose_orphan_path_diagnostics=$audit.verbose_orphan_path_diagnostics;unexpected_diagnostics=@($audit.unexpected)}
   return
 }
 try {
@@ -88,7 +88,7 @@ try {
   [long]$total = 0
   foreach ($group in $summary) { $total += [long]$group['checks'] }
   if ($summary.Count -ne 6 -or $total -ne 3541) { throw "Unexpected total: $total across $($summary.Count) groups" }
-  $report = [ordered]@{schema=2;commit=$commit;product_tree=$product;godot=$version;groups=$summary;checks=$total;unexpected_diagnostics=0;log_policy_cases=14;method='fixed 60 Hz, synthetic isolated saves, runtime unchanged; test-only source fixes'}
+  $report = [ordered]@{schema=2;commit=$commit;product_tree=$product;godot=$version;groups=$summary;checks=$total;unexpected_diagnostics=0;log_policy_cases=20;method='fixed 60 Hz, synthetic isolated saves, runtime unchanged; test-only source fixes'}
   $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding utf8
   Write-Host ('CARLOS_P5A_GATE ' + ($report | ConvertTo-Json -Depth 10 -Compress))
 } finally {
