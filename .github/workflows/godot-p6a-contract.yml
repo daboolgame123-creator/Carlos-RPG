@@ -1,0 +1,71 @@
+name: Carlos - P6A attack contract and regressions
+on:
+  push:
+    branches: ['feature/godot-p6a-attack-contract']
+    paths:
+      - '.github/workflows/godot-p6a-contract.yml'
+      - 'tools/carlos-lab/run-p6a.ps1'
+      - 'tools/carlos-lab/verify_p6a_contract.gd'
+      - 'godot_game/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        partition: [0, 1, 2]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scope and pinned Godot
+        id: scope
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='6fc730a9d5991b0dbe0e447f40959f7bdd8e9595'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $changed=@(git diff --name-only $base HEAD -- godot_game)
+          $allowed=@('godot_game/attack_contract.gd','godot_game/sword_combo.gd','godot_game/combat.gd','godot_game/mount.gd','godot_game/developer_panel.gd','godot_game/game.gd')
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 6 -or @($changed | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected P6A runtime scope' }
+          git diff --exit-code $base HEAD -- 'tools/carlos-lab/*p5*' 'tools/carlos-lab/verify_wolf_body_cue.gd' '.github/workflows/godot-p5*' 'docs/P5*'
+          if ($LASTEXITCODE -ne 0) { throw 'Approved P5 gates or evidence altered' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          "GODOT_EDITOR=$((Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName)" >> $env:GITHUB_ENV
+      - name: Focused P6A native and visual proof
+        if: matrix.partition == 0
+        run: |
+          & 'tools/carlos-lab/run-p6a.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-focused')
+      - name: Exact fifteen historical saves and general save gate
+        if: matrix.partition == 1
+        run: |
+          & 'tools/carlos-lab/run-p5e.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-migration') -Mode migration
+      - name: Existing native forest group and cave integration
+        if: matrix.partition == 2
+        run: |
+          & 'tools/carlos-lab/run-p5e.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-functional') -Mode functional
+      - name: Unmodified historical suite partition
+        if: always() && steps.scope.conclusion == 'success'
+        run: |
+          & 'tools/carlos-lab/run-p5b-regressions.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-regression') -Partition ${{ matrix.partition }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p6a-review-${{ matrix.partition }}
+          path: |
+            p6a-focused/
+            p6a-migration/
+            p6a-functional/
+            p6a-regression/
+          retention-days: 30
+          if-no-files-found: error
