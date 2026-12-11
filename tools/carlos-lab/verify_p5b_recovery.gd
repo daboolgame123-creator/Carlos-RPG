@@ -21,6 +21,7 @@ func corrected_recovery(kind: StringName,gap: float,cover: bool,quick_return: bo
 	var damage_through_wall:=0
 	var unsafe:=0
 	var retained:=0
+	var post_recovery_search:=0
 	var expired:=0
 	var sight_returned:=false
 	var first_reacquire: Dictionary={}
@@ -52,7 +53,16 @@ func corrected_recovery(kind: StringName,gap: float,cover: bool,quick_return: bo
 			expect(not refreshed.is_empty() and refreshed.get("point",Vector2.INF)==p.position and absf(float(refreshed.get("left",0.0))-float(Combat.PURSUIT_MEMORY_SECONDS[kind]))<0.00001,"refresh only on actual sight "+label)
 			sight_returned=true
 			first_reacquire={"tick":i,"cooldown_before":prev_cd,"cooldown_after":t.cooldown,"point":p.position}
-		if blocked and recovery and prev_engaged and not memory.is_empty() and float(memory.left)<=DT+0.000001:
+		var hidden_eligible: bool=blocked and prev_engaged and impact_tick>=0 and prev_windup==0.0 and prev_lunge==0.0 and not Combat.HeavyPursuit.active(t) and not memory.is_empty()
+		# Memory may outlive cooldown (goblin). Assert the original observation
+		# and its expiry even when recovery has already finished.
+		if hidden_eligible and prev_cd<=DT and float(memory.left)>DT+0.000001:
+			var after: Dictionary=c.pursuit_memory.get(t.id,{})
+			expect(t.engaged and not after.is_empty(),"resume search after cooldown without losing valid observation "+label)
+			expect(after.get("point",Vector2.INF)==memory.point and absf(float(after.get("left",0.0))-float(memory.left)+DT)<0.00001,"post-recovery search does not refresh hidden observation "+label)
+			expect(t.cooldown==0.0 and t.windup==0.0 and t.lunge==0.0 and p.hp==prev_hp,"post-recovery hidden search cannot start attack "+label)
+			post_recovery_search+=1
+		if hidden_eligible and float(memory.left)<=DT+0.000001:
 			expect(not t.engaged and not c.pursuit_memory.has(t.id),"finite hidden observation expires "+label)
 			expired+=1
 		if blocked and recovery and prev_engaged and not memory.is_empty() and float(memory.left)>DT+0.000001:
@@ -78,10 +88,13 @@ func corrected_recovery(kind: StringName,gap: float,cover: bool,quick_return: bo
 	if cover:
 		expect(not occlusion.is_empty() and retained>0 and first_drop.is_empty(),"actual valid recovery memory retained "+label)
 		if quick_return: expect(sight_returned and not first_reacquire.is_empty(),"sight restored while recovery still committed "+label)
-		else: expect(expired>0,"long hidden recovery expires without refreshing memory "+label)
+		else:
+			expect(expired>0,"long hidden observation expires without refresh before or after recovery "+label)
+			if float(occlusion.get("left",0.0))>float(occlusion.get("cooldown_before",0.0))+DT:
+				expect(post_recovery_search>0,"remaining memory permits real search once cooldown ends "+label)
 	else: expect(occlusion.is_empty() and retained==0 and expired==0,"unobstructed paired control")
 	var row: Dictionary={"kind":kind,"cover":cover,"impact_tick":impact_tick,"first_occlusion":occlusion,"first_drop":first_drop,"damage_on_blocked_tick":damage_through_wall,"unsafe_ticks":unsafe,"frames":trace.size(),"final_hp":p.hp}
-	row.merge({"quick_return":quick_return,"retained_ticks":retained,"expired_ticks":expired,"first_reacquire":first_reacquire})
+	row.merge({"quick_return":quick_return,"retained_ticks":retained,"post_recovery_search_ticks":post_recovery_search,"expired_ticks":expired,"first_reacquire":first_reacquire})
 	recovery_rows.append(row)
 	write_trace(label,{"case":row,"trace":trace})
 	print("CARLOS_P5B_RECOVERY_CASE ",JSON.stringify(row))
