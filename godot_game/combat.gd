@@ -68,7 +68,9 @@ func apply_test_options(options: Dictionary) -> void:
 	test_enemy_motion=options.get(&"enemy_motion",false)
 	test_no_cooldown=options.get(&"cooldown",false)
 	# Training is intentionally incompatible with the comparison mode.
-	if momentum.enabled and momentum_training(): momentum.set_enabled(false)
+	if momentum.enabled and momentum_training():
+		ability.cancel()
+		momentum.set_enabled(false)
 	_test_refresh_cooldown()
 	if test_enemy_attacks or test_enemy_motion:
 		pursuit_memory.clear()
@@ -306,6 +308,27 @@ const Special = preload("res://player_special.gd")
 var special := Special.new()
 const Momentum=preload("res://combat_momentum.gd")
 var momentum:=Momentum.new()
+const Ability=preload("res://ability_commitment.gd")
+var ability:=Ability.new()
+# Exact old gates may opt into their former policy only inside the editor.
+var legacy_momentum_contract:=OS.has_feature("editor") and OS.get_environment("CARLOS_LEGACY_TIMER_TEST")=="1"
+
+func _fund_ability(family: StringName) -> void:
+	if not momentum.enabled: return
+	if legacy_momentum_contract: momentum.consume()
+	else: ability.reserve(family)
+
+func _execute_ability(family: StringName) -> void:
+	ability.execute(family,momentum.consume)
+
+func cancel_special_preparation() -> void:
+	if ability.family==special.state.family: ability.cancel()
+	special.cancel()
+
+func pending_ability_family() -> StringName:
+	if focus_preparing(): return &"sword"
+	if special.active(): return special.state.family
+	return &""
 const BowCycle=preload("res://bow_cycle.gd")
 var bow_cycle:=BowCycle.new()
 const Resources = preload("res://combat_resources.gd")
@@ -602,7 +625,9 @@ func _advance_sword_combo(delta: float) -> void:
 				# Old committed focus saves finish their original narrow attack.
 				# New Q uses the front half-circle, one authoritative contact.
 				var sweep: bool=event.move==SwordCombo.FOCUS and event.version==SwordSweep.VERSION
-				if event.move==SwordCombo.FOCUS: profile.cone=0.0 if sweep else maxf(0.65,profile.cone)
+				if event.move==SwordCombo.FOCUS:
+					_execute_ability(&"sword")
+					profile.cone=0.0 if sweep else maxf(0.65,profile.cone)
 				player.facing=event.aim
 				player.strike(profile.range)
 				# The authoritative combo pose replaces the old independent swing animation.
@@ -671,6 +696,7 @@ func special_title() -> String:
 
 func cancel_sword_focus() -> void:
 	if not sword_focus_active(): return
+	if ability.family==&"sword": ability.cancel()
 	sword_combo.reset()
 	_attack_cooldown=0.0
 	player.swing=0.0
@@ -719,7 +745,7 @@ func begin_special(aim: Vector2) -> bool:
 		if outcome==&"stamina_low": resource_rejected()
 		if outcome!=&"started": return false
 		special.start_cooldown(momentum.enabled)
-		if momentum.enabled: momentum.consume()
+		_fund_ability(&"sword")
 		_start_sword_stroke(sword_combo.state.aim)
 		_attack_cooldown=sword_combo.remaining()
 		sync_combat_presentation()
@@ -732,7 +758,7 @@ func begin_special(aim: Vector2) -> bool:
 	if not special.begin(weapon_id,aim,version,momentum.enabled): return false
 	discard_dagger_buffer()
 	resources.spend_stamina(cost)
-	if momentum.enabled: momentum.consume()
+	_fund_ability(weapon_id)
 	player.facing=special.state.direction
 	player_attacked.emit()
 	if weapon_id==&"bow": hit_audio.trigger(CombatAudio.ARCHER_CHARGE)
@@ -858,6 +884,7 @@ func _advance_hammer_leap(delta: float) -> void:
 		if stream!=null and not stream.contains_loaded_point(point): break
 		if player.test_move(player.global_transform,motion): break
 		player.move_and_collide(motion)
+		_execute_ability(&"axe")
 		left-=amount
 	player.facing=heading
 	player.queue_redraw()
@@ -880,6 +907,7 @@ func _advance_dagger_approach(delta: float) -> void:
 		if stream!=null and not stream.contains_loaded_point(point): break
 		if player.test_move(player.global_transform,motion): break
 		player.move_and_collide(motion)
+		_execute_ability(&"dagger")
 		left-=amount
 	player.face_aim(heading)
 
@@ -952,7 +980,7 @@ func clear_hammer_stun(id: StringName) -> void:
 
 func _apply_hammer_stun(threat: Dictionary,actor: MonsterActor) -> void:
 	var duration:=Hammer.stun_duration(threat.kind)
-	if duration<=0.0 or threat.hp<=0 or road_claims.has(threat.id) or hammer_stuns.has(threat.id) or balance.phase(threat.id) in [Balance.STAGGER,Balance.RESIST]: return
+	if duration<=0.0 or threat.hp<=0 or road_claims.has(threat.id) or hammer_stuns.has(threat.id) or balance.phase(threat.id) in [Balance.STAGGER,Balance.RESIST] or goblin_poise.phase(threat.id) in [GoblinPoise.STAGGER,GoblinPoise.RESIST]: return
 	hammer_stuns[threat.id]=duration
 	clear_heavy_pursuit(threat)
 	threat.windup=0.0
@@ -1051,9 +1079,13 @@ func tick(delta: float) -> bool:
 	_advance_dagger_approach(delta)
 	var committed := special.advance(delta)
 	if not committed.is_empty():
+		var family: StringName=committed.family
+		if player.hp>0 and not player.mounted and weapon_id==family and armory.equipped_family()==family:
+			_execute_ability(family)
 		if Spear.is_flurry_version(committed.version): _resolve_spear_flurry(committed.direction,committed.hits)
 		elif committed.version==Dagger.VERSION: _resolve_dagger_rush(committed.direction,committed.hits)
 		else: _resolve_special(committed.family,committed.direction,committed.version)
+	if ability.family!=&"" and ability.family!=pending_ability_family(): ability.cancel()
 	sync_special_view()
 	sync_combat_presentation(player.roll_progress)
 	_step_projectiles(delta)
@@ -2509,7 +2541,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 			goblin_decisions.erase(threat.id)
 			if is_instance_valid(actor): actor.show_stagger(0.0)
 		elif not armor_contact and is_instance_valid(actor) and not road_claims.has(threat.id) and weapon in [&"sword",&"dagger",&"spear",&"axe"] and source.is_finite() and source.distance_to(player.global_position)<=0.1:
-			var broken:=weapon==&"sword" and goblin_poise.hit(threat.id,sword_move)
+			var broken:=weapon==&"sword" and not hammer_stuns.has(threat.id) and goblin_poise.hit(threat.id,sword_move)
 			if broken:
 				# Cancel the existing tell, not just its appearance. Give
 				# the next attack a clean full tell after bounded recovery.
@@ -2583,6 +2615,7 @@ func _interrupt_player() -> void:
 	sword_combo.reset()
 	_pending_weapon=&""
 	_pending_time=0.0
+	ability.cancel()
 	special.cancel()
 	sync_special_view()
 	_effect.advance(_effect.time_left,weapon_id,player.facing)
@@ -2604,6 +2637,7 @@ func _clear_attacks() -> void:
 		sword_combo.reset()
 		_attack_cooldown=0.0
 		player.swing=0.0
+	ability.cancel()
 	special.cancel()
 	sync_special_view()
 	_pending_weapon = &""

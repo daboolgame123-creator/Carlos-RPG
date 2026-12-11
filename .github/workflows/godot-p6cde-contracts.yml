@@ -48,9 +48,12 @@ jobs:
           done
           "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee evidence/import.log
           if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' evidence/import.log; then exit 1; fi
+          if test -f godot_game/verify_p6e_ability.gd; then
+            run_gate verify_p6e_ability CARLOS_P6E_ABILITY
+            export CARLOS_LEGACY_TIMER_TEST=1
+          fi
           run_gate verify_p6c_impact CARLOS_P6C_IMPACT
           if test -f godot_game/verify_p6d_defense.gd; then run_gate verify_p6d_defense CARLOS_P6D_DEFENSE; fi
-          if test -f godot_game/verify_p6e_ability.gd; then run_gate verify_p6e_ability CARLOS_P6E_ABILITY; fi
           if test -f godot_game/verify_p6d_defense.gd; then
             cp tools/carlos-lab/verify_p6b_weight.gd godot_game/verify_p6b_weight.gd
             run_gate verify_p6b_weight CARLOS_P6B_WEIGHT

@@ -127,7 +127,10 @@ func capture(game: Node) -> Dictionary:
 	# Held physical input is never written as a timed action. Old guard
 	# extensions are validated on read and retired without refunding stamina.
 	if game.combat.special.state.cooldown>0.0: extensions[&"special"]=game.combat.special.state.duplicate()
-	if game.combat.momentum.enabled: extensions[&"momentum"]=game.combat.momentum.capture()
+	if game.combat.momentum.enabled:
+		extensions[&"momentum"]=game.combat.momentum.capture()
+		if game.combat.ability.family!=&"" and game.combat.ability.family==game.combat.pending_ability_family():
+			extensions[&"ability_commitment"]=game.combat.ability.capture()
 	var bow_cycle: Dictionary=game.combat.bow_cycle.capture()
 	if not bow_cycle.is_empty(): extensions[&"bow_cycle"]=bow_cycle
 	if not game.combat.resources.full(): extensions[&"combat_resources"]=game.combat.resources.state.duplicate()
@@ -212,6 +215,17 @@ func validate(state: Dictionary) -> Dictionary:
 			var shared: Dictionary=state.extensions.get(&"special",{})
 			if shared.is_empty() or shared.remaining!=0.0 or absf(shared.cooldown-(Special.COOLDOWN-combo.elapsed))>0.00001:
 				return _bad("SNAPSHOT_SWORD_FOCUS_CLOCK_INVALID")
+	if state.extensions.has(&"ability_commitment"):
+		var armed: StringName=&""
+		var action: Dictionary=state.extensions.get(&"special",{})
+		var combo: Dictionary=state.extensions.get(&"sword_combo",{})
+		if not combo.is_empty() and combo.move==SwordCombo.FOCUS and combo.elapsed<SwordCombo.contact_time(combo.move,combo.period):
+			armed=&"sword"
+		elif not action.is_empty() and action.remaining>0.0:
+			armed=action.family
+		var funded: bool=state.extensions.get(&"momentum",{}).get("points",0)==Combat.Momentum.MAX_POINTS
+		if not Combat.Ability.valid(state.extensions[&"ability_commitment"],armed,funded):
+			return _bad("SNAPSHOT_ABILITY_COMMITMENT_INVALID")
 	var growth: Variant = state.extensions.get(&"progression", {})
 	var has_lifecycle: bool = state.extensions.has(&"lifecycle")
 	var lifecycle: Variant = state.extensions.get(&"lifecycle", {})
@@ -360,7 +374,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -417,7 +431,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance"]:
+		if name in [&"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -451,7 +465,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.player.show_dodge(game.dodge.active(),game.dodge.state.direction if game.dodge.sidestepping() else Vector2.ZERO)
 	game.combat.guard.reset()
 	game.combat.special.state=state.extensions.get(&"special",Special.idle()).duplicate()
-	game.combat.momentum.restore(state.extensions.get(&"momentum",{}))
+	game.combat.momentum.restore(state.extensions.get(&"momentum",{}),game.momentum_default)
+	game.combat.ability.reserve(state.extensions.get(&"ability_commitment",{}).get("family",&""))
 	game.combat.bow_cycle.restore(state.extensions.get(&"bow_cycle",{}))
 	game.combat.resources.state=Resources.upgrade_save(state.extensions.get(&"combat_resources",Resources.initial()))
 	game.combat.sword_combo.restore(state.extensions.get(&"sword_combo",SwordCombo.idle()))

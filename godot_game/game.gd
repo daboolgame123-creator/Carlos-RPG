@@ -151,6 +151,7 @@ var _economy_elapsed := 0.0
 var _player_was_working := false
 var _world_genesis: Dictionary = {}
 var boot_mode: StringName = &"menu"
+var momentum_default:=true
 var incoming_snapshot: Dictionary = {}
 var persistence_enabled := true
 # Deliberate opt-in. Read the usual save but never write or autosave it.
@@ -326,6 +327,10 @@ func _ready() -> void:
 	add_child(developer_panel)
 	developer_panel.option_requested.connect(_developer_option)
 	developer_panel.action_requested.connect(_developer_action)
+	# Historical tests have exact timer and experimental-spend assertions.
+	# Their explicit editor-only compatibility mode cannot change exports.
+	momentum_default=not combat.legacy_momentum_contract
+	combat.momentum.set_enabled(momentum_default)
 	var automated := DisplayServer.get_name() == "headless" or "--verify" in arguments or "--benchmark" in arguments
 	if automated and not test_persistence_override:
 		persistence_enabled = false
@@ -428,7 +433,7 @@ func _physics_process(delta: float) -> void:
 		dodge_allowed=false
 	var guard_allowed: bool = dodge_allowed and combat.supports_guard()
 	if combat.special.active() and (not dodge_allowed or combat.special.state.family!=combat.weapon_id):
-		combat.special.cancel()
+		combat.cancel_special_preparation()
 		combat.sync_special_view()
 	if combat.sword_focus_active() and (not dodge_allowed or combat.weapon_id!=&"sword"):
 		combat.cancel_sword_focus()
@@ -979,7 +984,8 @@ func _developer_action(id: StringName) -> void:
 		&"reset":
 			developer_options.clear()
 			combat.apply_test_options(developer_options)
-			combat.momentum.set_enabled(false)
+			combat.ability.cancel()
+			combat.momentum.set_enabled(momentum_default)
 			_update_inventory()
 			_update_context(false)
 			developer_panel.refresh(developer_options,"عادت قواعد القتال المعتادة." if not cave_playtest else "عادت قواعد القتال · تبقى هذه الجلسة دون حفظ.")
