@@ -1,0 +1,55 @@
+name: Carlos - P5D1 corrected camera
+on:
+  push:
+    branches: ['feature/godot-p5d-presentation-travel']
+    paths:
+      - '.github/workflows/godot-p5d-camera-corrected.yml'
+      - 'tools/carlos-lab/verify_p5d_camera_corrected.gd'
+      - 'tools/carlos-lab/run-p5d-camera-corrected.ps1'
+      - 'godot_game/game.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  camera:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [headless, visual]
+    runs-on: windows-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify scope and install Godot
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='00c3f8f01d345d04f3cb633cf05df6ebc5b0b622'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $diff=@(git diff --name-only $base HEAD -- godot_game)
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 1 -or $diff[0] -ne 'godot_game/game.gd') { throw 'Unexpected camera scope' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Headless geometry and input
+        if: matrix.mode == 'headless'
+        run: |
+          & 'tools/carlos-lab/run-p5d-camera-corrected.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5d-camera-proof')
+      - name: Real Godot viewport render and resolution matrix
+        if: matrix.mode == 'visual'
+        run: |
+          & 'tools/carlos-lab/run-p5d-camera-corrected.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5d-camera-proof') -Visual
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5d-camera-corrected-${{ matrix.mode }}
+          path: p5d-camera-proof/
+          retention-days: 14
+          if-no-files-found: error

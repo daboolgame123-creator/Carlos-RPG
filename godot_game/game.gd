@@ -134,6 +134,12 @@ var _cave_loading_first_frame_usec:=0
 var _cave_loading_stream_visible:=true
 var _cave_loading_actors_visible:=true
 var _camera := Camera2D.new()
+# Presentation-only margin around the current actor's foot anchor.
+# Never expands walkable terrain or changes a saved position.
+const CAMERA_SIDE_CLEARANCE:=32.0
+const CAMERA_HEAD_CLEARANCE:=64.0
+const CAMERA_FOOT_CLEARANCE:=16.0
+var _camera_bounds:=Rect2()
 var _interact_pending := false
 var _attack_pending := false
 var _attack_direction := Vector2.ZERO
@@ -284,10 +290,8 @@ func _ready() -> void:
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions:
 		bounds = bounds.merge(region.bounds)
-	_camera.limit_left = int(bounds.position.x)
-	_camera.limit_top = int(bounds.position.y)
-	_camera.limit_right = int(bounds.end.x)
-	_camera.limit_bottom = int(bounds.end.y)
+	_camera_bounds=bounds
+	_sync_camera_frame()
 	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	player.add_child(_camera)
 	var arguments := OS.get_cmdline_user_args()
@@ -561,6 +565,7 @@ func _physics_process(delta: float) -> void:
 		_return_to_village()
 	combat.sync_guard_view()
 	if recovery.advance(player, delta, _player_in_combat()): _update_inventory()
+	_sync_camera_frame()
 	_sync_aim_marker()
 	_update_context()
 
@@ -1891,14 +1896,29 @@ func _start_session() -> void:
 	_update_environment()
 	_activate_player_camera()
 
+# Preserve the authored camera limits everywhere except where they would
+# clip the controlled actor. Minimal gradual overscan is presentation only;
+# outside-world pixels can be visible at the perimeter, never traversable.
+func _sync_camera_frame() -> void:
+	if not _camera_bounds.has_area() or not is_instance_valid(player): return
+	var foot:=player.global_position
+	var left:=floori(minf(_camera_bounds.position.x,foot.x-CAMERA_SIDE_CLEARANCE))
+	var top:=floori(minf(_camera_bounds.position.y,foot.y-CAMERA_HEAD_CLEARANCE))
+	var right:=ceili(maxf(_camera_bounds.end.x,foot.x+CAMERA_SIDE_CLEARANCE))
+	var bottom:=ceili(maxf(_camera_bounds.end.y,foot.y+CAMERA_FOOT_CLEARANCE))
+	if _camera.limit_left==left and _camera.limit_top==top and _camera.limit_right==right and _camera.limit_bottom==bottom: return
+	_camera.limit_left=left
+	_camera.limit_top=top
+	_camera.limit_right=right
+	_camera.limit_bottom=bottom
+	if _camera.is_inside_tree(): _camera.force_update_scroll()
+
 func _activate_player_camera() -> void:
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions: bounds = bounds.merge(region.bounds)
 	if CaveInterior.contains(player.position): bounds = CaveInterior.BOUNDS
-	_camera.limit_left = int(bounds.position.x)
-	_camera.limit_top = int(bounds.position.y)
-	_camera.limit_right = int(bounds.end.x)
-	_camera.limit_bottom = int(bounds.end.y)
+	_camera_bounds=bounds
+	_sync_camera_frame()
 	# A replacement session can enter the tree while the old camera is current.
 	_camera.make_current()
 	_camera.reset_smoothing()
