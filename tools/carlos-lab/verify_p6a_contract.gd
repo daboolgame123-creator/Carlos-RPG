@@ -176,7 +176,7 @@ func audio_lifetime() -> void:
 	var prior: int=audio.events
 	audio.trigger(&"normal")
 	expect(audio.events==prior+1,"live hit audio event retained")
-	var reference:=weakref(audio)
+	var reference: WeakRef=weakref(audio)
 	n.free(); await process_frame
 	expect(reference.get_ref()==null,"actual scene frees audio")
 	reports.append({"case":"audio_lifetime","detached_combat":32,"snapshot_constructions":12,"owned_and_freed":true})

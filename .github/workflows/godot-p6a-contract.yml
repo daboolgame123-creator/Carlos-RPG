@@ -57,7 +57,19 @@ jobs:
       - name: Unmodified historical suite partition
         if: always() && steps.scope.conclusion == 'success'
         run: |
-          & 'tools/carlos-lab/run-p5b-regressions.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p6a-regression') -Partition ${{ matrix.partition }}
+          # Previous gates import Godot metadata in the original checkout.
+          # Use an exact, fresh disposable worktree for the historical runner.
+          $reg=Join-Path $env:RUNNER_TEMP 'p6a-regression-worktree'
+          $out=Join-Path $PWD 'p6a-regression'
+          $head=(git rev-parse HEAD).Trim()
+          git worktree add --detach $reg $head
+          if ($LASTEXITCODE -ne 0 -or (git -C $reg rev-parse HEAD) -ne $head) { throw 'Regression checkout failed' }
+          try {
+            & (Join-Path $reg 'tools/carlos-lab/run-p5b-regressions.ps1') -Godot $env:GODOT_EDITOR -OutputDir $out -Partition ${{ matrix.partition }}
+          } finally {
+            git worktree remove --force $reg
+            if ($LASTEXITCODE -ne 0) { throw 'Regression worktree cleanup failed' }
+          }
       - uses: actions/upload-artifact@v6
         if: always()
         with:
