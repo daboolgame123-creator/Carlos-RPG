@@ -12,9 +12,9 @@ const WeaponEffect = preload("res://weapon_effect.gd")
 const HitFeedback = preload("res://hit_feedback.gd")
 const CombatAudio = preload("res://combat_audio.gd")
 const AttackContract = preload("res://attack_contract.gd")
-# Snapshot builds detached Combat instances to read plain roster data.
-# Allocate the audio Node only when the actual scene owns its lifetime.
-var hit_audio: CombatAudio
+# Detached roster/guild instances retain the pre-ready audio interface.
+# Parent immediately so freeing Combat also frees an unentered audio node.
+var hit_audio := CombatAudio.new()
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Cave = preload("res://cave_interior.gd")
@@ -204,9 +204,10 @@ func weapon_profile(id: StringName) -> Dictionary:
 	return armory.base_profile(item) if item != &"" else Weapons.DATA[id]
 
 
-func _ready() -> void:
-	hit_audio = CombatAudio.new()
+func _init() -> void:
 	add_child(hit_audio)
+
+func _ready() -> void:
 	_effect = WeaponEffect.new()
 	player.add_child(_effect)
 	player.combat_pose_changed.connect(_effect.queue_redraw)

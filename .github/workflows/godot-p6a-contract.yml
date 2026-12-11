@@ -32,8 +32,8 @@ jobs:
           git fetch --no-tags --depth=1 origin $base
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $changed=@(git diff --name-only $base HEAD -- godot_game)
-          $allowed=@('godot_game/attack_contract.gd','godot_game/sword_combo.gd','godot_game/combat.gd','godot_game/mount.gd','godot_game/developer_panel.gd','godot_game/game.gd')
-          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 6 -or @($changed | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected P6A runtime scope' }
+          $allowed=@('godot_game/attack_contract.gd','godot_game/sword_combo.gd','godot_game/combat.gd','godot_game/mount.gd','godot_game/developer_panel.gd','godot_game/game.gd','godot_game/monster_actor.gd')
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 7 -or @($changed | Where-Object { $_ -notin $allowed }).Count -ne 0) { throw 'Unexpected P6A runtime scope' }
           git diff --exit-code $base HEAD -- 'tools/carlos-lab/*p5*' 'tools/carlos-lab/verify_wolf_body_cue.gd' '.github/workflows/godot-p5*' 'docs/P5*'
           if ($LASTEXITCODE -ne 0) { throw 'Approved P5 gates or evidence altered' }
           $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'

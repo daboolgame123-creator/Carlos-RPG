@@ -123,7 +123,9 @@ func show_guard(value: bool) -> void:
 var _warn_time := 0.0
 var _warn_duration := 1.0
 var _warn_aim := Vector2.RIGHT
-var _hurtbox := Area2D.new()
+# Detached pose fixtures do not need a physics area. Allocate only when
+# the feet and the scene-owned collision hierarchy can be initialized.
+var _hurtbox: Area2D
 var _warning_overlay: Node2D
 
 func enable_warning_contrast() -> void:
@@ -164,6 +166,7 @@ func _ready() -> void:
 	var feet := get_child(0) as CollisionShape2D
 	var circle := feet.shape as CircleShape2D
 	circle.radius = body_radius
+	_hurtbox = Area2D.new()
 	_hurtbox.monitoring = false
 	_hurtbox.collision_layer = DAMAGE_LAYER if hp > 0 else 0
 	_hurtbox.collision_mask = 0
@@ -179,7 +182,7 @@ func _ready() -> void:
 
 func disable_collisions() -> void:
 	collision_layer = 0
-	_hurtbox.collision_layer = 0
+	if is_instance_valid(_hurtbox): _hurtbox.collision_layer = 0
 
 
 func show_warning(remaining: float, duration: float, aim: Vector2) -> void:

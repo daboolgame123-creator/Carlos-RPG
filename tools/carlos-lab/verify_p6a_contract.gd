@@ -165,12 +165,28 @@ func horse_grant() -> void:
 func audio_lifetime() -> void:
 	for i in range(32):
 		var detached:=Combat.new()
-		expect(detached.hit_audio==null,"detached combat has no orphan audio")
+		expect(is_instance_valid(detached.hit_audio) and detached.hit_audio.get_parent()==detached,"detached combat owns audio")
+		detached.hit_audio.trigger(&"normal")
+		expect(detached.hit_audio.events==0,"pre-ready audio retains silent trigger behavior")
+		var detached_reference: WeakRef=weakref(detached.hit_audio)
 		detached.free()
+		expect(detached_reference.get_ref()==null,"detached combat frees audio")
+	for i in range(16):
+		var pose_actor:=preload("res://monster_actor.gd").new()
+		pose_actor.kind=&"archer"
+		expect(pose_actor._hurtbox==null,"detached pose does not allocate physics area")
+		pose_actor.disable_collisions()
+		pose_actor.free()
 	for i in range(12):
 		var snapshot:=SnapshotModel.new()
 		expect(snapshot!=null,"detached snapshot roster constructed")
 	var n:=game()
+	n.lifecycle.advance(n.clock.hours,n.player.position)
+	expect(n.stream.ensure_region(&"forest"),"live collision scene")
+	var wolf:=find_threat(n,&"forest_south_wolf")
+	expect(not wolf.is_empty() and is_instance_valid(wolf.actor) and is_instance_valid(wolf.actor._hurtbox),"live scene builds hurtbox")
+	var hurtbox_reference: WeakRef=weakref(wolf.actor._hurtbox)
+	expect(wolf.actor._hurtbox.get_parent()==wolf.actor and wolf.actor._hurtbox.collision_layer==8 and wolf.actor._hurtbox.get_child_count()==1,"existing hit geometry is scene-owned")
 	var audio: Node=n.combat.hit_audio
 	expect(is_instance_valid(audio) and audio.get_parent()==n.combat,"live audio owned by combat")
 	var prior: int=audio.events
@@ -179,7 +195,8 @@ func audio_lifetime() -> void:
 	var reference: WeakRef=weakref(audio)
 	n.free(); await process_frame
 	expect(reference.get_ref()==null,"actual scene frees audio")
-	reports.append({"case":"audio_lifetime","detached_combat":32,"snapshot_constructions":12,"owned_and_freed":true})
+	expect(hurtbox_reference.get_ref()==null,"actual scene frees hurtbox")
+	reports.append({"case":"audio_lifetime","detached_combat":32,"snapshot_constructions":12,"detached_pose_actors":16,"owned_and_freed":true})
 
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
