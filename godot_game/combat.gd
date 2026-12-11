@@ -1383,6 +1383,45 @@ func _advance_goblin_rush(threat: Dictionary,actor: MonsterActor,previous_cooldo
 	actor.queue_redraw()
 	threat.position=actor.global_position
 
+## Continue only a previously chosen recovery posture/motion; no target selection.
+func _advance_goblin_recovery_motion(threat: Dictionary,actor: MonsterActor,facing: Vector2,previous_cooldown: float,delta: float) -> bool:
+	var bracing:=GoblinTactics.guard_window(threat)
+	actor.show_guard(bracing)
+	var evade:=GoblinTactics.evade_progress(threat)
+	actor.show_evade(evade)
+	if evade>=0.0:
+		# A real, bounded collision-aware step, away from the committed aim.
+		# A wall or leash blocks travel rather than granting invulnerability.
+		var heading:=GoblinTactics.evade_direction(threat.aim)
+		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(threat.step_clock,previous_cooldown,threat.cooldown)
+		var movement:=heading*travel
+		var destination:=actor.global_position+movement
+		if not _terrain_allowed(threat,destination) or destination.distance_to(threat.home)>movement_leash(threat) or actor.test_move(actor.global_transform,movement):
+			travel=0.0
+		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
+		actor.facing=threat.aim
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return true
+	if bracing:
+		actor.drive(Vector2.ZERO,0.0,delta)
+		actor.facing=threat.aim
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return true
+	if GoblinTactics.maneuver_active(threat.step_clock,threat.cooldown):
+		# Locked heading and bounded travel, even if the player changes
+		# direction. A blocked next step ends motion, never teleports.
+		var travel:=GoblinTactics.maneuver_speed(threat.step_clock)*GoblinTactics.maneuver_time(threat.step_clock,previous_cooldown,threat.cooldown)
+		var heading: Vector2=threat.aim
+		if travel<=0.0 or not _goblin_path_clear(threat,actor,heading*travel): travel=0.0
+		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
+		actor.facing=facing
+		actor.queue_redraw()
+		threat.position=actor.global_position
+		return true
+	return false
+
 func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool:
 	if goblin_poise.phase(threat.id)==GoblinPoise.STAGGER:
 		actor.drive(Vector2.ZERO,0.0,delta)
@@ -1484,41 +1523,7 @@ func _tick_goblin(threat: Dictionary, actor: MonsterActor, delta: float) -> bool
 			threat.lunge=0.0
 			threat.aim=flank if choice==GoblinUtility.FLANK else withdraw
 		# PRESS retains any valid recent-hit memory, as in the old system.
-	var bracing:=GoblinTactics.guard_window(threat)
-	actor.show_guard(bracing)
-	var evade:=GoblinTactics.evade_progress(threat)
-	actor.show_evade(evade)
-	if evade>=0.0:
-		# A real, bounded collision-aware step, away from the committed aim.
-		# A wall or leash blocks travel rather than granting invulnerability.
-		var heading:=GoblinTactics.evade_direction(threat.aim)
-		var travel:=GoblinTactics.EVADE_SPEED*GoblinTactics.evade_motion_time(threat.step_clock,previous_cooldown,threat.cooldown)
-		var movement:=heading*travel
-		var destination:=actor.global_position+movement
-		if not _terrain_allowed(threat,destination) or destination.distance_to(threat.home)>movement_leash(threat) or actor.test_move(actor.global_transform,movement):
-			travel=0.0
-		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
-		actor.facing=threat.aim
-		actor.queue_redraw()
-		threat.position=actor.global_position
-		return false
-	if bracing:
-		actor.drive(Vector2.ZERO,0.0,delta)
-		actor.facing=threat.aim
-		actor.queue_redraw()
-		threat.position=actor.global_position
-		return false
-	if GoblinTactics.maneuver_active(threat.step_clock,threat.cooldown):
-		# Locked heading and bounded travel, even if the player changes
-		# direction. A blocked next step ends motion, never teleports.
-		var travel:=GoblinTactics.maneuver_speed(threat.step_clock)*GoblinTactics.maneuver_time(threat.step_clock,previous_cooldown,threat.cooldown)
-		var heading: Vector2=threat.aim
-		if travel<=0.0 or not _goblin_path_clear(threat,actor,heading*travel): travel=0.0
-		actor.drive(heading if travel>0.0 else Vector2.ZERO,travel/maxf(delta,0.000001),delta)
-		actor.facing=facing
-		actor.queue_redraw()
-		threat.position=actor.global_position
-		return false
+	if _advance_goblin_recovery_motion(threat,actor,facing,previous_cooldown,delta): return false
 	if threat.cooldown<=0.0 and not group_busy and distance<=base.reach:
 		var scores:=GoblinUtility.attack_scores(threat.step_clock,distance,health,closing_speed,front,opening)
 		var choice:=_goblin_select(threat,scores)
@@ -1760,8 +1765,19 @@ func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionar
 	if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock==GoblinTactics.RUSH and threat.cooldown>0.0:
 		_advance_goblin_rush(threat,actor,previous_cooldown,delta)
 		return true
-	# Other committed modes keep the previous visibility-loss contract.
-	if threat.windup>0.0 or threat.lunge>0.0 or threat.cooldown>0.0 or HeavyPursuit.active(threat): return false
+	# A finite observation survives ordinary recovery. The caller already
+	# aged the real cooldown; never refresh memory, retarget, or score a
+	# new attack/reaction from the hidden player's position. Preserve
+	# already committed goblin guard/evade/maneuver and the locked aim.
+	# Goblin lunge here is hit/brace memory, not a traveling attack.
+	if threat.cooldown>0.0 and threat.windup<=0.0 and not HeavyPursuit.active(threat) and (threat.lunge<=0.0 or GoblinTactics.is_melee_kind(threat.kind)):
+		if not GoblinTactics.is_melee_kind(threat.kind) or not _advance_goblin_recovery_motion(threat,actor,actor.facing,previous_cooldown,delta):
+			actor.drive(Vector2.ZERO,0.0,delta)
+			threat.position=actor.global_position
+		return true
+	# Active strikes/heavy pursuit keep their existing contract. A
+	# hidden pending chain cannot initiate a fresh tell.
+	if threat.windup>0.0 or threat.lunge>0.0 or HeavyPursuit.active(threat): return false
 	if GoblinTactics.is_melee_kind(threat.kind) and threat.step_clock==GoblinTactics.CHAIN_PENDING: return false
 	var offset:=goal-actor.global_position
 	var speed:=minf(float(profile.speed),offset.length()/maxf(delta,0.000001))

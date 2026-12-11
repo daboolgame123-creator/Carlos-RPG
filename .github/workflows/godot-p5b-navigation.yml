@@ -1,0 +1,63 @@
+name: Carlos - P5B navigation corrected gate
+on:
+  push:
+    branches: ['feature/godot-p5b-navigation']
+    paths:
+      - '.github/workflows/godot-p5b-navigation.yml'
+      - 'godot_game/combat.gd'
+      - 'godot_game/return_navigation.gd'
+      - 'tools/carlos-lab/run-p5b.ps1'
+      - 'tools/carlos-lab/verify_p5b_*.gd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scope and immutable P5A baseline
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = '3df4c771947b67b2fb2df3216183b09597fbcac3'
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $diff = @(git diff --name-only $base HEAD -- godot_game)
+          if ($LASTEXITCODE -ne 0 -or $diff.Count -ne 1 -or $diff[0] -ne 'godot_game/combat.gd') { throw 'P5B1 runtime scope exceeded' }
+          git diff --exit-code $base HEAD -- tools/carlos-lab/run-p5a.ps1 tools/carlos-lab/p5a-log-policy.ps1 tools/carlos-lab/verify_p5a_movement.gd tools/carlos-lab/verify_pursuit_e2_matrix.gd tools/carlos-lab/verify_forest_pursuit_e2.gd tools/carlos-lab/verify_pursuit_e2b_diagnostic.gd .github/workflows/godot-p5a-movement-lab.yml docs/P5A_MOVEMENT_LAB_20261211.md
+          if ($LASTEXITCODE -ne 0) { throw 'Historical gate changed' }
+          $baseline = Join-Path $env:RUNNER_TEMP 'carlos-p5a-baseline'
+          git worktree add --detach $baseline $base
+          if ($LASTEXITCODE -ne 0 -or (git -C $baseline rev-parse HEAD) -ne $base) { throw 'Incorrect P5A checkout' }
+          "P5A_BASELINE=$baseline" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Path 'p5b-proof' | Out-Null
+          @{commit=$env:GITHUB_SHA;base=$base;runtime_changes=$diff;stage='P5B1'} | ConvertTo-Json | Set-Content 'p5b-proof/metadata.json'
+      - name: Install pinned Godot
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'godot'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $exe = (Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$exe" >> $env:GITHUB_ENV
+      - name: Reproduce historical P5A without altering it
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & (Join-Path $env:P5A_BASELINE 'tools/carlos-lab/run-p5a.ps1') -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5b-proof/baseline')
+      - name: Gate corrected recovery and preserve controls
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & 'tools/carlos-lab/run-p5b.ps1' -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p5b-proof/candidate') -BaselineDir (Join-Path $PWD 'p5b-proof/baseline')
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: carlos-p5b-navigation
+          path: p5b-proof/
+          retention-days: 14
+          if-no-files-found: error
