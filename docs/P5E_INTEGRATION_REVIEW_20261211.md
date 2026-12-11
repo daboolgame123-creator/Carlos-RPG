@@ -6,3 +6,5 @@
 - اختبار جديد حي: Engine process/physics طبيعيان، نافذة 1280×720 و60fps cap، دون fixed-fps، قياس wall-clock frame_post_draw وTIME_PROCESS/TIME_PHYSICS_PROCESS وdraw calls وlive/engaged/stream/overlap ووقت mount؛ مشي عبر oak/forest واشتباك زوج الغابة الأصلي. لا تعطيل AI أو HP أو teleport بعد البداية المضبوطة. أداء runner وليس أداء الأجهزة المستهدفة.
 - سياسة سجل P5A نفسها، سقوف موروثة مثبتة من CI 48574199014 لكل من migration/group/forest؛ لا تجاهل تشخيص مجهول. 
 الحالة: نتائج معلقة حتى CI. بعد تحققها وثّق المقاييس من P5A-D، وديون التقنية والفن؛ أعد بوابات الحفظ المتأثرة، ثم تصدير Windows من نسخة staging مع namespace حفظ منفصل، تحقق actual exported exe وملف hash ودليل تجربة. لا installer ولا overwrite لنسخة المستخدم. توقف للمراجعة.
+
+[CI 48878654980](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48878654980)، job 150314032087: فشل السكربت الحي قبل القياس لعدم استنتاج نوع initial_hp من Node. إصلاح int صريح. بداية seam نُقلت إلى x=1000 قبل prefetch forest (1536-520=1016)، لا تغيير منتج. أضيفت إعادة verify_saves الصريحة 86/86 إلى بوابة الترحيل دون تغيير الاختبار التاريخي.

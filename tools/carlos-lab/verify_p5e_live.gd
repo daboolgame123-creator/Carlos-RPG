@@ -138,14 +138,14 @@ func finish(n: Node,tag: String,start: Vector2,extra: Dictionary) -> void:
 
 func seam_case() -> void:
 	label="live-seam"
-	var start:=Vector2(1300,306)
+	var start:=Vector2(1000,306)
 	var n:=await new_world(&"oak",start)
 	var loaded_before: Array=n.stream.loaded.keys().duplicate()
 	clear_measurements()
 	recording=true
 	var reached:=await go(n,Vector2(1670,306),true,360)
 	for i in range(70): await actual_frame(n,Vector2.ZERO,false)
-	expect(reached and n.current_region==&"forest" and n.player.position.distance_to(start)>360.0,"live travel across real seam")
+	expect(reached and n.current_region==&"forest" and n.player.position.distance_to(start)>660.0,"live travel across real seam")
 	expect(n.stream.loaded.has(&"forest") and not loaded_before.has(&"forest"),"forest loaded during approach")
 	await finish(n,label,start,{"reached":reached,"loaded_before":str(loaded_before),"loaded_after":str(n.stream.loaded.keys())})
 
@@ -161,7 +161,7 @@ func group_case() -> void:
 		if not await go(n,point,false,180):
 			reached=false
 			break
-	var initial_hp:=n.player.hp
+	var initial_hp: int=n.player.hp
 	var both:=false
 	var hits:=0
 	var damaged_ids: Dictionary={}
