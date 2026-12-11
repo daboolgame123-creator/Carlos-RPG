@@ -59,7 +59,18 @@ func _compact_interface() -> void:
 	# 41,439px / 230,400px = 17.99%; 20% is a provisional regression ceiling.
 	print("CARLOS_VERIFY_HUD occupied=",occupied," ratio=",occupied/(640.0*360.0))
 	_expect(occupied < 0.20 * 640.0 * 360.0, "persistent HUD occupies too much of the playfield")
-	var indicators: Dictionary={"health":hud._health,"xp":hud._experience,"stamina":hud._stamina_bar,"mana":hud._mana_bar,"stamina_text":hud._stamina_number,"mana_text":hud._mana_number,"guard_text":hud._guard_label,"dodge_text":hud._dodge_label,"focus_text":hud._special_label,"focus":hud._special_bar}
+	var indicators: Dictionary={"health":hud._health,"xp":hud._experience,"stamina":hud._stamina_bar,"mana":hud._mana_bar,"stamina_text":hud._stamina_number,"mana_text":hud._mana_number,"guard_text":hud._guard_label,"dodge_text":hud._dodge_label}
+	# Keep the original timer checks when that presentation is selected.
+	# In the approved default the actual world-space meter replaces it.
+	if _game.combat.momentum.enabled:
+		var gauge: Node2D=_game._momentum_view
+		var gauge_screen:=gauge.get_global_transform_with_canvas().origin
+		_expect(not hud._special_card.visible and gauge.is_visible_in_tree() and gauge.show_gauge,"approved momentum must replace timer HUD")
+		_expect(gauge.get_parent()==_game.player and gauge.position.y<0.0 and get_viewport().get_visible_rect().has_point(gauge_screen),"momentum meter must be attached above the visible player")
+		_expect(gauge.displayed_points==_game.combat.momentum.points and gauge.fill_width()==floori(float(gauge.displayed_points)*18.0/100.0),"momentum display must match the actual resource")
+	else:
+		indicators.focus_text=hud._special_label
+		indicators.focus=hud._special_bar
 	for id in indicators:
 		var control: Control=indicators[id]
 		_expect(control.is_visible_in_tree() and control.get_parent().get_global_rect().encloses(control.get_global_rect()), "combat HUD indicator missing or clipped: %s %s parent=%s" %[id,control.get_global_rect(),control.get_parent().get_global_rect()])
