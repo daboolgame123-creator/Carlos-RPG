@@ -1,6 +1,7 @@
 extends RefCounted
 ## Legacy weapons and material stacks remain authoritative in Armory/Trade.
 ## This layer owns only new adventure finds and cross-inventory preferences.
+const HeroKit = preload("res://hero_kit.gd")
 const Armory = preload("res://armory.gd")
 const CATEGORIES := [&"weapons", &"equipment", &"consumables", &"materials", &"collectibles", &"quests"]
 const LABELS := ["الأسلحة", "المعدات", "المستهلكات", "المواد", "المقتنيات", "أغراض المهام"]
@@ -27,7 +28,7 @@ static func valid(data: Variant) -> bool:
 	var finds: Variant = data.get("finds")
 	var favorites: Variant = data.get("favorites")
 	if not finds is Dictionary or not favorites is Dictionary: return false
-	if finds.size() > FINDS.size() or favorites.size() > FINDS.size() + TRADE.size() + Armory.GENESIS.size(): return false
+	if finds.size() > FINDS.size() or favorites.size() > FINDS.size() + TRADE.size() + Armory.GENESIS.size() + HeroKit.GEAR.size(): return false
 	for id in finds:
 		var amount: Variant = finds[id]
 		if not FINDS.has(id) or not amount is int or amount < 1 or (id in UNIQUE and amount != 1): return false
@@ -36,7 +37,7 @@ static func valid(data: Variant) -> bool:
 	return true
 
 static func known(id: Variant) -> bool:
-	return Armory.GENESIS.has(id) or TRADE.has(id) or FINDS.has(id)
+	return Armory.GENESIS.has(id) or TRADE.has(id) or FINDS.has(id) or HeroKit.GEAR.has(id)
 
 func mark(id: StringName) -> bool:
 	if not known(id): return false

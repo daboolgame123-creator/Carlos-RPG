@@ -147,9 +147,13 @@ func refresh() -> void:
 		if _category == 1 and get_parent().hero_kit.enabled:
 			for id in HeroKit.GEAR:
 				var hero = get_parent().hero_kit
-				if not hero.state.owned.has(id) and not get_parent()._smith_ready(): continue
+				var owned: bool=hero.state.owned.has(id)
+				if not owned and (id==&"pendant" or not get_parent()._smith_ready()): continue
 				listed.append(id)
-				rendered[id]={"id":id,"label":HeroKit.GEAR[id].name,"count":1,"favorite":false}
+				rendered[id]={"id":id,"label":HeroKit.GEAR[id].name,"count":1,"favorite":get_parent().adventure_bag.state.favorites.has(id)}
+			listed.sort_custom(func(a: StringName,b: StringName) -> bool:
+				if _favorite_first and rendered[a].favorite != rendered[b].favorite: return rendered[a].favorite
+				return rendered[a].label < rendered[b].label)
 	if listed != _listed or rendered != _bag_rows:
 		_bag_rows = rendered
 		_listed = listed
@@ -170,7 +174,7 @@ func refresh() -> void:
 	_details.text = "لا توجد قطع في هذا المخزون."
 	_details.tooltip_text = ""
 	Feedback.button(_favorite_button, &"select" if _selected == &"" else &"")
-	_favorite_button.visible = show_bag and _selected not in HeroKit.GEAR
+	_favorite_button.visible = show_bag and (_selected not in HeroKit.GEAR or get_parent().hero_kit.state.owned.has(_selected))
 	_favorite_button.text = "إزالة الحماية والمفضلة" if get_parent().adventure_bag.state.favorites.has(_selected) else "أضف للمفضلة واحمِ من البيع"
 	if HeroKit.GEAR.has(_selected):
 		var gear: Dictionary=HeroKit.GEAR[_selected]
@@ -181,7 +185,7 @@ func refresh() -> void:
 		_details.text="%s · %s · وزن %d%s" % [gear.name,gear.tier,gear.mass," · مطوَّر" if hero.state.gear_ranks.has(_selected) else ""]
 		_equip_button.text="انزع القطعة" if on else "جهّز القطعة المحددة"
 		Feedback.button(_equip_button,&"" if owned and get_parent()._safe_to_gear() else &"not_owned")
-		_buy_button.text="اشترِ بـ %d" % gear.price
+		_buy_button.text="مقتنى جوهر" if _selected==&"pendant" else "اشترِ بـ %d نحاس" % gear.price
 		Feedback.button(_buy_button,&"" if smith and not owned else &"stock")
 		_sell_button.hide()
 		_upgrade_button.visible=gear.has("resist") and owned

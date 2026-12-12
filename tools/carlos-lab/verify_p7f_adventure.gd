@@ -71,6 +71,14 @@ func run() -> void:
 	var weapon: StringName=n.armory.state.equipped
 	expect(n.buy_gear(&"buckler") and n.equip_gear(&"buckler") and n.upgrade_gear(weapon),"smith sold and equipped a shield, upgraded the original sword")
 	expect(n.world_audit().valid,"smith transfer preserved copper")
+	n._toggle_equipment()
+	n.equipment._category=1
+	n.equipment.refresh()
+	expect(&"buckler" in n.equipment._listed and &"pendant" not in n.equipment._listed,"smith offers material gear, never essence pendant")
+	n.equipment.select_item(&"buckler")
+	n.equipment._mark_selected()
+	expect(n.adventure_bag.protected_from_sale(&"buckler"),"new equipment can be favorited")
+	n.equipment.close()
 	# Mount real terrain, use actual ordinary sword contacts. Fixture keeps
 	# target cooldowns generous and repositions to legal approach points;
 	# no override of hp, momentum, inventory drops, stamina, or mana.
