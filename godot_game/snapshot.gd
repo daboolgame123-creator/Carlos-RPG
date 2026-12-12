@@ -52,6 +52,7 @@ var _world_initial: Dictionary = {}
 var _threat_templates: Array = []
 var _extra_templates: Array = []
 var _bounds: Array[Rect2] = []
+const P8SliceLandmark = preload("res://world/p8c_slice_landmark.gd")
 var _places: Array = []
 var _module_models: Dictionary = {}
 # Runtime-only validator setting, enabled exclusively in a non-writing
@@ -91,6 +92,8 @@ func _init() -> void:
 	_places.append(CaveInterior.INSCRIPTION_ID)
 	_places.append(CaveInterior.SECRET_ID)
 	_places.append(Exploration.QUIET_ID)
+	_places.append(P8SliceLandmark.RUINS_ID)
+	_places.append(P8SliceLandmark.POOL_ID)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
@@ -400,6 +403,11 @@ func validate(state: Dictionary) -> Dictionary:
 		seen[place] = true
 	if state.extensions.get(&"adventure_bag", {}).get("finds", {}).has(&"traveler_rubbing") and not seen.has(CaveInterior.INSCRIPTION_ID):
 		return _bad("SNAPSHOT_INSCRIPTION_CUSTODY_INVALID")
+	var has_river_votive: bool = state.extensions.get(&"adventure_bag", {}).get("finds", {}).has(&"river_votive")
+	if has_river_votive != seen.has(P8SliceLandmark.POOL_ID) \
+		or (has_river_votive and (hero.is_empty() or not state.extensions.has(&"arcana"))) \
+		or (seen.has(P8SliceLandmark.RUINS_ID) and hero.is_empty()):
+		return _bad("SNAPSHOT_RIVER_DISCOVERY_INVALID")
 	if hero.get("merits",{}).has(&"inscription") and not seen.has(CaveInterior.INSCRIPTION_ID): return _bad("SNAPSHOT_HERO_MERIT_INVALID")
 	if hero.get("merits",{}).has(&"wind_cache") and not seen.has(&"wind_cache"): return _bad("SNAPSHOT_HERO_MERIT_INVALID")
 	if hero.get("merits",{}).has(&"guardian"):

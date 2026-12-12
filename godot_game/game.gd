@@ -106,6 +106,8 @@ var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
+const P8SliceLandmark = preload("res://world/p8c_slice_landmark.gd")
+var _slice_props: Dictionary = {}
 const RestCampfire = preload("res://rest_campfire.gd")
 var journey := Journey.new()
 var rest_panel := RestPanel.new()
@@ -336,7 +338,9 @@ func _ready() -> void:
 	stream.deactivated.connect(_region_deactivated)
 	add_child(stream)
 	var atlas_places: Array=stream.atlas_places()
-	if hero_kit.enabled: atlas_places.append(Exploration.QUIET)
+	if hero_kit.enabled:
+		atlas_places.append(Exploration.QUIET)
+		atlas_places.append_array(P8SliceLandmark.BY_REGION.values())
 	atlas.configure(stream.atlas_regions(), atlas_places)
 
 	var bounds: Rect2 = stream.definitions[0].bounds
@@ -1332,6 +1336,12 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
+	if hero_kit.enabled and P8SliceLandmark.BY_REGION.has(id) and not _slice_props.has(id):
+		var prop := P8SliceLandmark.new()
+		prop.position = P8SliceLandmark.BY_REGION[id].position
+		prop.is_shore = id == &"hollow"
+		_actors.add_child(prop)
+		_slice_props[id] = prop
 	if id==&"forest":
 		for threat in combat.threats:
 			if threat.id in P8_SAMPLE_CREATURES:
@@ -1375,6 +1385,11 @@ func _sync_p8_sample_actor_views() -> void:
 			_p8_creature_views[id] = actor
 
 func _region_deactivated(id: StringName) -> void:
+	if _slice_props.has(id):
+		var prop: Node2D = _slice_props[id]
+		_actors.remove_child(prop)
+		prop.queue_free()
+		_slice_props.erase(id)
 	if id==&"forest" and is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.clear_art()
 		_p8_bridge_art = null
@@ -1569,6 +1584,7 @@ func _interact(animated_crossing:=false) -> void:
 	if hero_kit.enabled:
 		if _recover_essence(): return
 		if _discover_quiet_place(): return
+		if _inspect_slice_landmark(): return
 		if _near_rest() != &"" and _safe_to_gear() and economy.player_job.is_empty():
 			_close_pad_quick()
 			_discard_pad_intent()
@@ -1752,6 +1768,9 @@ func _update_context(discover := true) -> void:
 		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
 		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
 		elif _quiet_reachable(): hint="E · تفحّص فسحة الضباب"
+		elif hint.is_empty():
+			var landmark := _reachable_slice_landmark()
+			if not landmark.is_empty(): hint = "E · تفحّص " + landmark.name
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
 		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
@@ -2776,6 +2795,37 @@ func _discover_quiet_place() -> bool:
 	_save_milestone()
 	return true
 
+func _reachable_slice_landmark() -> Dictionary:
+	if not _safe_to_gear() or _rest_wait_until > 0.0 or _modal_open() or combat.has_loot_nearby(): return {}
+	var region: Resource = stream.region_at(player.position)
+	var landmark: Dictionary = P8SliceLandmark.BY_REGION.get(region.id, {})
+	if landmark.is_empty() or not _slice_props.has(region.id) or landmark.id in discovered: return {}
+	if player.position.distance_to(landmark.position) > P8SliceLandmark.REACH: return {}
+	if combat._blocked(player.position, landmark.position): return {}
+	return landmark
+
+func _inspect_slice_landmark() -> bool:
+	var landmark := _reachable_slice_landmark()
+	if landmark.is_empty(): return false
+	var learned := false
+	if landmark.id == P8SliceLandmark.POOL_ID:
+		# Do not reconfigure an existing mage's enhancement slots/cooldowns.
+		if not combat.arcana_enabled:
+			_learn_arcana(&"ember")
+			if not combat.arcana_enabled: return false
+			learned = true
+		if not adventure_bag.record_river_votive(): return false
+	discovered.append(landmark.id)
+	atlas.update_player(player.position, discovered)
+	_save_milestone()
+	if learned:
+		hud.notify("وجدت وشاح الرحّال وتعلّمت الشرارة والترميم وتعزيز اللهب. راجع تلميحات السحر.")
+	elif landmark.id == P8SliceLandmark.POOL_ID:
+		hud.notify("وجدت وشاح الرحّال عند الماء. حُفظ في مقتنياتك وفي الدفتر.")
+	else:
+		hud.notify(String(landmark.description))
+	return true
+
 func _journal_rows() -> Array:
 	var quests: Array = []
 	for contract in guild.contracts.values():
@@ -2783,7 +2833,10 @@ func _journal_rows() -> Array:
 		var label: String={&"accepted":"مقبول", &"active":"جارٍ", &"completed":"مكتمل", &"failed":"غير مكتمل"}.get(contract.status,"عرض")
 		quests.append({"name":"مرافقة القافلة · %s" % label,"description":"تابع تفاصيل المسار والمكافأة من نافذة النقابة."})
 	if quests.is_empty(): quests.append({"name":"نقابة درب القريتين","description":"تقدم النقابة مهام مرافقة اختيارية. لا توجد مهمة مسجلة الآن."})
-	var information: Array=[{"name":"الموقد","description":"استرح لحفظ تقدمك، وانتظر الصباح أو المساء، وسافر بين المواقد التي استخدمتها."}]
+	var information: Array=[
+		{"name":"الموقد","description":"استرح لحفظ تقدمك، وانتظر الصباح أو المساء، وسافر بين المواقد التي استخدمتها."},
+		{"name":"الاستعداد للمغامرة","description":"راشد في ورشة عين السنديان يبيع المعدات ويطوّرها أثناء عمله. من غابة الندى يقود الفرع الجنوبي إلى أطلال المراقب، ثم إلى وهدة الصخر."}
+	]
 	if CaveInterior.INSCRIPTION_ID in discovered: information.append({"name":CaveInterior.INSCRIPTION_TITLE,"description":CaveInterior.INSCRIPTION_TEXT})
 	var rumors: Array=[{"name":"شائعة المقعد الحجري","description":"يقول أهل الصفصاف إن على الطريق فسحة تُرى في الضباب الصباحي. لا علامة لها قبل العثور عليها."}]
 	var discoveries: Array=[]

@@ -13,10 +13,11 @@ const TRADE := {
 }
 const FINDS := {
 	&"spring_pearl": [&"collectibles", "لؤلؤة نبع الغابة"],
+	&"river_votive": [&"collectibles", "وشاح الرحّال"],
 	&"traveler_rubbing": [&"quests", "نسخة نقش الرحّال"],
 	&"wolf_fang": [&"materials", "ناب ذئب"]
 }
-const UNIQUE := [&"spring_pearl", &"traveler_rubbing"]
+const UNIQUE := [&"spring_pearl", &"traveler_rubbing", &"river_votive"]
 var state: Dictionary = initial()
 
 static func initial() -> Dictionary: return {"v": 1, "finds": {}, "favorites": {}}
@@ -54,6 +55,7 @@ func _award(id: StringName) -> bool:
 	return true
 
 func record_inscription() -> bool: return _award(&"traveler_rubbing")
+func record_river_votive() -> bool: return _award(&"river_votive")
 
 # Called exclusively after the authoritative corpse's loot flag is cleared.
 # A reproducible per-generation roll cannot be rerolled by saving/loading.

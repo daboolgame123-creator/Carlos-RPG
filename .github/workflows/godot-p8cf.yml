@@ -1,0 +1,126 @@
+name: Carlos - P8 integrated slice gates
+on:
+  push:
+    branches: [feature/godot-p8cf-vertical-slice]
+    paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml']
+permissions:
+  contents: read
+concurrency:
+  group: p8-slice-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_SILENCE_ROOT_WARNING: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up the fixed editor and synthetic save roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/carlos-p8"
+          mkdir -p "$dir"/{bin,data,config,cache} p8-evidence
+          curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$dir/editor.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$dir/editor.zip" | sha256sum --check --status
+          unzip -q "$dir/editor.zip" -d "$dir/bin"
+          editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
+          "$editor" --version | grep '^4\.7\.2\.stable'
+          printf '%s\n' "GODOT_EDITOR=$editor" "XDG_DATA_HOME=$dir/data" "XDG_CONFIG_HOME=$dir/config" "XDG_CACHE_HOME=$dir/cache" >> "$GITHUB_ENV"
+          git rev-parse HEAD > p8-evidence/commit.txt
+      - name: Stage test-only scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure; do
+            test ! -e "godot_game/$script.gd"
+            cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
+          done
+          test ! -e godot_game/lab_p5a_movement.gd
+          cp tools/carlos-lab/verify_p5a_movement.gd godot_game/lab_p5a_movement.gd
+      - name: Godot project import
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
+      - name: P5 travel contract and P8A authored routes
+        shell: bash
+        env:
+          CARLOS_P8A_TEST: '1'
+        run: |
+          set -euo pipefail
+          run_gate() {
+            local script="$1" marker="$2"
+            shift 2
+            "$GODOT_EDITOR" --headless --fixed-fps "${FIXED_FPS:-60}" --quit-after 20000 --path godot_game --script "res://$script.gd" -- "$@" 2>&1 | tee "p8-evidence/$script.log"
+            test "$(grep -c "^$marker " "p8-evidence/$script.log")" -eq 1
+            ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "p8-evidence/$script.log"
+          }
+          mkdir -p p8-evidence/geography
+          run_gate verify_p5d_travel CARLOS_P5D_TRAVEL_GATE "--output=$PWD/p8-evidence/p5-travel"
+          FIXED_FPS=120 run_gate verify_p8a_geography CARLOS_P8A_GEOGRAPHY "--output=$PWD/p8-evidence/geography"
+      - name: Preserve the existing player, world and adventure gates
+        shell: bash
+        env:
+          CARLOS_P7R_TEST: '1'
+          CARLOS_P7F_TEST: '1'
+        run: |
+          set -euo pipefail
+          for script in verify_p7r_player verify_p7r_world verify_p7f_adventure; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/$script"
+            mkdir -p "$XDG_DATA_HOME"
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 15000 --path godot_game --script "res://$script.gd" 2>&1 | tee "p8-evidence/$script.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/$script.log"
+          done
+          python - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          gates={'verify_p7r_player':('CARLOS_P7R_PLAYER',38),'verify_p7r_world':('CARLOS_P7R_WORLD',46),'verify_p7f_adventure':('CARLOS_P7F_ADVENTURE',26)}
+          for name,(marker,minimum) in gates.items():
+              rows=[json.loads(s[len(marker)+1:]) for s in Path(f'p8-evidence/{name}.log').read_text().splitlines() if s.startswith(marker+' ')]
+              assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>=minimum, rows
+          PY_CHECK
+      - name: P8C focused content and persistence gate
+        shell: bash
+        env:
+          CARLOS_P8C_TEST: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/p8c"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/p8c
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 18000 --path godot_game --script res://verify_p8c_slice.gd -- "--out=$PWD/p8-evidence/p8c" 2>&1 | tee p8-evidence/p8c.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/p8c.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows=[json.loads(l.split(' ',1)[1]) for l in Path('p8-evidence/p8c.log').read_text().splitlines() if l.startswith('P8C_SLICE ')]
+          assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>=12, rows
+          PY
+      - name: Keep native forest group and Guardian gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in group guardian; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/$key"
+            mkdir -p "$XDG_DATA_HOME" "p8-evidence/$key"
+            if [ "$key" = group ]; then script=verify_group_canonical; else script=verify_cave_guardian; fi
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 22000 --path godot_game --script "res://$script.gd" -- "--output=$PWD/p8-evidence/$key" 2>&1 | tee "p8-evidence/$key.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/$key.log"
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name,marker,count in [('group','CARLOS_CANONICAL_GROUP',71),('guardian','CARLOS_CAVE_GUARDIAN',91)]:
+              rows=[json.loads(l.split(' ',1)[1]) for l in Path(f'p8-evidence/{name}.log').read_text().splitlines() if l.startswith(marker+' ')]
+              assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>=count, rows
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: carlos-p8cf-verification
+          path: p8-evidence/
+          retention-days: 30
