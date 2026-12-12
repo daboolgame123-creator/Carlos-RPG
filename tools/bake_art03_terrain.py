@@ -114,7 +114,7 @@ def grass_pixels(site, flat):
     r, g, b = flat[..., :3].astype(np.int16).transpose((2, 0, 1))
     # Turf sampled from the existing baker. Exclude water, structures,
     # stone, shaded trees and their roots from the replacement domain.
-    upper = 163 if site == "wind" else 135
+    upper = 183 if site == "wind" else 135
     land = ((g >= r + (2 if site == "hollow" else 5)) & (g >= b + 10)
             & (g > 72) & (g < upper) & (r > 49) & (r - b < 33) & (flat[..., 3] == 255))
     return land
@@ -183,11 +183,74 @@ def surface(site, flat, live):
     mask &= shadow | np.all(overhead == 0, axis=2)
     target = paint_turf(site, target, mask, tone, exposure)
     if site == "wind":
-        weight = plateau_shelf_weights()[..., None]
+        weight = plateau_shelf_weights()[..., None] * 0.54
         target = np.rint(target * (1 - weight) + flat[..., :3] * weight).astype(np.uint8)
     result = live.copy()
     result[mask, :3] = np.clip(target[mask].astype(np.int16) + overhead[mask], 0, 255)
     return Image.fromarray(result), Image.fromarray(target).convert("RGBA")
+
+
+def align_canopies(source, output):
+    # Fit the trees to the existing foot at (48, 93). The art shares the
+    # native ground grid and palette while each crown keeps its own outline.
+    nature = ASSETS / "art02_nature"
+    originals = (ASSETS / "p8_bridge" / "oak.png", ASSETS / "p8_bridge" / "alder.png",
+                 nature / "birch.png", nature / "scree_pine.png")
+    pivots = ((45, 77), (30, 66), (48, 93), (48, 93))
+    atlas = Image.new("RGBA", (768, 300))
+    sequence = (1, 0, 1, 2, 3, 0, 2, 0, 1, 1, 3, 2, 1, 3, 3, 0, 1, 2, 0)
+    feet = (source / "wind_feet.txt").read_text().splitlines()
+    if len(feet) != len(sequence):
+        raise ValueError("The wind plateau tree anchors have changed")
+    for index, species in enumerate(sequence):
+        image = load(originals[species])
+        pivot = pivots[species]
+        scale = (91 + (index * 17) % 10) / 100
+        size = tuple(round(n * scale) for n in image.size)
+        image = image.resize(size, Image.Resampling.NEAREST)
+        palette = np.array(image)
+        color = palette[..., :3].astype(np.int16)
+        leaf = (color[..., 1] > color[..., 2] + 7) & (color[..., 1] > color[..., 0] - 12)
+        leaf[round((pivot[1] - 25) * scale):] = False
+        color[leaf] += (-6, 1, 5)
+        palette[..., :3] = np.clip(color, 0, 255)
+        cell = Image.new("RGBA", (96, 100))
+        cell.alpha_composite(Image.fromarray(palette),
+                             (48 - round(pivot[0] * scale), 93 - round(pivot[1] * scale)))
+        atlas.paste(cell, ((index % 8) * 96, (index // 8) * 100))
+    atlas.save(output / "wind_crowns.png", optimize=True)
+    for name in ("pine", "scree_pine"):
+        pixels = np.array(load(nature / f"{name}.png"))
+        color = pixels[..., :3].astype(np.int16)
+        foliage = (color[..., 1] > color[..., 0] + 4) & (pixels[..., 3] > 0)
+        color[foliage] += (7, 4, -3)
+        pixels[..., :3] = np.clip(color, 0, 255)
+        Image.fromarray(pixels).save(output / f"{name}.png", optimize=True)
+
+
+def align_seam_land(paintings, turf):
+    joins = (("wind", "willow", 1), ("oak", "forest", 1), ("wind", "oak", 0),
+             ("willow", "forest", 0), ("forest", "hollow", 0))
+    depth = 94
+    for first, second, axis in joins:
+        for site, near_end in ((first, True), (second, False)):
+            image = paintings[site]
+            current = np.array(image)
+            guide = np.asarray(turf[site])
+            width = current.shape[axis]
+            pixels = np.arange(width)
+            distance = width - 1 - pixels if near_end else pixels
+            weight = np.clip((depth - distance) / (depth - 10), 0, 1)
+            weight = weight * weight * (3 - 2 * weight)
+            weight = weight[:, None] if axis == 0 else weight[None, :]
+            r, g, b = current[..., :3].astype(np.int16).transpose((2, 0, 1))
+            # Roads and water keep their own continuous materials. Match bare
+            # vegetation tones broadly here so old bright polygons cannot
+            # survive the exact seam as a flat stripe.
+            grass = (g >= r + 2) & (g >= b + 7) & (r > 48) & (g < 190)
+            weight = (weight * grass)[..., None]
+            current[..., :3] = np.rint(current[..., :3] * (1 - weight) + guide[..., :3] * weight)
+            paintings[site] = Image.fromarray(current)
 
 
 def landforms_pass(paintings, flats, output):
@@ -228,17 +291,21 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="The ART-02 stripped painter layers")
     parser.add_argument("--output", type=Path, default=ASSETS / "art03_terrain")
-    parser.add_argument("--stage", choices=("a", "b", "c"), default="c")
+    parser.add_argument("--stage", choices=("a", "b", "c", "d"), default="d")
     options = parser.parse_args()
     options.output.mkdir(parents=True, exist_ok=True)
     layers = {site: art02_layers(site, options.source) for site in ORIGINS}
     surfaces = {site: surface(site, *layers[site]) for site in ORIGINS}
     paintings = {site: surface_layer[0] for site, surface_layer in surfaces.items()}
-    if options.stage in ("b", "c"):
+    if options.stage in ("b", "c", "d"):
         landforms_pass(paintings, {site: layer[0] for site, layer in layers.items()}, options.output)
-    if options.stage == "c":
-        architecture.apply(paintings, {site: layer[1] for site, layer in surfaces.items()},
-                           ROOT / "godot_game" / "world" / "region_design.gd")
+    turf = {site: layer[1] for site, layer in surfaces.items()}
+    if options.stage == "d":
+        align_seam_land(paintings, turf)
+    if options.stage in ("c", "d"):
+        architecture.apply(paintings, turf, ROOT / "godot_game" / "world" / "region_design.gd")
+    if options.stage == "d":
+        align_canopies(options.source, options.output)
     for site, painting in paintings.items():
         painting.save(options.output / f"{site}.png", optimize=True)
 

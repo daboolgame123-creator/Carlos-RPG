@@ -1,0 +1,762 @@
+{
+  "forest": {
+    "raw": {
+      "base": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          2098.0,
+          389.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 41.691,
+            "p50_ms": 21.672,
+            "p95_ms": 33.647,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 42.108,
+            "p50_ms": 21.928,
+            "p95_ms": 34.074,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 41.28,
+            "p50_ms": 21.891,
+            "p95_ms": 33.738,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 42.337,
+            "p50_ms": 21.393,
+            "p95_ms": 32.894,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 42.397,
+            "p50_ms": 22.146,
+            "p95_ms": 35.285,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 41.355,
+            "p50_ms": 21.908,
+            "p95_ms": 33.06,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "forest",
+        "style": "perf-base",
+        "viewport": [
+          1280,
+          720
+        ]
+      },
+      "d": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          2098.0,
+          389.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 43.496,
+            "p50_ms": 20.919,
+            "p95_ms": 34.325,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 42.53,
+            "p50_ms": 22.139,
+            "p95_ms": 41.2,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 43.31,
+            "p50_ms": 22.07,
+            "p95_ms": 41.689,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 44.284,
+            "p50_ms": 22.14,
+            "p95_ms": 41.342,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 42.224,
+            "p50_ms": 21.982,
+            "p95_ms": 40.913,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 41.897,
+            "p50_ms": 21.823,
+            "p95_ms": 40.763,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "forest",
+        "style": "perf-d",
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    "summary": {
+      "0": {
+        "base": {
+          "p50_ms": 21.79,
+          "p95_ms": 33.353,
+          "draw_calls_p50": 85.0
+        },
+        "d": {
+          "p50_ms": 21.371,
+          "p95_ms": 37.544,
+          "draw_calls_p50": 85.0
+        }
+      },
+      "1": {
+        "base": {
+          "p50_ms": 22.037,
+          "p95_ms": 34.679,
+          "draw_calls_p50": 85.0
+        },
+        "d": {
+          "p50_ms": 22.06,
+          "p95_ms": 41.056,
+          "draw_calls_p50": 85.0
+        }
+      },
+      "2": {
+        "base": {
+          "p50_ms": 21.642,
+          "p95_ms": 33.316,
+          "draw_calls_p50": 85.0
+        },
+        "d": {
+          "p50_ms": 22.105,
+          "p95_ms": 41.516,
+          "draw_calls_p50": 85.0
+        }
+      }
+    }
+  },
+  "village": {
+    "raw": {
+      "base": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          377.0,
+          327.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 31.364,
+            "p50_ms": 15.36,
+            "p95_ms": 30.179,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 50.207,
+            "p50_ms": 17.994,
+            "p95_ms": 29.449,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 48.493,
+            "p50_ms": 16.036,
+            "p95_ms": 30.228,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 38.852,
+            "p50_ms": 18.281,
+            "p95_ms": 29.771,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 50.37,
+            "p50_ms": 17.221,
+            "p95_ms": 29.834,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 51.033,
+            "p50_ms": 17.328,
+            "p95_ms": 29.798,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "village",
+        "style": "perf-base",
+        "viewport": [
+          1280,
+          720
+        ]
+      },
+      "d": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          377.0,
+          327.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 44.386,
+            "p50_ms": 14.649,
+            "p95_ms": 29.584,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 48.845,
+            "p50_ms": 16.881,
+            "p95_ms": 29.837,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 32.749,
+            "p50_ms": 15.684,
+            "p95_ms": 30.089,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 48.181,
+            "p50_ms": 18.21,
+            "p95_ms": 29.483,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 51.72,
+            "p50_ms": 16.457,
+            "p95_ms": 29.864,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 83.0,
+            "frames": 150,
+            "max_ms": 42.303,
+            "p50_ms": 15.897,
+            "p95_ms": 29.798,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "village",
+        "style": "perf-d",
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    "summary": {
+      "0": {
+        "base": {
+          "p50_ms": 16.344,
+          "p95_ms": 29.988,
+          "draw_calls_p50": 83.0
+        },
+        "d": {
+          "p50_ms": 15.273,
+          "p95_ms": 29.691,
+          "draw_calls_p50": 83.0
+        }
+      },
+      "1": {
+        "base": {
+          "p50_ms": 17.608,
+          "p95_ms": 29.642,
+          "draw_calls_p50": 83.0
+        },
+        "d": {
+          "p50_ms": 16.669,
+          "p95_ms": 29.851,
+          "draw_calls_p50": 83.0
+        }
+      },
+      "2": {
+        "base": {
+          "p50_ms": 17.159,
+          "p95_ms": 30.0,
+          "draw_calls_p50": 83.0
+        },
+        "d": {
+          "p50_ms": 16.947,
+          "p95_ms": 29.786,
+          "draw_calls_p50": 83.0
+        }
+      }
+    }
+  },
+  "plateau": {
+    "raw": {
+      "base": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          548.0,
+          -270.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 16.064,
+            "p50_ms": 10.787,
+            "p95_ms": 14.12,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 26.293,
+            "p50_ms": 9.593,
+            "p95_ms": 13.153,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 17.334,
+            "p50_ms": 12.624,
+            "p95_ms": 15.621,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 17.008,
+            "p50_ms": 9.379,
+            "p95_ms": 12.902,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 19.632,
+            "p50_ms": 8.63,
+            "p95_ms": 12.42,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 15.655,
+            "p50_ms": 9.066,
+            "p95_ms": 12.76,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "plateau",
+        "style": "perf-base",
+        "viewport": [
+          1280,
+          720
+        ]
+      },
+      "d": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          548.0,
+          -270.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 19.173,
+            "p50_ms": 13.459,
+            "p95_ms": 16.797,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 17.083,
+            "p50_ms": 10.144,
+            "p95_ms": 13.583,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 17.196,
+            "p50_ms": 9.334,
+            "p95_ms": 13.793,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 13.713,
+            "p50_ms": 8.751,
+            "p95_ms": 12.27,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 13.779,
+            "p50_ms": 8.735,
+            "p95_ms": 11.771,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 69.0,
+            "frames": 150,
+            "max_ms": 15.37,
+            "p50_ms": 9.202,
+            "p95_ms": 11.959,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "plateau",
+        "style": "perf-d",
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    "summary": {
+      "0": {
+        "base": {
+          "p50_ms": 9.927,
+          "p95_ms": 13.44,
+          "draw_calls_p50": 69.0
+        },
+        "d": {
+          "p50_ms": 11.331,
+          "p95_ms": 14.378,
+          "draw_calls_p50": 69.0
+        }
+      },
+      "1": {
+        "base": {
+          "p50_ms": 9.111,
+          "p95_ms": 12.787,
+          "draw_calls_p50": 69.0
+        },
+        "d": {
+          "p50_ms": 9.439,
+          "p95_ms": 12.677,
+          "draw_calls_p50": 69.0
+        }
+      },
+      "2": {
+        "base": {
+          "p50_ms": 11.002,
+          "p95_ms": 14.261,
+          "draw_calls_p50": 69.0
+        },
+        "d": {
+          "p50_ms": 9.043,
+          "p95_ms": 13.031,
+          "draw_calls_p50": 69.0
+        }
+      }
+    }
+  },
+  "hollow": {
+    "raw": {
+      "base": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          2428.0,
+          921.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 16.281,
+            "p50_ms": 10.405,
+            "p95_ms": 14.321,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 19.207,
+            "p50_ms": 10.022,
+            "p95_ms": 13.428,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 18.594,
+            "p50_ms": 10.201,
+            "p95_ms": 13.245,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 15.173,
+            "p50_ms": 10.091,
+            "p95_ms": 13.378,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 17.176,
+            "p50_ms": 9.457,
+            "p95_ms": 12.389,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 85.0,
+            "frames": 150,
+            "max_ms": 14.536,
+            "p50_ms": 9.996,
+            "p95_ms": 13.738,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "hollow",
+        "style": "perf-base",
+        "viewport": [
+          1280,
+          720
+        ]
+      },
+      "d": {
+        "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+        "camera_center": [
+          2428.0,
+          921.0
+        ],
+        "camera_limits": [
+          0,
+          -576,
+          3072,
+          1152
+        ],
+        "canopy_kind": "",
+        "driver": "opengl3_angle",
+        "godot": "4.7.2-stable (official)",
+        "mode": "perf",
+        "samples": [
+          {
+            "draw_calls_p50": 86.0,
+            "frames": 150,
+            "max_ms": 17.359,
+            "p50_ms": 11.719,
+            "p95_ms": 15.241,
+            "tier": 0
+          },
+          {
+            "draw_calls_p50": 86.0,
+            "frames": 150,
+            "max_ms": 16.506,
+            "p50_ms": 9.885,
+            "p95_ms": 13.609,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 86.0,
+            "frames": 150,
+            "max_ms": 18.138,
+            "p50_ms": 10.024,
+            "p95_ms": 13.451,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 86.0,
+            "frames": 150,
+            "max_ms": 16.83,
+            "p50_ms": 9.445,
+            "p95_ms": 12.838,
+            "tier": 2
+          },
+          {
+            "draw_calls_p50": 86.0,
+            "frames": 150,
+            "max_ms": 15.879,
+            "p50_ms": 9.865,
+            "p95_ms": 13.39,
+            "tier": 1
+          },
+          {
+            "draw_calls_p50": 86.0,
+            "frames": 150,
+            "max_ms": 15.567,
+            "p50_ms": 9.927,
+            "p95_ms": 13.249,
+            "tier": 0
+          }
+        ],
+        "shots": {},
+        "site": "hollow",
+        "style": "perf-d",
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    "summary": {
+      "0": {
+        "base": {
+          "p50_ms": 10.2,
+          "p95_ms": 14.029,
+          "draw_calls_p50": 85.0
+        },
+        "d": {
+          "p50_ms": 10.823,
+          "p95_ms": 14.245,
+          "draw_calls_p50": 86.0
+        }
+      },
+      "1": {
+        "base": {
+          "p50_ms": 9.739,
+          "p95_ms": 12.909,
+          "draw_calls_p50": 85.0
+        },
+        "d": {
+          "p50_ms": 9.875,
+          "p95_ms": 13.5,
+          "draw_calls_p50": 86.0
+        }
+      },
+      "2": {
+        "base": {
+          "p50_ms": 10.146,
+          "p95_ms": 13.311,
+          "draw_calls_p50": 85.0
+        },
+        "d": {
+          "p50_ms": 9.735,
+          "p95_ms": 13.145,
+          "draw_calls_p50": 86.0
+        }
+      }
+    }
+  }
+}

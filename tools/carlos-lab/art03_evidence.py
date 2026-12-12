@@ -24,7 +24,8 @@ PANELS = {
                                                          "tower", "cave")],
     },
     "d": {
-        "night": [(site, "hour-23") for site in ("village", "willow", "forest", "bridge", "tower", "cave")],
+        "day": [(site, "hour-11") for site in ("village", "willow", "forest", "plateau", "hollow")],
+        "night": [(site, "hour-23") for site in ("village", "willow", "forest", "plateau", "hollow", "cave")],
         "joins": [(site, shot) for site in ("oak-forest", "oak-wind", "wind-willow",
                                             "willow-forest", "forest-hollow")
                   for shot in ("walk-060", "02-arrival")],

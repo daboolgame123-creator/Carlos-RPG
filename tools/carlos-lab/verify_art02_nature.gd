@@ -44,7 +44,7 @@ func _run() -> void:
 				_check(not BRIDGE.TREES.has(foot), "preserve the detailed forest tree at " + end)
 			if id == &"wind":
 				_check(cover.sprite.texture is AtlasTexture and cover.scale == Vector2.ONE,
-					"original plateau art at original scale " + end)
+					"plateau atlas at the authored scale " + end)
 			else:
 				species[cover.sprite.texture.resource_path] = true
 		var tree: Node2D = plants.covers[0]

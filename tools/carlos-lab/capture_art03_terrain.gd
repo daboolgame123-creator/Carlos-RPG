@@ -1,5 +1,6 @@
 extends "res://capture_art02_nature.gd"
 ## Stage both capture scripts in a disposable copy. Use a real GL window.
+const MONSTER = preload("res://monster_actor.gd")
 const VIEWS := {
 	"village": [&"oak", Vector2(377, 327)],
 	"forge": [&"oak", Vector2(928, 281)],
@@ -20,6 +21,7 @@ const VIEWS := {
 	"forest-hollow": [&"forest", Vector2(2036, 499), &"hollow", KEY_S, 118],
 	"canopy": [&"forest", Vector2(1755, 133)],
 }
+var canopy_kind := ""
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -76,6 +78,7 @@ func _run() -> void:
 		"driver": RenderingServer.get_current_rendering_driver_name(),
 		"camera_limits": [camera.limit_left, camera.limit_top, camera.limit_right, camera.limit_bottom],
 		"camera_center": Array([camera.get_screen_center_position().x, camera.get_screen_center_position().y]),
+		"canopy_kind": canopy_kind,
 		"shots": shots, "samples": measurements,
 	}
 	var file := FileAccess.open(out.path_join("result.json"), FileAccess.WRITE)
@@ -87,3 +90,27 @@ func _run() -> void:
 	game.queue_free()
 	await process_frame
 	quit()
+
+func _cover() -> void:
+	var creature: CharacterBody2D
+	for candidate in game._actors.get_children():
+		if candidate.get_script() == MONSTER and candidate.visible and candidate.kind == &"wolf":
+			creature = candidate
+			break
+	if creature == null:
+		push_error("ART-03 canopy proof needs a live forest wolf")
+		quit(7)
+		return
+	canopy_kind = str(creature.get("kind"))
+	for hour in [11.0, 23.0]:
+		creature.global_position = game.player.global_position + Vector2(14, -13)
+		creature.reset_physics_interpolation()
+		creature.velocity = Vector2.ZERO
+		game.clock.hours = hour
+		game._update_environment()
+		await _frames(10)
+		await _shot("behind-%02d" % int(hour))
+		_key(KEY_SPACE, true)
+		await _frames(6)
+		_key(KEY_SPACE, false)
+		await _shot("attack-%02d" % int(hour))

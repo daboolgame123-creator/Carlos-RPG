@@ -6,12 +6,12 @@ const Cover = preload("res://presentation/depth_cover.gd")
 const FOLIAGE = preload("res://presentation/p8_bridge_foliage.gdshader")
 const GRASS_SHADER = preload("res://presentation/art02_grass.gdshader")
 const GRASS = preload("res://assets/art02_nature/grass.png")
-const WIND_CROWNS = preload("res://assets/art02_nature/wind_crowns.png")
+const WIND_CROWNS = preload("res://assets/art03_terrain/wind_crowns.png")
 const TREES := [
-	preload("res://assets/art02_nature/pine.png"),
+	preload("res://assets/art03_terrain/pine.png"),
 	preload("res://assets/art02_nature/birch.png"),
 	preload("res://assets/art02_nature/willow.png"),
-	preload("res://assets/art02_nature/scree_pine.png"),
+	preload("res://assets/art03_terrain/scree_pine.png"),
 ]
 const GROUND := {
 	&"forest": preload("res://assets/art03_terrain/forest.png"),

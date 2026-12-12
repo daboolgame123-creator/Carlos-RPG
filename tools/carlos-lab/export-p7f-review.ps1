@@ -1,12 +1,14 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
-if (@(@($ArtReview,$PlayerReview,$SliceReview,$P8RReview,$Art01WaterReview,$Art02NatureReview) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one review namespace' }
-$namespace=if ($Art02NatureReview) { 'CarlosRPG-ART02-Nature-Review' } elseif ($Art01WaterReview) { 'CarlosRPG-ART01-Water-Review' } elseif ($P8RReview) { 'CarlosRPG-P8R-Review' } elseif ($SliceReview) { 'CarlosRPG-P8-Slice-Review' } elseif ($ArtReview) { 'CarlosRPG-P8B3-Review' } elseif ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
-$exeName=if ($Art02NatureReview) { 'Carlos-RPG-ART02-Nature-Review.exe' } elseif ($Art01WaterReview) { 'Carlos-RPG-ART01-Water-Review.exe' } elseif ($P8RReview) { 'Carlos-RPG-P8R-Review.exe' } elseif ($SliceReview) { 'Carlos-RPG-P8-Slice-Review.exe' } elseif ($ArtReview) { 'Carlos-RPG-P8B3-Review.exe' } elseif ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
-$guideName=if ($Art02NatureReview) { 'docs/ART-02-NATURE-REVIEW.md' } elseif ($Art01WaterReview) { 'docs/ART-01-WATER-REVIEW.md' } elseif ($P8RReview) { 'docs/P8R_REVIEW_GUIDE_AR.md' } elseif ($SliceReview) { 'docs/P8CF_REVIEW_GUIDE_AR.md' } elseif ($ArtReview) { 'docs/P8B3_REVIEW_GUIDE_AR.md' } elseif ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
+if (@(@($ArtReview,$PlayerReview,$SliceReview,$P8RReview,$Art01WaterReview,$Art02NatureReview,$Art03TerrainReview) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one review namespace' }
+$artDirectionReview=$Art01WaterReview -or $Art02NatureReview -or $Art03TerrainReview
+$classicReview=$P8RReview -or $artDirectionReview
+$namespace=if ($Art03TerrainReview) { 'CarlosRPG-ART03-Terrain-Review' } elseif ($Art02NatureReview) { 'CarlosRPG-ART02-Nature-Review' } elseif ($Art01WaterReview) { 'CarlosRPG-ART01-Water-Review' } elseif ($P8RReview) { 'CarlosRPG-P8R-Review' } elseif ($SliceReview) { 'CarlosRPG-P8-Slice-Review' } elseif ($ArtReview) { 'CarlosRPG-P8B3-Review' } elseif ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
+$exeName=if ($Art03TerrainReview) { 'Carlos-RPG-ART03-Terrain-Review.exe' } elseif ($Art02NatureReview) { 'Carlos-RPG-ART02-Nature-Review.exe' } elseif ($Art01WaterReview) { 'Carlos-RPG-ART01-Water-Review.exe' } elseif ($P8RReview) { 'Carlos-RPG-P8R-Review.exe' } elseif ($SliceReview) { 'Carlos-RPG-P8-Slice-Review.exe' } elseif ($ArtReview) { 'Carlos-RPG-P8B3-Review.exe' } elseif ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
+$guideName=if ($Art03TerrainReview) { 'docs/ART-03-TERRAIN-REVIEW.md' } elseif ($Art02NatureReview) { 'docs/ART-02-NATURE-REVIEW.md' } elseif ($Art01WaterReview) { 'docs/ART-01-WATER-REVIEW.md' } elseif ($P8RReview) { 'docs/P8R_REVIEW_GUIDE_AR.md' } elseif ($SliceReview) { 'docs/P8CF_REVIEW_GUIDE_AR.md' } elseif ($ArtReview) { 'docs/P8B3_REVIEW_GUIDE_AR.md' } elseif ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
 $package=Join-Path $out 'package'
@@ -41,7 +43,7 @@ function Run-Exe([string]$Tag,[string[]]$Arguments,[string]$LogName,[string]$Mar
   } else {
     $Arguments=@('--log-file',('"{0}"' -f $log))+$Arguments
   }
-  $p=Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $package -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+  $p=Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $package -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden -PassThru
   if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Export $Tag timed out" }
   if ($LogName -and (Test-Path -LiteralPath $log)) { Copy-Item -LiteralPath $log -Destination (Join-Path $proof ($Tag+'.log')) }
   if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) {
@@ -61,7 +63,7 @@ try {
   $settings=Join-Path $stage 'project.godot'
   $old=Get-Content -Raw -LiteralPath $settings
   $to='config/custom_user_dir_name="'+$namespace+'"'
-  $from=if ($Art01WaterReview -or $Art02NatureReview) { $to } else { 'config/custom_user_dir_name="CarlosRPG"' }
+  $from=if ($artDirectionReview) { $to } else { 'config/custom_user_dir_name="CarlosRPG"' }
   if (($old.Split($from,[StringSplitOptions]::None)).Count -ne 2 -or -not $old.Contains('config/use_custom_user_dir=true')) { throw 'Unexpected user dir contract' }
   $new=$old.Replace($from,$to)
   [IO.File]::WriteAllText($settings,$new,[Text.UTF8Encoding]::new($false))
@@ -79,23 +81,24 @@ try {
   # in this review export. This is test code only; repository unchanged.
   $verifier=Join-Path $stage 'verification.gd'
   $oldVerifier=Get-Content -Raw -LiteralPath $verifier
-  $sourceNamespace=if ($Art01WaterReview -or $Art02NatureReview) { $namespace } else { 'CarlosRPG' }
+  $sourceNamespace=if ($artDirectionReview) { $namespace } else { 'CarlosRPG' }
   $expectNormal='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "'+$sourceNamespace+'"'
   $expectReview='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "'+$namespace+'" and _game.combat.momentum.enabled and not _game.combat.legacy_momentum_contract and InputMap.has_action(&"spell_spark") and InputMap.has_action(&"spell_mend")'
   if ($ArtReview -or $SliceReview) { $expectReview += ' and _game.player._bridge_figure' }
-  if ($P8RReview -or $Art01WaterReview -or $Art02NatureReview) { $expectReview += ' and _game.player.uses_classic_player_art()' }
+  if ($classicReview) { $expectReview += ' and _game.player.uses_classic_player_art()' }
   if ($oldVerifier.Split($expectNormal,[StringSplitOptions]::None).Count -ne 2) { throw 'Unexpected namespace verifier assertion' }
   [IO.File]::WriteAllText($verifier,$oldVerifier.Replace($expectNormal,$expectReview),[Text.UTF8Encoding]::new($false))
   if ((Get-Content -Raw -LiteralPath $verifier).Replace($expectReview,$expectNormal) -cne $oldVerifier) { throw 'Unexpected verifier alteration' }
   $checked--
   $review=Join-Path $env:APPDATA $namespace
   $foreign=@('CarlosRPG','CarlosRPG-P5-Review','CarlosRPG-P6-Review')
-  if ($PlayerReview -or $ArtReview -or $SliceReview -or $P8RReview -or $Art01WaterReview -or $Art02NatureReview) { $foreign+='CarlosRPG-P7-Review' }
-  if ($ArtReview -or $SliceReview -or $P8RReview -or $Art01WaterReview -or $Art02NatureReview) { $foreign+='CarlosRPG-P7R-Review' }
-  if ($SliceReview -or $P8RReview -or $Art01WaterReview -or $Art02NatureReview) { $foreign+='CarlosRPG-P8B3-Review' }
-  if ($P8RReview -or $Art01WaterReview -or $Art02NatureReview) { $foreign+='CarlosRPG-P8-Slice-Review' }
-  if ($Art01WaterReview -or $Art02NatureReview) { $foreign+='CarlosRPG-P8R-Review' }
-  if ($Art02NatureReview) { $foreign+='CarlosRPG-ART01-Water-Review' }
+  if ($PlayerReview -or $ArtReview -or $SliceReview -or $classicReview) { $foreign+='CarlosRPG-P7-Review' }
+  if ($ArtReview -or $SliceReview -or $classicReview) { $foreign+='CarlosRPG-P7R-Review' }
+  if ($SliceReview -or $classicReview) { $foreign+='CarlosRPG-P8B3-Review' }
+  if ($classicReview) { $foreign+='CarlosRPG-P8-Slice-Review' }
+  if ($artDirectionReview) { $foreign+='CarlosRPG-P8R-Review' }
+  if ($Art02NatureReview -or $Art03TerrainReview) { $foreign+='CarlosRPG-ART01-Water-Review' }
+  if ($Art03TerrainReview) { $foreign+='CarlosRPG-ART02-Nature-Review' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
   $hashes=@{}
   foreach ($name in $foreign) {
@@ -141,7 +144,7 @@ try {
   New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
   curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $zip
   if ($LASTEXITCODE -ne 0) { throw 'Template download failed' }
-  if (($ArtReview -or $SliceReview -or $P8RReview -or $Art01WaterReview -or $Art02NatureReview) -and (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011') { throw 'Pinned template hash mismatch' }
+  if (($ArtReview -or $SliceReview -or $classicReview) -and (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011') { throw 'Pinned template hash mismatch' }
   tar.exe -xf $zip -C $temp templates/windows_release_x86_64.exe
   if ($LASTEXITCODE -ne 0) { throw 'Template extraction failed' }
   Copy-Item -LiteralPath (Join-Path $temp 'templates/windows_release_x86_64.exe') -Destination $templateDir
@@ -169,7 +172,7 @@ try {
   "$hash  $exeName" | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding ascii
   $guide=Join-Path $repo $guideName
   $packagedGuide=Join-Path $package 'README-AR.md'
-  if ($Art01WaterReview -or $Art02NatureReview) {
+  if ($artDirectionReview) {
     $revision="https://github.com/daboolgame123-creator/Carlos-RPG/blob/$($build.source)"
     $readme=[IO.File]::ReadAllText($guide).Replace('](evidence/', "]($revision/docs/evidence/").Replace('](../', "]($revision/")
     [IO.File]::WriteAllText($packagedGuide,$readme,[Text.UTF8Encoding]::new($false))

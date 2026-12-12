@@ -13,11 +13,14 @@ from bake_art01_water import bed_pixel, bank_span
 ROAD_WIDTHS = {"oak": (8, 31, 9, 13, 11, 6, 8, 8, 12),
                "forest": (31, 15, 15, 10), "wind": (22, 15),
                "willow": (31, 8, 11, 15, 8, 8, 8), "hollow": (13, 7, 7, 7, 7, 9)}
+VILLAGE_LANES = [(8, [(177, 306), (179, 350), (204, 366), (207, 448)]),
+                 (8, [(263, 309), (265, 352), (313, 368), (315, 454)]),
+                 (8, [(461, 309), (460, 351), (517, 367), (518, 452)])]
 LOCAL_PATHS = {
-    "oak": [(8, [(177, 306), (179, 350), (204, 366), (207, 448)]),
-            (8, [(263, 309), (265, 352), (313, 368), (315, 454)]),
-            (8, [(461, 309), (460, 351), (517, 367), (518, 452)]),
-            (9, [(787, 307), (793, 364), (837, 397), (839, 448)])],
+    "oak": VILLAGE_LANES + [(9, [(787, 307), (793, 364), (837, 397), (839, 448)])],
+    "willow": VILLAGE_LANES + [(13, [(540, 307), (557, 278), (586, 244), (586, 204)]),
+                               (11, [(1086, 307), (1104, 361), (1123, 411), (1123, 477)]),
+                               (9, [(760, 306), (761, 252), (773, 214)])],
     "forest": [(7, [(188, 306), (208, 255), (278, 199), (321, 196)]),
                (7, [(1249, 306), (1284, 352), (1320, 408), (1315, 445)])],
 }
@@ -170,7 +173,7 @@ def taller_rock(image, outline, seed, field, height):
     x, y = xx + left, yy + top
     dapples = field(x, y, seed, 42, 26)
     faults = field(x, y, seed + 1, 24, 91)
-    seam = y + x * 0.17 + 6 * faults
+    seam = y + x * 0.17 + (20 if height > 35 else 6) * faults
     spacing = 10 if height < 35 else 24
     bands = seam % spacing
     fractures = field(x + y * 0.3, y, seed + 2, 24, 64)
@@ -179,9 +182,13 @@ def taller_rock(image, outline, seed, field, height):
     altitude = (yy - top_of_face) / np.maximum(1, base_of_face - top_of_face)
     left_face = 0.85 - (xx / stencil.shape[1]) * 0.85
     brightness = 2 + 2.8 * (1 - altitude) + left_face + (dapples - 0.5) * 2.1
-    brightness -= np.where(bands < 1.8, 1.4, 0.0)
-    brightness += np.where((bands >= 1.8) & (bands < 3.1), 0.9, 0.0)
+    bedding = np.ones(stencil.shape) if height <= 35 else field(x, y, seed + 7, 93, 37)
+    brightness -= np.where(bands < 1.8, 1.6 * bedding, 0.0)
+    brightness += np.where((bands >= 1.8) & (bands < 3.1), bedding, 0.0)
     brightness -= np.where(fractures < 0.30, 0.8, 0.0)
+    if height > 35:
+        fissures = field(x + y * 0.38, y, seed + 9, 42, 84)
+        brightness -= np.where((fissures < 0.29) & (dapples < 0.63), 0.9, 0.0)
     pigment = np.array(LAYERS)[np.clip(brightness.astype(int), 0, 6)]
     pigment = np.clip(pigment + (dapples[..., None] - 0.5) * 16, 0, 255).astype(np.uint8)
     rgba = np.dstack((pigment, np.where(stencil, 255, 0).astype(np.uint8)))
