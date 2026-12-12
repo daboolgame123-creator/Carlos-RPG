@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure verify_p8d_ambiance verify_p8d_presentation verify_p8d_slice_audio verify_p6g_live verify_p7a_profiles verify_p7b_bag verify_p7c_kit verify_p7d_journey verify_p7e_explore profile_p7r_first_draw verify_p8e_performance; do
+          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure verify_p8d_ambiance verify_p8d_presentation verify_p8d_slice_audio verify_p6g_live verify_p7a_profiles verify_p7b_bag verify_p7c_kit verify_p7d_journey verify_p7e_explore profile_p7r_first_draw verify_p8e_performance verify_p8e_journey; do
             test ! -e "godot_game/$script.gd"
             cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
           done
@@ -167,6 +167,23 @@ jobs:
               marker='CARLOS_'+key+' '
               rows=[json.loads(x[len(marker):]) for x in Path(f'p8-evidence/p8e/verify_{name}.log').read_text().splitlines() if x.startswith(marker)]
               assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>0, rows
+          PY
+      - name: P8E one-character journey with native input and disk resume
+        shell: bash
+        env:
+          CARLOS_LEGACY_TIMER_TEST: '0'
+          CARLOS_P8E_TEST: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/p8e-journey"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/p8e/journey
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 22000 --path godot_game --script res://verify_p8e_journey.gd -- "--out=$PWD/p8-evidence/p8e/journey" 2>&1 | tee p8-evidence/p8e/journey.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/p8e/journey.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          results=[json.loads(line.split(' ',1)[1]) for line in Path('p8-evidence/p8e/journey.log').read_text().splitlines() if line.startswith('P8E_JOURNEY ')]
+          assert len(results)==1 and not results[0]['errors'] and results[0]['checks']>=117, results
           PY
       - name: P8E rendered startup, steady frames and cave loading
         shell: bash
