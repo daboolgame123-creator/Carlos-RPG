@@ -9,7 +9,7 @@ const VIEWS := {
 	"tower": [&"wind", Vector2(496, -310)],
 	"plateau": [&"wind", Vector2(548, -270)],
 	"hollow": [&"hollow", Vector2(2428, 921)],
-	"cave": [&"hollow", Vector2(2656, 822)],
+	"cave": [&"hollow", Vector2(2656, 905)],
 	"west-edge": [&"oak", Vector2(22, 306)],
 	"south-edge": [&"oak", Vector2(490, 554)],
 	"notch-edge": [&"oak", Vector2(1472, 548)],

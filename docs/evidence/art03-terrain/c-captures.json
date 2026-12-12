@@ -1,0 +1,506 @@
+{
+  "bridge": {
+    "before": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        2288.0,
+        306.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            2288.0,
+            306.0
+          ],
+          "region": "forest",
+          "sha256": "f4f0bbe3580ffe1ca9b5b0aacdee4a5f0570f9878e34358ff56f1b55db929620"
+        },
+        "hour-23": {
+          "position": [
+            2288.0,
+            306.0
+          ],
+          "region": "forest",
+          "sha256": "a42f753ed76f9d3295564f136171582243ae272d178edcd226a6b06cfb7286c2"
+        }
+      },
+      "site": "bridge",
+      "style": "baseline",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        2288.0,
+        306.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            2288.0,
+            306.0
+          ],
+          "region": "forest",
+          "sha256": "7a6441b547d996ef3534504e14639d8597c49b1a53046f1d9b8f68a6fced0fca"
+        },
+        "hour-23": {
+          "position": [
+            2288.0,
+            306.0
+          ],
+          "region": "forest",
+          "sha256": "b7d3badb3c34722600ed02419cdba4e8c6ef356b9dcb9025636ba1a0c90c84a2"
+        }
+      },
+      "site": "bridge",
+      "style": "art03c",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  },
+  "cave": {
+    "before": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        2656.0,
+        905.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            2656.0,
+            905.0
+          ],
+          "region": "hollow",
+          "sha256": "a3052ce43ed94a9bf6b6eb2ee1a5e0c81107bed2cf0ae4716d77d3ac04140113"
+        },
+        "hour-23": {
+          "position": [
+            2656.0,
+            905.0
+          ],
+          "region": "hollow",
+          "sha256": "a82c3a759b06fac447c42d45d9a2a6b7f7d6dfc548d20876c47f2d08f55705a7"
+        }
+      },
+      "site": "cave",
+      "style": "base",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        2656.0,
+        905.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            2656.0,
+            905.0
+          ],
+          "region": "hollow",
+          "sha256": "365ccbb323414af7b196fec88e28bf2937ebc2bbe290f8c461c5d4520a085c99"
+        },
+        "hour-23": {
+          "position": [
+            2656.0,
+            905.0
+          ],
+          "region": "hollow",
+          "sha256": "e68e5657a69dea7fdf7b054af5b7da6a52618cff95324393ea539219af5bdad0"
+        }
+      },
+      "site": "cave",
+      "style": "c",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  },
+  "forge": {
+    "before": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        928.0,
+        281.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            928.0,
+            281.0
+          ],
+          "region": "oak",
+          "sha256": "d3af480c83c3335f47593d7a38c1d56ea40d436e2e0de1e11a4528faf9a5fb37"
+        },
+        "hour-23": {
+          "position": [
+            928.0,
+            281.0
+          ],
+          "region": "oak",
+          "sha256": "7fae1add77804c273b867d48bf0a5d677a51fd3988a90b7347625b8e55e06939"
+        }
+      },
+      "site": "forge",
+      "style": "baseline",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        928.0,
+        281.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            928.0,
+            281.0
+          ],
+          "region": "oak",
+          "sha256": "7b46b5f8f0ca1e1ca78cd5e4beef4df7a5a5298c087aa12251a080596de9a694"
+        },
+        "hour-23": {
+          "position": [
+            928.0,
+            281.0
+          ],
+          "region": "oak",
+          "sha256": "8ba721383e5fdf0357874bba447e2470a46d6eccb15e2d3713e53b242ac57cc6"
+        }
+      },
+      "site": "forge",
+      "style": "art03c",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  },
+  "tower": {
+    "before": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        496.0,
+        -310.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            496.0,
+            -310.0
+          ],
+          "region": "wind",
+          "sha256": "e695ad66df334337ae6bd11ea135ea017ddb9a2389a396d14e7e67fad7f084ab"
+        },
+        "hour-23": {
+          "position": [
+            496.0,
+            -310.0
+          ],
+          "region": "wind",
+          "sha256": "7ef010b6553bb5c5705ca5786fdd0723575803e9bfe6e28b139f449cb0096804"
+        }
+      },
+      "site": "tower",
+      "style": "baseline",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        496.0,
+        -310.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            496.0,
+            -310.0
+          ],
+          "region": "wind",
+          "sha256": "97f50f7a1f232cda1b58e0c410f21baedd1a28759ccdc58ae637a8516455429c"
+        },
+        "hour-23": {
+          "position": [
+            496.0,
+            -310.0
+          ],
+          "region": "wind",
+          "sha256": "f4da3a229972e2a53ca185291bde2dbbe8513cede46d81c8fc91b79a5d675792"
+        }
+      },
+      "site": "tower",
+      "style": "art03c",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  },
+  "village": {
+    "before": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        377.0,
+        327.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "bf8c37ffa541bbe81ff37da4364ea8c9b664f18f6ca975f1ac74dec9d29dc1de"
+        },
+        "hour-23": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "76a725de5285e7297b0c7deb86ce048f8e9db6473e7c8f55ff24fd0bff831d9d"
+        }
+      },
+      "site": "village",
+      "style": "baseline",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        377.0,
+        327.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "10bd96eeca1e9f48ac38c0c711531e2ed64d66de20b297ecc6eee7d6cd691de0"
+        },
+        "hour-23": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "ee4a6cc55ad067bdb78582598151a6fd53a7988d8423eb1a4dcf2efdaeea9a78"
+        }
+      },
+      "site": "village",
+      "style": "art03c",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  },
+  "willow": {
+    "before": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        1962.0,
+        -274.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            1962.0,
+            -274.0
+          ],
+          "region": "willow",
+          "sha256": "b196d1187ba18d83192a3cfb0e136be9b7f46a846c5f859cb6123a0e602aec0d"
+        },
+        "hour-23": {
+          "position": [
+            1962.0,
+            -274.0
+          ],
+          "region": "willow",
+          "sha256": "2db44855ae66c03243a269033f67eead41d02371988b6f9b4dbdd84444e5082d"
+        }
+      },
+      "site": "willow",
+      "style": "baseline",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "camera_center": [
+        1962.0,
+        -274.0
+      ],
+      "camera_limits": [
+        0,
+        -576,
+        3072,
+        1152
+      ],
+      "driver": "opengl3_angle",
+      "godot": "4.7.2-stable (official)",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "hour-11": {
+          "position": [
+            1962.0,
+            -274.0
+          ],
+          "region": "willow",
+          "sha256": "af205b3707132c97f2dfc1a5b5cc3017479e7a58a19f062cf41e13124a94b723"
+        },
+        "hour-23": {
+          "position": [
+            1962.0,
+            -274.0
+          ],
+          "region": "willow",
+          "sha256": "1b7420571bf238eefd624c6197732e31bf66e95bc0630a3565479f134455a49b"
+        }
+      },
+      "site": "willow",
+      "style": "art03c",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  }
+}

@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import art03_landforms as landforms
+import art03_architecture as architecture
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -186,7 +187,7 @@ def surface(site, flat, live):
         target = np.rint(target * (1 - weight) + flat[..., :3] * weight).astype(np.uint8)
     result = live.copy()
     result[mask, :3] = np.clip(target[mask].astype(np.int16) + overhead[mask], 0, 255)
-    return Image.fromarray(result)
+    return Image.fromarray(result), Image.fromarray(target).convert("RGBA")
 
 
 def landforms_pass(paintings, flats, output):
@@ -227,13 +228,17 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="The ART-02 stripped painter layers")
     parser.add_argument("--output", type=Path, default=ASSETS / "art03_terrain")
-    parser.add_argument("--stage", choices=("a", "b"), default="b")
+    parser.add_argument("--stage", choices=("a", "b", "c"), default="c")
     options = parser.parse_args()
     options.output.mkdir(parents=True, exist_ok=True)
     layers = {site: art02_layers(site, options.source) for site in ORIGINS}
-    paintings = {site: surface(site, *layers[site]) for site in ORIGINS}
-    if options.stage == "b":
+    surfaces = {site: surface(site, *layers[site]) for site in ORIGINS}
+    paintings = {site: surface_layer[0] for site, surface_layer in surfaces.items()}
+    if options.stage in ("b", "c"):
         landforms_pass(paintings, {site: layer[0] for site, layer in layers.items()}, options.output)
+    if options.stage == "c":
+        architecture.apply(paintings, {site: layer[1] for site, layer in surfaces.items()},
+                           ROOT / "godot_game" / "world" / "region_design.gd")
     for site, painting in paintings.items():
         painting.save(options.output / f"{site}.png", optimize=True)
 
