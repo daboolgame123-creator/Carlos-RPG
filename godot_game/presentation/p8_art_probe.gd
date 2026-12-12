@@ -38,6 +38,11 @@ func paint_at(n: Node, local_foot: Vector2, hours: float) -> void:
 	n.clock.hours = hours
 	n._activate_player_camera()
 	n._update_environment()
+	# The probe deliberately disables the normal physics loop between shots.
+	# Synchronize the real HUD after synthetic placement, without discoveries.
+	n._update_context(false)
+	n.hud._toast_timer.stop()
+	n.hud._toast_card.hide()
 	var art: Node2D = n._p8_bridge_art
 	if is_instance_valid(art): art.update_art(n.player,n.clock.daylight(),0.24)
 	await process_frame
