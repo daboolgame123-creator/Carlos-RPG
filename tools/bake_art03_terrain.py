@@ -8,6 +8,8 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import art03_landforms as landforms
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "godot_game" / "assets"
@@ -165,8 +167,7 @@ def paint_turf(site, color, mask, tone, exposure):
     return np.asarray(art)
 
 
-def surface(site, source):
-    flat, live = art02_layers(site, source)
+def surface(site, flat, live):
     x, y = np.meshgrid(np.arange(SIZE[0]), np.arange(SIZE[1]))
     ox, oy = ORIGINS[site]
     wx, wy = x + ox, y + oy
@@ -188,14 +189,52 @@ def surface(site, source):
     return Image.fromarray(result)
 
 
+def landforms_pass(paintings, flats, output):
+    scenes = ROOT / "godot_game" / "world" / "regions"
+    x, y = np.meshgrid(np.arange(SIZE[0]), np.arange(SIZE[1]))
+    for site, painting in paintings.items():
+        origin = ORIGINS[site]
+        routes = landforms.road_routes(site, origin, ROOT / "godot_game" / "regions" / f"{site}.tres")
+        painting = landforms.road_surface(painting, flats[site], grass_pixels(site, flats[site]),
+                                          routes, x + origin[0], y + origin[1], field, site)
+        if site == "wind":
+            landforms.plateau_faces(painting, scenes.parent / "wind_plateau_design.gd", field)
+        if site == "hollow":
+            gate = painting.crop((1085, 249, 1155, 293))
+            cave_outline = [(885, 181), (917, 112), (953, 80), (1018, 53), (1156, 48),
+                            (1240, 68), (1390, 54), (1449, 73), (1485, 119),
+                            (1470, 232), (1427, 278), (1196, 287), (1090, 285),
+                            (974, 284), (917, 249)]
+            landforms.taller_rock(painting, cave_outline, 721, field, 183)
+            painting.paste(gate, (1085, 249))
+        rocks = Image.new("RGBA", SIZE)
+        draw = ImageDraw.Draw(rocks)
+        for px, py, width in landforms.rock_anchors(scenes / f"{site}.tscn"):
+            if site == "hollow" and py < 245 and px > 990:
+                continue  # Historical internal rocks now sit behind the exterior façade.
+            landforms.boulder(draw, px, py, width, px * 61 + py, site in ("hollow", "forest"))
+        painting.alpha_composite(rocks)
+        if site == "hollow":
+            rocks.crop((737, 369, 934, 494)).save(output / "pool_stones.png", optimize=True)
+        paintings[site] = painting
+    landforms.river_ends(paintings, field)
+    south, west = landforms.oak_perimeter(paintings["oak"], paintings["hollow"], field)
+    south.save(output / "oak_south.png", optimize=True)
+    west.save(output / "oak_west.png", optimize=True)
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="The ART-02 stripped painter layers")
     parser.add_argument("--output", type=Path, default=ASSETS / "art03_terrain")
+    parser.add_argument("--stage", choices=("a", "b"), default="b")
     options = parser.parse_args()
     options.output.mkdir(parents=True, exist_ok=True)
-    for site in ORIGINS:
-        painting = surface(site, options.source)
+    layers = {site: art02_layers(site, options.source) for site in ORIGINS}
+    paintings = {site: surface(site, *layers[site]) for site in ORIGINS}
+    if options.stage == "b":
+        landforms_pass(paintings, {site: layer[0] for site, layer in layers.items()}, options.output)
+    for site, painting in paintings.items():
         painting.save(options.output / f"{site}.png", optimize=True)
 
 

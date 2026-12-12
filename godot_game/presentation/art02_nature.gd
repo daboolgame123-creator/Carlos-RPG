@@ -20,6 +20,10 @@ const GROUND := {
 	&"willow": preload("res://assets/art03_terrain/willow.png"),
 	&"hollow": preload("res://assets/art03_terrain/hollow.png"),
 }
+const OAK_PERIMETER := [
+	[preload("res://assets/art03_terrain/oak_south.png"), Vector2(-48, 576)],
+	[preload("res://assets/art03_terrain/oak_west.png"), Vector2(-48, 0)],
+]
 
 var covers: Array[Node2D] = []
 var grass: MultiMeshInstance2D
@@ -31,6 +35,15 @@ func configure(id: StringName, terrain: Node2D, actors: Node2D) -> void:
 	position = actors.to_local(terrain.global_position)
 	var map := terrain.get_node("Map") as Sprite2D
 	map.texture = GROUND[id]
+	if id == &"oak":
+		for strip in OAK_PERIMETER:
+			var margin := Sprite2D.new()
+			margin.texture = strip[0]
+			margin.position = strip[1]
+			margin.centered = false
+			margin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			terrain.add_child(margin)
+			terrain.move_child(margin, 0)
 	_make_grass(Layout.GRASS[id], terrain)
 	var idle_materials := {}
 	for entry: Vector3i in Layout.TREES[id]:

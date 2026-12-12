@@ -11,7 +11,8 @@ const SITES := {
 		preload("res://assets/art01_water/hollow_flow.png"), Vector2(72, 57)],
 }
 const RIVER_REFLECTIONS = preload("res://assets/art01_water/river_effects.png")
-const LEGACY_RIVER = preload("res://assets/regions/forest.png")
+const RIVER_ENDS = preload("res://assets/art03_terrain/forest.png")
+const POOL_STONES = preload("res://assets/art03_terrain/pool_stones.png")
 
 var surface: Sprite2D
 var material_water: ShaderMaterial
@@ -34,7 +35,7 @@ func configure(site: StringName) -> void:
 	material_water.set_shader_parameter("quality", profile)
 	if is_river:
 		material_water.set_shader_parameter("reflections", RIVER_REFLECTIONS)
-		material_water.set_shader_parameter("legacy_river", LEGACY_RIVER)
+		material_water.set_shader_parameter("legacy_river", RIVER_ENDS)
 	surface = Sprite2D.new()
 	surface.texture = data[1]
 	surface.centered = false
@@ -42,6 +43,12 @@ func configure(site: StringName) -> void:
 	surface.name = "WaterSurface" + str(site)
 	surface.material = material_water
 	add_child(surface)
+	if site == &"hollow":
+		var stones := Sprite2D.new()
+		stones.texture = POOL_STONES
+		stones.centered = false
+		stones.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(stones)
 	_water_rect = Rect2(Vector2.ZERO, surface.texture.get_size()).grow(365)
 
 func set_quality(value: int) -> void:
