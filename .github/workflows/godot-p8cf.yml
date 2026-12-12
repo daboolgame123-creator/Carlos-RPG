@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure verify_p8d_ambiance verify_p8d_presentation verify_p8d_slice_audio; do
+          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure verify_p8d_ambiance verify_p8d_presentation verify_p8d_slice_audio verify_p6g_live verify_p7a_profiles verify_p7b_bag verify_p7c_kit verify_p7d_journey verify_p7e_explore profile_p7r_first_draw verify_p8e_performance; do
             test ! -e "godot_game/$script.gd"
             cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
           done
@@ -140,6 +140,72 @@ jobs:
           assert len(audio)==1 and audio[0]['suite']=='p8d_slice_audio' and audio[0]['checks']==50 and not audio[0]['errors'] and audio[0]['native_mix_peak_linear']>0, audio
           row=json.loads(Path('p8-evidence/p8d/frames/presentation.json').read_text())
           assert row['rendered'] and not row['errors'] and len(row['shots'])==4 and row['checks']>=17, row
+          PY
+      - name: P8E affected progression, arcana and historical save contracts
+        shell: bash
+        env:
+          CARLOS_P7A_TEST: '1'
+        run: |
+          set -euo pipefail
+          run_gate() {
+            local script="$1"
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/$script"
+            mkdir -p "$XDG_DATA_HOME" "p8-evidence/p8e/$script"
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 20000 --path godot_game --script "res://$script.gd" -- "--output=$PWD/p8-evidence/p8e/$script" 2>&1 | tee "p8-evidence/p8e/$script.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/p8e/$script.log"
+          }
+          for script in verify_p6g_live verify_p7a_profiles verify_p7b_bag verify_p7c_kit verify_p7d_journey verify_p7e_explore; do
+            CARLOS_LEGACY_TIMER_TEST=0 run_gate "$script"
+          done
+          CARLOS_LEGACY_TIMER_TEST=1 run_gate verify_saves
+          grep -E '^CARLOS_SAVES PASS checks=[1-9][0-9]*$' p8-evidence/p8e/verify_saves.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          gates={'p6g_live':'P6G_LIVE','p7a_profiles':'P7A_PROFILES','p7b_bag':'P7B_BAG','p7c_kit':'P7C_KIT','p7d_journey':'P7D_JOURNEY','p7e_explore':'P7E_EXPLORE'}
+          for name,key in gates.items():
+              marker='CARLOS_'+key+' '
+              rows=[json.loads(x[len(marker):]) for x in Path(f'p8-evidence/p8e/verify_{name}.log').read_text().splitlines() if x.startswith(marker)]
+              assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>0, rows
+          PY
+      - name: P8E rendered startup, steady frames and cave loading
+        shell: bash
+        env:
+          CARLOS_P7R_STARTUP: '1'
+          CARLOS_P8E_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p p8-evidence/p8e/cave
+          run_rendered() {
+            local script="$1" stem="$2"
+            shift 2
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/render-$stem"
+            mkdir -p "$XDG_DATA_HOME"
+            xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_EDITOR" --windowed --resolution 1280x720 --disable-vsync --audio-driver Dummy --rendering-method gl_compatibility --quit-after 4500 --path godot_game --script "res://$script.gd" -- "$@" 2>&1 | tee "p8-evidence/p8e/$stem.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/p8e/$stem.log"
+          }
+          run_rendered profile_p7r_first_draw startup-1 normal
+          run_rendered profile_p7r_first_draw startup-2 normal
+          run_rendered verify_p8e_performance performance "$PWD/p8-evidence/p8e/performance.json"
+          run_rendered verify_cave_loading cave-loading "--output=$PWD/p8-evidence/p8e/cave"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('p8-evidence/p8e')
+          def load(name,marker):
+              rows=[json.loads(x[len(marker)+1:]) for x in (p/f'{name}.log').read_text().splitlines() if x.startswith(marker+' ')]
+              assert len(rows)==1, (name,rows)
+              return rows[0]
+          for i in (1,2):
+              row=load(f'startup-{i}','CARLOS_P7R_STARTUP')
+              assert not row['error'] and row['cpu_only']==False, row
+              assert set(['menu','world'])<=row['measures'].keys() and row['measures']['world']['later_frames']==60, row
+          row=json.loads((p/'performance.json').read_text())
+          assert not row['errors'] and row['size']==[1280,720] and row['frames_total']==420, row
+          assert [s['quality'] for s in row['samples']]==[2,2,1,0,0,1,2], row
+          cave=load('cave-loading','CARLOS_CAVE_LOADING')
+          assert not cave['errors'] and len(cave['animation'])==2 and cave['animation'][0]['enter'], cave
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
