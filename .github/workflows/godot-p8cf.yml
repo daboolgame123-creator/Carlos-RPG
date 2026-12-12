@@ -11,7 +11,7 @@ concurrency:
 jobs:
   verification:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GODOT_SILENCE_ROOT_WARNING: '1'
     steps:
@@ -224,9 +224,103 @@ jobs:
           cave=load('cave-loading','CARLOS_CAVE_LOADING')
           assert not cave['errors'] and len(cave['animation'])==2 and cave['animation'][0]['enter'], cave
           PY
+      - name: P8F record two real scene runs with the game audio mix
+        shell: bash
+        env:
+          CARLOS_P8_ART_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          mkdir -p p8-media
+          ffmpeg -version | sed -n '1p' > p8-media/ffmpeg-version.txt
+          cp -a p8-evidence/p8d/frames p8-media/overview
+          capture() {
+            local label="$1"
+            shift
+            local dir="$PWD/p8-media/$label"
+            local stage="$RUNNER_TEMP/carlos-p8/movie-$label"
+            local raw="$RUNNER_TEMP/carlos-p8/$label.avi"
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/record-$label"
+            mkdir -p "$dir" "$XDG_DATA_HOME"
+            cp -a godot_game "$stage"
+            test "$(grep -cx 'window/size/mode=3' "$stage/project.godot")" -eq 1
+            sed -i 's@^window/size/mode=3$@window/size/mode=0@' "$stage/project.godot"
+            xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 --quit-after 1600 --write-movie "$raw" --path "$stage" --script res://verify_p8b2_live.gd -- --require-render --out "$dir" "$@" 2>&1 | tee "$dir/game.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$dir/game.log"
+            ffmpeg -hide_banner -loglevel error -i "$raw" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -c:a aac -movflags +faststart "$dir/carlos-p8-$label.mp4"
+            ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames:format=duration -of json "$dir/carlos-p8-$label.mp4" > "$dir/video.json"
+            ffmpeg -hide_banner -i "$dir/carlos-p8-$label.mp4" -vn -af volumedetect -f null - 2> "$dir/volume.log"
+            rm -- "$raw"
+          }
+          capture day
+          capture night --night
+          python - <<'PY'
+          import hashlib,json,re
+          from pathlib import Path
+          root=Path('p8-media')
+          for label in ('day','night'):
+              d=root/label
+              proof=json.loads((d/'live-proof.json').read_text())
+              movie=json.loads((d/'video.json').read_text())
+              v,a=({s['codec_type']:s for s in movie['streams']}[k] for k in ('video','audio'))
+              assert not proof['errors'] and proof['rendered'] and proof['checks']>=35 and proof['ordinary_hit_damage']>0 and proof['aim_independent'], proof
+              assert v['codec_name']=='h264' and (v['width'],v['height'])==(1280,720) and v['avg_frame_rate']=='60/1' and a['codec_name']=='aac' and 7<float(movie['format']['duration'])<23, movie
+              peak=re.search(r'max_volume: (-?[0-9.]+) dB',(d/'volume.log').read_text())
+              assert peak and -58<float(peak.group(1))<=0, peak
+              for name,row in proof['captures'].items():
+                  assert hashlib.sha256((d/(name+'.png')).read_bytes()).hexdigest()==row['sha256']
+          for name,row in json.loads((root/'overview'/'presentation.json').read_text())['shots'].items():
+              assert hashlib.sha256((root/'overview'/(name+'.png')).read_bytes()).hexdigest()==row['sha256']
+          paths=sorted(p for p in root.rglob('*') if p.suffix in ('.png','.mp4'))
+          (root/'SHA256SUMS.txt').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(root).as_posix()}\n' for p in paths))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Carlos-RPG-P8-Slice-Day-Night-Media
+          path: p8-media/
+          retention-days: 30
+          if-no-files-found: error
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: carlos-p8cf-verification
           path: p8-evidence/
+          retention-days: 30
+  windows-review:
+    needs: verification
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Export the isolated review and exercise the release executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Source mismatch' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot-p8-slice.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot-p8-slice'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Editor download failed' }
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953') { throw 'Editor digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $godot=@(Get-ChildItem -LiteralPath $editor -Recurse -File -Filter '*console.exe')
+          if ($godot.Count -ne 1) { throw 'Unexpected editor layout' }
+          & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8-slice-export') -SliceReview
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Carlos-RPG-P8-Slice-Review-Windows-x64
+          path: p8-slice-export/package/
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: carlos-p8-slice-windows-export-proof
+          path: p8-slice-export/proof/
           retention-days: 30

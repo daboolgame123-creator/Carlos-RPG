@@ -50,8 +50,9 @@ var _enemy_gap := 0.0
 var _windup := {}
 
 func _ready() -> void:
-	# A true headless Dummy endpoint has no output or playback cleanup thread.
-	_usable = AudioServer.get_driver_name() != "Dummy"
+	# Dummy alone has no output or playback cleanup thread; MovieWriter
+	# explicitly pulls its mix buffers from Dummy to record the game.
+	_usable = AudioServer.get_driver_name() != "Dummy" or not Engine.get_write_movie_path().is_empty()
 	if not _usable: return
 	_beds = [_player(&"AmbientA"), _player(&"AmbientB")]
 	_score = _player(&"Score")
