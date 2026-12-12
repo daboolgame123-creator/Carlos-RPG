@@ -5,6 +5,7 @@ shader_type canvas_item;
 uniform sampler2D flow_map : filter_nearest, repeat_disable;
 uniform sampler2D ripples : filter_nearest, repeat_enable;
 uniform sampler2D reflections : filter_nearest, repeat_disable;
+uniform sampler2D legacy_river : filter_nearest, repeat_disable;
 uniform float flow_time = 0.0;
 uniform int quality = 2;
 uniform bool river = true;
@@ -84,11 +85,29 @@ vec4 water(vec4 field, vec2 point, vec2 uv, vec2 texel) {
 void fragment() {
 	vec4 bed = texture(TEXTURE, UV);
 	vec4 field = texture(flow_map, UV);
+	vec2 point = floor(UV / TEXTURE_PIXEL_SIZE);
 	if (field.a > 0.005) {
-		vec4 surface = water(field, floor(UV / TEXTURE_PIXEL_SIZE), UV, TEXTURE_PIXEL_SIZE);
+		vec4 surface = water(field, point, UV, TEXTURE_PIXEL_SIZE);
 		float alpha = surface.a + bed.a * (1.0 - surface.a);
 		bed.rgb = (surface.rgb * surface.a + bed.rgb * bed.a * (1.0 - surface.a)) / max(alpha, 0.001);
 		bed.a = alpha;
+	}
+	if (river) {
+		float end_distance = min(point.y, (1.0 / TEXTURE_PIXEL_SIZE.y) - 1.0 - point.y);
+		if (end_distance < 76.0) {
+			// The original edge pixels already meet the adjacent basin.
+			vec2 banks = point.y < 288.0
+				? vec2(26.0, 124.0) + end_distance * vec2(0.54, 0.51)
+				: vec2(122.0, 223.0) - (end_distance + 1.0) * vec2(0.52, 0.61);
+			float across_bank = max(banks.x - point.x, point.x - banks.y);
+			float coverage = 1.0 - smoothstep(3.0, 13.0, across_bank);
+			float blend = coverage * (1.0 - smoothstep(0.0, 76.0, end_distance));
+			vec2 legacy_uv = (point + vec2(631.5, 0.5)) / vec2(1536.0, 576.0);
+			vec3 old = texture(legacy_river, legacy_uv).rgb;
+			float alpha = mix(bed.a, 1.0, blend);
+			bed.rgb = mix(bed.rgb * bed.a, old, blend) / max(alpha, 0.001);
+			bed.a = alpha;
+		}
 	}
 	COLOR = tint * bed;
 }

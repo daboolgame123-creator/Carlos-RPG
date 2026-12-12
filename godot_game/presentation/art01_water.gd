@@ -11,6 +11,7 @@ const SITES := {
 		preload("res://assets/art01_water/hollow_flow.png"), Vector2(72, 57)],
 }
 const RIVER_REFLECTIONS = preload("res://assets/art01_water/river_effects.png")
+const LEGACY_RIVER = preload("res://assets/regions/forest.png")
 
 var surface: Sprite2D
 var material_water: ShaderMaterial
@@ -31,7 +32,9 @@ func configure(site: StringName) -> void:
 	material_water.set_shader_parameter("flow_time", 0.0)
 	material_water.set_shader_parameter("ripple_origin", data[3])
 	material_water.set_shader_parameter("quality", profile)
-	if is_river: material_water.set_shader_parameter("reflections", RIVER_REFLECTIONS)
+	if is_river:
+		material_water.set_shader_parameter("reflections", RIVER_REFLECTIONS)
+		material_water.set_shader_parameter("legacy_river", LEGACY_RIVER)
 	surface = Sprite2D.new()
 	surface.texture = data[1]
 	surface.centered = false

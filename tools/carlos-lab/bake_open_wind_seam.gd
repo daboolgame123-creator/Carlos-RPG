@@ -11,6 +11,11 @@ const EAST_WIDTH := 144
 
 class WindLayers:
 	extends "res://world/wind_plateau_design.gd"
+	var omit_trees := false
+	var tree_ink: Image
+	var tree_ground: Image
+	var tree_atlas: Image
+	var tree_feet: Array[Vector2i] = []
 	var substrate: Image
 	var terrain: Image
 	var sealed: Image
@@ -28,6 +33,30 @@ class WindLayers:
 	func paint() -> void:
 		super.paint()
 		sealed=image().duplicate()
+	func _wind_tree(base: Vector2i) -> void:
+		if not omit_trees:
+			super._wind_tree(base)
+			return
+		var foot := base + Vector2i(0, -4)
+		if tree_ink == null:
+			tree_ink = Image.create_empty(1536, 576, false, Image.FORMAT_RGBA8)
+			tree_atlas = Image.create_empty(768, 300, false, Image.FORMAT_RGBA8)
+		tree_ink.fill(Color.TRANSPARENT)
+		tree_ground = _paint
+		_paint = tree_ink
+		super._wind_tree(base)
+		_paint = tree_ground
+		tree_ground = null
+		var cell := Vector2i(tree_feet.size() % 8, tree_feet.size() / 8) * Vector2i(96, 100)
+		tree_atlas.blit_rect(tree_ink, Rect2i(foot - Vector2i(48, 93), Vector2i(96, 100)), cell)
+		tree_feet.append(foot)
+	func _ellipse(center: Vector2i, radius: Vector2i, color: Color) -> void:
+		if tree_ground == null:
+			super._ellipse(center, radius, color)
+			return
+		_paint = tree_ground
+		super._ellipse(center, radius, color)
+		_paint = tree_ink
 
 class WillowLayers:
 	extends "res://world/region_design.gd"
@@ -36,7 +65,18 @@ class WillowLayers:
 	var prewall: Image
 	var capture_north_canopies:=false
 	var north_canopy: Image
+	var omit_trees := false
+	var tree_ink: Image
+	var tree_feet: Array[Vector2i] = []
+	var willow_feet: Array[Vector2i] = []
 	func _tree(base: Vector2i,pine: bool) -> void:
+		if omit_trees:
+			tree_feet.append(base + Vector2i(0, -3))
+			var terrain_ink := _paint
+			_paint = _tree_canvas()
+			super._tree(base,pine)
+			_paint = terrain_ink
+			return
 		# Forest pines can be 56px tall and their northernmost pixels
 		# were previously clipped at y=0. Replay the identical tree
 		# on a transparent translated canvas to recover those pixels.
@@ -57,6 +97,19 @@ class WillowLayers:
 			_paint=original
 			_rng.state=state
 		super._tree(base,pine)
+	func _willow(base: Vector2i) -> void:
+		if not omit_trees:
+			super._willow(base)
+			return
+		willow_feet.append(base + Vector2i(0, -3))
+		var terrain_ink := _paint
+		_paint = _tree_canvas()
+		super._willow(base)
+		_paint = terrain_ink
+	func _tree_canvas() -> Image:
+		if tree_ink == null:
+			tree_ink = Image.create_empty(1536, 576, false, Image.FORMAT_RGBA8)
+		return tree_ink
 	func _road_strip(points: Array[Vector2i],half_width: int) -> void:
 		if substrate==null: substrate=image().duplicate()
 		super._road_strip(points,half_width)
@@ -70,6 +123,33 @@ class WillowLayers:
 var broad:=FastNoiseLite.new()
 var grain:=FastNoiseLite.new()
 var stats: Dictionary={}
+var nature_output := ""
+
+func _write_region(region: String, design, recovery_polygon_index: int = -1) -> bool:
+	if nature_output.is_empty():
+		return super._write_region(region, design, recovery_polygon_index)
+	var id := region.to_lower()
+	var original := Image.load_from_file(ProjectSettings.globalize_path("res://assets/regions/%s.png" % id))
+	var stripped: Image = design.image()
+	var patch := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
+	for y in H:
+		for x in W:
+			var pixel := stripped.get_pixel(x, y)
+			if pixel != original.get_pixel(x, y):
+				patch.set_pixel(x, y, pixel)
+	if patch.save_png(nature_output.path_join(id + "_ground.png")) != OK:
+		return false
+	if design is WindLayers and design.tree_atlas.save_png(nature_output.path_join("wind_crowns.png")) != OK:
+		return false
+	var file := FileAccess.open(nature_output.path_join(id + "_feet.txt"), FileAccess.WRITE)
+	if file == null:
+		return false
+	for foot: Vector2i in design.tree_feet:
+		file.store_line("%d,%d" % [foot.x, foot.y])
+	if design is WillowLayers:
+		for foot: Vector2i in design.willow_feet:
+			file.store_line("%d,%d,willow" % [foot.x, foot.y])
+	return true
 
 func open_side(design, x: int) -> bool:
 	var expected: Array[Rect2i]=[Rect2i(x,8,8,264),Rect2i(x,340,8,228)]
@@ -379,7 +459,7 @@ func river_land_art(first,second,forest,north: bool,portal: int,label: String) -
 					var blend:=1.0-smoothstep(8.0,float(width),float(d))
 					out.set_pixelv(p,source.lerp(river_material(x,signed_depth,portal,north),blend))
 				if out.get_pixelv(p)!=original: changed+=1
-	if north and canopy_pixels==0:
+	if north and canopy_pixels==0 and nature_output.is_empty():
 		push_error("Expected original clipped pine canopy was not recovered")
 		return false
 	if water_edge<90:
@@ -485,6 +565,7 @@ func clean_central_junction(wind,willow,oak,forest) -> bool:
 
 func finish_river_joins(wind,willow,oak,forest) -> bool:
 	var hollow:=WillowLayers.new()
+	hollow.omit_trees = not nature_output.is_empty()
 	hollow.paint_hollow()
 	# Each pair is the original two split wall rectangles at a known road.
 	if not remove_horizontal(willow,H-8,900) or not remove_horizontal(forest,0,900):
@@ -519,7 +600,8 @@ func finish_river_joins(wind,willow,oak,forest) -> bool:
 
 func extend_safe_land_joins(wind,oak,willow) -> bool:
 	var forest:=WillowLayers.new()
-	forest.capture_north_canopies="--candidate-five-seams" in OS.get_cmdline_user_args()
+	forest.omit_trees = not nature_output.is_empty()
+	forest.capture_north_canopies=not forest.omit_trees and "--candidate-five-seams" in OS.get_cmdline_user_args()
 	forest.paint_forest()
 	# Remove exactly the recorded two segments from each side.
 	if not remove_horizontal(wind,H-8,700) or not remove_horizontal(oak,0,700):
@@ -552,6 +634,12 @@ func _initialize() -> void:
 		push_error("Explicit disposable candidate flag required")
 		quit(2)
 		return
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--art02-ground="):
+			nature_output = arg.trim_prefix("--art02-ground=")
+			if not nature_output.is_absolute_path() or DirAccess.make_dir_recursive_absolute(nature_output) != OK:
+				quit(2)
+				return
 	broad.seed=771029
 	broad.frequency=0.016
 	broad.fractal_octaves=3
@@ -559,10 +647,13 @@ func _initialize() -> void:
 	grain.frequency=0.11
 	grain.fractal_octaves=2
 	var oak:=WillowLayers.new()
+	oak.omit_trees = not nature_output.is_empty()
 	oak.paint_oak(true)
 	var willow:=WillowLayers.new()
+	willow.omit_trees = oak.omit_trees
 	willow.paint_willow(true)
 	var wind:=WindLayers.new()
+	wind.omit_trees = oak.omit_trees
 	wind.paint_connected(oak.image(),willow.image())
 	var original_wind: int=wind.solids.size()
 	var original_willow: int=willow.solids.size()

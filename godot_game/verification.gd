@@ -16,7 +16,7 @@ func run(game: Node) -> void:
 	_game.economy.people[&"hazem"].copper += 7
 	_game.economy.sites[&"mine"].copper -= 7
 	_expect(ProjectSettings.get_setting("application/config/use_custom_user_dir", false)
-		and ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG-ART01-Water-Review",
+		and ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG-ART02-Nature-Review",
 		"player data directory is not configured independently")
 	_economy()
 	await _movement()

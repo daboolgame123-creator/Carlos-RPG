@@ -14,7 +14,8 @@ func expect(ok: bool, label: String) -> void:
 
 func _run() -> void:
 	var project_namespace := str(ProjectSettings.get_setting("application/config/custom_user_dir_name"))
-	expect(project_namespace == "CarlosRPG-ART01-Water-Review", "review has its own project namespace")
+	expect(project_namespace in ["CarlosRPG-ART01-Water-Review", "CarlosRPG-ART02-Nature-Review"],
+		"review has its own project namespace")
 	var river := Water.new()
 	root.add_child(river)
 	river.configure(&"river")

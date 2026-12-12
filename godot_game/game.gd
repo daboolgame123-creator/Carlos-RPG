@@ -107,7 +107,7 @@ const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
 const WaterArt = preload("res://presentation/art01_water.gd")
-const SliceLandscape = preload("res://presentation/slice_landscape_detail.gd")
+const NatureArt = preload("res://presentation/art02_nature.gd")
 const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
 const SliceAudio = preload("res://presentation/p8d_slice_audio.gd")
 const SliceAmbiance = preload("res://presentation/p8d_ambiance.gd")
@@ -151,6 +151,8 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
+var _nature_art: Dictionary = {}
+var _breeze_time := 0.0
 var _hollow_water: Node2D
 var _light := CanvasModulate.new()
 var _cave_canvas := CanvasLayer.new()
@@ -1354,7 +1356,6 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
-	if id in [&"oak", &"wind"]: SliceLandscape.mount(id, stream.loaded[id])
 	if hero_kit.enabled and P8SliceLandmark.BY_REGION.has(id) and not _slice_props.has(id):
 		var prop := P8SliceLandmark.new()
 		prop.position = P8SliceLandmark.BY_REGION[id].position
@@ -1363,8 +1364,14 @@ func _region_activated(id: StringName) -> void:
 		_slice_props[id] = prop
 	if id==&"forest":
 		_p8_bridge_art = P8BridgeArt.new()
-		_p8_bridge_art.configure(stream.loaded[id],_actors)
+		_p8_bridge_art.configure(stream.loaded[id],_actors,true)
 		_set_slice_quality(_slice_quality)
+	if NatureArt.GROUND.has(id):
+		var terrain: Node2D = stream.loaded[id]
+		var plants := NatureArt.new()
+		plants.configure(id, terrain, _actors)
+		plants.set_quality(_slice_quality)
+		_nature_art[id] = plants
 	if id == &"hollow":
 		_hollow_water = WaterArt.new()
 		stream.loaded[id].add_child(_hollow_water)
@@ -1383,6 +1390,8 @@ func _region_activated(id: StringName) -> void:
 
 func _set_slice_quality(value: int) -> void:
 	_slice_quality=SliceQuality.normalize(value)
+	for plants in _nature_art.values():
+		plants.set_quality(_slice_quality)
 	if is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.set_decorative_profile(_slice_quality)
 	if is_instance_valid(_hollow_water):
@@ -1391,9 +1400,16 @@ func _set_slice_quality(value: int) -> void:
 
 func _update_p8_review_presentation(delta: float) -> void:
 	var canopy := 0.0
+	var observer: Vector2 = player.global_position
+	_breeze_time += clampf(delta, 0.0, 0.1)
+	RenderingServer.global_shader_parameter_set(&"art02_breeze",
+		Vector4(_breeze_time, _slice_quality, observer.x, observer.y))
+	var subjects := P8BridgeArt.sample_subjects(_actors, player)
 	if is_instance_valid(_p8_bridge_art):
-		_p8_bridge_art.update_art(player,clock.daylight(),delta)
+		_p8_bridge_art.update_art(player,clock.daylight(),delta,subjects)
 		canopy = _p8_bridge_art.player_cover(player)
+	for plants in _nature_art.values():
+		canopy = maxf(canopy, plants.update_cover(player, subjects, delta))
 	if is_instance_valid(_hollow_water):
 		_hollow_water.advance(player.global_position,clock.daylight(),delta)
 	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
@@ -1401,6 +1417,11 @@ func _update_p8_review_presentation(delta: float) -> void:
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
 
 func _region_deactivated(id: StringName) -> void:
+	if _nature_art.has(id):
+		var plants: Node2D = _nature_art[id]
+		_actors.remove_child(plants)
+		plants.queue_free()
+		_nature_art.erase(id)
 	if _slice_props.has(id):
 		var prop: Node2D = _slice_props[id]
 		_actors.remove_child(prop)

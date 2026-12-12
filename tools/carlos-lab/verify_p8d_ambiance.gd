@@ -93,8 +93,7 @@ func _run() -> void:
 		lamp_energy.append(bridge.lights[0].energy)
 		canopy.append(bridge.player_cover(actor))
 		check(bridge.river.surface.visible and bridge.river.profile == profile,"water shown at tier %d"%profile)
-		check((float(bridge.covers[0].ink.get_shader_parameter("breeze_time"))>0.0)==(profile==2),
-			"breeze animation activation tier %d"%profile)
+		check(bridge.decorative_motion == (profile > 0), "decorative motion policy tier %d"%profile)
 		check(not bridge.lights[0].shadow_enabled and actors.y_sort_enabled,"quality cannot change shadow policy or Y-sort")
 	check(durations[0]>0.0 and durations[1]>durations[0] and durations[2]>durations[1],"water moves on all three profiles")
 	check(lamp_energy[0]>0.0 and lamp_energy[0]==lamp_energy[1] and lamp_energy[1]==lamp_energy[2],"lamps independent of profile")

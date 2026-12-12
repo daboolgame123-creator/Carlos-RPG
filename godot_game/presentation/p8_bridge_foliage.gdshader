@@ -1,15 +1,16 @@
 shader_type canvas_item;
-// P5D spatial fade stays upper-cover-only. Integer UV movement carries
-// the canopy in a light breeze; trunk and foot remain fixed.
+#include "res://presentation/art02_wind.gdshaderinc"
+
 varying vec2 local_point;
 varying vec4 tint;
+varying float broad_wind;
+varying float detail_wind;
 uniform vec4 fade_area;
 uniform vec4 subject0;
 uniform vec4 subject1;
 uniform vec4 subject2;
 uniform vec4 subject3;
-uniform float breeze_seed = 0.0;
-uniform float breeze_time = 0.0;
+uniform vec3 wind_shape = vec3(28.0, 67.0, 1.45);
 float subject_mask(vec4 subject) {
 	vec2 radii = vec2(max(subject.w, 1.0), max(subject.w * 1.35, 1.0));
 	float d = length((local_point - subject.xy) / radii);
@@ -18,10 +19,20 @@ float subject_mask(vec4 subject) {
 void vertex() {
 	local_point = VERTEX;
 	tint = COLOR;
+	broad_wind = gust(MODEL_MATRIX[3].xy);
+	float phase = dot(MODEL_MATRIX[3].xy, vec2(0.029, 0.034));
+	detail_wind = sin(art02_breeze.x * 2.27 + phase);
 }
 void fragment() {
-	float up = 1.0 - smoothstep(-62.0, -26.0, local_point.y);
-	float movement = round(sin(breeze_time * 1.16 + breeze_seed) * up * 1.22);
+	float movement = 0.0;
+	if (art02_breeze.y > 0.0) {
+		float tip = smoothstep(wind_shape.x, wind_shape.y, -local_point.y);
+		float breeze = broad_wind * wind_shape.z * (art02_breeze.y > 1.0 ? 1.0 : 0.64);
+		if (art02_breeze.y > 1.0) {
+			breeze += detail_wind * 0.32 * sin(local_point.y * 0.18 + local_point.x * 0.11);
+		}
+		movement = round(breeze * tip);
+	}
 	vec2 source = UV - vec2(movement * TEXTURE_PIXEL_SIZE.x, 0.0);
 	vec4 texel = texture(TEXTURE, source);
 	if (local_point.x >= fade_area.x && local_point.x < fade_area.z &&

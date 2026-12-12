@@ -1,0 +1,688 @@
+{
+  "base": {
+    "forest": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            2098.0,
+            389.0
+          ],
+          "region": "forest",
+          "sha256": "6a4f9be2b564a0edd3382189cd76425367331031937285dd2432cbf2d540cb53"
+        },
+        "quality-1": {
+          "position": [
+            2098.0,
+            389.0
+          ],
+          "region": "forest",
+          "sha256": "3b2c145de07362c7546e12e5b83ba4bd573e72a9e85431f5caa4feaeb0109175"
+        },
+        "quality-2": {
+          "position": [
+            2098.0,
+            389.0
+          ],
+          "region": "forest",
+          "sha256": "c9996ff517683a2485a6d562f65791745d5bf25be906498e28ca206b9d6488f0"
+        }
+      },
+      "site": "forest",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "village": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "a10183a2c4a811e27275bca63f36a6b46b37a1632e73c7d770c712b8c85c2f86"
+        },
+        "quality-1": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "ec1c5e2b14da527e816b22b62a8b28d7b756dcb69f3637281ce420e1190255b8"
+        },
+        "quality-2": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "876101cabdddf7da5af07e31c94fca5fd3db3168627de0d434e7201ba40c3414"
+        }
+      },
+      "site": "village",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "plateau": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            548.0,
+            -270.0
+          ],
+          "region": "wind",
+          "sha256": "de18f7564cde9343c3f4508163a46489e83c31c96057e4d5c20b56f8daa46266"
+        },
+        "quality-1": {
+          "position": [
+            548.0,
+            -270.0
+          ],
+          "region": "wind",
+          "sha256": "1c636d8f8b496e0af09b20c89e49059fa2bb41d6ae938e7ad5935336e2eecaec"
+        },
+        "quality-2": {
+          "position": [
+            548.0,
+            -270.0
+          ],
+          "region": "wind",
+          "sha256": "e92d4f5f08e618ef2be8fc7c5054668ee78f4cf82079118f95886e990f505eb9"
+        }
+      },
+      "site": "plateau",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "hollow": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            2428.0,
+            921.0
+          ],
+          "region": "hollow",
+          "sha256": "e17c10e93871279c2bed5c0e8dc9eee457f25035015aac823ac682e8dad3346f"
+        },
+        "quality-1": {
+          "position": [
+            2428.0,
+            921.0
+          ],
+          "region": "hollow",
+          "sha256": "53c1a99d8740a7bb5bc08fa8de8163106bd5feac75bc563bc779d44a9a3a0eb6"
+        },
+        "quality-2": {
+          "position": [
+            2428.0,
+            921.0
+          ],
+          "region": "hollow",
+          "sha256": "f23835cdbfb8f37d466f240f39bb84025d3123124467655e6c5b1160493a6621"
+        }
+      },
+      "site": "hollow",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "north": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "01-approach": {
+          "position": [
+            2436.0,
+            90.0
+          ],
+          "region": "forest",
+          "sha256": "1cb204cd7c7951ebee5986b8da268168b2bb9e98c4282e72f1347b93dc142cc7"
+        },
+        "02-arrival": {
+          "position": [
+            2436.0,
+            -131.400115966797
+          ],
+          "region": "willow",
+          "sha256": "b8cb44660c73b8827a7900997fea9c76275ed4845ea147d918b1461989d89200"
+        },
+        "walk-021": {
+          "position": [
+            2436.0,
+            50.3999633789063
+          ],
+          "region": "forest",
+          "sha256": "797d156e485b1aa71590b6a5df9553f806ed4bfdee94ad19aa82ce9040b10102"
+        },
+        "walk-041": {
+          "position": [
+            2436.0,
+            14.399977684021
+          ],
+          "region": "forest",
+          "sha256": "fd93f04c56aacddb6271f43905c637188775873ba46c3b751c469c6593890c15"
+        },
+        "walk-060": {
+          "position": [
+            2436.0,
+            -19.8000221252441
+          ],
+          "region": "willow",
+          "sha256": "9869a3aaf362cedfdadd6045d2058cd62fbaff9fb8f1bc3bf5f5d72060d897b2"
+        },
+        "walk-081": {
+          "position": [
+            2436.0,
+            -57.6000061035156
+          ],
+          "region": "willow",
+          "sha256": "a1180e352b5cb97b883c44efb3b076f55b9bb19907892a17a2ddbeac32959f5b"
+        }
+      },
+      "site": "north",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "south": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "01-approach": {
+          "position": [
+            2036.0,
+            499.0
+          ],
+          "region": "forest",
+          "sha256": "e45f35c083d3096e97b02bd523845b7a710808cb983846ab168cca8761c697fe"
+        },
+        "02-arrival": {
+          "position": [
+            2036.0,
+            711.398559570313
+          ],
+          "region": "hollow",
+          "sha256": "f127190fcec4594e4d062971e956459bea62fef88ce6d8b63e4eb1decf3363e6"
+        },
+        "walk-021": {
+          "position": [
+            2036.0,
+            538.599731445313
+          ],
+          "region": "forest",
+          "sha256": "d0882b44572272963f75d736b984a103d56c733a44cfe98306318394c0a59546"
+        },
+        "walk-041": {
+          "position": [
+            2036.0,
+            574.599487304688
+          ],
+          "region": "forest",
+          "sha256": "df65670985d3ebe76f17c33ff8fe337a6841aaa67d0ce61a5dc73204b1b2b197"
+        },
+        "walk-060": {
+          "position": [
+            2036.0,
+            608.799255371094
+          ],
+          "region": "hollow",
+          "sha256": "fb12259d209226b9280ddaec0b3030ab5522f3da51457d69118624032526746e"
+        },
+        "walk-081": {
+          "position": [
+            2036.0,
+            646.598999023438
+          ],
+          "region": "hollow",
+          "sha256": "1712f96e3836b002c1afe6ed8a3a20cd0fce62cd8e3c543a9f70aa8f13ae3348"
+        }
+      },
+      "site": "south",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "cover": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "attack-11": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "536b10e0aaeb3393c6b0430496564767102964f32732797643f85a0b1d762c99"
+        },
+        "attack-23": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "b461923353db491fc769b6b5d150f4008a10e65b80103bde12921b8fe26a1a10"
+        },
+        "behind-11": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "8cf2d8d1ff321581905936ad157a644dfb23fb9f7544dfabac873db00fc36c49"
+        },
+        "behind-23": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "168eb73d065dee07f97a1e21dbdecfa81d49d6399e9c43e6bdb00bd7d6caf436"
+        }
+      },
+      "site": "cover",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  },
+  "final": {
+    "forest": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            2098.0,
+            389.0
+          ],
+          "region": "forest",
+          "sha256": "e4b8600aef67e0714f52d60a75e669bb8fdb14ac4f8bbc1ba7059e04667e3869"
+        },
+        "quality-1": {
+          "position": [
+            2098.0,
+            389.0
+          ],
+          "region": "forest",
+          "sha256": "01dedd617d6e2dd2e2a1ef06cec386cff56fcd4e5f7ac5e05a547f492082d087"
+        },
+        "quality-2": {
+          "position": [
+            2098.0,
+            389.0
+          ],
+          "region": "forest",
+          "sha256": "b5f5378318deb2968a337883f0c184447a5bf63bb42eb8c0cc540f639ae854ed"
+        }
+      },
+      "site": "forest",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "village": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "19edaaeded81fb9f70239577807473003538ec39ac474145f3c6f70d9f197391"
+        },
+        "quality-1": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "1b9ea7eb308310755014b0022b712ac04163fb63971c9fb088cafd0e840a9c7b"
+        },
+        "quality-2": {
+          "position": [
+            377.0,
+            327.0
+          ],
+          "region": "oak",
+          "sha256": "81270853273790e9539b957004eccc4a3e18accba9caab29ccf7e34f1f47c07f"
+        }
+      },
+      "site": "village",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "plateau": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            548.0,
+            -270.0
+          ],
+          "region": "wind",
+          "sha256": "5d274f05aba82173b50b05ea51ab9da0cd97700e439fcca1974d0ce995cb163d"
+        },
+        "quality-1": {
+          "position": [
+            548.0,
+            -270.0
+          ],
+          "region": "wind",
+          "sha256": "31b4ba33e8ed60eb953055fa61a89243d1388fd3a474a20ed42edd768cf2c5b7"
+        },
+        "quality-2": {
+          "position": [
+            548.0,
+            -270.0
+          ],
+          "region": "wind",
+          "sha256": "fad51d541682c72b2384862b63b8c5d3ebd630d8640cb4fd7facc86aab9f67d5"
+        }
+      },
+      "site": "plateau",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "hollow": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "quality-0": {
+          "position": [
+            2428.0,
+            921.0
+          ],
+          "region": "hollow",
+          "sha256": "2cbd8480da6865a8e145966257b8d0d0e18ba854b6748586792358e7f12f26b5"
+        },
+        "quality-1": {
+          "position": [
+            2428.0,
+            921.0
+          ],
+          "region": "hollow",
+          "sha256": "5bb0c61ec628da5b5834591a77e4423c6fd9d7bb4c7eb81ca9a0c623d7d90abe"
+        },
+        "quality-2": {
+          "position": [
+            2428.0,
+            921.0
+          ],
+          "region": "hollow",
+          "sha256": "0107e1ab678ff9d9cfaf0a8c8de114f22685a1e0c913d2019b08d28581dcc9e9"
+        }
+      },
+      "site": "hollow",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "north": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "01-approach": {
+          "position": [
+            2436.0,
+            90.0
+          ],
+          "region": "forest",
+          "sha256": "63cda13e0fecc7ce9d300583b5603712b525c041a20dce5da5b810aed03839f0"
+        },
+        "02-arrival": {
+          "position": [
+            2436.0,
+            -131.400115966797
+          ],
+          "region": "willow",
+          "sha256": "4be079ab9e8d3f5858b815c104e9c23b57e333d61c7c7fe28bc3d8cbca8a6630"
+        },
+        "walk-021": {
+          "position": [
+            2436.0,
+            50.3999633789063
+          ],
+          "region": "forest",
+          "sha256": "4207ab5f330f9c1afc4c339d70507d2ab620956a9ada1b08c483738819d8e35e"
+        },
+        "walk-041": {
+          "position": [
+            2436.0,
+            14.399977684021
+          ],
+          "region": "forest",
+          "sha256": "dfbbdd434e94aa7e3dc491dda0dbbe634988e28b1e250e2ec7b5a47a1c43c97f"
+        },
+        "walk-060": {
+          "position": [
+            2436.0,
+            -19.8000221252441
+          ],
+          "region": "willow",
+          "sha256": "d2fbdd5a3cadf4c5554960f2e84fd368f257e73ab1b074892ced8091c698fda7"
+        },
+        "walk-081": {
+          "position": [
+            2436.0,
+            -57.6000061035156
+          ],
+          "region": "willow",
+          "sha256": "58a3c045491314e69557060e642ed24a6704d0899912f730de72f4a482de2e0c"
+        }
+      },
+      "site": "north",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "south": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "01-approach": {
+          "position": [
+            2036.0,
+            499.0
+          ],
+          "region": "forest",
+          "sha256": "f05080bc71170a1c30fc7748792ab59320b5a22f4824e91252a30807f31b1a42"
+        },
+        "02-arrival": {
+          "position": [
+            2036.0,
+            711.398559570313
+          ],
+          "region": "hollow",
+          "sha256": "9e188f130a7aea05a4a0cc6f06e85e7a9b2e19a92043dc6a2081543ea94efe68"
+        },
+        "walk-021": {
+          "position": [
+            2036.0,
+            538.599731445313
+          ],
+          "region": "forest",
+          "sha256": "af75cd4f729317892fec36be36f4e026472d993f13900ea9c2228acb8b934d76"
+        },
+        "walk-041": {
+          "position": [
+            2036.0,
+            574.599487304688
+          ],
+          "region": "forest",
+          "sha256": "d5290545e7c94817d70422617a35bfd5f75875dea1efcddbdae3196ae9916767"
+        },
+        "walk-060": {
+          "position": [
+            2036.0,
+            608.799255371094
+          ],
+          "region": "hollow",
+          "sha256": "9cca3c7aaf00d01ca942291a7191f44c53de888dace399adbbaa1a1762a0a03b"
+        },
+        "walk-081": {
+          "position": [
+            2036.0,
+            646.598999023438
+          ],
+          "region": "hollow",
+          "sha256": "102fa7f50bfb94b01ffb7adb5bbeec588eb77c3ddc13e7d99ebff36867806494"
+        }
+      },
+      "site": "south",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "cover": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "attack-11": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "fa3814456679145a3ca919977fe4a775e0d47551ffa556bc6140599b9dbb1457"
+        },
+        "attack-23": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "9c0e35e84715c03dea4d1978e09ebcf1aaf8002e86393ac977c1c858d55d00b8"
+        },
+        "behind-11": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "83ed2c2a9acf0bcadde652376347084b57dac065cd4e56bc50e7de094bc9ee58"
+        },
+        "behind-23": {
+          "position": [
+            1755.0,
+            133.0
+          ],
+          "region": "forest",
+          "sha256": "113e4f7fe474ca652f97a9aeaab53cc0bf1a8a53df71bccb367026e130c82d83"
+        }
+      },
+      "site": "cover",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    "grass": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "driver": "opengl3_angle",
+      "mode": "capture",
+      "samples": [],
+      "shots": {
+        "grass-away": {
+          "position": [
+            382.726776123047,
+            345.636627197266
+          ],
+          "region": "oak",
+          "sha256": "36bf36f3cf99e6570ec241fd81a6cea32dccc89e086244699417448a37559c84"
+        },
+        "grass-low": {
+          "position": [
+            382.726776123047,
+            345.636627197266
+          ],
+          "region": "oak",
+          "sha256": "5dba25e702d14cdd9d1c563f9cf00a9bfbb160d6fa2ca1ca76c199cf9b6deb9b"
+        },
+        "grass-near": {
+          "position": [
+            382.726776123047,
+            345.636627197266
+          ],
+          "region": "oak",
+          "sha256": "cc372c9d0c35d57404b37ba3ab9b608254115eafd3fafc2e47df43454fd064a6"
+        }
+      },
+      "site": "grass",
+      "style": "native",
+      "viewport": [
+        1280,
+        720
+      ]
+    }
+  }
+}

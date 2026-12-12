@@ -12,6 +12,8 @@ const MAX_REDUCTION:=0.70
 var fade_region:=Rect2()
 var sprite: Sprite2D
 var ink: ShaderMaterial
+var idle_ink: ShaderMaterial
+var _idle_static := false
 var slots: Dictionary={}
 
 func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2) -> void:
@@ -30,6 +32,11 @@ func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2) -
 	_publish()
 
 func _publish() -> void:
+	if idle_ink != null:
+		if slots.is_empty():
+			sprite.material = null if _idle_static else idle_ink
+			return
+		sprite.material = ink
 	var keys:=slots.keys()
 	keys.sort()
 	for i in range(MAX_SUBJECTS):
@@ -39,12 +46,18 @@ func _publish() -> void:
 			value=Vector4(slot.center.x,slot.center.y,slot.weight,slot.radius)
 		ink.set_shader_parameter("subject"+str(i),value)
 
+func set_idle_static(value: bool) -> void:
+	_idle_static = value
+	if idle_ink != null and slots.is_empty():
+		sprite.material = null if value else idle_ink
+
 func advance_subjects(subjects: Array,delta: float) -> void:
 	if ink==null: return
 	var candidates: Array[Dictionary]=[]
+	var inverse := global_transform.affine_inverse()
 	for subject: Dictionary in subjects:
-		var foot: Vector2=to_local(subject.foot)
-		var center: Vector2=to_local(subject.center)
+		var foot: Vector2=inverse * Vector2(subject.foot)
+		var center: Vector2=inverse * Vector2(subject.center)
 		var radius:=float(subject.radius)
 		if not foot.is_finite() or not center.is_finite() or not is_finite(radius) or radius<=0.0: continue
 		# Same foot-space ordering as the shared Y-sort root. Equal/forward

@@ -32,10 +32,9 @@ var spring: Node2D
 var decorative_motion := true
 var decorative_profile := 2
 var arch_cover: Node2D
-var art_time := 0.0
 var accumulating := false
 
-func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
+func configure(terrain: Node2D, sorted_actors: Node2D, baked_floor := false) -> void:
 	assert(terrain != null and sorted_actors.y_sort_enabled)
 	ground = Node2D.new()
 	ground.name = "P8BridgeFloor"
@@ -44,13 +43,20 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 	name = "P8BridgeArt"
 	position = sorted_actors.to_local(terrain.global_position)
 	y_sort_enabled = true
-	_add_floor(FLOOR, null)
+	if not baked_floor:
+		_add_floor(FLOOR, null)
 	river = Water.new()
 	ground.add_child(river)
 	river.configure(&"river")
 	spring = Water.new()
 	ground.add_child(spring)
 	spring.configure(&"spring")
+	var idle_materials: Array[ShaderMaterial] = []
+	for shape in [Vector3(28, 59, 1.45), Vector3(28, 70, 1.7)]:
+		var idle := ShaderMaterial.new()
+		idle.shader = FOLIAGE
+		idle.set_shader_parameter("wind_shape", shape)
+		idle_materials.append(idle)
 	for index in range(TREES.size()):
 		var foot: Vector2 = TREES[index]
 		var alder := (index % 3 != 1)
@@ -68,7 +74,9 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		cover.sprite.self_modulate = Color("#c1c5aa").lerp(Color("#fff3d9"),absf(cos(coord_seed(foot))))
 		cover.ink.shader = FOLIAGE
 		cover.ink.set_shader_parameter("fade_area",Vector4(area.position.x,area.position.y,area.end.x,area.end.y))
-		cover.ink.set_shader_parameter("breeze_seed",coord_seed(foot))
+		cover.ink.set_shader_parameter("wind_shape",Vector3(28, pivot.y - 7, 1.45 if alder else 1.7))
+		cover.idle_ink = idle_materials[0 if alder else 1]
+		cover.sprite.material = cover.idle_ink
 		cover.advance_subjects([],0.0)
 		covers.append(cover)
 	for foot in ROCKS:
@@ -108,7 +116,7 @@ func _add_floor(tex: Texture2D, mat: ShaderMaterial) -> Sprite2D:
 func coord_seed(foot: Vector2) -> float:
 	return fposmod(foot.x*0.17+foot.y*0.11,TAU)
 
-func sample_subjects(actors: Node2D, observer: Node2D) -> Array[Dictionary]:
+static func sample_subjects(actors: Node2D, observer: Node2D) -> Array[Dictionary]:
 	var subjects: Array[Dictionary] = []
 	for actor in actors.get_children():
 		if not (actor is CharacterBody2D) or not actor.visible: continue
@@ -118,7 +126,7 @@ func sample_subjects(actors: Node2D, observer: Node2D) -> Array[Dictionary]:
 			"center":foot-Vector2(0,16),"radius":20.0})
 	return subjects
 
-func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
+func update_art(observer: Node2D, light_phase: Color, delta: float, nearby_subjects = null) -> void:
 	river.advance(observer.global_position, light_phase, delta)
 	spring.advance(observer.global_position, light_phase, delta)
 	# Limit processing to the local camera band; the exact test art remains
@@ -126,17 +134,13 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 	var local := to_local(observer.global_position)
 	if not PATCH.grow(350.0).has_point(local): return
 	var approach := PATCH.grow(60.0).has_point(local)
-	var publish_breeze := false
-	if approach and decorative_motion:
-		art_time += clampf(delta,0.0,0.25)
-		# Foliage keeps its static outline and actor-specific occlusion.
-		publish_breeze = decorative_profile==2
 	for lamp in lights:
 		lamp.energy = (1.0-light_phase.r)*0.88
 	if not approach and not accumulating: return
 	accumulating = approach
 	var subjects: Array[Dictionary] = []
-	if approach: subjects = sample_subjects(get_parent(), observer)
+	if approach:
+		subjects = nearby_subjects if nearby_subjects != null else sample_subjects(get_parent(), observer)
 	for cover in covers:
 		# Trees outside the current view need no phase/uniform work. Never
 		# skip a cover with a pending fade, so re-entry has no stale opacity.
@@ -144,7 +148,6 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 		if absf(offset.x)>390 or absf(offset.y)>248:
 			if not cover.slots.is_empty(): cover.advance_subjects([],delta)
 			continue
-		if publish_breeze: cover.ink.set_shader_parameter("breeze_time",art_time)
 		cover.advance_subjects(subjects,delta)
 	if is_instance_valid(arch_cover) and (local.distance_squared_to(ARCH_FOOT)<170000.0 or not arch_cover.slots.is_empty()):
 		arch_cover.advance_subjects(subjects,delta)
@@ -165,9 +168,8 @@ func _apply_decorative_profile() -> void:
 	if is_instance_valid(river):
 		river.set_quality(decorative_profile)
 		spring.set_quality(decorative_profile)
-	if decorative_profile<2:
-		for cover in covers:
-			cover.ink.set_shader_parameter("breeze_time",0.0)
+	for cover in covers:
+		cover.set_idle_static(decorative_profile == 0)
 
 func player_cover(observer: Node2D) -> float:
 	var key := str(observer.get_instance_id())
