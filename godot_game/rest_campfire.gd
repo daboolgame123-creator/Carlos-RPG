@@ -3,6 +3,8 @@ extends Node2D
 ## interaction target, save fields, clock changes or resources to import.
 
 const FRAME_LENGTH := 0.12
+# Keep the flame next to the rest anchor, not on the arriving character.
+const VISUAL_OFFSET := Vector2(19, 0)
 const TOP: Array[Vector2] = [Vector2(-3, -14), Vector2(-1, -17), Vector2(3, -15), Vector2(1, -13)]
 static var _glow: GradientTexture2D
 var frame := 0
@@ -22,13 +24,13 @@ func _ready() -> void:
 		_glow.fill_from = Vector2(0.5, 0.5)
 		_glow.fill_to = Vector2(1.0, 0.5)
 	_light.texture = _glow
-	_light.position = Vector2(0, -5)
+	_light.position = VISUAL_OFFSET+Vector2(0, -5)
 	_light.color = Color("#ffac63")
 	_light.energy = 0.34
 	_light.shadow_enabled = false
 	add_child(_light)
 	var visibility := VisibleOnScreenNotifier2D.new()
-	visibility.rect = Rect2(-34, -38, 68, 64)
+	visibility.rect = Rect2(VISUAL_OFFSET+Vector2(-34, -38), Vector2(68, 64))
 	visibility.screen_entered.connect(set_process.bind(true))
 	visibility.screen_exited.connect(set_process.bind(false))
 	add_child(visibility)
@@ -44,6 +46,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	draw_set_transform(VISUAL_OFFSET)
 	draw_colored_polygon(PackedVector2Array([Vector2(-11, 0), Vector2(-7, -5),
 		Vector2(7, -5), Vector2(11, 0), Vector2(7, 4), Vector2(-7, 4)]), Color("#544940"))
 	for x in [-9, 6]:

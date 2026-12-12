@@ -21,6 +21,7 @@ const GOLD := Color("#f0d998")
 const TEXT := Color("#e6e9d1")
 const MUTED := Color("#bdc9af")
 const WORLD_TOAST_Y := 104
+const MODAL_TOAST_Y := 327
 const ORE := preload("res://assets/hud/iron.png")
 const AVATAR := preload("res://assets/hud/avatar.png")
 const SHOP := preload("res://assets/hud/shop.png")
@@ -82,6 +83,7 @@ var _hint: Label
 var _toast_card: Panel
 var _toast: Label
 var _toast_timer: Timer
+var _modal_toast:=false
 var _market: ColorRect
 var _market_title: Label
 var _market_item: Label
@@ -302,7 +304,7 @@ func open_market() -> void:
 
 func close_market() -> void:
 	_market.hide()
-	_toast_card.position.y = WORLD_TOAST_Y
+	_toast_card.position.y = MODAL_TOAST_Y if _modal_toast else WORLD_TOAST_Y
 	_hint_card.visible = not _hint.text.is_empty()
 
 
@@ -345,6 +347,8 @@ func show_performance(report: String) -> void:
 
 
 func set_modal_active(active: bool) -> void:
+	_modal_toast=active
+	if not _market.visible: _toast_card.position.y=MODAL_TOAST_Y if active else WORLD_TOAST_Y
 	if _chrome.visible == active:
 		_chrome.visible = not active
 	if active and _help_card.visible:

@@ -58,7 +58,7 @@ func run() -> void:
 	expect(first != fire.frame and fire._light.energy > 0.0, "fire changes frame and glow")
 	if rendered:
 		await RenderingServer.frame_post_draw
-		save_image("p7r-campfire.png")
+		await save_image("p7r-campfire.png")
 	n._pad_focus = true
 	pad(n, JOY_BUTTON_A)
 	await step(n, 1)
@@ -99,7 +99,7 @@ func run() -> void:
 	expect(buys == 6 and upgrades > 0 and buckler >= 0 and sword >= 0, "service lists sale stock and upgrades to owned weapons")
 	if rendered:
 		await RenderingServer.frame_post_draw
-		save_image("p7r-smith.png")
+		await save_image("p7r-smith.png")
 	var before: int = n.trade.player[&"copper"]
 	var till: int = n.economy.sites[&"smith"].copper
 	services._items.select(buckler)
@@ -164,10 +164,17 @@ func run() -> void:
 	if rendered:
 		map.fit_world()
 		await RenderingServer.frame_post_draw
-		save_image("p7r-atlas.png")
+		await save_image("p7r-atlas.png")
 	finish()
 
 func save_image(name: String) -> void:
+	if name in ["p7r-smith.png","p7r-atlas.png"]:
+		var n: Node=current_scene
+		n.hud.set_modal_active(true)
+		var box: Rect2=n.hud._toast_card.get_global_rect()
+		var panel: Control=n.atlas._map if name=="p7r-atlas.png" else n.livelihood._smith
+		expect(not box.intersects(panel.get_global_rect()),"notification does not cover "+name)
+		await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	var host:=OS.get_environment("CARLOS_P7R_CAPTURE")
 	var path: String="user://" + name if host.is_empty() else host.path_join(name)
