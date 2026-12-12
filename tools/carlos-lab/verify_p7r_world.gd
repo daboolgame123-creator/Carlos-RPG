@@ -146,12 +146,18 @@ func run() -> void:
 	var map = n.atlas._map
 	map.show_cells({})
 	var markers: Array[Rect2] = []
-	for region in map._regions:
-		var index: int = map._regions.find(region)
-		var size_px: Vector2 = map._label_lines[index].get_size()
-		var box: Rect2 = map._region_label_rect(region.bounds, size_px, markers)
-		expect(box.has_area() and Rect2(Vector2.ZERO, map.size).encloses(box), "known region %s has a complete label even under full fog" % region.id)
-		markers.append(box)
+	for place: Dictionary in map._places:
+		if map._known.has(place.id):
+			var marker: Vector2=map._from_world(place.position)
+			var radius:=12.0 if place.id==map._selected else 9.0
+			markers.append(Rect2(marker-Vector2.ONE*radius,Vector2.ONE*radius*2.0))
+	var player_mark: Vector2=map._from_world(map._player)
+	markers.append(Rect2(player_mark-Vector2(8,8),Vector2(16,16)))
+	for index in map._regions.size():
+		var region: Dictionary=map._regions[index]
+		var box: Rect2=map._choose_region_label(index,markers).box
+		expect(box.has_area() and Rect2(Vector2.ZERO, map.size).encloses(box), "complete %s label under full fog with actual markers" % region.id)
+		expect(not markers.any(func(mark: Rect2) -> bool: return mark.intersects(box)), "label avoids visible markers")
 	map.zoom_by(2.2)
 	var count := 0
 	var no_markers: Array[Rect2] = []

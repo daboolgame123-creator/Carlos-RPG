@@ -18,7 +18,9 @@ var _regions: Array = []
 var _places: Array = []
 var _known: Dictionary[StringName, bool] = {}
 var _label_lines: Array[TextLine] = []
+var _compact_label_lines: Array[TextLine] = []
 var _unknown_line := TextLine.new()
+var _compact_unknown_line := TextLine.new()
 var _grass: Array[PackedVector2Array] = []
 var _cells: Dictionary = {}
 var _progressive:=false
@@ -44,12 +46,15 @@ func configure(regions: Array, places: Array, font: Font) -> void:
 	_regions = regions
 	_places = places
 	_label_lines.clear()
+	_compact_label_lines.clear()
 	_grass.clear()
 	_unknown_line = _line("غير مستكشف", font)
+	_compact_unknown_line = _line("غير مستكشف", font, 10)
 	for region: Dictionary in _regions:
 		var bounds: Rect2 = region["bounds"]
 		_world = bounds if _label_lines.is_empty() else _world.merge(bounds)
 		_label_lines.append(_line(region["name"], font))
+		_compact_label_lines.append(_line(region["name"], font, 10))
 		var random := RandomNumberGenerator.new()
 		random.seed = 917 + _label_lines.size()
 		var dots := PackedVector2Array()
@@ -234,8 +239,9 @@ func _draw() -> void:
 	for index in _regions.size():
 		var region: Dictionary = _regions[index]
 		var known := _known.has(region["id"])
-		var line := _label_lines[index] if known else _unknown_line
-		var box := _region_label_rect(region.bounds, line.get_size(), reserved)
+		var choice := _choose_region_label(index, reserved)
+		var line: TextLine = choice.line
+		var box: Rect2 = choice.box
 		if not box.has_area(): continue
 		draw_rect(box, Color("#183129") if known else Color("#20322c"))
 		draw_rect(box, FRAME.darkened(0.35), false, 1.0)
@@ -244,11 +250,23 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), FRAME, false, 1.0)
 
 
-func _region_label_rect(bounds: Rect2, text_size: Vector2, reserved: Array[Rect2]) -> Rect2:
+func _choose_region_label(index: int, reserved: Array[Rect2]) -> Dictionary:
+	var region: Dictionary = _regions[index]
+	var known := _known.has(region.id)
+	var line := _label_lines[index] if known else _unknown_line
+	var box := _region_label_rect(region.bounds, line.get_size(), reserved)
+	if not box.has_area():
+		# Compact fallback keeps a complete name next to map/player markers.
+		line = _compact_label_lines[index] if known else _compact_unknown_line
+		box = _region_label_rect(region.bounds, line.get_size(), reserved, 6)
+	return {"line": line, "box": box}
+
+
+func _region_label_rect(bounds: Rect2, text_size: Vector2, reserved: Array[Rect2], padding := 10) -> Rect2:
 	var first := _from_world(bounds.position)
 	var last := _from_world(bounds.end)
 	var visible_bounds := Rect2(first, last-first).intersection(Rect2(Vector2.ONE, size-Vector2(2, 2)))
-	var padded := text_size.ceil()+Vector2(10, 4)
+	var padded := text_size.ceil()+Vector2(padding, 4)
 	if visible_bounds.size.x < padded.x+4 or visible_bounds.size.y < padded.y+4: return Rect2()
 	var x_min := visible_bounds.position.x+2.0
 	var x_max := visible_bounds.end.x-padded.x-2.0
@@ -304,8 +322,8 @@ func _paint_text(line: TextLine, origin: Vector2, color: Color) -> void:
 	line.draw(get_canvas_item(), (origin - Vector2(line.get_size().x * 0.5, 0)).round(), color)
 
 
-func _line(value: String, font: Font) -> TextLine:
+func _line(value: String, font: Font, pixels := 12) -> TextLine:
 	var line := TextLine.new()
 	line.direction = TextServer.DIRECTION_RTL
-	line.add_string(value, font, 12)
+	line.add_string(value, font, pixels)
 	return line
