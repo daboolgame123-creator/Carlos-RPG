@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: p8-slice-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   geography:
     runs-on: ubuntu-24.04
@@ -63,6 +63,31 @@ jobs:
           mkdir -p p8-evidence/geography
           run_gate verify_p5d_travel CARLOS_P5D_TRAVEL_GATE "--output=$PWD/p8-evidence/p5-travel"
           FIXED_FPS=120 run_gate verify_p8a_geography CARLOS_P8A_GEOGRAPHY "--output=$PWD/p8-evidence/geography"
+      - name: Capture P8B in the actual Godot world
+        shell: bash
+        env:
+          CARLOS_P8_ART_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          (cd godot_game/assets/p8_bridge && sha256sum --check SHA256SUMS.txt)
+          setup="$RUNNER_TEMP/carlos-p8/art-data"
+          export XDG_DATA_HOME="$setup"
+          mkdir -p "$setup" p8-evidence/art
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --resolution 1280x720 --quit-after 1800 --path godot_game --script res://presentation/p8_art_probe.gd -- --require-render --out "$PWD/p8-evidence/art" 2>&1 | tee p8-evidence/art.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/art.log
+          python - <<'PY_CHECK'
+          import hashlib, json
+          from pathlib import Path
+          root = Path('p8-evidence/art')
+          proof = json.loads((root / 'proof.json').read_text())
+          assert proof['rendered'] and not proof['failures'] and proof['passed'] == proof['checks'], proof
+          for name in ('bridge-day', 'bridge-day-flow-advanced', 'bridge-night', 'tree-behind', 'tree-front',
+                       'bridge-inherited-reference', 'bridge-east-seam', 'bridge-live-warning'):
+              image = root / (name + '.png')
+              assert image.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+              assert hashlib.sha256(image.read_bytes()).hexdigest() == proof['captures'][name]['sha256'], name
+          PY_CHECK
       - name: Capture actual rendered routes
         shell: bash
         env:

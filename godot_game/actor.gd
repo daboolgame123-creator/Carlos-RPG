@@ -4,6 +4,7 @@ signal motion_changed
 signal damaged(amount: int)
 signal combat_pose_changed
 
+const P8BridgeFigure = preload("res://presentation/p8_bridge_figure.gd")
 const DamageNumbers = preload("res://damage_numbers.gd")
 const HorseView = preload("res://horse_view.gd")
 const Pose = preload("res://combat_pose.gd")
@@ -14,6 +15,12 @@ var _hit_spark_view: Node2D
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
+var _bridge_figure := false
+
+func use_bridge_figure(value: bool) -> void:
+	if _bridge_figure==value: return
+	_bridge_figure=value
+	queue_redraw()
 # Developer flags are runtime-only and never part of snapshots.
 var test_no_death:=false
 var test_freeze_movement:=false
@@ -461,31 +468,36 @@ func _draw_person(pose: Dictionary = {}) -> void:
 	var cloth := hit_color(tint)
 	var face := hit_color(Color("#efbc89"))
 	var outline := Color("#222933")
-	_pix(-7, -24 - lift, 14, 20, outline)
-	_pix(-8, -16 - lift, 16, 7, outline)
-	_pix(-5, -30 - lift, 10, 13, outline)
-	_pix(-4, -29 - lift, 8, 4, Color("#493233"))
-	_pix(-4, -25 - lift, 8, 7, face)
-	_pix(-4, -17 - lift, 8, 10, cloth)
-	_pix(-7, -15 - lift, 3, 7, cloth.darkened(0.17))
-	if pose.is_empty() or (pose.action==Pose.IDLE and not pose.has("dagger_pair")):
-		_pix(4, -15 - lift, 3, 7, cloth.darkened(0.17))
-	_pix(-4, -16 - lift, 8, 2, light)
-	_pix(-4, -10 - lift, 8, 2, Color("#805a41"))
-	_pix(-5, -7, 4, 6 + phase, Color("#3c474f"))
-	_pix(1, -7, 4, 6 - phase, Color("#3c474f"))
-	_pix(-5, -2 + phase, 5, 2, outline)
-	_pix(1, -2 - phase, 5, 2, outline)
-	if facing.y < -0.55:
-		_pix(-4, -25 - lift, 8, 7, Color("#604049"))
+	var bridge_body := role==ROLE_PLAYER and not mounted and _bridge_figure
+	if bridge_body:
+		P8BridgeFigure.paint(self,phase,lift,cloth,face,outline,light,pose.is_empty() or (pose.action==Pose.IDLE and not pose.has("dagger_pair")))
 	else:
-		var eye := 2 if facing.x > 0.55 else -3
-		_pix(eye, -23 - lift, 1, 2, Color("#513540"))
-		if absf(facing.x) < 0.55:
-			_pix(2, -23 - lift, 1, 2, Color("#513540"))
+		_pix(-7, -24 - lift, 14, 20, outline)
+		_pix(-8, -16 - lift, 16, 7, outline)
+		_pix(-5, -30 - lift, 10, 13, outline)
+		_pix(-4, -29 - lift, 8, 4, Color("#493233"))
+		_pix(-4, -25 - lift, 8, 7, face)
+		_pix(-4, -17 - lift, 8, 10, cloth)
+		_pix(-7, -15 - lift, 3, 7, cloth.darkened(0.17))
+		if pose.is_empty() or (pose.action==Pose.IDLE and not pose.has("dagger_pair")):
+			_pix(4, -15 - lift, 3, 7, cloth.darkened(0.17))
+		_pix(-4, -16 - lift, 8, 2, light)
+		_pix(-4, -10 - lift, 8, 2, Color("#805a41"))
+		_pix(-5, -7, 4, 6 + phase, Color("#3c474f"))
+		_pix(1, -7, 4, 6 - phase, Color("#3c474f"))
+		_pix(-5, -2 + phase, 5, 2, outline)
+		_pix(1, -2 - phase, 5, 2, outline)
+		if facing.y < -0.55:
+			_pix(-4, -25 - lift, 8, 7, Color("#604049"))
+		else:
+			var eye := 2 if facing.x > 0.55 else -3
+			_pix(eye, -23 - lift, 1, 2, Color("#513540"))
+			if absf(facing.x) < 0.55:
+				_pix(2, -23 - lift, 1, 2, Color("#513540"))
+		if role == ROLE_PLAYER:
+			_pix(-6, -29 - lift, 12, 3, Color("#5c3042"))
+			_pix(-4, -31 - lift, 8, 2, Color("#904a51"))
 	if role == ROLE_PLAYER:
-		_pix(-6, -29 - lift, 12, 3, Color("#5c3042"))
-		_pix(-4, -31 - lift, 8, 2, Color("#904a51"))
 		if not pose.is_empty() and (pose.action!=Pose.IDLE or pose.has("dagger_pair")):
 			# The moving hand is the same anchor used by the held blade.
 			var local_hand: Vector2=(Transform2D(pose.angle,pose.scale,0.0,pose.body).affine_inverse()*pose.hand).round()

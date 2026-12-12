@@ -105,6 +105,7 @@ const Exploration = preload("res://exploration_ledger.gd")
 var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
+const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
 const RestCampfire = preload("res://rest_campfire.gd")
 var journey := Journey.new()
 var rest_panel := RestPanel.new()
@@ -139,6 +140,7 @@ var selected_resource: StringName = &"iron_ore"
 var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
+var _p8_bridge_art: Node2D
 var _light := CanvasModulate.new()
 var _cave_canvas := CanvasLayer.new()
 var _cave_veil := CaveEnvironment.create_veil()
@@ -710,6 +712,7 @@ func _process(delta: float) -> void:
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
 	_update_environment()
+	if is_instance_valid(_p8_bridge_art): _p8_bridge_art.update_art(player,clock.daylight(),delta)
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
@@ -1324,6 +1327,9 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
+	if id==&"forest":
+		_p8_bridge_art = P8BridgeArt.new()
+		_p8_bridge_art.configure(stream.loaded[id],_actors)
 	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
 		var fire := RestCampfire.new()
 		fire.position = Journey.POINTS[id].position
@@ -1336,6 +1342,10 @@ func _region_activated(id: StringName) -> void:
 	combat.set_region_active(id, true)
 
 func _region_deactivated(id: StringName) -> void:
+	if id==&"forest" and is_instance_valid(_p8_bridge_art):
+		_p8_bridge_art.clear_art()
+		_p8_bridge_art = null
+		player.use_bridge_figure(false)
 	if _rest_fires.has(id):
 		var fire: Node2D = _rest_fires[id]
 		_actors.remove_child(fire)

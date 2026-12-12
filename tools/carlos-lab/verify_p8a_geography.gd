@@ -116,7 +116,11 @@ func traverse(n: Node, path: Array, tag: String, clear_from_scene := true) -> bo
 			n.mount.sync()
 			n._update_context()
 			tested += 1
-			await physics_frame
+			# This sweep is against static terrain; the viewport snapshots
+			# are at landmarks, not a recording of every synthetic substep.
+			# The real keyboard/cave cases still advance their normal frames.
+			if not rendered or i % 12 == 0 or i == steps:
+				await physics_frame
 	rows.append({"name":tag, "distance":route_length(path), "sweeps":tested, "diameter":radius*2.0, "mounted":n.player.mounted})
 	expect(true, tag + " complete")
 	return true
