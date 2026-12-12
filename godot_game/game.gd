@@ -141,8 +141,9 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
-var _p8_bridge_wolf: Node2D
-var _p8_wolf_record: Dictionary = {}
+var _p8_creature_records: Dictionary = {}
+var _p8_creature_views: Dictionary = {}
+const P8_SAMPLE_CREATURES := [&"wolf_road", &"slime_spring"]
 var _light := CanvasModulate.new()
 var _cave_canvas := CanvasLayer.new()
 var _cave_veil := CaveEnvironment.create_veil()
@@ -242,6 +243,8 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	# Art-review actor identity belongs to the character, not the forest texture.
+	player.use_bridge_figure(true)
 	player.add_child(_momentum_view)
 	add_child(_aim)
 	_cave_player_light = CaveInterior.make_light(Vector2(0,-8),Color("#f0c9a5"),0.55,1.2)
@@ -714,9 +717,7 @@ func _process(delta: float) -> void:
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
 	_update_environment()
-	if is_instance_valid(_p8_bridge_art):
-		_sync_p8_sample_actor_views()
-		_p8_bridge_art.update_art(player,clock.daylight(),delta)
+	_update_p8_review_presentation(delta)
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
@@ -1333,9 +1334,8 @@ func _add_action(action: StringName, keys: Array) -> void:
 func _region_activated(id: StringName) -> void:
 	if id==&"forest":
 		for threat in combat.threats:
-			if threat.id==&"wolf_road":
-				_p8_wolf_record = threat
-				break
+			if threat.id in P8_SAMPLE_CREATURES:
+				_p8_creature_records[threat.id] = threat
 		_p8_bridge_art = P8BridgeArt.new()
 		_p8_bridge_art.configure(stream.loaded[id],_actors)
 	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
@@ -1349,25 +1349,36 @@ func _region_activated(id: StringName) -> void:
 			resident.bind(_actors)
 	combat.set_region_active(id, true)
 
-# Scope is the forest travel segment, not the texture patch; neither boots
-# nor silhouettes switch while crossing an art/material edge there.
+func _update_p8_review_presentation(delta: float) -> void:
+	var canopy := 0.0
+	if is_instance_valid(_p8_bridge_art):
+		_sync_p8_sample_actor_views()
+		_p8_bridge_art.update_art(player,clock.daylight(),delta)
+		canopy = _p8_bridge_art.player_cover(player)
+	player.use_p8b3_visibility(clampf((1.0-_light.color.r)/0.51,0.0,1.0),canopy)
+
+# Only two existing creatures opt into the trial. The player retains the
+# same review presentation even through an actual streamed-region exit.
 func _sync_p8_sample_actor_views() -> void:
+	player.use_bridge_figure(true)
 	var in_sample_scene := current_region==&"forest" and is_instance_valid(_p8_bridge_art)
-	player.use_bridge_figure(in_sample_scene)
-	if not in_sample_scene and is_instance_valid(_p8_bridge_wolf):
-		_p8_bridge_wolf.use_bridge_figure(false)
-		_p8_bridge_wolf = null
-	if in_sample_scene and not is_instance_valid(_p8_bridge_wolf):
-		var actor: Variant = _p8_wolf_record.get("actor")
+	if not in_sample_scene:
+		for actor in _p8_creature_views.values():
+			if is_instance_valid(actor): actor.use_bridge_figure(false)
+		_p8_creature_views.clear()
+		return
+	for id in _p8_creature_records:
+		if is_instance_valid(_p8_creature_views.get(id)): continue
+		var actor: Variant = _p8_creature_records[id].get("actor")
 		if is_instance_valid(actor):
-			_p8_bridge_wolf = actor
-			_p8_bridge_wolf.use_bridge_figure(true)
+			actor.use_bridge_figure(true)
+			_p8_creature_views[id] = actor
 
 func _region_deactivated(id: StringName) -> void:
 	if id==&"forest" and is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.clear_art()
 		_p8_bridge_art = null
-		_p8_wolf_record = {}
+		_p8_creature_records.clear()
 		_sync_p8_sample_actor_views()
 	if _rest_fires.has(id):
 		var fire: Node2D = _rest_fires[id]

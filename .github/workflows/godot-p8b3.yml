@@ -1,0 +1,243 @@
+name: Carlos - P8B3 art standard and Windows review
+on:
+  push:
+    branches: [feature/godot-p8b3-art-standard]
+    paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8b3.yml']
+permissions:
+  contents: read
+concurrency:
+  group: p8-slice-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GODOT_SILENCE_ROOT_WARNING: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up the fixed editor and synthetic save roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/carlos-p8"
+          mkdir -p "$dir"/{bin,data,config,cache} p8-evidence
+          curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$dir/editor.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$dir/editor.zip" | sha256sum --check --status
+          unzip -q "$dir/editor.zip" -d "$dir/bin"
+          editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
+          "$editor" --version | grep '^4\.7\.2\.stable'
+          printf '%s\n' "GODOT_EDITOR=$editor" "XDG_DATA_HOME=$dir/data" "XDG_CONFIG_HOME=$dir/config" "XDG_CACHE_HOME=$dir/cache" >> "$GITHUB_ENV"
+          git rev-parse HEAD > p8-evidence/commit.txt
+      - name: Stage test-only scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure; do
+            test ! -e "godot_game/$script.gd"
+            cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
+          done
+          test ! -e godot_game/lab_p5a_movement.gd
+          cp tools/carlos-lab/verify_p5a_movement.gd godot_game/lab_p5a_movement.gd
+      - name: Godot project import
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
+      - name: P5 travel contract and P8A authored routes
+        shell: bash
+        env:
+          CARLOS_P8A_TEST: '1'
+        run: |
+          set -euo pipefail
+          run_gate() {
+            local script="$1" marker="$2"
+            shift 2
+            "$GODOT_EDITOR" --headless --fixed-fps "${FIXED_FPS:-60}" --quit-after 20000 --path godot_game --script "res://$script.gd" -- "$@" 2>&1 | tee "p8-evidence/$script.log"
+            test "$(grep -c "^$marker " "p8-evidence/$script.log")" -eq 1
+            ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "p8-evidence/$script.log"
+          }
+          mkdir -p p8-evidence/geography
+          run_gate verify_p5d_travel CARLOS_P5D_TRAVEL_GATE "--output=$PWD/p8-evidence/p5-travel"
+          FIXED_FPS=120 run_gate verify_p8a_geography CARLOS_P8A_GEOGRAPHY "--output=$PWD/p8-evidence/geography"
+      - name: Preserve the existing player, world and adventure gates
+        shell: bash
+        env:
+          CARLOS_P7R_TEST: '1'
+          CARLOS_P7F_TEST: '1'
+        run: |
+          set -euo pipefail
+          for script in verify_p7r_player verify_p7r_world verify_p7f_adventure; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/$script"
+            mkdir -p "$XDG_DATA_HOME"
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 15000 --path godot_game --script "res://$script.gd" 2>&1 | tee "p8-evidence/$script.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/$script.log"
+          done
+          python - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          gates={'verify_p7r_player':('CARLOS_P7R_PLAYER',38),'verify_p7r_world':('CARLOS_P7R_WORLD',46),'verify_p7f_adventure':('CARLOS_P7F_ADVENTURE',26)}
+          for name,(marker,minimum) in gates.items():
+              rows=[json.loads(s[len(marker)+1:]) for s in Path(f'p8-evidence/{name}.log').read_text().splitlines() if s.startswith(marker+' ')]
+              assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>=minimum, rows
+          PY_CHECK
+      - name: Verify actor presentation and original anchor contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd godot_game/assets/p8b3_actors && sha256sum --check SHA256SUMS.txt)
+          (cd godot_game/assets/p8b3_slime && sha256sum --check SHA256SUMS.txt)
+          (cd godot_game/assets/p8_bridge && sha256sum --check SHA256SUMS.txt)
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/actor-data"
+          mkdir -p "$XDG_DATA_HOME"
+          "$GODOT_EDITOR" --headless --path godot_game --script res://presentation/verify_p8b2_actor_art.gd 2>&1 | tee p8-evidence/actors.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/actors.log
+          python - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          marks=[json.loads(t.split(' ',1)[1]) for t in Path('p8-evidence/actors.log').read_text().splitlines() if t.startswith('P8B2_ACTOR_PROOF ')]
+          assert len(marks)==1 and not marks[0]['failed'] and marks[0]['checks']>=384 and marks[0]['orientations']==8, marks
+          PY_CHECK
+      - name: Verify the spring slime and unchanged native state trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/slime-data"
+          mkdir -p "$XDG_DATA_HOME"
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --path godot_game --script res://presentation/verify_p8b3_slime_art.gd 2>&1 | tee p8-evidence/slime.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/slime.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=[json.loads(t.split(' ',1)[1]) for t in Path('p8-evidence/slime.log').read_text().splitlines() if t.startswith('P8B3_SLIME_PROOF ')]
+          assert len(d)==1 and not d[0]['errors'] and d[0]['checks']>=245, d
+          PY
+      - name: Make the four paired canopy views and test the real region edge
+        shell: bash
+        env:
+          CARLOS_P8B3_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          capture() {
+            local width="$1" height="$2" key="$3" stage="$PWD/godot_game"
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/scene-$key"
+            mkdir -p "$XDG_DATA_HOME" "p8-evidence/scene/$key"
+            xvfb-run -a -s "-screen 0 ${width}x${height}x24" "$GODOT_EDITOR" --windowed --audio-driver Dummy --resolution "${width}x${height}" --fixed-fps 60 --quit-after 1300 --path "$stage" --script res://verify_p8b3_scene.gd -- "$PWD/p8-evidence/scene/$key" --render 2>&1 | tee "p8-evidence/scene/$key.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/scene/$key.log"
+          }
+          capture 640 360 native
+          capture 1366 768 fractional
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          for name,geometry in [('native',(640,360)),('fractional',(1365,768))]:
+              p=Path('p8-evidence/scene')/name
+              row=json.loads((p/'p8b3-scene.json').read_text())
+              assert row['rendered'] and not row['errors'] and row['checks']>=16, row
+              assert {'canopy-day','canopy-night','canopy-front','spring-slime','spring-slime-tell'}==set(row['captures'])
+              for shot,item in row['captures'].items():
+                  assert (item['width'],item['height'])==geometry, item
+                  assert hashlib.sha256((p/(shot+'.png')).read_bytes()).hexdigest()==item['sha256']
+          PY
+      - name: Verify native player and wolf encounter on the actual display
+        shell: bash
+        env:
+          CARLOS_P8_ART_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/p8b3-encounter"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/encounter
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 --quit-after 1700 --path godot_game --script res://verify_p8b2_live.gd -- --require-render --night --out "$PWD/p8-evidence/encounter" 2>&1 | tee p8-evidence/encounter/game.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/encounter/game.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('p8-evidence/encounter/live-proof.json').read_text())
+          assert d['rendered'] and not d['errors'] and d['checks']>=35 and d['ordinary_hit_damage']>0 and d['aim_independent'],d
+          PY
+      - name: Measure repeated matched draw profiles A B C C B A
+        shell: bash
+        env:
+          CARLOS_P8B3_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          temp="$RUNNER_TEMP/carlos-p8"
+          baseline=5d419753242918753740133920720ebfabc3c593
+          git fetch --no-tags --depth=1 https://github.com/daboolgame123-creator/Carlos-RPG.git "$baseline"
+          test "$(git rev-parse FETCH_HEAD)" = "$baseline"
+          mkdir -p "$temp/baseline" p8-evidence/perf
+          git archive "$baseline" godot_game | tar -x -C "$temp/baseline"
+          cp tools/carlos-lab/verify_p8b3_perf.gd "$temp/baseline/godot_game/"
+          export XDG_DATA_HOME="$temp/perf-data"
+          mkdir -p "$XDG_DATA_HOME"
+          "$GODOT_EDITOR" --headless --path "$temp/baseline/godot_game" --editor --import >p8-evidence/perf/baseline-import.log 2>&1
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/perf/baseline-import.log
+          n=0
+          for profile in baseline full calm calm full baseline; do
+            n=$((n+1))
+            path="$PWD/godot_game"
+            if [ "$profile" = baseline ]; then path="$temp/baseline/godot_game"; fi
+            log="p8-evidence/perf/$n-$profile"
+            xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --resolution 1280x720 --quit-after 1400 --path "$path" --script res://verify_p8b3_perf.gd -- "$profile" "$PWD/$log.json" 2>&1 | tee "$log.log"
+            test -f "$log.json"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$log.log"
+          done
+          python - <<'PY'
+          import json,statistics
+          from pathlib import Path
+          p=Path('p8-evidence/perf')
+          runs=[json.loads(f.read_text()) for f in sorted(p.glob('[1-6]-*.json'))]
+          assert [r['profile'] for r in runs]==['baseline','full','calm','calm','full','baseline']
+          assert len({str([r[k] for k in ('width','height','point','hour','adapter','warmup','frames')]) for r in runs})==1
+          assert all(not r['errors'] and r['frames']==120 for r in runs)
+          med={mode:statistics.median([r['p95_ms'] for r in runs if r['profile']==mode]) for mode in ('baseline','full','calm')}
+          summary={'runs':runs,'p95_pair_medians_ms':med,'full_vs_old_pct':100*(med['full']/med['baseline']-1),'calm_gain_pct':100*(1-med['calm']/med['full'])}
+          (p/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+          print(json.dumps(summary))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: carlos-p8b3-render-and-test-evidence
+          path: p8-evidence/
+          retention-days: 30
+  windows-review:
+    needs: verification
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Export the isolated review and exercise the release executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Source mismatch' }
+          $zip=Join-Path $env:RUNNER_TEMP 'godot-p8b3.zip'
+          $editor=Join-Path $env:RUNNER_TEMP 'godot-p8b3'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Editor download failed' }
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953') { throw 'Editor digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editor
+          $godot=@(Get-ChildItem -LiteralPath $editor -Recurse -File -Filter '*console.exe')
+          if ($godot.Count -ne 1) { throw 'Unexpected editor layout' }
+          & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8b3-export') -ArtReview
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Carlos-RPG-P8B3-Review-Windows-x64
+          path: p8b3-export/package/
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: carlos-p8b3-windows-export-proof
+          path: p8b3-export/proof/
+          retention-days: 30

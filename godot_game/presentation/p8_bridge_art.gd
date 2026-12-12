@@ -29,6 +29,8 @@ var ground: Node2D
 var covers: Array[Node2D] = []
 var lights: Array[PointLight2D] = []
 var flow: ShaderMaterial
+var _flow_layer: Sprite2D
+var decorative_motion := true
 var arch_cover: Node2D
 var art_time := 0.0
 var accumulating := false
@@ -45,7 +47,7 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 	_add_floor(FLOOR, null)
 	flow = ShaderMaterial.new()
 	flow.shader = FLOW
-	_add_floor(FLOW_MASK, flow)
+	_flow_layer = _add_floor(FLOW_MASK, flow)
 	for index in range(TREES.size()):
 		var foot: Vector2 = TREES[index]
 		var alder := (index % 3 != 1)
@@ -82,7 +84,7 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		add_child(light)
 		lights.append(light)
 
-func _add_floor(tex: Texture2D, mat: ShaderMaterial) -> void:
+func _add_floor(tex: Texture2D, mat: ShaderMaterial) -> Sprite2D:
 	var layer := Sprite2D.new()
 	layer.texture = tex
 	layer.position = START
@@ -90,6 +92,7 @@ func _add_floor(tex: Texture2D, mat: ShaderMaterial) -> void:
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layer.material = mat
 	ground.add_child(layer)
+	return layer
 
 func coord_seed(foot: Vector2) -> float:
 	return fposmod(foot.x*0.17+foot.y*0.11,TAU)
@@ -110,14 +113,15 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 	var local := to_local(observer.global_position)
 	if not PATCH.grow(350.0).has_point(local): return
 	var approach := PATCH.grow(60.0).has_point(local)
-	if approach:
+	if approach and decorative_motion:
 		art_time += delta
 		flow.set_shader_parameter("flow_time",art_time)
 	for lamp in lights:
 		lamp.energy = (1.0-light_phase.r)*0.88
 	if not approach and not accumulating: return
 	accumulating = approach
-	var subjects := sample_subjects(get_parent(), observer) if approach else []
+	var subjects: Array[Dictionary] = []
+	if approach: subjects = sample_subjects(get_parent(), observer)
 	for cover in covers:
 		# Trees outside the current view need no phase/uniform work. Never
 		# skip a cover with a pending fade, so re-entry has no stale opacity.
@@ -125,10 +129,28 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 		if absf(offset.x)>390 or absf(offset.y)>248:
 			if not cover.slots.is_empty(): cover.advance_subjects([],delta)
 			continue
-		cover.ink.set_shader_parameter("breeze_time",art_time)
+		if decorative_motion: cover.ink.set_shader_parameter("breeze_time",art_time)
 		cover.advance_subjects(subjects,delta)
 	if is_instance_valid(arch_cover) and (local.distance_squared_to(ARCH_FOOT)<170000.0 or not arch_cover.slots.is_empty()):
 		arch_cover.advance_subjects(subjects,delta)
+
+# These are decorative effects only. Core light, actor readability, Y-sort
+# and per-subject occlusion continue identically in both benchmark profiles.
+func set_decorative_motion(value: bool) -> void:
+	decorative_motion = value
+	_flow_layer.visible = value
+	if not value:
+		for cover in covers:
+			cover.ink.set_shader_parameter("breeze_time",0.0)
+
+func player_cover(observer: Node2D) -> float:
+	var key := str(observer.get_instance_id())
+	var cover_amount := 0.0
+	var head := observer.global_position-Vector2(0,19)
+	for cover in covers:
+		if cover.slots.has(key):
+			cover_amount=maxf(cover_amount,1.0-cover.alpha_at(cover.to_local(head)))
+	return clampf(cover_amount/0.7,0.0,1.0)
 
 func clear_art() -> void:
 	if is_instance_valid(ground) and ground.get_parent()!=null:

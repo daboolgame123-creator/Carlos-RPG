@@ -44,8 +44,7 @@ func paint_at(n: Node, local_foot: Vector2, hours: float) -> void:
 	n._sync_p8_sample_actor_views()
 	n.hud._toast_timer.stop()
 	n.hud._toast_card.hide()
-	var art: Node2D = n._p8_bridge_art
-	if is_instance_valid(art): art.update_art(n.player,n.clock.daylight(),0.24)
+	n._update_p8_review_presentation(0.24)
 	await process_frame
 
 func difference(a: Image,b: Image) -> int:
@@ -127,11 +126,13 @@ func _run() -> void:
 	art.visible=false
 	art.ground.visible=false
 	n.player.use_bridge_figure(false)
-	if is_instance_valid(n._p8_bridge_wolf): n._p8_bridge_wolf.use_bridge_figure(false)
+	for actor in n._p8_creature_views.values():
+		if is_instance_valid(actor): actor.use_bridge_figure(false)
 	await capture("bridge-inherited-reference")
 	art.visible=true
 	art.ground.visible=true
-	if is_instance_valid(n._p8_bridge_wolf): n._p8_bridge_wolf.use_bridge_figure(true)
+	for actor in n._p8_creature_views.values():
+		if is_instance_valid(actor): actor.use_bridge_figure(true)
 	if rendered and images.size()==6:
 		var a: Image = images["bridge-day"]
 		var night: Image = images["bridge-night"]
@@ -173,7 +174,7 @@ func _run() -> void:
 	await paint_at(n,art.ARCH_FOOT+Vector2(0,-16),23.0)
 	await capture("ruins-arch-night")
 	n.stream._unmount(&"forest")
-	check(not is_instance_valid(n._p8_bridge_art) and not n.player._bridge_figure,"unmount removes proof art and restores inherited portrait")
+	check(not is_instance_valid(n._p8_bridge_art) and n.player._bridge_figure,"unmount removes terrain art without replacing the player portrait")
 	check(n.stream.ensure_region(&"forest") and n._p8_bridge_art!=art,"remount creates a fresh single presentation set")
 	n.free()
 	await process_frame

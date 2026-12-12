@@ -5,6 +5,7 @@ const AMBER := Color("#f6c36c")
 const DANGER := Color("#d76d50")
 const PICKUP := Color("#ffde8c")
 const DAMAGE_LAYER := 8
+const P8B3Slime = preload("res://presentation/p8b3_slime_art.gd")
 const GoblinTactics = preload("res://goblin_tactics.gd")
 const ArcherTactics = preload("res://archer_tactics.gd")
 const GuardianTactics = preload("res://guardian_tactics.gd")
@@ -386,6 +387,9 @@ func armored_cue_pose() -> Dictionary:
 
 func _draw_slime() -> void:
 	var cue:=slime_cue_pose()
+	if _bridge_figure:
+		P8B3Slime.draw(self,cue)
+		return
 	body_transform(Vector2.ZERO,0.0,cue.scale)
 	var lift := 2 if moving and stride < 12.0 else 0
 	var green := _flash_color(Color("#63ad82"))
@@ -759,8 +763,11 @@ func _draw_corpse() -> void:
 			tone = Color("#a05240")
 		&"bear":
 			tone = Color("#88634e")
-	_pix(-13, -5, 26, 7, OUTLINE)
-	_pix(-10, -7, 20, 5, tone)
+	if kind == &"slime" and _bridge_figure:
+		P8B3Slime.draw(self,slime_cue_pose(),true)
+	else:
+		_pix(-13, -5, 26, 7, OUTLINE)
+		_pix(-10, -7, 20, 5, tone)
 	if loot_visible:
 		_pix(-4, -12, 8, 7, OUTLINE)
 		_pix(-3, -12, 6, 5, AMBER)
@@ -774,7 +781,7 @@ func _draw_health() -> void:
 		return
 	if hp == max_hp:
 		return
-	var height := -36.0 if kind != &"slime" else -24.0
+	var height := -36.0 if kind != &"slime" else (-32.0 if _bridge_figure else -24.0)
 	_pix(-13, height, 26, 4, OUTLINE)
 	_pix(-12, height + 1, 24.0 * hp / max_hp, 2, DANGER)
 

@@ -53,6 +53,9 @@ func advance_subjects(subjects: Array,delta: float) -> void:
 		var extent:=Vector2(radius,radius*1.35)
 		if not fade_region.intersects(Rect2(center-extent,extent*2.0)): continue
 		candidates.append({"id":str(subject.id),"center":center,"radius":radius,"distance":center.distance_squared_to(fade_region.get_center())})
+	# A settled uncovered sprite already has zero-valued slots. No shader
+	# updates are needed until a subject comes into (or leaves) the canopy.
+	if candidates.is_empty() and slots.is_empty(): return
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
 		return a.id<b.id if is_equal_approx(a.distance,b.distance) else a.distance<b.distance)
 	var wanted: Dictionary={}

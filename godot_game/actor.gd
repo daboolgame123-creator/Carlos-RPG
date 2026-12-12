@@ -16,6 +16,15 @@ var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
 var _bridge_figure := false
+var _p8b3_visibility_tint := Color.WHITE
+
+# A rendering-only midtone lift on the player's material. Keep local/global
+# night lighting intact; no silhouette stroke or shader light is introduced.
+func use_p8b3_visibility(night: float, canopy: float) -> void:
+	var tint_value := P8B2Art.visibility_tint(night,canopy)
+	if tint_value==_p8b3_visibility_tint: return
+	_p8b3_visibility_tint=tint_value
+	if _bridge_figure: queue_redraw()
 
 func use_bridge_figure(value: bool) -> void:
 	if _bridge_figure==value: return

@@ -32,8 +32,8 @@ func run() -> void:
 		wolf.face_aim(directions[i])
 		claim(Art.bearing(wolf.wolf_cue_pose().aim)==i,"wolf heading index %d"%i)
 	claim(Art.bearing(Vector2.ZERO)==0,"no-motion fallback")
-	claim(Art.RANGER.get_size()==Vector2(448,672),"ranger atlas grid")
-	claim(Art.WOLF.get_size()==Vector2(448,768),"wolf atlas grid")
+	claim(Art.RANGER.get_size()==Vector2(448,864),"ranger atlas grid")
+	claim(Art.WOLF.get_size()==Vector2(448,960),"wolf atlas grid")
 	p.facing=Vector2.RIGHT
 	p.velocity=Vector2.RIGHT*108.0
 	for i in range(6):
@@ -57,7 +57,14 @@ func run() -> void:
 	claim(Art.ranger_row(p,p.render_combat_pose())==0,"standing selects idle")
 	p.set_sword_combo_presentation(1,0.20,Vector2.UP)
 	var before:=p.render_combat_pose()
-	claim(before.action!=Pose.IDLE and Art.ranger_row(p,before)==13,"native sword prepare chooses armed body")
+	claim(before.action!=Pose.IDLE and Art.ranger_row(p,before)==14,"native sword prepare chooses second planted body")
+	p.set_sword_combo_presentation(1,0.0,Vector2.UP)
+	claim(Art.ranger_row(p,p.render_combat_pose())==13,"sword starts in first armed stance")
+	p.set_sword_combo_presentation(1,0.25,Vector2.UP)
+	claim(Art.ranger_row(p,p.render_combat_pose())==15,"sword contact chooses extended leg")
+	p.set_sword_combo_presentation(1,0.62,Vector2.UP)
+	claim(Art.ranger_row(p,p.render_combat_pose())==16,"sword follow-through chooses settling leg")
+	p.set_sword_combo_presentation(1,0.20,Vector2.UP)
 	var radius: float = (p.get_child(0).shape as CircleShape2D).radius
 	var location:=p.position
 	p.use_bridge_figure(true)
@@ -65,7 +72,12 @@ func run() -> void:
 	claim((p.get_child(0).shape as CircleShape2D).radius==radius and p.position==location,"appearance does not alter feet collision or position")
 	p.set_sword_combo_presentation(1,0.90,Vector2.UP)
 	var recover:=p.render_combat_pose()
-	claim(recover.hand!=before.hand and Art.ranger_row(p,recover)==13,"native recovery uses different hand on same rig")
+	claim(recover.hand!=before.hand and Art.ranger_row(p,recover)==17,"native recovery uses new footing and authoritative grip")
+	p.use_p8b3_visibility(1.0,1.0)
+	claim(p._p8b3_visibility_tint.r>1.0 and p._p8b3_visibility_tint.r<1.35 and p._p8b3_visibility_tint.a==1.0,"night plus canopy gives restrained material lift")
+	claim(p.render_combat_pose()==recover,"visibility command does not modify combat pose")
+	p.use_p8b3_visibility(0.0,0.0)
+	claim(p._p8b3_visibility_tint==Color.WHITE,"open daytime material unchanged")
 	p.show_dodge(true)
 	p.set_combat_presentation(&"sword",0.0,0.24,Vector2.RIGHT,0.0,0.10)
 	var roll1:=p.render_combat_pose()
@@ -79,14 +91,29 @@ func run() -> void:
 	var load:=wolf.wolf_cue_pose()
 	wolf.use_bridge_figure(true)
 	claim(wolf._bridge_figure and wolf.wolf_cue_pose()==load and load.aim==Vector2.LEFT,"wolf sampler reads the same locked telegraph")
-	claim(Art.wolf_row(load,false,0.0,0.0)==13,"wolf prepare art only at native warning")
+	claim(Art.wolf_row(load,false,0.0,0.0)==13,"wolf starts prepare art only at native warning")
+	wolf.show_warning(0.14,0.28,Vector2.LEFT)
+	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==14,"wolf looks up in middle warning")
+	wolf.show_warning(0.015,0.28,Vector2.LEFT)
+	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==15,"wolf plants hind paw before native contact")
 	wolf.show_warning(0.0,0.28,Vector2.LEFT)
 	wolf.strike()
-	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==14,"native wolf strike selects extend")
+	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==16,"native wolf strike selects extend")
 	wolf.swing=0.05
-	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==15,"native strike tail selects recover")
+	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==19,"native strike tail selects recover")
 	wolf.swing=0.0
 	claim(Art.wolf_row(wolf.wolf_cue_pose(),false,0.0,0.0)==0,"wolf on idle after completed strike")
+	for texture: Texture2D in [Art.RANGER,Art.WOLF]:
+		var img: Image=texture.get_image()
+		var rows:=int(float(img.get_height())/Art.CELL.y)
+		for col in 8:
+			var frames: Dictionary={}
+			for row in rows:
+				var region:=img.get_region(Rect2i(col*int(Art.CELL.x),row*int(Art.CELL.y),int(Art.CELL.x),int(Art.CELL.y)))
+				var ink:=region.get_used_rect()
+				claim(ink.has_area() and ink.position.y>=0 and ink.end.y<=int(Art.ORIGIN.y)+4,"atlas silhouette near registered foot %d/%d"%[col,row])
+				if row>0: frames[region.get_data().hex_encode()]=true
+			claim(frames.size()>=rows-5,"authored sequence poses remain visually distinct in direction %d"%col)
 	print("P8B2_ACTOR_PROOF ", JSON.stringify({"checks":checks,"failed":failures,"orientations":directions.size()}))
 	root.remove_child(p)
 	root.remove_child(wolf)

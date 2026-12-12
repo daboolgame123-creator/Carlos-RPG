@@ -1,11 +1,12 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
-$namespace=if ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
-$exeName=if ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
-$guideName=if ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
+if ($ArtReview -and $PlayerReview) { throw 'Choose one review namespace' }
+$namespace=if ($ArtReview) { 'CarlosRPG-P8B3-Review' } elseif ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
+$exeName=if ($ArtReview) { 'Carlos-RPG-P8B3-Review.exe' } elseif ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
+$guideName=if ($ArtReview) { 'docs/P8B3_REVIEW_GUIDE_AR.md' } elseif ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
 $package=Join-Path $out 'package'
@@ -80,13 +81,15 @@ try {
   $oldVerifier=Get-Content -Raw -LiteralPath $verifier
   $expectNormal='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG"'
   $expectReview='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "'+$namespace+'" and _game.combat.momentum.enabled and not _game.combat.legacy_momentum_contract and InputMap.has_action(&"spell_spark") and InputMap.has_action(&"spell_mend")'
+  if ($ArtReview) { $expectReview += ' and _game.player._bridge_figure' }
   if ($oldVerifier.Split($expectNormal,[StringSplitOptions]::None).Count -ne 2) { throw 'Unexpected namespace verifier assertion' }
   [IO.File]::WriteAllText($verifier,$oldVerifier.Replace($expectNormal,$expectReview),[Text.UTF8Encoding]::new($false))
   if ((Get-Content -Raw -LiteralPath $verifier).Replace($expectReview,$expectNormal) -cne $oldVerifier) { throw 'Unexpected verifier alteration' }
   $checked--
   $review=Join-Path $env:APPDATA $namespace
   $foreign=@('CarlosRPG','CarlosRPG-P5-Review','CarlosRPG-P6-Review')
-  if ($PlayerReview) { $foreign+='CarlosRPG-P7-Review' }
+  if ($PlayerReview -or $ArtReview) { $foreign+='CarlosRPG-P7-Review' }
+  if ($ArtReview) { $foreign+='CarlosRPG-P7R-Review' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
   $hashes=@{}
   foreach ($name in $foreign) {
@@ -132,6 +135,7 @@ try {
   New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
   curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $zip
   if ($LASTEXITCODE -ne 0) { throw 'Template download failed' }
+  if ($ArtReview -and (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011') { throw 'Pinned template hash mismatch' }
   tar.exe -xf $zip -C $temp templates/windows_release_x86_64.exe
   if ($LASTEXITCODE -ne 0) { throw 'Template extraction failed' }
   Copy-Item -LiteralPath (Join-Path $temp 'templates/windows_release_x86_64.exe') -Destination $templateDir
