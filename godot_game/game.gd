@@ -106,6 +106,12 @@ var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
+const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
+const SliceAudio = preload("res://presentation/p8d_slice_audio.gd")
+const SliceAmbiance = preload("res://presentation/p8d_ambiance.gd")
+var _slice_quality := SliceQuality.FULL
+var _slice_audio := SliceAudio.new()
+var _slice_ambiance := SliceAmbiance.new()
 const P8SliceLandmark = preload("res://world/p8c_slice_landmark.gd")
 var _slice_props: Dictionary = {}
 const RestCampfire = preload("res://rest_campfire.gd")
@@ -247,6 +253,7 @@ func _ready() -> void:
 	_actors.add_child(player)
 	# Art-review actor identity belongs to the character, not the forest texture.
 	player.use_bridge_figure(true)
+	_slice_quality = SliceQuality.read()
 	player.add_child(_momentum_view)
 	add_child(_aim)
 	_cave_player_light = CaveInterior.make_light(Vector2(0,-8),Color("#f0c9a5"),0.55,1.2)
@@ -337,6 +344,10 @@ func _ready() -> void:
 	stream.activated.connect(_region_activated)
 	stream.deactivated.connect(_region_deactivated)
 	add_child(stream)
+	_slice_ambiance.z_index = -5
+	add_child(_slice_ambiance)
+	_slice_ambiance.set_profile(_slice_quality)
+	add_child(_slice_audio)
 	var atlas_places: Array=stream.atlas_places()
 	if hero_kit.enabled:
 		atlas_places.append(Exploration.QUIET)
@@ -713,6 +724,7 @@ func _process(delta: float) -> void:
 		return
 	hud.set_modal_active(_modal_open() and not _pad_quick)
 	if not session_started:
+		_slice_audio.suspend()
 		developer_panel.show_poise_readout(false,"")
 		return
 	_refresh_poise_readout()
@@ -722,6 +734,7 @@ func _process(delta: float) -> void:
 	if mount_panel.is_open(): mount_panel.refresh()
 	_update_environment()
 	_update_p8_review_presentation(delta)
+	_slice_audio.update_scene(self, delta, not _modal_open())
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
@@ -756,6 +769,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F1:
 		if not _modal_open(): hud.toggle_help()
+		return
+	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F7:
+		if not _modal_open():
+			var changed := (_slice_quality+1)%SliceQuality.NAMES.size()
+			_set_slice_quality(changed)
+			var status := SliceQuality.write(_slice_quality) if persistence_enabled else OK
+			hud.notify("جودة الزينة: " + SliceQuality.NAMES[_slice_quality] + ("" if status==OK else " · لم تُحفظ" ))
 		return
 	if event.is_action_pressed(&"spell_spark") and not event.is_echo():
 		if not _modal_open():
@@ -1348,6 +1368,7 @@ func _region_activated(id: StringName) -> void:
 				_p8_creature_records[threat.id] = threat
 		_p8_bridge_art = P8BridgeArt.new()
 		_p8_bridge_art.configure(stream.loaded[id],_actors)
+		_set_slice_quality(_slice_quality)
 	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
 		var fire := RestCampfire.new()
 		fire.position = Journey.POINTS[id].position
@@ -1359,13 +1380,21 @@ func _region_activated(id: StringName) -> void:
 			resident.bind(_actors)
 	combat.set_region_active(id, true)
 
+func _set_slice_quality(value: int) -> void:
+	_slice_quality=SliceQuality.normalize(value)
+	if is_instance_valid(_p8_bridge_art):
+		_p8_bridge_art.set_decorative_profile(_slice_quality)
+	if _slice_ambiance.is_inside_tree(): _slice_ambiance.set_profile(_slice_quality)
+
 func _update_p8_review_presentation(delta: float) -> void:
 	var canopy := 0.0
 	if is_instance_valid(_p8_bridge_art):
 		_sync_p8_sample_actor_views()
 		_p8_bridge_art.update_art(player,clock.daylight(),delta)
 		canopy = _p8_bridge_art.player_cover(player)
-	player.use_p8b3_visibility(clampf((1.0-_light.color.r)/0.51,0.0,1.0),canopy)
+	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
+	player.use_p8b3_visibility(night,SliceAmbiance.readable_canopy(canopy,night))
+	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
 
 # Only two existing creatures opt into the trial. The player retains the
 # same review presentation even through an actual streamed-region exit.
@@ -1750,6 +1779,7 @@ func _update_context(discover := true) -> void:
 	elif not _modal_open() and hint.is_empty():
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
+	hud.set_slice_combat_focus(_player_in_combat())
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana,combat.resources.capacity)
 	hud.show_dodge(dodge.active() and not dodge.sidestepping(),combat.resources.can_spend_stamina(Weapons.action_cost(Resources.DODGE_COST,armory.equipped_load())))
 	if combat.weapon_id==&"axe":

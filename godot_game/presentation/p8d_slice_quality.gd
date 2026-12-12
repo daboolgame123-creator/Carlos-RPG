@@ -1,0 +1,23 @@
+extends RefCounted
+## Optional view preference, deliberately outside Game/Snapshot. Profiles
+## control purely decorative layers, not light used for telegraph legibility,
+## AI, movement, timings, occlusion, view bounds or the world clock.
+const FILE := "user://slice-graphics.cfg"
+const LOW := 0
+const BALANCED := 1
+const FULL := 2
+const NAMES := ["خفيفة", "متوازنة", "كاملة"]
+
+static func normalize(value: Variant) -> int:
+	if value is int and value >= LOW and value <= FULL: return value
+	return FULL
+
+static func read() -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load(FILE) != OK: return FULL
+	return normalize(cfg.get_value("presentation","detail",FULL))
+
+static func write(value: int) -> Error:
+	var cfg := ConfigFile.new()
+	cfg.set_value("presentation","detail",normalize(value))
+	return cfg.save(FILE)

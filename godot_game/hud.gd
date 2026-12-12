@@ -47,7 +47,7 @@ var _movement_facing:=false
 const PadBindings=preload("res://controller_bindings.gd")
 var _controller_bindings: Dictionary=PadBindings.DEFAULT.duplicate()
 var _help_rows: Array[Label]=[]
-const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","Z · شرارة    X · ترميم","7–9 · التعزيزات المجهزة","I · حقيبة   M · أطلس ودفتر","F3 · الأداء    F5 · حفظ","F11 · ملء الشاشة    F1 · دليل"]
+const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","Z · شرارة    X · ترميم","7–9 · التعزيزات المجهزة","I · حقيبة   M · أطلس ودفتر","F3 · الأداء    F5 · حفظ","F7 · الجودة    F11 · ملء الشاشة    F1 · دليل"]
 var _dock_buttons: Dictionary[StringName, Button] = {}
 var _place: Label
 var _clock: Label
@@ -57,6 +57,8 @@ var _stamina_bar: ProgressBar
 var _mana_bar: ProgressBar
 var _stamina_number: Label
 var _mana_number: Label
+var _dodge_card: Panel
+var _slice_combat_focus := true
 var _dodge_label: Label
 var _guard_label: Label
 var _guard_card: Panel
@@ -181,7 +183,11 @@ func _refresh_controller_help() -> void:
 	_dock_buttons[&"mount"].text=_pad_key(&"mount").replace("D-pad ","D") if controller_mode else "H"
 
 
+func set_slice_combat_focus(value: bool) -> void:
+	_slice_combat_focus = value
+
 func show_dodge(active: bool, affordable:=true) -> void:
+	_dodge_card.visible=_slice_combat_focus or active or not affordable
 	# No timer or countdown: only the action and whether stamina can fund it.
 	var key:=_pad_key(&"dodge") if controller_mode else "V"
 	var caption := ("مراوغة · " if affordable else "تحمّل قليل · ")+key
@@ -189,7 +195,7 @@ func show_dodge(active: bool, affordable:=true) -> void:
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
 func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
-	_guard_card.visible=sword
+	_guard_card.visible=sword and (_slice_combat_focus or active or broken or not affordable)
 	if not sword: return
 	var key:=_pad_key(&"guard") if controller_mode else "F"
 	var caption := "صد "+key+" · جاهز" if affordable else "تحمّل قليل · "+key
@@ -198,7 +204,7 @@ func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true)
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
-	_guard_card.visible=true
+	_guard_card.visible=_slice_combat_focus or active or not ready or not affordable
 	var key:=_pad_key(&"guard") if controller_mode else "F"
 	var caption: String="ثبات "+key+" · جاهز"
 	if active: caption="ثبات · اعتراض"
@@ -207,7 +213,7 @@ func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
-	_guard_card.visible=true
+	_guard_card.visible=_slice_combat_focus or active or not ready or not affordable
 	var key:=_pad_key(&"guard") if controller_mode else "F"
 	var caption: String="اعتراض "+key+" · جاهز"
 	if active: caption="رمح · ثبات"
@@ -216,7 +222,7 @@ func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_dagger_step(active: bool,ready: bool,affordable: bool) -> void:
-	_guard_card.visible=true
+	_guard_card.visible=_slice_combat_focus or active or not ready or not affordable
 	var key:=_pad_key(&"guard") if controller_mode else "F"
 	var caption: String="مناورة "+key+" · جاهزة"
 	if active: caption="مناورة · خطوة جانبية"
@@ -234,9 +240,9 @@ func show_special(title: String,active: bool,cooldown: float,maximum: float,affo
 		elif momentum<100: caption_momentum="الزخم %d%% · إصابات عادية" % momentum
 		elif not affordable: caption_momentum="الزخم ممتلئ · التحمّل غير كافٍ"
 		else: caption_momentum="قدرة السلاح جاهزة · "+key
-	_momentum_caption.get_parent().visible=not caption_momentum.is_empty()
+	_momentum_caption.get_parent().visible=not caption_momentum.is_empty() and (_slice_combat_focus or active or momentum>=100)
 	if _momentum_caption.text!=caption_momentum: _momentum_caption.text=caption_momentum
-	_special_card.visible=not title.is_empty() and momentum<0
+	_special_card.visible=not title.is_empty() and momentum<0 and (_slice_combat_focus or active or cooldown>0.0)
 	if not _special_card.visible: return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
 	var caption := ((_pad_key(&"special")+" · ") if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
@@ -373,12 +379,12 @@ func _build_status() -> void:
 	_speed_button.text_direction = Control.TEXT_DIRECTION_LTR
 	_speed_button.tooltip_text = "زمن العالم ×1 / ×2 / ×4؛ حركة اللاعب والقتال والسهام تبقى طبيعية."
 
-	_guard_card=_panel(_chrome,Rect2(222,8,110,28))
+	_guard_card=_panel(_chrome,Rect2(222,8,110,23))
 	_guard_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_guard_label=_label(_guard_card,Rect2(5,6,100,16),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-	var dodge_card := _panel(_chrome, Rect2(338, 8, 110, 28))
-	dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_dodge_label=_label(dodge_card,Rect2(5,6,100,16),"مراوغة · V",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_guard_label=_label(_guard_card,Rect2(5,3,100,16),"صد F · جاهز",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_dodge_card = _panel(_chrome, Rect2(338, 8, 110, 23))
+	_dodge_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_dodge_label=_label(_dodge_card,Rect2(5,3,100,16),"مراوغة · V",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_special_card=_panel(_chrome,Rect2(244,41,204,28))
 	_special_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_special_label=_label(_special_card,Rect2(5,2,194,15),"",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)

@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure; do
+          for script in verify_group_canonical verify_p8c_slice verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p8b3_scene verify_p8b3_perf verify_p7r_player verify_p7r_world verify_p7f_adventure verify_p8d_ambiance verify_p8d_presentation verify_p8d_slice_audio; do
             test ! -e "godot_game/$script.gd"
             cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
           done
@@ -117,6 +117,29 @@ jobs:
           for name,marker,count in [('group','CARLOS_CANONICAL_GROUP',71),('guardian','CARLOS_CAVE_GUARDIAN',91)]:
               rows=[json.loads(l.split(' ',1)[1]) for l in Path(f'p8-evidence/{name}.log').read_text().splitlines() if l.startswith(marker+' ')]
               assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>=count, rows
+          PY
+      - name: P8D audio, decorative profile and rendered proof
+        shell: bash
+        env:
+          CARLOS_P8D_TEST: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/p8d"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/p8d/frames
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 5000 --path godot_game --script res://verify_p8d_ambiance.gd 2>&1 | tee p8-evidence/p8d/ambiance.log
+          grep -F 'P8D ambiance: 54/54 passed' p8-evidence/p8d/ambiance.log
+          export ALSA_CONFIG_PATH="$RUNNER_TEMP/carlos-p8/alsa-null.conf"
+          printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
+          "$GODOT_EDITOR" --display-driver headless --audio-driver ALSA --fixed-fps 60 --quit-after 5000 --path godot_game --script res://verify_p8d_slice_audio.gd 2>&1 | tee p8-evidence/p8d/audio.log
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_EDITOR" --windowed --resolution 1280x720 --audio-driver Dummy --rendering-method gl_compatibility --fixed-fps 60 --quit-after 1300 --path godot_game --script res://verify_p8d_presentation.gd -- "$PWD/p8-evidence/p8d/frames" --render 2>&1 | tee p8-evidence/p8d/presentation.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/p8d/*.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          audio=[json.loads(s) for s in Path('p8-evidence/p8d/audio.log').read_text().splitlines() if s.startswith('{')]
+          assert len(audio)==1 and audio[0]['suite']=='p8d_slice_audio' and audio[0]['checks']==50 and not audio[0]['errors'] and audio[0]['native_mix_peak_linear']>0, audio
+          row=json.loads(Path('p8-evidence/p8d/frames/presentation.json').read_text())
+          assert row['rendered'] and not row['errors'] and len(row['shots'])==4 and row['checks']>=17, row
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

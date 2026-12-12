@@ -31,6 +31,8 @@ var lights: Array[PointLight2D] = []
 var flow: ShaderMaterial
 var _flow_layer: Sprite2D
 var decorative_motion := true
+var decorative_profile := 2
+var _published_art_time := 0.0
 var arch_cover: Node2D
 var art_time := 0.0
 var accumulating := false
@@ -47,6 +49,7 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 	_add_floor(FLOOR, null)
 	flow = ShaderMaterial.new()
 	flow.shader = FLOW
+	flow.set_shader_parameter("flow_time",0.0)
 	_flow_layer = _add_floor(FLOW_MASK, flow)
 	for index in range(TREES.size()):
 		var foot: Vector2 = TREES[index]
@@ -83,6 +86,7 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		light.shadow_enabled = false
 		add_child(light)
 		lights.append(light)
+	_apply_decorative_profile()
 
 func _add_floor(tex: Texture2D, mat: ShaderMaterial) -> Sprite2D:
 	var layer := Sprite2D.new()
@@ -113,9 +117,16 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 	var local := to_local(observer.global_position)
 	if not PATCH.grow(350.0).has_point(local): return
 	var approach := PATCH.grow(60.0).has_point(local)
+	var publish_breeze := false
 	if approach and decorative_motion:
-		art_time += delta
-		flow.set_shader_parameter("flow_time",art_time)
+		art_time += clampf(delta,0.0,0.25)
+		var flow_interval := 0.08 if decorative_profile==1 else 0.0
+		if art_time-_published_art_time>=flow_interval:
+			_published_art_time = art_time
+			flow.set_shader_parameter("flow_time",art_time)
+		# The balanced tier keeps the water moving, but foliage is still:
+		# its static outline and actor-specific occlusion remain intact.
+		publish_breeze = decorative_profile==2
 	for lamp in lights:
 		lamp.energy = (1.0-light_phase.r)*0.88
 	if not approach and not accumulating: return
@@ -129,7 +140,7 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 		if absf(offset.x)>390 or absf(offset.y)>248:
 			if not cover.slots.is_empty(): cover.advance_subjects([],delta)
 			continue
-		if decorative_motion: cover.ink.set_shader_parameter("breeze_time",art_time)
+		if publish_breeze: cover.ink.set_shader_parameter("breeze_time",art_time)
 		cover.advance_subjects(subjects,delta)
 	if is_instance_valid(arch_cover) and (local.distance_squared_to(ARCH_FOOT)<170000.0 or not arch_cover.slots.is_empty()):
 		arch_cover.advance_subjects(subjects,delta)
@@ -137,9 +148,18 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 # These are decorative effects only. Core light, actor readability, Y-sort
 # and per-subject occlusion continue identically in both benchmark profiles.
 func set_decorative_motion(value: bool) -> void:
-	decorative_motion = value
-	_flow_layer.visible = value
-	if not value:
+	set_decorative_profile(2 if value else 0)
+
+func set_decorative_profile(tier: int) -> void:
+	var clean := clampi(tier,0,2)
+	if clean==decorative_profile: return
+	decorative_profile=clean
+	_apply_decorative_profile()
+
+func _apply_decorative_profile() -> void:
+	decorative_motion=decorative_profile>0
+	if is_instance_valid(_flow_layer): _flow_layer.visible=decorative_motion
+	if decorative_profile<2:
 		for cover in covers:
 			cover.ink.set_shader_parameter("breeze_time",0.0)
 
