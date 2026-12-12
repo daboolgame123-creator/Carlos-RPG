@@ -4,7 +4,7 @@ signal motion_changed
 signal damaged(amount: int)
 signal combat_pose_changed
 
-const P8BridgeFigure = preload("res://presentation/p8_bridge_figure.gd")
+const P8B2Art = preload("res://presentation/p8b2_actor_art.gd")
 const DamageNumbers = preload("res://damage_numbers.gd")
 const HorseView = preload("res://horse_view.gd")
 const Pose = preload("res://combat_pose.gd")
@@ -420,7 +420,10 @@ func _draw() -> void:
 	elif role==ROLE_PLAYER:
 		var pose:=render_combat_pose()
 		if pose.roll:
-			_draw_roll(pose)
+			if _bridge_figure:
+				P8B2Art.draw_roll(self,pose)
+			else:
+				_draw_roll(pose)
 		else:
 			draw_set_transform(pose.body,pose.angle,pose.scale)
 			_draw_person(pose)
@@ -470,7 +473,8 @@ func _draw_person(pose: Dictionary = {}) -> void:
 	var outline := Color("#222933")
 	var bridge_body := role==ROLE_PLAYER and not mounted and _bridge_figure
 	if bridge_body:
-		P8BridgeFigure.paint(self,phase,lift,cloth,face,outline,light,pose.is_empty() or (pose.action==Pose.IDLE and not pose.has("dagger_pair")))
+		P8B2Art.draw_ranger(self,pose)
+		return
 	else:
 		_pix(-7, -24 - lift, 14, 20, outline)
 		_pix(-8, -16 - lift, 16, 7, outline)

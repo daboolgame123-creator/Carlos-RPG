@@ -297,6 +297,10 @@ func wolf_cue_pose() -> Dictionary:
 
 func _draw_wolf() -> void:
 	var cue:=wolf_cue_pose()
+	if _bridge_figure:
+		P8B2Art.draw_wolf(self,cue)
+		_draw_health()
+		return
 	if cue.phase==&"idle":
 		super._draw_wolf()
 		return

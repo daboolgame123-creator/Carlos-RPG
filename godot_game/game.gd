@@ -141,6 +141,8 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
+var _p8_bridge_wolf: Node2D
+var _p8_wolf_record: Dictionary = {}
 var _light := CanvasModulate.new()
 var _cave_canvas := CanvasLayer.new()
 var _cave_veil := CaveEnvironment.create_veil()
@@ -712,7 +714,9 @@ func _process(delta: float) -> void:
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
 	_update_environment()
-	if is_instance_valid(_p8_bridge_art): _p8_bridge_art.update_art(player,clock.daylight(),delta)
+	if is_instance_valid(_p8_bridge_art):
+		_sync_p8_sample_actor_views()
+		_p8_bridge_art.update_art(player,clock.daylight(),delta)
 	atlas.update_player(player.position, discovered)
 	_status_elapsed += delta
 	if _perf_visible and _status_elapsed >= 0.5:
@@ -1328,6 +1332,10 @@ func _add_action(action: StringName, keys: Array) -> void:
 
 func _region_activated(id: StringName) -> void:
 	if id==&"forest":
+		for threat in combat.threats:
+			if threat.id==&"wolf_road":
+				_p8_wolf_record = threat
+				break
 		_p8_bridge_art = P8BridgeArt.new()
 		_p8_bridge_art.configure(stream.loaded[id],_actors)
 	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
@@ -1341,11 +1349,26 @@ func _region_activated(id: StringName) -> void:
 			resident.bind(_actors)
 	combat.set_region_active(id, true)
 
+# Scope is the forest travel segment, not the texture patch; neither boots
+# nor silhouettes switch while crossing an art/material edge there.
+func _sync_p8_sample_actor_views() -> void:
+	var in_sample_scene := current_region==&"forest" and is_instance_valid(_p8_bridge_art)
+	player.use_bridge_figure(in_sample_scene)
+	if not in_sample_scene and is_instance_valid(_p8_bridge_wolf):
+		_p8_bridge_wolf.use_bridge_figure(false)
+		_p8_bridge_wolf = null
+	if in_sample_scene and not is_instance_valid(_p8_bridge_wolf):
+		var actor: Variant = _p8_wolf_record.get("actor")
+		if is_instance_valid(actor):
+			_p8_bridge_wolf = actor
+			_p8_bridge_wolf.use_bridge_figure(true)
+
 func _region_deactivated(id: StringName) -> void:
 	if id==&"forest" and is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.clear_art()
 		_p8_bridge_art = null
-		player.use_bridge_figure(false)
+		_p8_wolf_record = {}
+		_sync_p8_sample_actor_views()
 	if _rest_fires.has(id):
 		var fire: Node2D = _rest_fires[id]
 		_actors.remove_child(fire)

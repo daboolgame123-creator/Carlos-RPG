@@ -1,7 +1,7 @@
 name: Carlos - P8 slice gates
 on:
   push:
-    branches: [feature/godot-p8-vertical-slice]
+    branches: [feature/godot-p8b2-art-coherence]
     paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8-slice.yml']
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for script in verify_p8a_geography verify_p5d_travel; do
+          for script in verify_p8a_geography verify_p5d_travel verify_p8b2_live verify_p7r_player verify_p7r_world verify_p7f_adventure; do
             test ! -e "godot_game/$script.gd"
             cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
           done
@@ -63,6 +63,42 @@ jobs:
           mkdir -p p8-evidence/geography
           run_gate verify_p5d_travel CARLOS_P5D_TRAVEL_GATE "--output=$PWD/p8-evidence/p5-travel"
           FIXED_FPS=120 run_gate verify_p8a_geography CARLOS_P8A_GEOGRAPHY "--output=$PWD/p8-evidence/geography"
+      - name: Preserve the existing player, world and adventure gates
+        shell: bash
+        env:
+          CARLOS_P7R_TEST: '1'
+          CARLOS_P7F_TEST: '1'
+        run: |
+          set -euo pipefail
+          for script in verify_p7r_player verify_p7r_world verify_p7f_adventure; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/$script"
+            mkdir -p "$XDG_DATA_HOME"
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 15000 --path godot_game --script "res://$script.gd" 2>&1 | tee "p8-evidence/$script.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/$script.log"
+          done
+          python - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          gates={'verify_p7r_player':('CARLOS_P7R_PLAYER',38),'verify_p7r_world':('CARLOS_P7R_WORLD',46),'verify_p7f_adventure':('CARLOS_P7F_ADVENTURE',26)}
+          for name,(marker,minimum) in gates.items():
+              rows=[json.loads(s[len(marker)+1:]) for s in Path(f'p8-evidence/{name}.log').read_text().splitlines() if s.startswith(marker+' ')]
+              assert len(rows)==1 and not rows[0]['errors'] and rows[0]['checks']>=minimum, rows
+          PY_CHECK
+      - name: Verify actor presentation and original anchor contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd godot_game/assets/p8b2_actors && sha256sum --check SHA256SUMS.txt)
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/actor-data"
+          mkdir -p "$XDG_DATA_HOME"
+          "$GODOT_EDITOR" --headless --path godot_game --script res://presentation/verify_p8b2_actor_art.gd 2>&1 | tee p8-evidence/actors.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/actors.log
+          python - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          marks=[json.loads(t.split(' ',1)[1]) for t in Path('p8-evidence/actors.log').read_text().splitlines() if t.startswith('P8B2_ACTOR_PROOF ')]
+          assert len(marks)==1 and not marks[0]['failed'] and marks[0]['checks']>=56 and marks[0]['orientations']==8, marks
+          PY_CHECK
       - name: Capture P8B in the actual Godot world
         shell: bash
         env:
@@ -83,11 +119,78 @@ jobs:
           proof = json.loads((root / 'proof.json').read_text())
           assert proof['rendered'] and not proof['failures'] and proof['passed'] == proof['checks'], proof
           for name in ('bridge-day', 'bridge-day-flow-advanced', 'bridge-night', 'tree-behind', 'tree-front',
-                       'bridge-inherited-reference', 'bridge-east-seam', 'bridge-live-warning'):
+                       'bridge-inherited-reference', 'bridge-east-seam', 'bridge-live-warning', 'ruins-arch-day', 'ruins-arch-night'):
               image = root / (name + '.png')
               assert image.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
               assert hashlib.sha256(image.read_bytes()).hexdigest() == proof['captures'][name]['sha256'], name
           PY_CHECK
+      - name: Capture continuous real gameplay at logical and fractional sizes
+        shell: bash
+        env:
+          CARLOS_P8_ART_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/p8b2-live"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/live/{native,fractional}
+          command -v ffmpeg
+          command -v ffprobe
+          capture() {
+            local size="$1" label="$2" dir movie
+            shift 2
+            dir="$PWD/p8-evidence/live/$label"
+            movie="$RUNNER_TEMP/carlos-p8/$label.avi"
+            xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --resolution "$size" --fixed-fps 60 --quit-after 1600 --write-movie "$movie" --path godot_game --script res://verify_p8b2_live.gd -- --require-render --out "$dir" "$@" 2>&1 | tee "$dir/game.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$dir/game.log"
+            ffmpeg -hide_banner -loglevel error -i "$movie" -map 0:v:0 -map '0:a:0?' -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -c:a aac -movflags +faststart "$dir/carlos-p8b2-$label.mp4"
+            ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames:format=duration -of json "$dir/carlos-p8b2-$label.mp4" >"$dir/video.json"
+            rm -- "$movie"
+          }
+          capture 640x360 native
+          capture 1366x768 fractional --night
+          python - <<'PY_LIVE'
+          import hashlib,json
+          from pathlib import Path
+          for label,size in [('native',(640,360)),('fractional',(1366,768))]:
+              d=Path('p8-evidence/live')/label
+              proof=json.loads((d/'live-proof.json').read_text())
+              movie=json.loads((d/'video.json').read_text())
+              v=next(s for s in movie['streams'] if s['codec_type']=='video')
+              assert proof['rendered'] and not proof['errors'] and proof['checks'] >= 24, proof
+              assert proof['ordinary_hit_damage'] > 0 and proof['player_min_hp'] > 0
+              assert len(proof['captures']) >= 7 and set(proof['movement_headings'])=={'north','south','east','west'} and proof['aim_independent']
+              assert (v['width'], v['height'])==size and v['avg_frame_rate']=='60/1', movie
+              assert 7 < float(movie['format']['duration']) < 23, movie
+              for name,row in proof['captures'].items():
+                  assert (row['width'],row['height'])==size, row
+                  assert hashlib.sha256((d/(name+'.png')).read_bytes()).hexdigest()==row['sha256']
+          PY_LIVE
+      - name: Record a bounded comparison of draw cost
+        shell: bash
+        env:
+          CARLOS_P8_ART_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          temp="$RUNNER_TEMP/carlos-p8"
+          baseline=d7663c2ad9bf48bd362c44f38bc8365853b26988
+          git fetch --no-tags --depth=1 https://github.com/daboolgame123-creator/Carlos-RPG.git "$baseline"
+          test "$(git rev-parse FETCH_HEAD)" = "$baseline"
+          mkdir -p "$temp/baseline" p8-evidence/perf/{baseline,p8b2}
+          git archive "$baseline" godot_game | tar -x -C "$temp/baseline"
+          cp tools/carlos-lab/verify_p8b2_live.gd "$temp/baseline/godot_game/"
+          export XDG_DATA_HOME="$temp/perf-data"
+          mkdir -p "$XDG_DATA_HOME"
+          "$GODOT_EDITOR" --headless --path "$temp/baseline/godot_game" --editor --import >p8-evidence/perf/baseline/import.log 2>&1
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/perf/baseline/import.log
+          measure() {
+            local path="$1" label="$2"
+            xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --resolution 1366x768 --quit-after 1500 --path "$path" --script res://verify_p8b2_live.gd -- --require-render --perf --out "$PWD/p8-evidence/perf/$label" 2>&1 | tee "p8-evidence/perf/$label/game.log"
+            test -f "p8-evidence/perf/$label/perf.json"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p8-evidence/perf/$label/game.log"
+          }
+          measure "$temp/baseline/godot_game" baseline
+          measure godot_game p8b2
       - name: Capture actual rendered routes
         shell: bash
         env:

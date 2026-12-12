@@ -9,19 +9,27 @@ const FLOW_MASK = preload("res://assets/p8_bridge/flow_mask.png")
 const OAK = preload("res://assets/p8_bridge/oak.png")
 const ALDER = preload("res://assets/p8_bridge/alder.png")
 const STONE = preload("res://assets/p8_bridge/stone.png")
+const ARCH = preload("res://assets/p8_bridge/ruins_arch.png")
 const LIGHT = preload("res://cave_interior.gd")
-const START := Vector2(470,68)
-const PATCH := Rect2(470,68,620,465)
+const START := Vector2(316,0)
+const PATCH := Rect2(316,0,1092,576)
+const ARCH_FOOT := Vector2(500,417)
 const TREES := [
 	Vector2(496,115),Vector2(536,223),Vector2(568,170),Vector2(625,247),Vector2(647,125),Vector2(877,179),
 	Vector2(920,228),Vector2(949,139),Vector2(987,201),Vector2(1025,164),Vector2(1046,122),
 	Vector2(554,504),Vector2(610,451),Vector2(655,365),Vector2(675,505),Vector2(891,425),Vector2(896,369),
-	Vector2(930,465),Vector2(956,394),Vector2(999,422),Vector2(1036,371),Vector2(1092,439)]
-const ROCKS := [Vector2(551,259),Vector2(953,344),Vector2(998,268)]
+	Vector2(930,465),Vector2(956,394),Vector2(999,422),Vector2(1036,371),Vector2(1092,439),
+	Vector2(401,232),Vector2(424,161),Vector2(463,195),Vector2(379,391),Vector2(414,462),
+	Vector2(1242,102),Vector2(1277,169),Vector2(1329,230),Vector2(1169,403),Vector2(1217,466),Vector2(1246,389),Vector2(1368,389),
+	Vector2(449,82),Vector2(491,74),Vector2(533,79),Vector2(995,65),Vector2(1037,79),Vector2(1121,75),Vector2(1205,71),Vector2(1289,66),
+	Vector2(414,515),Vector2(456,547),Vector2(540,544),Vector2(582,544),Vector2(960,509),Vector2(1002,530),Vector2(1044,518),
+	Vector2(1086,509),Vector2(1128,509),Vector2(1170,527),Vector2(1212,538),Vector2(1254,526),Vector2(1296,536),Vector2(1338,508)]
+const ROCKS := [Vector2(358,266),Vector2(419,355),Vector2(551,259),Vector2(953,344),Vector2(998,268),Vector2(1168,351),Vector2(1371,261)]
 var ground: Node2D
 var covers: Array[Node2D] = []
 var lights: Array[PointLight2D] = []
 var flow: ShaderMaterial
+var arch_cover: Node2D
 var art_time := 0.0
 var accumulating := false
 
@@ -52,7 +60,6 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		cover.ink.set_shader_parameter("fade_area",Vector4(area.position.x,area.position.y,area.end.x,area.end.y))
 		cover.ink.set_shader_parameter("breeze_seed",coord_seed(foot))
 		cover.advance_subjects([],0.0)
-		_add_shadow(foot, 0.76 if alder else 1.0)
 		covers.append(cover)
 	for foot in ROCKS:
 		var stone := Sprite2D.new()
@@ -62,6 +69,13 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		stone.position = foot
 		stone.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(stone)
+	arch_cover = DepthCover.new()
+	arch_cover.name = "ExistingRuinsArch"
+	arch_cover.position = ARCH_FOOT
+	add_child(arch_cover)
+	# Y-sort remains on the original ground footprint. The masonry above
+	# the two existing solid pillars does not add any collision itself.
+	arch_cover.configure(ARCH,Vector2(70,104),Rect2(-65,-104,132,80))
 	for point in [Vector2(672,252),Vector2(876,314)]:
 		var light: PointLight2D = LIGHT.make_light(point, Color("#ffd092"),0.0,1.25)
 		light.shadow_enabled = false
@@ -76,16 +90,6 @@ func _add_floor(tex: Texture2D, mat: ShaderMaterial) -> void:
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layer.material = mat
 	ground.add_child(layer)
-
-func _add_shadow(foot: Vector2, size_factor: float) -> void:
-	var shadow := Polygon2D.new()
-	shadow.position = foot
-	var shape := PackedVector2Array([Vector2(-14,0),Vector2(-11,-7),Vector2(2,-9),Vector2(18,-3),Vector2(41,5),Vector2(52,12),Vector2(44,19),Vector2(19,16),Vector2(-6,7)])
-	for index in range(shape.size()):
-		shape[index] = (shape[index] * size_factor).round()
-	shadow.polygon = shape
-	shadow.color = Color(0.055,0.08,0.059,0.26)
-	ground.add_child(shadow)
 
 func coord_seed(foot: Vector2) -> float:
 	return fposmod(foot.x*0.17+foot.y*0.11,TAU)
@@ -104,7 +108,6 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 	# Limit processing to the local camera band; the exact test art remains
 	# on its existing streaming-region lifetime and is cleaned with the region.
 	var local := to_local(observer.global_position)
-	observer.use_bridge_figure(PATCH.has_point(local))
 	if not PATCH.grow(350.0).has_point(local): return
 	var approach := PATCH.grow(60.0).has_point(local)
 	if approach:
@@ -116,8 +119,16 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 	accumulating = approach
 	var subjects := sample_subjects(get_parent(), observer) if approach else []
 	for cover in covers:
+		# Trees outside the current view need no phase/uniform work. Never
+		# skip a cover with a pending fade, so re-entry has no stale opacity.
+		var offset: Vector2 = cover.position-local
+		if absf(offset.x)>390 or absf(offset.y)>248:
+			if not cover.slots.is_empty(): cover.advance_subjects([],delta)
+			continue
 		cover.ink.set_shader_parameter("breeze_time",art_time)
 		cover.advance_subjects(subjects,delta)
+	if is_instance_valid(arch_cover) and (local.distance_squared_to(ARCH_FOOT)<170000.0 or not arch_cover.slots.is_empty()):
+		arch_cover.advance_subjects(subjects,delta)
 
 func clear_art() -> void:
 	if is_instance_valid(ground) and ground.get_parent()!=null:

@@ -21,7 +21,7 @@ void vertex() {
 }
 void fragment() {
 	float up = 1.0 - smoothstep(-62.0, -26.0, local_point.y);
-	float movement = round(sin(breeze_time * 1.7 + breeze_seed) * up * 1.75);
+	float movement = round(sin(breeze_time * 1.16 + breeze_seed) * up * 1.22);
 	vec2 source = UV - vec2(movement * TEXTURE_PIXEL_SIZE.x, 0.0);
 	vec4 texel = texture(TEXTURE, source);
 	if (local_point.x >= fade_area.x && local_point.x < fade_area.z &&

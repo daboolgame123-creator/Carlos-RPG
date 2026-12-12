@@ -5,23 +5,30 @@ Source forest art remains untouched. Geometry stays in forest.tscn.
 """
 from argparse import ArgumentParser
 from pathlib import Path
+import re
 from random import Random
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "godot_game" / "assets"
 OUTPUT = ROOT / "p8_bridge"
-RECT = (470, 68, 1090, 533)
-# Trunks use centers of existing 8x16 collision rectangles. Rock centers
-# use their existing 22x10 rectangles. The visual pivot is at the footprint.
-TREES = [(496,115),(536,223),(568,170),(625,247),(647,125),(877,179),
-         (920,228),(949,139),(987,201),(1025,164),(1046,122),
-         (554,504),(610,451),(655,365),(675,505),(891,425),(896,369),
-         (930,465),(956,394),(999,422),(1036,371),(1092,439)]
-ROCKS = [(551,259),(953,344),(998,268)]
+RECT = (316, 0, 1408, 576)
+REPO = ROOT.parents[1]
+# One authoritative foot list. Bake only erases a baked sprite when the
+# same pixel coordinate mounts a corresponding Y-sorted replacement.
+ART = REPO / "godot_game" / "presentation" / "p8_bridge_art.gd"
+FOREST = REPO / "godot_game" / "world" / "regions" / "forest.tscn"
+
+def feet(name, shape):
+    block = re.search(r"const " + name + r" := \[(.*?)\]", ART.read_text(), re.S)
+    assert block is not None
+    refs = [tuple(map(int, p)) for p in re.findall(r"Vector2\((\d+),(\d+)\)", block[1])]
+    boxes = set(re.findall(r'position = Vector2\((\d+)\.0, (\d+)\.0\)\nshape = SubResource\("' + shape + r'"\)', FOREST.read_text()))
+    assert len(refs) == len(set(refs)) and set(refs) <= {tuple(map(int, p)) for p in boxes}
+    return refs
 # Same local center points/widths as region_design.gd. The old triangles
 # sometimes painted on top of dirt; reconstruing the road center prevents
 # leftover pine silhouettes from appearing to constrict the passage.
-ROAD = [(340,305),(560,306),(715,302),(994,312),(1216,302)]
+ROAD = [(0,306),(340,305),(560,306),(715,302),(994,312),(1216,302),(1536,306)]
 BANKS = [
     (657,0,755), (690,61,786), (728,131,817), (688,197,782),
     (705,245,798), (720,285,816), (755,327,851), (747,381,838),
@@ -49,6 +56,11 @@ def road_d(x, y):
         main = min(main,abs(x-500)-15)
     if y<=306:
         main = min(main,abs(x-900)-15)
+    if 188 <= y <= 310:
+        main = min(main, abs(x-1130)-10)
+    if 306 <= y <= 445:
+        branch = 1249 + (y-306)*0.79 if y < 390 else 1316
+        main = min(main, abs(x-branch)-6)
     return main
 
 def bank_span(y):
@@ -77,113 +89,215 @@ def props(path):
         crop = padded.quantize(colors=100, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
         crop.save(OUTPUT / (ident + ".png"), optimize=True)
 
+def smooth01(t):
+    t = max(0, min(1, t))
+    return t*t*(3-2*t)
+
+def tinted(c, delta):
+    return tuple(max(0,min(255,round(channel+offset))) for channel,offset in zip(c,delta))
+
+def blend(a,b,t):
+    return tuple(round(x+(y-x)*t) for x,y in zip(a,b))
+
+def footprint(mask, coords, left, top, right, bottom, value):
+    draw = ImageDraw.Draw(mask)
+    for x,y in coords:
+        draw.rectangle((x-RECT[0]+left,y-RECT[1]+top,x-RECT[0]+right,y-RECT[1]+bottom),fill=value)
+
+def architecture(source):
+    original = Image.open(source).convert("RGBA")
+    assert original.size == (169, 164), original.size
+    # At 1 world pixel per texel, the stone supports align with the
+    # existing ruin feet x=459.5 and 540.0. The open middle remains open.
+    arch = original.resize((140, 109), Image.Resampling.LANCZOS)
+    for y in range(arch.height):
+        for x in range(arch.width):
+            r,g,b,a = arch.getpixel((x,y))
+            # Cool neutral limestone with restrained yellow-green moss;
+            # match the daylight values already used on the new rocks.
+            r,g,b = tinted((r,g,b),(-4,-2,0))
+            arch.putpixel((x,y),(r,g,b,0 if a < 60 else a))
+    arch.save(OUTPUT/"ruins_arch.png", optimize=True)
+
+# Exact painter colors for inherited conifer ink only. Do not put opaque
+# rectangular grass tiles behind a tree in a partially blended area.
+LEGACY_TREE = {(52,73,58),(69,96,74),(94,120,85),(63,81,62),(62,52,48),(165,123,83)}
+LEGACY_ROCK = {(78,82,80),(121,123,105),(156,154,126)}
+LEGACY_ROAD = {(185,155,112),(165,138,98),(121,108,84),(170,142,103),(189,161,120)}
+SPRING = [(1114,133),(1128,116),(1196,116),(1218,132),(1219,161),(1190,173),(1135,174),(1113,157)]
+
+def inside_depth(x, y, outline):
+    distance=999.0
+    inside=False
+    for (ax,ay),(bx,by) in zip(outline,outline[1:]+outline[:1]):
+        dx,dy=bx-ax,by-ay
+        t=min(1,max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
+        distance=min(distance,((x-ax-dx*t)**2+(y-ay-dy*t)**2)**.5)
+        if (ay>y)!=(by>y) and x < ax+(bx-ax)*(y-ay)/(by-ay): inside=not inside
+    return distance if inside else -distance
+
 def terrain():
-    base = Image.open(ROOT / "regions" / "forest.png").convert("RGB")
-    l, t, r, b = RECT
+    trees = feet("TREES", "Rect_8x16")
+    rocks = feet("ROCKS", "Rect_22x10")
+    base = Image.open(ROOT/"regions"/"forest.png").convert("RGB")
+    l,t,r,b = RECT
     tile = base.crop(RECT)
-    rnd = Random(761101)
+    rnd = Random(761102)
     old = base.load()
     pixels = tile.load()
     material = Image.new("L", tile.size)
     tag = material.load()
+    replaced = Image.new("L", tile.size)
+    footprint(replaced,trees,-28,-58,27,10,1)
+    footprint(replaced,rocks,-14,-14,14,7,2)
+    force = replaced.load()
+    by_water = Image.new("L", tile.size)
+    water_strength = by_water.load()
+    envelope = Image.new("L",tile.size)
+    alpha = envelope.load()
+    # All appearances fade in from outside the sample; inside a swept
+    # footprint we must remove the full old tree, including its stump.
     for y in range(t,b):
         west,east = bank_span(y)
         for x in range(l,r):
-            red,green,blue = c = old[x,y]
             i,j = x-l,y-t
-            is_bridge = 668<=x<884 and 273<=y<341
-            is_water = west+0.7<x<east-0.7
-            d = road_d(x,y)
-            tree_floor = any(abs(x-a)<=21 and foot-51<y<foot+16 for a,foot in TREES)
+            rr,gg,bb = c = old[x,y]
+            noise = coherent(x,y,17)*0.59 + coherent(x,y,41)*0.41
+            far = min((x-l+noise*13)/112, (r-1-x+noise*13)/214, (y-t+noise*9)/62, (b-1-y+noise*9)/62)
+            w = smooth01(far)
+            # Never touch outermost pixels; limit this to one overlay.
+            if min(i,j,r-1-x,b-1-y)<1: w=0
+            is_bridge = 665<=x<887 and 272<=y<342
+            d = road_d(x,y)+noise*2.2
+            bank = min(x-west,east-x)
+            object_id=force[i,j]
+            erased=(object_id==1 and c in LEGACY_TREE or object_id==2 and c in LEGACY_ROCK)
             if is_bridge:
-                tag[i,j]=4
-                if red>100 and green>=70 and red>green*1.14:
-                    slat = (x-673)//9
-                    p = (x-673)%9
-                    c = palette((145,109,76), (slat*11%21)-10 + (11 if p==0 else -7 if p==6 else 0))
-                    if 277<=y<284 or 326<=y<334:
-                        c = palette((109,81,56), 14 if y in [278,327] else 0)
+                if rr>100 and gg>=70 and rr>gg*1.14:
+                    tag[i,j] = 4
+                    slat=(x-673)//9
+                    p=(x-673)%9
+                    c=tinted((145,109,76),((slat*11%21)-10+(8 if p==0 else -5 if p==6 else 0),)*3)
+                    if y in (278,327): c=(123,95,66)
                 else:
-                    c = (min(255,red+1),min(255,green+1),max(0,blue-4))
-            elif is_water:
+                    c=tinted(c,(2,2,-2))
+            elif bank>=-3.5:
+                # Body of water aligns with the existing polygon;
+                # a +/-2px color fringe softens wet gravel at its edge.
+                depth = smooth01((bank+noise*3)/27)
+                bank_t = smooth01((bank+3.1+noise*1.8)/7)
+                water_col = blend((99,126,118),(56,88,99),depth)
+                shoal = coherent(x,y,10)*3.1+coherent(x,y,25)*2.1
+                water_col=tinted(water_col,(shoal,shoal,shoal))
+                shore=blend((85,97,67),(110,107,78),smooth01((bank+4.3)/3.4))
+                c=blend(shore,water_col,bank_t)
+                tag[i,j]=2 if bank>4 else 5
+                water_strength[i,j]=round(255*smooth01((bank-3)/11)*w)
+            elif 1112<=x<1221 and 114<=y<175 and bb>gg and gg>rr and (depth:=inside_depth(x,y,SPRING)) >= 0:
                 tag[i,j]=2
-                bank = min(x-west,east-x)
-                # Clear similarly contrasting water/ground edge while
-                # blending shallow and central water palettes organically.
-                depth = min(1,max(0,(bank+coherent(x,y,15)*4)/22))
-                shade = 8*coherent(x,y,34) - 10*depth
-                c = palette((74,108,112),round(shade))
-                if bank<2.5:
-                    c = (82,114,110)
-            elif d < 2:
-                # Keep bridge-adjacent scene props and ruin stone intact.
-                if tree_floor or red>green*1.10 and green>92:
-                    tag[i,j]=3
-                    shadow = 4*coherent(x,y,21)+9*coherent(x,y,51)
-                    c = palette((154,137,105),round(shadow)-round(max(0,6+d)))
-            elif tree_floor or green>red+6 and green>blue+7:
+                col=blend((89,115,109),(58,92,98),smooth01(depth/21))
+                v=round(4*coherent(x,y,9)+3*coherent(x,y,21))
+                c=tinted(col,(v,v,v))
+            elif 446<=x<554 and 405<=y<455 and c in LEGACY_ROCK:
+                # Keep the inherited ruin footprint and slate walkway;
+                # age only its ground pixels. The arch sprite is separate.
+                tag[i,j]=6
+                v=round(coherent(x,y,7)*8+coherent(x,y,21)*5)
+                # Worn ashlar/tread clusters in cooler limestone.
+                row=y//5
+                joint=(x+(row%2)*5)%11 in (0,1) or y%5==0
+                base_stone=(95,100,87) if joint else (113,117,101)
+                c=tinted(blend(c,base_stone,.77),(v,v,v-1))
+            elif c in LEGACY_ROAD or (d<3.5 and erased):
+                tag[i,j]=3
+                v=round(8*coherent(x,y,46)+4*coherent(x,y,14))
+                bank_hue=smooth01((d+1.5)/5.0)
+                # Keep unknown inherited minor branches at their old shape
+                # and target color instead of drawing new shoulders.
+                if d>9: bank_hue=0.19
+                c=tinted(blend((159,139,106),(119,113,86),bank_hue),(v,v,v-1))
+            elif erased or gg>rr+5 and gg>bb+6:
                 tag[i,j]=1
-                level = round(9*coherent(x,y,63)+6*coherent(x,y,29)+2*coherent(x,y,11))
-                c = palette((73,88,58),level)
+                v=round(7*coherent(x,y,72)+5*coherent(x,y,29)+3*coherent(x,y,11))
+                c=tinted(blend((73,87,55),(92,102,66),smooth01((d-3)/-10)),(v,v,v-1))
+            if erased and min(i,j,r-1-x,b-1-y)>4:
+                w=max(w,.98)
+            alpha[i,j]=round(w*255)
             pixels[i,j]=c
-    for _ in range(8900):
-        x,y = rnd.randrange(tile.width-6), rnd.randrange(tile.height-3)
+    # sparse grouped details sampled from the surfaces, not feature blockers.
+    for _ in range(8000):
+        x,y=rnd.randrange(5,tile.width-8),rnd.randrange(6,tile.height-5)
         k=tag[x,y]
-        if k not in (1,2,3,4):
-            continue
-        length=rnd.randint(1,6)
-        c = palette(pixels[x,y], rnd.choice((-9,-6,4,7,9)))
-        for i in range(length):
-            if tag[x+i,y]==k:
-                pixels[x+i,y]=c
-        if k==1 and rnd.randrange(7)==0:
-            c=rnd.choice(((94,108,67),(108,120,75),(54,69,47),(90,99,59)))
-            for i,j in ((0,0),(1,-1),(2,-1),(3,-2),(3,0)):
-                if y+j>=0 and tag[x+i,y+j]==1:
-                    pixels[x+i,y+j]=c
-    # Short stepped blade clusters and gravel edges, not pixel confetti.
-    for _ in range(900):
-        x,y=rnd.randrange(5,tile.width-5),rnd.randrange(5,tile.height-4)
-        k=tag[x,y]
-        if k==1 and 3 in (tag[x-5,y],tag[x+5,y],tag[x,y+3],tag[x,y-3]):
-            for dx,dy in ((0,0),(1,0),(1,-1),(2,-2)):
-                if tag[x+dx,y+dy]==1:
-                    pixels[x+dx,y+dy]=rnd.choice(((102,112,66),(110,116,70),(95,101,62)))
-        elif k==3:
-            if tag[x+2,y+1]==3:
-                pixels[x+1,y+1]=(179,158,119)
-                pixels[x+2,y+1]=(121,110,83)
-    # A ragged fade eases the unmodified art outside the test rectangle.
-    # Do not fade areas formerly occupied by the trees we now mount separately.
-    tile = tile.quantize(colors=53, dither=Image.Dither.NONE)
-    alpha = Image.new("L", tile.size)
-    mask = alpha.load()
-    for y in range(tile.height):
-        for x in range(tile.width):
-            span=min(x,y,tile.width-1-x,tile.height-1-y)
-            opacity = max(0, min(255, round(span*255/24)))
-            if any(abs(x+l-a)<=20 and a>0 and d-47<y+t<d+12 for a,d in TREES):
-                opacity=min(255, round(span*255/8))
-            mask[x,y]=opacity
-    indices = Image.new("P",tile.size)
-    indices.putpalette(tile.getpalette()[:159] * 3 + [0,0,0] * 97)
-    indices.putdata([color + level*53 if level<3 else 159
-                     for color, level in zip(tile.get_flattened_data(),
-                         (0 if a>=236 else 1 if a>=135 else 2 if a>=31 else 3 for a in alpha.get_flattened_data()))])
-    indices.save(OUTPUT / "bridge_floor.png",optimize=True,transparency=bytes([255]*53+[186]*53+[78]*53+[0]*97))
+        if k not in (1,2,3,4,5,6): continue
+        length = rnd.choice((2,2,3,4,5)) if k!=4 else (2 if rnd.randrange(2) else 1)
+        v=rnd.choice((-8,-6,4,7))
+        col=tinted(pixels[x,y],(v,v,v-1))
+        for off in range(length):
+            if tag[x+off,y]==k:
+                pixels[x+off,y]=col
+        if (k==5 or (k in (1,3,6) and rnd.randrange(13)==0)):
+            col = (132,132,101) if k!=3 else (165,150,115)
+            if tag[x+1,y+1]==k:
+                pixels[x+1,y+1]=col
+                pixels[x,y+1]=tinted(col,(-19,-17,-11))
+    # Shore sedges rooted 6–10 px inland, only tiny accents.
+    for y in (102,119,166,201,224,244,358,373,396,429,469,499):
+        w,e=bank_span(y)
+        for x,sign in ((round(w)-8,-1),(round(e)+8,1)):
+            i,j=x-l,y-t
+            if tag[i,j]!=1: continue
+            for sx,dy,n in ((0,0,6),(2,-1,6),(-2,0,4),(4,0,3)):
+                for h in range(n):
+                    xx=i+sign*(sx+h//3)
+                    yy=j+dy-h
+                    if tag[xx,yy]==1:
+                        pixels[xx,yy]=(114,123,71) if h==n-1 else (78,102,65)
+    # Lighting is baked, one static ground texture, no tree shadow lights.
+    for index,(x,y) in enumerate(trees):
+        alder=index%3!=1
+        size=.7 if alder else 1.0
+        for yy in range(y-9, min(y+26,b-1)):
+            for xx in range(x-14, min(x+62,r-1)):
+                i,j=xx-l,yy-t
+                if tag[i,j] not in (1,3): continue
+                dy=yy-y-.16*(xx-x)
+                ellipse=((xx-x-15)/((33 if alder else 39)*size))**2+(dy/((11 if alder else 13)*size))**2
+                w=.25*smooth01((1.0-ellipse)/.46)
+                c=pixels[i,j]
+                pixels[i,j]=blend(c,(33,45,37),w)
+    # Soft skirt beneath the original two masonry supports.
+    for y in range(411,444):
+        for x in range(449,568):
+            i,j=x-l,y-t
+            ellipse=((x-510)/58)**2+((y-419-.08*(x-480))/13)**2
+            w=.24*smooth01((1.0-ellipse)/.5)
+            pixels[i,j]=blend(pixels[i,j],(42,45,36),w)
+    # Composite smooth opacity onto exact inherited colors before palette
+    # index packing; leave the old art unchanged at the transparent border.
+    for j,y in enumerate(range(t,b)):
+        for i,x in enumerate(range(l,r)):
+            a=alpha[i,j]/255
+            pixels[i,j]=blend(old[x,y],pixels[i,j],a)
+    # Keep one sprite and conservative GPU texture cost. Indexed PNG
+    # carries the material palette; runtime mipmaps are disabled.
+    tile = tile.quantize(colors=128, dither=Image.Dither.NONE)
+    palette_data=tile.getpalette()
+    result=Image.new("P",tile.size)
+    result.putpalette(palette_data+[0,0,0]*(256-len(palette_data)//3))
+    result.putdata([p if a>0 else 255 for p,a in zip(tile.get_flattened_data(),envelope.get_flattened_data())])
+    result.save(OUTPUT/"bridge_floor.png",optimize=True,transparency=255)
     water = Image.new("RGBA", tile.size)
-    wp = water.load()
-    for y in range(tile.height):
-        for x in range(tile.width):
-            if tag[x,y]==2:
-                wp[x,y]=(239,242,227,mask[x,y])
-    water.save(OUTPUT / "flow_mask.png", optimize=True)
+    water.putalpha(by_water)
+    water.save(OUTPUT/"flow_mask.png", optimize=True)
 
 if __name__ == "__main__":
     cli = ArgumentParser()
     cli.add_argument("--source-atlas", type=Path)
+    cli.add_argument("--ruins-source", type=Path)
     args = cli.parse_args()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     terrain()
     if args.source_atlas is not None:
         props(args.source_atlas)
+    if args.ruins_source is not None:
+        architecture(args.ruins_source)

@@ -41,6 +41,7 @@ func paint_at(n: Node, local_foot: Vector2, hours: float) -> void:
 	# The probe deliberately disables the normal physics loop between shots.
 	# Synchronize the real HUD after synthetic placement, without discoveries.
 	n._update_context(false)
+	n._sync_p8_sample_actor_views()
 	n.hud._toast_timer.stop()
 	n.hud._toast_card.hide()
 	var art: Node2D = n._p8_bridge_art
@@ -91,7 +92,7 @@ func _run() -> void:
 	check(art.get_parent()==n._actors and art.y_sort_enabled and n._actors.y_sort_enabled,"shared Y-sort across entities and canopy")
 	check(art.ground.get_parent()==n.stream.loaded[&"forest"],"terrain patch follows streaming region")
 	check(art.position==OFFSET and art.ground.position==Vector2.ZERO,"canonical map origin, no new geometry coordinate set")
-	check(art.covers.size()==22 and art.lights.size()==2,"22 tree covers and two bounded lights")
+	check(art.covers.size()==art.TREES.size() and art.TREES.size()>22 and art.lights.size()==2,"all art tree covers and two bounded lights")
 	var forest: Node2D = n.stream.loaded[&"forest"]
 	var colliders := forest.get_node("TerrainColliders").get_children()
 	for cover in art.covers:
@@ -126,9 +127,11 @@ func _run() -> void:
 	art.visible=false
 	art.ground.visible=false
 	n.player.use_bridge_figure(false)
+	if is_instance_valid(n._p8_bridge_wolf): n._p8_bridge_wolf.use_bridge_figure(false)
 	await capture("bridge-inherited-reference")
 	art.visible=true
 	art.ground.visible=true
+	if is_instance_valid(n._p8_bridge_wolf): n._p8_bridge_wolf.use_bridge_figure(true)
 	if rendered and images.size()==6:
 		var a: Image = images["bridge-day"]
 		var night: Image = images["bridge-night"]
@@ -164,6 +167,11 @@ func _run() -> void:
 			art.update_art(n.player,n.clock.daylight(),1.0/60.0)
 			await capture("bridge-live-warning")
 			captures["warning_tick"]={"physics_ticks":warning,"enemy":[wolf_pos.x,wolf_pos.y],"windup":wolf.windup}
+	await paint_at(n,art.ARCH_FOOT+Vector2(0,-16),11.0)
+	check(is_instance_valid(art.arch_cover) and art.arch_cover.position==art.ARCH_FOOT,"one anchored decorative ruins arch")
+	await capture("ruins-arch-day")
+	await paint_at(n,art.ARCH_FOOT+Vector2(0,-16),23.0)
+	await capture("ruins-arch-night")
 	n.stream._unmount(&"forest")
 	check(not is_instance_valid(n._p8_bridge_art) and not n.player._bridge_figure,"unmount removes proof art and restores inherited portrait")
 	check(n.stream.ensure_region(&"forest") and n._p8_bridge_art!=art,"remount creates a fresh single presentation set")
