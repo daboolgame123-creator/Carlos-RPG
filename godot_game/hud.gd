@@ -38,6 +38,8 @@ var _font := SystemFont.new()
 var _root: Control
 var _chrome: Control
 var _help_card: Panel
+var _arcana_quick: Panel
+var _arcana_buttons: Array[Button]=[]
 var controller_mode:=false
 var _movement_facing:=false
 const PadBindings=preload("res://controller_bindings.gd")
@@ -443,6 +445,14 @@ func _build_controls() -> void:
 	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
 	help.tooltip_text = "اختصارات التحكم"
 	_dock_buttons[&"help"] = help
+	_arcana_quick=_panel(_chrome,Rect2(354,247,278,70),PANEL,BRASS)
+	_label(_arcana_quick,Rect2(6,3,266,17),"السحر والتعزيزات · A للاستخدام",11,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	var titles:=["شرارة","ترميم","تعزيز 1","تعزيز 2","تعزيز 3"]
+	for i in titles.size():
+		var index:=i
+		var button:=_button(_arcana_quick,Rect2(4+i*54,27,52,30),titles[i],func(): get_parent()._queue_pad_arcana(index))
+		_arcana_buttons.append(button)
+	_arcana_quick.hide()
 	_help_card = _panel(_chrome, Rect2(420, 122, 212, 196), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	for i in KEY_HELP.size():
@@ -630,3 +640,9 @@ func _icon(parent: Control, bounds: Rect2, texture: Texture2D) -> TextureRect:
 	icon.position = bounds.position
 	icon.size = bounds.size
 	return icon
+
+func show_arcana_quick(visible_now: bool, slots: int) -> void:
+	if not is_instance_valid(_arcana_quick): return
+	_arcana_quick.visible=visible_now
+	for i in _arcana_buttons.size():
+		_arcana_buttons[i].disabled=i>=2+slots

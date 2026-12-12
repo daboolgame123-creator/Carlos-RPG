@@ -57,6 +57,8 @@ var _pad_focus:=true
 const ControllerMenu=preload("res://controller_menu.gd")
 var _pad_menu:=ControllerMenu.new()
 var _pad_quick:=false
+var _quick_cast_heading:=Vector2.ZERO
+var _pending_cast_heading:=Vector2.ZERO
 var _pad_confirming:=false
 var _pad_session_pending:=false
 var _special_pending := false
@@ -491,8 +493,11 @@ func _physics_process(delta: float) -> void:
 				if keys & (1<<index): combat.activate_enhancement(index)
 	if _spell_pending!=&"":
 		var spell_id:=_spell_pending
+		var direction_for_spell:=_pending_cast_heading
 		_spell_pending=&""
-		if dodge_allowed and not dodge.active() and not _interact_pending: combat.begin_spell(spell_id,_aim_heading(player.facing))
+		_pending_cast_heading=Vector2.ZERO
+		if dodge_allowed and not dodge.active() and not _interact_pending:
+			combat.begin_spell(spell_id,_aim_heading(player.facing) if direction_for_spell.is_zero_approx() else direction_for_spell)
 	var casting_now: bool=combat.casting.busy()
 	if casting_now: speed*=0.70
 	var guard_allowed: bool = dodge_allowed and combat.supports_guard()
@@ -736,9 +741,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_attack_pending = true
 		return
 	if event.is_action_pressed(&"spell_spark") and not event.is_echo():
-		if not _modal_open(): _spell_pending=&"spark"
+		if not _modal_open():
+			_pending_cast_heading=Vector2.ZERO
+			_spell_pending=&"spark"
 	elif event.is_action_pressed(&"spell_mend") and not event.is_echo():
-		if not _modal_open(): _spell_pending=&"mend"
+		if not _modal_open():
+			_pending_cast_heading=Vector2.ZERO
+			_spell_pending=&"mend"
 	elif event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode in [KEY_7,KEY_8,KEY_9]:
 		if not _modal_open(): _enhancement_pending|=1<<int(event.physical_keycode-KEY_7)
 	elif event.is_action_pressed(&"interact"):
@@ -816,6 +825,7 @@ func _sync_pad_menu() -> void:
 	var panel:=_actual_menu_root()
 	if panel!=null: _pad_quick=false
 	elif _pad_quick: panel=hud._chrome
+	hud.show_arcana_quick(_pad_quick and hero_kit.enabled and combat.arcana_enabled,combat.enhancements.equipped.size())
 	var preferred: Control=null
 	if panel==session_menu._overlay:
 		if session_menu._confirm_new: preferred=session_menu._new
@@ -829,16 +839,30 @@ func _sync_pad_menu() -> void:
 
 func _close_pad_quick() -> void:
 	_pad_quick=false
+	hud.show_arcana_quick(false,0)
 	_pad_menu.clear()
 	hud.close_help()
 
 func _open_pad_quick() -> void:
 	if not _controller_gameplay(): return
+	_quick_cast_heading=_aim_heading(player.facing)
 	_discard_pad_intent()
 	_aim.clear()
 	_pad_quick=true
 	hud.set_modal_active(false)
 	_sync_pad_menu()
+
+func _queue_pad_arcana(index: int) -> void:
+	if not _pad_quick or not hero_kit.enabled or not combat.arcana_enabled: return
+	var chosen_heading:=_quick_cast_heading
+	_close_pad_quick()
+	_discard_pad_intent()
+	if not _aim_allowed(): return
+	if index in [0,1]:
+		_spell_pending=&"spark" if index==0 else &"mend"
+		_pending_cast_heading=chosen_heading
+	elif index>=2 and index<2+combat.enhancements.equipped.size():
+		_enhancement_pending|=1<<(index-2)
 
 func _controller_gameplay() -> bool:
 	return _pad_focus and session_started and not _modal_open() and _cave_loading_phase==0 and player.hp>0
