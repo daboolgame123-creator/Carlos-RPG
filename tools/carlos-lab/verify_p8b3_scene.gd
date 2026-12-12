@@ -36,11 +36,34 @@ func settle(point: Vector2, hour: float) -> void:
 
 func shot(name: String) -> void:
 	if not rendered: return
-	await RenderingServer.frame_post_draw
+	# Let the first draw of freshly mounted canvas shaders finish. Sample a
+	# settled viewport, not the initial texture-only frame.
+	for i in 4:
+		await process_frame
+		await RenderingServer.frame_post_draw
 	var picture:=root.get_texture().get_image()
 	var file:=dir.path_join(name+".png")
 	expect(not picture.is_empty() and picture.save_png(file)==OK,"viewport screenshot "+name)
 	renders[name]={"width":picture.get_width(),"height":picture.get_height(),"sha256":FileAccess.get_sha256(file)}
+
+func prove_visible_canopy(name: String, art: Node2D) -> void:
+	if not rendered: return
+	var frame_with:=Image.load_from_file(dir.path_join(name+".png"))
+	art.visible=false
+	for i in 3:
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var frame_without:=root.get_texture().get_image()
+	art.visible=true
+	var difference:=0
+	if frame_with.get_size()==frame_without.get_size():
+		for y in range(frame_with.get_height()/4,frame_with.get_height()*4/5,8):
+			for x in range(frame_with.get_width()/4,frame_with.get_width()*4/5,8):
+				var a:=frame_with.get_pixel(x,y)
+				var b:=frame_without.get_pixel(x,y)
+				if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>0.065:
+					difference+=1
+	expect(difference>35,name+" contains actual drawn canopy (not the texture-only first frame)")
 
 func tick() -> void:
 	await physics_frame
@@ -83,9 +106,11 @@ func _run() -> void:
 	await settle(behind,11.0)
 	expect(art.player_cover(n.player)>0.45,"real canopy overlap used")
 	await shot("canopy-day")
+	await prove_visible_canopy("canopy-day",art)
 	await settle(behind,23.0)
 	expect(art.player_cover(n.player)>0.45,"same canopy overlap after dark")
 	await shot("canopy-night")
+	await prove_visible_canopy("canopy-night",art)
 	await settle(Vector2(2492,414),23.0)
 	var selected_tree: Node2D=art.covers[art.TREES.find(Vector2(956,394))]
 	expect(not selected_tree.slots.has(str(n.player.get_instance_id())),"player no longer fades the selected canopy from its front")
