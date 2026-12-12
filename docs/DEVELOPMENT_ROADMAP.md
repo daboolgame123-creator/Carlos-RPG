@@ -255,7 +255,7 @@ ChatGPT هو القائد الافتراضي؛ Codex/OpenCode أو وكلاء إ
 **المهمة التالية:** P6F وP6G جاهزتان للمراجعة البشرية، ولا تُغلق P6 آليًا. اعتمد المالك [P6C–P6E](https://github.com/daboolgame123-creator/Carlos-RPG/commit/80fbae7fca3b9c61a13e698695a4fd0e937532f2) وأذن بالتسلسل P6F ثم P6G. مرشح التنفيذ [`5588ab06`](https://github.com/daboolgame123-creator/Carlos-RPG/commit/5588ab06ac9ce3c884c861579833c621bb958baf) على `feature/godot-p6fg-review`؛ [CI](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48897982615)، [التقرير](https://github.com/daboolgame123-creator/Carlos-RPG/blob/dfa25465c5060b3beb1105fbc77db6fa521edf0d/docs/P6G_INTEGRATED_REVIEW_20261212.md) و[نسخة Windows المعزولة](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/48897982615/artifacts/16581951062). تبقى هذه النسخة للمراجعة المستقلة لـP6 دون استبدال أو دمج. انظر نقطة P7 أدناه للتقدم المأذون.
 
 
-## P7 — قرار الاستئناف (12 ديسمبر 2026)
+## P7 — قرار الاستئناف التاريخي (12 ديسمبر 2026)
 
 أذن المالك بتنفيذ P7A–P7F بالتسلسل على `feature/godot-p7-adventure` انطلاقًا من `dfa25465c5060b3beb1105fbc77db6fa521edf0d` ومرجع 0.27. الاعتماد استثناء للبدء، لا إغلاق لـP6: يظل إحساس القتال والموازنة مرهونين بتجربته. لا استبدال لحزم P5/P6، ولا دمج ولا P8 أو إنتاج للأقاليم. أُثبتت نماذج محدودة داخل الخرائط القائمة، ولا تغيّر هذه المذكرة أي عقد تصميمي أو قيمة نهائية.
 

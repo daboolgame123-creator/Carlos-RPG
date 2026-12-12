@@ -1,0 +1,90 @@
+name: Carlos - P8 slice gates
+on:
+  push:
+    branches: [feature/godot-p8-vertical-slice]
+    paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8-slice.yml']
+permissions:
+  contents: read
+concurrency:
+  group: p8-slice-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  geography:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GODOT_SILENCE_ROOT_WARNING: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up the fixed editor and synthetic save roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/carlos-p8"
+          mkdir -p "$dir"/{bin,data,config,cache} p8-evidence
+          curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$dir/editor.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$dir/editor.zip" | sha256sum --check --status
+          unzip -q "$dir/editor.zip" -d "$dir/bin"
+          editor="$dir/bin/Godot_v4.7.2-stable_linux.x86_64"
+          "$editor" --version | grep '^4\.7\.2\.stable'
+          printf '%s\n' "GODOT_EDITOR=$editor" "XDG_DATA_HOME=$dir/data" "XDG_CONFIG_HOME=$dir/config" "XDG_CACHE_HOME=$dir/cache" >> "$GITHUB_ENV"
+          git rev-parse HEAD > p8-evidence/commit.txt
+      - name: Stage test-only scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in verify_p8a_geography verify_p5d_travel; do
+            test ! -e "godot_game/$script.gd"
+            cp "tools/carlos-lab/$script.gd" "godot_game/$script.gd"
+          done
+          test ! -e godot_game/lab_p5a_movement.gd
+          cp tools/carlos-lab/verify_p5a_movement.gd godot_game/lab_p5a_movement.gd
+      - name: Godot project import
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
+      - name: P5 travel contract and P8A authored routes
+        shell: bash
+        env:
+          CARLOS_P8A_TEST: '1'
+        run: |
+          set -euo pipefail
+          run_gate() {
+            local script="$1" marker="$2"
+            shift 2
+            "$GODOT_EDITOR" --headless --fixed-fps "${FIXED_FPS:-60}" --quit-after 20000 --path godot_game --script "res://$script.gd" -- "$@" 2>&1 | tee "p8-evidence/$script.log"
+            test "$(grep -c "^$marker " "p8-evidence/$script.log")" -eq 1
+            ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "p8-evidence/$script.log"
+          }
+          mkdir -p p8-evidence/geography
+          run_gate verify_p5d_travel CARLOS_P5D_TRAVEL_GATE "--output=$PWD/p8-evidence/p5-travel"
+          FIXED_FPS=120 run_gate verify_p8a_geography CARLOS_P8A_GEOGRAPHY "--output=$PWD/p8-evidence/geography"
+      - name: Capture actual rendered routes
+        shell: bash
+        env:
+          CARLOS_P8A_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/render-data"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/geography-render
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --resolution 1280x720 --fixed-fps 120 --quit-after 20000 --path godot_game --script res://verify_p8a_geography.gd -- --render-proof "--output=$PWD/p8-evidence/geography-render" 2>&1 | tee p8-evidence/geography-render.log
+          python - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          root = Path('p8-evidence/geography-render')
+          data = json.loads((root/'geography.json').read_text())
+          assert data['rendered'] and not data['errors'] and data['checks'] >= 120, data
+          assert len(list(root.glob('*.png'))) >= 4
+          PY_CHECK
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/geography-render.log
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: p8-gate-evidence
+          path: p8-evidence/
+          retention-days: 30
