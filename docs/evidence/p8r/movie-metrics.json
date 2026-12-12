@@ -1,0 +1,16 @@
+{
+  "p8-before": {
+    "frames": 600,
+    "audio_samples_interleaved": 960000,
+    "peak_dbfs": -12.43,
+    "rms_dbfs": -26.81,
+    "sha256": "3046d7c4b01a2e371a9e66e17fb442684ae95235c77290f8d0d7b16df1db3a72"
+  },
+  "p8-after": {
+    "frames": 600,
+    "audio_samples_interleaved": 960000,
+    "peak_dbfs": -12.43,
+    "rms_dbfs": -28.24,
+    "sha256": "4032c779214cffe00a553f302fffcf155a54b0c0b973ec7beafe574b65268152"
+  }
+}

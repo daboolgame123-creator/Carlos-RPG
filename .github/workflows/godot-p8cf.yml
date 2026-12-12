@@ -1,7 +1,7 @@
 name: Carlos - P8 integrated slice gates
 on:
   push:
-    branches: [feature/godot-p8cf-vertical-slice]
+    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability]
     paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml']
 permissions:
   contents: read
@@ -224,6 +224,23 @@ jobs:
           cave=load('cave-loading','CARLOS_CAVE_LOADING')
           assert not cave['errors'] and len(cave['animation'])==2 and cave['animation'][0]['enter'], cave
           PY
+      - name: Render the P8R actor and canopy contract
+        if: github.ref_name == 'feature/godot-p8r-art-playability'
+        shell: bash
+        env:
+          CARLOS_P8B3_TEST: '1'
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/p8r-art"
+          mkdir -p "$XDG_DATA_HOME" p8-evidence/p8r
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --quit-after 1600 --path godot_game --script res://verify_p8b3_scene.gd -- "$PWD/p8-evidence/p8r" --render 2>&1 | tee p8-evidence/p8r/scene.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p8-evidence/p8r/scene.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result=json.loads(Path('p8-evidence/p8r/p8b3-scene.json').read_text())
+          assert result['rendered'] and not result['errors'] and result['checks']==25 and len(result['captures'])==5, result
+          PY
       - name: P8F record two real scene runs with the game audio mix
         shell: bash
         env:
@@ -311,10 +328,11 @@ jobs:
           Expand-Archive -LiteralPath $zip -DestinationPath $editor
           $godot=@(Get-ChildItem -LiteralPath $editor -Recurse -File -Filter '*console.exe')
           if ($godot.Count -ne 1) { throw 'Unexpected editor layout' }
-          & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8-slice-export') -SliceReview
+          $review = if ($env:GITHUB_REF_NAME -eq 'feature/godot-p8r-art-playability') { @{ P8RReview = $true } } else { @{ SliceReview = $true } }
+          & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8-slice-export') @review
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Carlos-RPG-P8-Slice-Review-Windows-x64
+          name: ${{ github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
           path: p8-slice-export/package/
           retention-days: 30
           if-no-files-found: error
