@@ -49,6 +49,8 @@ func refresh() -> void:
 	_details.text = "%s\nالموقع: %s · المسافة %.0f\nسرعة الركوب %d · لا قتال أثناء الركوب.\nH لفتح النافذة · E قرب حصانك للركوب أو النزول." % [
 		("حصانك المملوك · " + ("راكب" if state.mounted else ("يتبعك" if state.mode == &"follow" else "ينتظر"))) if state.owner == &"player" else "حصان التاجرة سلمى · مخزون واحد محدود قرب السوق",
 		region.title, _game.player.position.distance_to(state.position), _game.mount.SPEED]
+	if _game.hero_kit.enabled and state.owner==&"player":
+		_details.text+="\nتحمّل الحصان %d%% · Shift / الجري لتسريعه." % floori(_game.exploration.horse_energy)
 	_ride.text = "نزول" if state.mounted else "ركوب"
 	Feedback.button(_buy, _game.mount.buy_reason())
 	Feedback.button(_ride, _game.mount.ride_reason())

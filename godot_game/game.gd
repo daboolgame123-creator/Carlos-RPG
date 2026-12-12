@@ -99,6 +99,8 @@ var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
 var lifecycle: RefCounted
+const Exploration = preload("res://exploration_ledger.gd")
+var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 var journey := Journey.new()
@@ -322,7 +324,9 @@ func _ready() -> void:
 	stream.activated.connect(_region_activated)
 	stream.deactivated.connect(_region_deactivated)
 	add_child(stream)
-	atlas.configure(stream.atlas_regions(), stream.atlas_places())
+	var atlas_places: Array=stream.atlas_places()
+	if hero_kit.enabled: atlas_places.append(Exploration.QUIET)
+	atlas.configure(stream.atlas_regions(), atlas_places)
 
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions:
@@ -470,7 +474,10 @@ func _physics_process(delta: float) -> void:
 	if not wants_sprint: _sprint_exhausted=false
 	if not _modal_open():
 		direction = _pad.movement() if _pad.using_pad else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	if mount.state.mounted: speed = Mount.SPEED
+	if mount.state.mounted:
+		speed = exploration.horse_predicted_speed(delta,wants_sprint and not direction.is_zero_approx()) if hero_kit.enabled else Mount.SPEED
+	elif hero_kit.enabled and exploration.horse_energy<100.0:
+		exploration.horse_energy=minf(100.0,exploration.horse_energy+12.0*delta)
 	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
 	# Do not tear down an already committed dodge. New presses wait for balance.
 	if combat.player_staggered() and not dodge.active():
@@ -711,7 +718,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton: return
 	if event is InputEventKey and event.pressed and not event.is_echo(): _leave_controller()
-	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
+	if not session_started or session_menu.is_open() or rest_panel.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
 		return
 	if event is InputEventMouseMotion:
 		if _pad.using_pad and event.relative.length()<2.0: return
@@ -1222,6 +1229,7 @@ func _toggle_atlas() -> void:
 	equipment.close()
 	hud.close_market()
 	atlas.update_player(player.position, discovered)
+	atlas.set_journal(_journal_rows() if hero_kit.enabled else [])
 	atlas.toggle()
 
 func _toggle_equipment() -> void:
@@ -1475,6 +1483,7 @@ func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
 	if hero_kit.enabled:
 		if _recover_essence(): return
+		if _discover_quiet_place(): return
 		if _near_rest() != &"" and _safe_to_gear() and economy.player_job.is_empty():
 			_close_pad_quick()
 			_discard_pad_intent()
@@ -1577,6 +1586,8 @@ func _update_inventory() -> void:
 	_refresh_livelihood()
 
 func _update_context(discover := true) -> void:
+	if hero_kit.enabled and discover and stream.contains_loaded_point(player.position) and exploration.observe(player.position):
+		atlas._map.show_cells(exploration.cells)
 	var region: Resource = stream.region_at(player.position)
 	var minute := clock.display_time()
 	if region.id != current_region:
@@ -1657,6 +1668,7 @@ func _update_context(discover := true) -> void:
 		_sync_essence_marker()
 		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
 		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
+		elif _quiet_reachable(): hint="E · تفحّص فسحة الضباب"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
@@ -2042,6 +2054,7 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 func _update_environment() -> void:
 	var inside := CaveInterior.contains(player.position)
 	_light.color = CaveInterior.AMBIENT if inside else clock.daylight()
+	if not inside and hero_kit.enabled and Exploration.weather(clock.hours)==&"mist": _light.color=_light.color.lerp(Color("#b8c7c3"),0.15)
 	_cave_veil.visible = inside
 	_cave_veil.modulate.a = 0.6 if inside else 0.0
 	_cave_player_light.enabled = inside
@@ -2652,3 +2665,33 @@ func _buy_essence_pendant() -> bool:
 	_save_milestone()
 	hud.notify("اكتسبت قلادة الرحّال بالجوهر. جهّزها من الحقيبة.")
 	return true
+
+func _quiet_reachable() -> bool:
+	return hero_kit.enabled and player.hp>0 and not mount.state.mounted and not discovered.has(Exploration.QUIET_ID) \
+		and Exploration.weather(clock.hours)==&"mist" and player.position.distance_to(Exploration.QUIET_POINT)<=28.0 \
+		and not combat._blocked(player.position,Exploration.QUIET_POINT)
+
+func _discover_quiet_place() -> bool:
+	if not _quiet_reachable(): return false
+	discovered.append(Exploration.QUIET_ID)
+	atlas.update_player(player.position,discovered)
+	hud.notify("خفّ الضباب فظهر المقعد الحجري. سُجّلت الفسحة في الدفتر.")
+	_save_milestone()
+	return true
+
+func _journal_rows() -> Array:
+	var quests: Array = []
+	for contract in guild.contracts.values():
+		if contract.escort != &"player": continue
+		var label: String={&"accepted":"مقبول", &"active":"جارٍ", &"completed":"مكتمل", &"failed":"غير مكتمل"}.get(contract.status,"عرض")
+		quests.append({"name":"مرافقة القافلة · %s" % label,"description":"تابع تفاصيل المسار والمكافأة من نافذة النقابة."})
+	if quests.is_empty(): quests.append({"name":"نقابة درب القريتين","description":"تقدم النقابة مهام مرافقة اختيارية. لا توجد مهمة مسجلة الآن."})
+	var information: Array=[{"name":"الموقد","description":"استرح لحفظ تقدمك، وانتظر الصباح أو المساء، وسافر بين المواقد التي استخدمتها."}]
+	if CaveInterior.INSCRIPTION_ID in discovered: information.append({"name":CaveInterior.INSCRIPTION_TITLE,"description":CaveInterior.INSCRIPTION_TEXT})
+	var rumors: Array=[{"name":"شائعة المقعد الحجري","description":"يقول أهل الصفصاف إن على الطريق فسحة تُرى في الضباب الصباحي. لا علامة لها قبل العثور عليها."}]
+	var discoveries: Array=[]
+	for place in atlas._places:
+		if place.id in discovered: discoveries.append({"name":place.name,"description":place.description})
+	if CaveInterior.SECRET_ID in discovered:
+		discoveries.append({"name":"مخبأ الصخر","description":"وجدت مدخلًا مخفيًا خلف الحجر المتشقق."})
+	return [quests,rumors,information,discoveries]

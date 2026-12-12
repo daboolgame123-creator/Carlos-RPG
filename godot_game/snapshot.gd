@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exploration = preload("res://exploration_ledger.gd")
 const Journey = preload("res://journey_state.gd")
 const HeroKit = preload("res://hero_kit.gd")
 const AdventureBag = preload("res://adventure_bag.gd")
@@ -89,6 +90,7 @@ func _init() -> void:
 	_places.append(CaveInterior.REGION_ID)
 	_places.append(CaveInterior.INSCRIPTION_ID)
 	_places.append(CaveInterior.SECRET_ID)
+	_places.append(Exploration.QUIET_ID)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
@@ -126,6 +128,7 @@ func capture(game: Node) -> Dictionary:
 	if game.hero_kit.enabled:
 		extensions[&"hero_kit"]=game.hero_kit.state.duplicate(true)
 		extensions[&"journey"]=game.journey.state.duplicate(true)
+		extensions[&"exploration"]=game.exploration.capture(game.clock.hours)
 	if game.adventure_bag.content(): extensions[&"adventure_bag"] = game.adventure_bag.capture()
 	if game.combat.arcana_enabled: extensions[&"arcana"]=game.combat.capture_arcana()
 	if not game.combat.balance.states.is_empty(): extensions[&"impact_balance"]=game.combat.balance.states.duplicate(true)
@@ -196,6 +199,10 @@ func validate(state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"hero_kit") and not HeroKit.valid(state.extensions[&"hero_kit"]):
 		return _bad("SNAPSHOT_HERO_KIT_INVALID")
 	var hero: Dictionary = state.extensions.get(&"hero_kit",{})
+	if state.extensions.has(&"exploration"):
+		var bounds := _bounds.duplicate()
+		bounds.append(CaveInterior.BOUNDS)
+		if hero.is_empty() or not Exploration.valid(state.extensions[&"exploration"],hour,bounds): return _bad("SNAPSHOT_EXPLORATION_INVALID")
 	if state.extensions.has(&"journey"):
 		var itinerary: Variant = state.extensions[&"journey"]
 		if hero.is_empty() or not Journey.valid(itinerary) or (not itinerary.drop.is_empty() and not _player_area(itinerary.drop.point)):
@@ -417,7 +424,7 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
 	var extra := {}
 	for name in state.extensions:
-		if name in [&"journey", &"hero_kit", &"adventure_bag", &"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
+		if name in [&"exploration", &"journey", &"hero_kit", &"adventure_bag", &"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
 			continue
 		if name not in [&"guild", &"economic_recovery", &"village_livelihood"] or not _module_models.has(name) or not state.extensions[name] is Dictionary:
 			return _bad("SNAPSHOT_EXTENSION_UNSUPPORTED")
@@ -474,7 +481,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if not target_modules is Dictionary:
 		target_modules = {}
 	for name in state.extensions:
-		if name in [&"journey", &"hero_kit", &"adventure_bag", &"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
+		if name in [&"exploration", &"journey", &"hero_kit", &"adventure_bag", &"progression", &"armory", &"lifecycle", &"recovery", &"mount", &"dodge", &"guard", &"special", &"combat_resources", &"sword_combo", &"goblin_poise", &"hammer_stuns", &"spear_bleeds", &"momentum", &"ranged_alerts", &"bow_cycle", &"pursuit_memory", &"impact_balance", &"ability_commitment", &"arcana"]:
 			continue
 		if not target_modules.has(name):
 			return _bad("SNAPSHOT_TARGET_MODULE_MISSING")
@@ -574,6 +581,10 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	else:
 		game.lifecycle.initialize(state.clock.hours)
 		game.clock.rate = 1
+	var exploration: Dictionary = state.extensions.get(&"exploration",{})
+	game.exploration.cells=exploration.get("cells",{}).duplicate()
+	game.exploration.horse_energy=exploration.get("horse_energy",100.0)
+	if not exploration.is_empty() or game.hero_kit.enabled: game.atlas._map.show_cells(game.exploration.cells)
 	game.journey.state = state.extensions.get(&"journey",Journey.initial()).duplicate(true)
 	game._sync_essence_marker()
 	game.hero_kit.enabled = game.hero_kit.enabled or state.extensions.has(&"hero_kit")

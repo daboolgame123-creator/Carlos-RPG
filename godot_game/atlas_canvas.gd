@@ -1,6 +1,7 @@
 extends Control
 
 signal place_chosen(id: StringName)
+const Exploration = preload("res://exploration_ledger.gd")
 const Cave = preload("res://cave_interior.gd")
 
 const PAD := Vector2(12, 23)
@@ -19,6 +20,8 @@ var _known: Dictionary[StringName, bool] = {}
 var _label_lines: Array[TextLine] = []
 var _unknown_line := TextLine.new()
 var _grass: Array[PackedVector2Array] = []
+var _cells: Dictionary = {}
+var _progressive:=false
 var _player := Vector2.ZERO
 var _selected: StringName = &""
 var _world := Rect2(0, 0, 1, 1)
@@ -57,6 +60,21 @@ func configure(regions: Array, places: Array, font: Font) -> void:
 	_surface_world = _world
 	fit_world()
 
+
+func show_cells(cells: Dictionary) -> void:
+	_cells=cells
+	_progressive=true
+	if is_visible_in_tree(): queue_redraw()
+
+func _cover_unknown_area(bounds: Rect2) -> void:
+	if not _progressive: return
+	var cell:=Exploration.CELL
+	for y in range(floori(bounds.position.y/cell),ceili(bounds.end.y/cell)):
+		for x in range(floori(bounds.position.x/cell),ceili(bounds.end.x/cell)):
+			if _cells.has("%d:%d" % [x,y]): continue
+			var clipped:=Rect2(Vector2(x,y)*cell,Vector2.ONE*cell).intersection(bounds)
+			var origin:=_from_world(clipped.position)
+			draw_rect(Rect2(origin,_from_world(clipped.end)-origin),FOG)
 
 func show_known(discovered: Dictionary[StringName, bool]) -> void:
 	_known = discovered
@@ -201,6 +219,8 @@ func _draw() -> void:
 				draw_polyline(path, GRASS_INK, 7.0)
 				draw_polyline(path, Color("#b5a37a"), 3.0)
 
+	for region in _regions:
+		_cover_unknown_area(region.bounds)
 	for place: Dictionary in _places:
 		if _known.has(place["id"]):
 			_draw_place(_from_world(place["position"]), place["id"] == _selected)
@@ -231,6 +251,7 @@ func _draw_cave() -> void:
 		var start := _from_world(Cave.ORIGIN+Vector2(rock*Cave.TILE))
 		draw_rect(Rect2(start,Vector2.ONE*Cave.TILE*_scale()),Color("#3b4b42"))
 	_diamond(_from_world(Cave.ORIGIN+Cave.CENTRAL_CRYSTAL),3.0,Color("#82b8a5"))
+	_cover_unknown_area(Cave.BOUNDS)
 	_draw_place(_from_world(Cave.EXIT_POINT),_selected == Cave.REGION_ID)
 	if _known.has(Cave.INSCRIPTION_ID):
 		_draw_place(_from_world(Cave.INSCRIPTION_POINT),_selected == Cave.INSCRIPTION_ID)

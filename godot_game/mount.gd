@@ -93,6 +93,7 @@ func ride_reason() -> StringName:
 	if _game._player_in_combat() or not _game.combat.can_switch_weapon(): return &"in_combat"
 	if _game.player.position.distance_to(state.position) > REACH or _game.combat._blocked(_game.player.position, state.position): return &"horse_far"
 	if not clear_at(_game.player.position, 10.0): return &"mount_blocked"
+	if _game.hero_kit.enabled and not clear_at(_game.player.position,15.0): return &"mount_blocked"
 	return &""
 
 func toggle() -> bool:
@@ -185,6 +186,9 @@ func follow_reason() -> StringName:
 	if CaveInterior.contains(_game.player.position): return &"cave_horse"
 	if _game.player.hp <= 0: return &"dead"
 	if state.owner != &"player": return &"horse_not_owned"
+	if _game.hero_kit.enabled:
+		if _game._player_in_combat(): return &"in_combat"
+		if not clear_at(_game.player.position,15.0): return &"mount_blocked"
 	return &"horse_ridden" if state.mounted else &""
 
 func set_following(follow: bool) -> bool:

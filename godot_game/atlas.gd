@@ -23,6 +23,10 @@ var _picker: ItemList
 var _detail_title: Label
 var _detail: Label
 var _heading: Label
+var _journal: Array=[]
+var _journal_index:=-1
+var _journal_button: Button
+const JOURNAL_TITLES:=["المهام","الشائعات","المعلومات","الاكتشافات"]
 
 
 func _ready() -> void:
@@ -36,13 +40,17 @@ func _ready() -> void:
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var panel := _panel(_overlay, Rect2(48, 41, 544, 278), PANEL, BRASS)
-	_heading = _label(panel, Rect2(284, 4, 248, 23), "أطلس الطريق", 15, GOLD)
-	_label(panel, Rect2(284, 27, 248, 14), "المواقع المكتشفة", 10, MUTED)
+	_heading = _label(panel, Rect2(330, 4, 202, 23), "أطلس الطريق", 15, GOLD)
+	_label(panel, Rect2(330, 27, 202, 14), "المواقع المكتشفة", 10, MUTED)
 	_button(panel, Rect2(10, 9, 82, 24), "إغلاق · Esc", close)
 	_button(panel, Rect2(102, 9, 32, 24), "−", func() -> void: _map.zoom_by(0.8))
 	_button(panel, Rect2(138, 9, 72, 24), "عرض كامل", func() -> void: _map.fit_world())
 	_button(panel, Rect2(214, 9, 32, 24), "+", func() -> void: _map.zoom_by(1.25))
 
+	_journal_button=_button(panel,Rect2(252,9,72,24),"دفتر",func():
+		_journal_index=(_journal_index+2)%5-1
+		_apply_discovery())
+	_journal_button.hide()
 	_map = Map.new()
 	panel.add_child(_map)
 	_map.position = Vector2(164, 45)
@@ -91,6 +99,12 @@ func configure(regions: Array, places: Array) -> void:
 		_apply_discovery()
 
 
+func set_journal(sections: Array) -> void:
+	_journal=sections
+	_journal_index=-1
+	_journal_button.visible=not sections.is_empty()
+	_apply_discovery()
+
 func update_player(world_position: Vector2, discovered: Array[StringName]) -> void:
 	var context_changed := Cave.contains(_player_position) != Cave.contains(world_position)
 	_player_position = world_position
@@ -124,6 +138,17 @@ func is_open() -> bool:
 func _apply_discovery() -> void:
 	_listed.clear()
 	_picker.clear()
+	if _journal_index>=0 and _journal.size()==4:
+		_heading.text="الدفتر · "+JOURNAL_TITLES[_journal_index]
+		_map.hide()
+		for entry in _journal[_journal_index]:
+			_listed.append(entry)
+			_picker.add_item(entry.name)
+			_picker.set_item_text_direction(_picker.item_count-1,Control.TEXT_DIRECTION_RTL)
+		_detail_title.text="اختر سجلًا"
+		_detail.text="تنقّل بين أقسام الدفتر بالزر العلوي."
+		return
+	_map.show()
 	var known: Dictionary[StringName, bool] = {}
 	for id: StringName in _discovered:
 		known[id] = true
@@ -150,6 +175,11 @@ func _apply_discovery() -> void:
 
 func _pick_from_list(index: int) -> void:
 	if index >= 0 and index < _listed.size():
+		if _journal_index>=0:
+			var entry: Dictionary=_listed[index]
+			_detail_title.text=entry.name
+			_detail.text=entry.description
+			return
 		_choose_place(_listed[index]["id"])
 
 
