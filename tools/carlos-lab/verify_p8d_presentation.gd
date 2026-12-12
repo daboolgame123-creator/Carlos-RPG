@@ -74,6 +74,8 @@ func _run() -> void:
 	n.hud.set_slice_combat_focus(false)
 	n.hud.show_special("قدرة",false,0,1,true,100)
 	expect(n.hud._momentum_caption.get_parent().visible and n.hud._momentum_caption.text.contains("Q"),"earned special is discoverable even outside combat")
+	n.hud.show_special("قدرة",false,0,1,false,-1)
+	expect(n.hud._special_card.visible and n.hud._special_label.text.contains("قليل"),"legacy timed special reports insufficient stamina even outside combat")
 	expect(n.stream.ensure_region(&"forest"),"real forest loaded")
 	scene_at(Vector2(2311,306),11.0)
 	await save_picture("bridge-day-full")

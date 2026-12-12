@@ -242,7 +242,7 @@ func show_special(title: String,active: bool,cooldown: float,maximum: float,affo
 		else: caption_momentum="قدرة السلاح جاهزة · "+key
 	_momentum_caption.get_parent().visible=not caption_momentum.is_empty() and (_slice_combat_focus or active or momentum>=100)
 	if _momentum_caption.text!=caption_momentum: _momentum_caption.text=caption_momentum
-	_special_card.visible=not title.is_empty() and momentum<0 and (_slice_combat_focus or active or cooldown>0.0)
+	_special_card.visible=not title.is_empty() and momentum<0 and (_slice_combat_focus or active or cooldown>0.0 or not affordable)
 	if not _special_card.visible: return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
 	var caption := ((_pad_key(&"special")+" · ") if controller_mode else "Q · ")+title+" · "+(("جاهزة" if affordable else "تحمّل قليل") if cooldown<=0.0 else ("تهيئة" if active else "استعادة"))
