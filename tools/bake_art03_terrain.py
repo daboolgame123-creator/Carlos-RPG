@@ -1,0 +1,203 @@
+"""Bake Carlos's exterior terrain at its existing one-world-pixel resolution."""
+
+from argparse import ArgumentParser
+from pathlib import Path
+from random import Random
+import re
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "godot_game" / "assets"
+SIZE = (1536, 576)
+ORIGINS = {"oak": (0, 0), "forest": (1536, 0), "wind": (0, -576),
+           "willow": (1536, -576), "hollow": (1536, 576)}
+PATCHES = {"oak": (28, 126), "forest": (316, 0), "wind": (188, 102)}
+PALETTES = {
+    "oak": ("5e704e", "65784f", "6c7e51", "748452", "7a7051", "81785b"),
+    "forest": ("3e5540", "455b42", "4b6145", "516746", "605842", "6e654c"),
+    "wind": ("5c7350", "637952", "6c8055", "758858", "7e7958", "8e8867"),
+    "willow": ("5c744c", "637c4d", "69834f", "718951", "75754f", "858462"),
+    "hollow": ("4c5849", "555e4e", "5d6651", "656d54", "68644f", "79745e"),
+}
+# The exposed soils follow the shape of each biome: worked margins, leaf
+# hollows, dry windward shelves, a wet floodplain and run-off below the rocks.
+EXPOSURES = {
+    "oak": [(182, 249, 114, 31), (518, 435, 104, 29), (1043, 411, 165, 32),
+            (1164, 276, 124, 37), (717, 138, 94, 28), (129, 405, 104, 30)],
+    "forest": [(349, 397, 128, 34), (478, 463, 108, 38), (659, 391, 99, 33),
+               (935, 399, 76, 25), (1148, 189, 106, 37), (1240, 429, 109, 38)],
+    "wind": [(242, 158, 115, 32), (456, 255, 119, 31), (936, 218, 155, 43),
+             (704, 385, 117, 29), (1079, 430, 109, 38), (1302, 339, 132, 33)],
+    "willow": [(187, 396, 106, 24), (577, 410, 119, 33), (760, 464, 167, 30),
+               (984, 491, 89, 30), (1302, 417, 157, 35), (1023, 229, 103, 31)],
+    "hollow": [(234, 305, 142, 35), (455, 411, 139, 39), (671, 371, 123, 28),
+               (840, 463, 132, 40), (1047, 349, 153, 31), (1321, 344, 152, 36)],
+}
+
+
+def rgb(code):
+    return tuple(bytes.fromhex(code))
+
+
+def load(path):
+    return Image.open(path).convert("RGBA")
+
+
+def art02_layers(site, source):
+    """Recover the surface before ART-02 composited its ground vegetation."""
+    flat = load(ASSETS / "regions" / f"{site}.png")
+    patch = load(source / f"{site}_ground.png")
+    if site in PATCHES:
+        p8r = load(ASSETS / "p8r_landscape" / f"{site}.png")
+        flat.alpha_composite(p8r, PATCHES[site])
+        if site == "forest":
+            silhouette = Image.new("L", SIZE)
+            silhouette.paste(p8r.getchannel("A").point(lambda a: 255 if a >= 222 else 0),
+                             PATCHES[site])
+            patch.paste((0, 0, 0, 0), mask=silhouette)
+    flat.alpha_composite(patch)
+    live = np.asarray(load(ASSETS / "art02_nature" / f"{site}_ground.png"))
+    substrate = np.asarray(flat)
+    return substrate, live
+
+
+def field(x, y, seed, span_x, span_y):
+    """Sample a seeded value lattice in world coordinates, including at joins."""
+    u, v = x / span_x, y / span_y
+    i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+    u, v = u - i, v - j
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+
+    def lattice(a, b):
+        hashed = (a * 374761393 + b * 668265263 + seed * 1274126177) & 0xffffffff
+        hashed = (hashed ^ (hashed >> 13)) * 2246822519 & 0xffffffff
+        return (hashed ^ (hashed >> 16)) / 0xffffffff
+
+    return ((1 - u) * ((1 - v) * lattice(i, j) + v * lattice(i, j + 1))
+            + u * ((1 - v) * lattice(i + 1, j) + v * lattice(i + 1, j + 1)))
+
+
+def soil_mask(site, x, y, variation):
+    exposed = np.zeros(SIZE[::-1])
+    for cx, cy, rx, ry in EXPOSURES[site]:
+        # Oblique lobes fracture into turf along their downslope margin.
+        extent = ((x - cx + (y - cy) * 0.58) / rx) ** 2 + ((y - cy) / ry) ** 2
+        exposed = np.maximum(exposed, 1 - extent)
+    return exposed + (variation - 0.5) * 0.96
+
+
+def ground_palette(site, x, y, wx, wy, tone, exposure):
+    colors = np.array([rgb(code) for code in PALETTES[site]], dtype=np.float32)
+    shape = (field(wx, wy, 19, 173, 80) * 0.65
+             + field(wx + wy * 0.37, wy, 41, 58, 19) * 0.35)
+    ledges = np.digitize(shape + (tone - 0.5) * 0.16, [0.33, 0.49, 0.66])
+    upland = colors[ledges]
+    soil = exposure > 0.53
+    warmth = np.clip((exposure[soil] - 0.53) * 2.1, 0.22, 1)[..., None]
+    upland[soil] += (colors[4 + (tone[soil] > 0.74)] - upland[soil]) * warmth
+    # Terrain outside each site's center shares the same material mixture.
+    # At the edges each sample uses world-space inputs, even at four-way joins.
+    distance = np.minimum.reduce([x, SIZE[0] - 1 - x, y, SIZE[1] - 1 - y])
+    mixture = np.clip((distance - 6) / 112, 0, 1)
+    mixture = (mixture * mixture * (3 - 2 * mixture))[..., None]
+    shared = np.array([rgb(c) for c in ("52664a", "586c4d", "60734f", "677a52")])[ledges]
+    return (upland * mixture + shared * (1 - mixture) + (tone - 0.5)[..., None] * 9).astype(np.uint8)
+
+
+def grass_pixels(site, flat):
+    r, g, b = flat[..., :3].astype(np.int16).transpose((2, 0, 1))
+    # Turf sampled from the existing baker. Exclude water, structures,
+    # stone, shaded trees and their roots from the replacement domain.
+    upper = 163 if site == "wind" else 135
+    land = ((g >= r + (2 if site == "hollow" else 5)) & (g >= b + 10)
+            & (g > 72) & (g < upper) & (r > 49) & (r - b < 33) & (flat[..., 3] == 255))
+    return land
+
+
+def polygons(site):
+    scene = ROOT / "godot_game" / "world" / "regions" / f"{site}.tscn"
+    for coordinates in re.findall(r"^polygon = PackedVector2Array\(([^\n]+)\)", scene.read_text(), re.M):
+        values = [round(float(value)) for value in coordinates.split(",")]
+        yield list(zip(values[::2], values[1::2]))
+
+
+def plateau_shelf_weights():
+    mask = Image.new("L", SIZE)
+    draw = ImageDraw.Draw(mask)
+    for points in polygons("wind"):
+        draw.polygon(points, fill=255)
+        draw.line(points + points[:1], fill=255, width=22, joint="curve")
+    return np.asarray(mask.filter(ImageFilter.GaussianBlur(4))) / 255
+
+
+def paint_turf(site, color, mask, tone, exposure):
+    """Draw grouped blades, chipped slate and dry leaf silhouettes at 1x."""
+    art = Image.fromarray(color)
+    draw = ImageDraw.Draw(art)
+    rng = Random(38751 + list(ORIGINS).index(site) * 211)
+    for y in range(9, SIZE[1] - 9, 6):
+        for x in range(8, SIZE[0] - 8, 9):
+            px, py = x + rng.randrange(-4, 5), y + rng.randrange(-2, 3)
+            if not mask[py, px] or tone[py, px] < 0.40 or rng.random() > 0.64:
+                continue
+            base = color[py, px].astype(int)
+            dark = tuple(np.clip(base - (9, 11, 7), 0, 255))
+            light = tuple(np.clip(base + (15, 16, 8), 0, 255))
+            length = rng.randrange(2, 7)
+            if exposure[py, px] > 0.57:
+                if site in ("hollow", "wind", "oak"):
+                    draw.polygon([(px - 2, py), (px, py - 2), (px + length, py - 2),
+                                  (px + length, py), (px + 1, py + 1)], dark)
+                    draw.line((px, py - 2, px + length - 1, py - 2), fill=light)
+                else:
+                    draw.line((px, py, px + length, py - 2), fill=dark)
+                    draw.point((px + length - 1, py - 2), fill=light)
+            elif site in ("willow", "oak", "wind") or (px + py) % 4 == 0:
+                draw.line((px - 1, py, px + 2, py), fill=dark)
+                draw.line((px, py - 1, px - 2, py - rng.randrange(2, 5)), fill=light)
+                draw.line((px + 1, py - 1, px + rng.randrange(2, 5), py - 3), fill=light)
+            else:
+                draw.line((px - 1, py, px + length, py - 1), fill=dark)
+                draw.line((px + 1, py - 1, px + length - 1, py - 2), fill=light)
+    return np.asarray(art)
+
+
+def surface(site, source):
+    flat, live = art02_layers(site, source)
+    x, y = np.meshgrid(np.arange(SIZE[0]), np.arange(SIZE[1]))
+    ox, oy = ORIGINS[site]
+    wx, wy = x + ox, y + oy
+    tone = field(wx, wy, 37, 26, 13)
+    exposure = soil_mask(site, x, y, field(wx, wy, 67, 37, 21))
+    target = ground_palette(site, x, y, wx, wy, tone, exposure)
+    mask = grass_pixels(site, flat)
+    # Preserve the ART-02 silhouettes and composite the same shadow delta
+    # into the replacement ground. Large differences belong to plants.
+    overhead = live[..., :3].astype(np.int16) - flat[..., :3]
+    shadow = np.all(overhead <= 0, axis=2) & (np.max(np.abs(overhead), axis=2) < 25)
+    mask &= shadow | np.all(overhead == 0, axis=2)
+    target = paint_turf(site, target, mask, tone, exposure)
+    if site == "wind":
+        weight = plateau_shelf_weights()[..., None]
+        target = np.rint(target * (1 - weight) + flat[..., :3] * weight).astype(np.uint8)
+    result = live.copy()
+    result[mask, :3] = np.clip(target[mask].astype(np.int16) + overhead[mask], 0, 255)
+    return Image.fromarray(result)
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="The ART-02 stripped painter layers")
+    parser.add_argument("--output", type=Path, default=ASSETS / "art03_terrain")
+    options = parser.parse_args()
+    options.output.mkdir(parents=True, exist_ok=True)
+    for site in ORIGINS:
+        painting = surface(site, options.source)
+        painting.save(options.output / f"{site}.png", optimize=True)
+
+
+if __name__ == "__main__":
+    main()

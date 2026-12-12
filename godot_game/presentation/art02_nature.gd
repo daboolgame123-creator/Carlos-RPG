@@ -14,11 +14,11 @@ const TREES := [
 	preload("res://assets/art02_nature/scree_pine.png"),
 ]
 const GROUND := {
-	&"forest": preload("res://assets/art02_nature/forest_ground.png"),
-	&"oak": preload("res://assets/art02_nature/oak_ground.png"),
-	&"wind": preload("res://assets/art02_nature/wind_ground.png"),
-	&"willow": preload("res://assets/art02_nature/willow_ground.png"),
-	&"hollow": preload("res://assets/art02_nature/hollow_ground.png"),
+	&"forest": preload("res://assets/art03_terrain/forest.png"),
+	&"oak": preload("res://assets/art03_terrain/oak.png"),
+	&"wind": preload("res://assets/art03_terrain/wind.png"),
+	&"willow": preload("res://assets/art03_terrain/willow.png"),
+	&"hollow": preload("res://assets/art03_terrain/hollow.png"),
 }
 
 var covers: Array[Node2D] = []
