@@ -57,13 +57,14 @@ func _write_region(name: String, design, recovery_polygon_index: int = -1) -> bo
 
 	var cave := key == "hollow"
 	var lines := PackedStringArray([
-		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2 + 2*int(cave)),
+		'[gd_scene load_steps=%d format=3]' % (shapes.size() + 2 + 3*int(cave)),
 		"",
 		'[ext_resource type="Texture2D" path="%s" id="1_map"]' % png_path,
 		"",
 	])
 	if cave:
 		lines.append('[ext_resource type="Script" path="res://cave_environment.gd" id="2_cave"]')
+		lines.append('[ext_resource type="Script" path="res://world/hollow_waytrail.gd" id="3_trail"]')
 		lines.append("")
 		lines.append('[sub_resource type="RectangleShape2D" id="CaveGate"]')
 		lines.append('size = Vector2(44, 10)')
@@ -85,6 +86,9 @@ func _write_region(name: String, design, recovery_polygon_index: int = -1) -> bo
 	]))
 	if cave:
 		lines.append_array(PackedStringArray([
+			'[node name="Waytrail" type="Node2D" parent="."]',
+			'script = ExtResource("3_trail")',
+			"",
 			'[node name="CaveEnvironment" type="Node2D" parent="."]',
 			'script = ExtResource("2_cave")',
 			"",

@@ -1,8 +1,9 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/regions/hollow.png" id="1_map"]
 
 [ext_resource type="Script" path="res://cave_environment.gd" id="2_cave"]
+[ext_resource type="Script" path="res://world/hollow_waytrail.gd" id="3_trail"]
 
 [sub_resource type="RectangleShape2D" id="CaveGate"]
 size = Vector2(44, 10)
@@ -59,6 +60,9 @@ z_index = -1
 texture_filter = 1
 texture = ExtResource("1_map")
 centered = false
+
+[node name="Waytrail" type="Node2D" parent="."]
+script = ExtResource("3_trail")
 
 [node name="CaveEnvironment" type="Node2D" parent="."]
 script = ExtResource("2_cave")
