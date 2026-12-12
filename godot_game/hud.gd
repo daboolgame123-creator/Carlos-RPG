@@ -45,8 +45,7 @@ var _movement_facing:=false
 const PadBindings=preload("res://controller_bindings.gd")
 var _controller_bindings: Dictionary=PadBindings.DEFAULT.duplicate()
 var _help_rows: Array[Label]=[]
-const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","F3 · الأداء    F5 · حفظ","F11 · ملء الشاشة / نافذة"]
-const PAD_HELP: Array[String]=["العصا اليسرى · حركة","العصا اليمنى · تصويب","RB · هجوم     RT · قدرة","LT · مراوغة    LB · صد","L3 · جري (اضغط باستمرار)","A · تفاعل     X · حديث","Y · حقيبة    View · أطلس","D-pad ← → · تبديل سلاح","D-pad ↑ ↓ · تطور / حصان","Menu · استراحة    B · أدوات / رجوع"]
+const KEY_HELP: Array[String]=["WASD / الأسهم · حركة","Shift · جري     E · تفاعل","زر أيسر أو Space · هجوم","1–5 · تجهيز عائلة مملوكة","T · الحديث مع بعض السكان","زر أيمن أو V · مراوغة","F · صد أمامي بالسيف","Q · قدرة السلاح المجهز","Z · شرارة    X · ترميم","7–9 · التعزيزات المجهزة","I · حقيبة   M · أطلس ودفتر","F3 · الأداء    F5 · حفظ","F11 · ملء الشاشة    F1 · دليل"]
 var _dock_buttons: Dictionary[StringName, Button] = {}
 var _place: Label
 var _clock: Label
@@ -59,6 +58,9 @@ var _mana_number: Label
 var _dodge_label: Label
 var _guard_label: Label
 var _guard_card: Panel
+var _momentum_caption: Label
+var _arcana_caption: Label
+var _arcana_card: Panel
 var _special_card: Panel
 var _special_label: Label
 var _special_bar: ProgressBar
@@ -159,7 +161,10 @@ func _refresh_controller_help() -> void:
 			"%s · حقيبة    %s · أطلس"%[_pad_key(&"equipment"),_pad_key(&"atlas")],
 			"%s / %s · تبديل سلاح"%[_pad_key(&"previous_weapon"),_pad_key(&"next_weapon")],
 			"%s / %s · تطور / حصان"%[_pad_key(&"progression"),_pad_key(&"mount")],
-			"Menu · استراحة   %s · أدوات"%_pad_key(&"quick_menu"),
+			"%s · قائمة السحر والتعزيزات"%_pad_key(&"quick_menu"),
+			"A · استخدام    B · رجوع",
+			"الأطلس · خريطة ودفتر الاكتشافات",
+			"Menu · قائمة التوقف",
 		]
 	for i in _help_rows.size(): _help_rows[i].text=lines[i]
 	if _dock_buttons.is_empty(): return
@@ -219,6 +224,15 @@ func show_dagger_step(active: bool,ready: bool,affordable: bool) -> void:
 func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1) -> void:
 	# The compact world-space view owns momentum presentation. Do not
 	# duplicate it in the HUD; conventional timer presentation is unchanged.
+	var key:=_pad_key(&"special") if controller_mode else "Q"
+	var caption_momentum:=""
+	if momentum>=0 and not title.is_empty():
+		if active: caption_momentum="قدرة السلاح قيد التنفيذ · "+key
+		elif momentum<100: caption_momentum="الزخم %d%% · إصابات عادية" % momentum
+		elif not affordable: caption_momentum="الزخم ممتلئ · التحمّل غير كافٍ"
+		else: caption_momentum="قدرة السلاح جاهزة · "+key
+	_momentum_caption.get_parent().visible=not caption_momentum.is_empty()
+	if _momentum_caption.text!=caption_momentum: _momentum_caption.text=caption_momentum
 	_special_card.visible=not title.is_empty() and momentum<0
 	if not _special_card.visible: return
 	_special_bar.value=1.0-clampf(cooldown/maximum,0.0,1.0)
@@ -335,6 +349,9 @@ func set_modal_active(active: bool) -> void:
 	if active and _help_card.visible:
 		_help_card.hide()
 
+func toggle_help() -> void:
+	_help_card.visible=not _help_card.visible
+
 func close_help() -> bool:
 	if not _help_card.visible:
 		return false
@@ -372,6 +389,14 @@ func _build_status() -> void:
 	# Set geometry after removing the default percent label/minimum size.
 	_special_bar.position=Vector2(6,19)
 	_special_bar.size=Vector2(192,4)
+	var momentum_card:=_panel(_chrome,Rect2(244,41,204,21))
+	momentum_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_momentum_caption=_label(momentum_card,Rect2(4,2,196,17),"",10,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	momentum_card.hide()
+	_arcana_card=_panel(_chrome,Rect2(8,327,336,23),INK,EDGE)
+	_arcana_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_arcana_caption=_label(_arcana_card,Rect2(4,2,328,19),"",10,TEXT,HORIZONTAL_ALIGNMENT_CENTER)
+	_arcana_card.hide()
 	var player := _panel(_chrome, Rect2(454, 8, 178, 91))
 	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
 	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
@@ -442,8 +467,8 @@ func _build_controls() -> void:
 	var horse := _button(dock, Rect2(208, 3, 30, 23), "H", func() -> void: mount_requested.emit())
 	horse.tooltip_text = "الحصان والتنقل · H"
 	_dock_buttons[&"mount"] = horse
-	var help := _button(dock, Rect2(242, 3, 30, 23), "?", func() -> void: _help_card.visible = not _help_card.visible)
-	help.tooltip_text = "اختصارات التحكم"
+	var help := _button(dock, Rect2(242, 3, 30, 23), "?", toggle_help)
+	help.tooltip_text = "اختصارات التحكم · F1"
 	_dock_buttons[&"help"] = help
 	_arcana_quick=_panel(_chrome,Rect2(354,247,278,70),PANEL,BRASS)
 	_label(_arcana_quick,Rect2(6,3,266,17),"السحر والتعزيزات · A للاستخدام",11,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
@@ -453,10 +478,10 @@ func _build_controls() -> void:
 		var button:=_button(_arcana_quick,Rect2(4+i*54,27,52,30),titles[i],func(): get_parent()._queue_pad_arcana(index))
 		_arcana_buttons.append(button)
 	_arcana_quick.hide()
-	_help_card = _panel(_chrome, Rect2(420, 122, 212, 196), PANEL, BRASS)
+	_help_card = _panel(_chrome, Rect2(399, 83, 233, 235), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	for i in KEY_HELP.size():
-		_help_rows.append(_label(_help_card,Rect2(8,23+i*16,196,15),KEY_HELP[i],10,TEXT))
+		_help_rows.append(_label(_help_card,Rect2(8,23+i*16,217,15),KEY_HELP[i],10,TEXT))
 	_help_card.hide()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)
@@ -645,4 +670,14 @@ func show_arcana_quick(visible_now: bool, slots: int) -> void:
 	if not is_instance_valid(_arcana_quick): return
 	_arcana_quick.visible=visible_now
 	for i in _arcana_buttons.size():
-		_arcana_buttons[i].disabled=i>=2+slots
+		Feedback.button(_arcana_buttons[i], &"enhancement_slot_empty" if i>=2+slots else &"")
+
+func show_arcana_discovery(active: bool, slots: int) -> void:
+	_arcana_card.visible=active
+	if not active: return
+	var text: String
+	if controller_mode: text="%s · السحر والتعزيزات" % _pad_key(&"quick_menu")
+	else:
+		text="Z · شرارة    X · ترميم"
+		if slots>0: text+="    %s · تعزيز" % ("7" if slots==1 else ("7–8" if slots==2 else "7–9"))
+	if _arcana_caption.text!=text: _arcana_caption.text=text

@@ -1057,7 +1057,13 @@ func activate_enhancement(index: int) -> bool:
 
 func begin_spell(id: StringName, aim: Vector2) -> bool:
 	if not arcana_enabled or player.hp<=0 or player.mounted or player.dodging or player_staggered() or not can_switch_weapon() or _attack_cooldown>0.0: return false
-	if id==&"mend" and player.hp>=player.max_hp: return false
+	if id==&"mend" and player.hp>=player.max_hp:
+		rejected.emit(&"full_health")
+		return false
+	if not Spells.DATA.has(id): return false
+	if not resources.can_spend_mana(Spells.DATA[id].mana):
+		rejected.emit(&"mana_low")
+		return false
 	if not casting.start(id,aim,resources): return false
 	player.facing=aim.normalized()
 	var point:=player.global_position+AIM_OFFSET

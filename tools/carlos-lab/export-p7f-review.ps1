@@ -1,8 +1,11 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
+$namespace=if ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
+$exeName=if ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
+$guideName=if ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
 $package=Join-Path $out 'package'
@@ -57,7 +60,7 @@ try {
   $settings=Join-Path $stage 'project.godot'
   $old=Get-Content -Raw -LiteralPath $settings
   $from='config/custom_user_dir_name="CarlosRPG"'
-  $to='config/custom_user_dir_name="CarlosRPG-P7-Review"'
+  $to='config/custom_user_dir_name="'+$namespace+'"'
   if (($old.Split($from,[StringSplitOptions]::None)).Count -ne 2 -or -not $old.Contains('config/use_custom_user_dir=true')) { throw 'Unexpected user dir contract' }
   $new=$old.Replace($from,$to)
   [IO.File]::WriteAllText($settings,$new,[Text.UTF8Encoding]::new($false))
@@ -76,13 +79,14 @@ try {
   $verifier=Join-Path $stage 'verification.gd'
   $oldVerifier=Get-Content -Raw -LiteralPath $verifier
   $expectNormal='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG"'
-  $expectReview='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "CarlosRPG-P7-Review" and _game.combat.momentum.enabled and not _game.combat.legacy_momentum_contract and InputMap.has_action(&"spell_spark") and InputMap.has_action(&"spell_mend")'
+  $expectReview='ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "'+$namespace+'" and _game.combat.momentum.enabled and not _game.combat.legacy_momentum_contract and InputMap.has_action(&"spell_spark") and InputMap.has_action(&"spell_mend")'
   if ($oldVerifier.Split($expectNormal,[StringSplitOptions]::None).Count -ne 2) { throw 'Unexpected namespace verifier assertion' }
   [IO.File]::WriteAllText($verifier,$oldVerifier.Replace($expectNormal,$expectReview),[Text.UTF8Encoding]::new($false))
   if ((Get-Content -Raw -LiteralPath $verifier).Replace($expectReview,$expectNormal) -cne $oldVerifier) { throw 'Unexpected verifier alteration' }
   $checked--
-  $review=Join-Path $env:APPDATA 'CarlosRPG-P7-Review'
+  $review=Join-Path $env:APPDATA $namespace
   $foreign=@('CarlosRPG','CarlosRPG-P5-Review','CarlosRPG-P6-Review')
+  if ($PlayerReview) { $foreign+='CarlosRPG-P7-Review' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
   $hashes=@{}
   foreach ($name in $foreign) {
@@ -131,7 +135,7 @@ try {
   tar.exe -xf $zip -C $temp templates/windows_release_x86_64.exe
   if ($LASTEXITCODE -ne 0) { throw 'Template extraction failed' }
   Copy-Item -LiteralPath (Join-Path $temp 'templates/windows_release_x86_64.exe') -Destination $templateDir
-  $exe=Join-Path $package 'Carlos-RPG-P7-Review.exe'
+  $exe=Join-Path $package $exeName
   Run-Editor 'export' @('--headless','--path',$stage,'--export-release','Windows Desktop',$exe) '' 0
   if (-not (Test-Path -LiteralPath $exe) -or (Get-Item -LiteralPath $exe).Length -lt 1000000) { throw 'Export missing' }
   # Actual release binary: smoke verification plus independent default-log namespace proof.
@@ -149,11 +153,11 @@ try {
   }
   $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
   $tree=(git -C $repo rev-parse HEAD:godot_game).Trim()
-  $build=[ordered]@{source=(git -C $repo rev-parse HEAD).Trim();game_tree=$tree;verified_commit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;godot=$version;executable='Carlos-RPG-P7-Review.exe';sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;review_user_dir='CarlosRPG-P7-Review';untouched_user_dirs=$foreign;source_files_identical=$checked;staging_override=$to;staging_verifier_assertion=$expectReview;staged_saves=86;synthetic_save_files=$testSaves.Count;synthetic_character_saves=$characterSaves.Count;foreign_sentinels_preserved=$hashes.Count;actual_export_verify='PASS';production_momentum_default='PASS';spell_input_bindings='PASS';normal_rendered_boot_exit=0;owner_acceptance_pending=$true}
+  $build=[ordered]@{source=(git -C $repo rev-parse HEAD).Trim();game_tree=$tree;verified_commit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;godot=$version;executable=$exeName;sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;review_user_dir=$namespace;untouched_user_dirs=$foreign;source_files_identical=$checked;staging_override=$to;staging_verifier_assertion=$expectReview;staged_saves=86;synthetic_save_files=$testSaves.Count;synthetic_character_saves=$characterSaves.Count;foreign_sentinels_preserved=$hashes.Count;actual_export_verify='PASS';production_momentum_default='PASS';spell_input_bindings='PASS';normal_rendered_boot_exit=0;owner_acceptance_pending=$true}
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'BUILD.json') -Encoding utf8
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $proof 'BUILD.json') -Encoding utf8
-  "$hash  Carlos-RPG-P7-Review.exe" | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding ascii
-  Copy-Item -LiteralPath (Join-Path $repo 'docs/P7F_REVIEW_GUIDE_AR.md') -Destination (Join-Path $package 'README-AR.md')
+  "$hash  $exeName" | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding ascii
+  Copy-Item -LiteralPath (Join-Path $repo $guideName) -Destination (Join-Path $package 'README-AR.md')
   Write-Host ('CARLOS_P7F_REVIEW_EXPORT '+($build | ConvertTo-Json -Depth 8 -Compress))
 } finally {
   foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key,$previous[$key],'Process') }

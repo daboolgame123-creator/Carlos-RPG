@@ -33,6 +33,7 @@ var _previous: Button
 var _next: Button
 var _selection: Label
 const STARTERS := ["رحّال · سيف", "رامٍ · قوس وسيف", "متعلم · سيف وسحر"]
+const STARTER_HINTS := ["سيف ومغامرة حرة؛ البداية لا تقيد تطورك.", "قوس وسيف؛ اختر طريقة القتال لاحقًا كما تريد.", "جرّب الشرارة والترميم وتعزيز اللهب من البداية."]
 
 func _ready() -> void:
 	layer = 40
@@ -96,6 +97,7 @@ func _refresh_picker() -> void:
 	_next.visible = _previous.visible
 	_selection.visible = _profile_mode and (_confirm_new or not _profiles.is_empty())
 	_selection.text = STARTERS[_starter] if _confirm_new else (_profiles[_index].label if not _profiles.is_empty() else "")
+	if _profile_mode and _confirm_new: _message.text=STARTER_HINTS[_starter]
 
 func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=false) -> void:
 	_in_session = in_session

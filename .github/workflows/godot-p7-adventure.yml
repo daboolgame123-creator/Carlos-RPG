@@ -1,7 +1,7 @@
-name: Carlos - P7 adventure and isolated review
+name: Carlos - P7R player review and isolated Windows export
 on:
   push:
-    branches: [feature/godot-p7-adventure]
+    branches: [feature/godot-p7r-player-review]
     paths: ['godot_game/**', 'tools/carlos-lab/**', 'docs/P7F_REVIEW_GUIDE_AR.md', '.github/workflows/godot-p7-adventure.yml']
 permissions:
   contents: read
@@ -216,6 +216,44 @@ jobs:
           } finally {
             Remove-Item $lab,($lab+'.uid') -Force -ErrorAction SilentlyContinue
           }
+      - name: Rendered P7R natural input and discoverability
+        if: matrix.partition == 0
+        env:
+          CARLOS_LEGACY_TIMER_TEST: '0'
+          CARLOS_P7R_TEST: '1'
+        run: |
+          $ErrorActionPreference='Stop'
+          $out = Join-Path $PWD 'p7r-player'
+          $temp = Join-Path $env:RUNNER_TEMP 'carlos-p7r-native'
+          New-Item -ItemType Directory -Path $out,$temp | Out-Null
+          $env:APPDATA=Join-Path $temp 'appdata'
+          $env:LOCALAPPDATA=Join-Path $temp 'local'
+          $env:CARLOS_P7R_CAPTURE=$out
+          New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+          . ./tools/carlos-lab/p5a-log-policy.ps1
+          foreach ($gate in @(@{file='verify_p7r_player';marker='CARLOS_P7R_PLAYER'},@{file='verify_p7r_world';marker='CARLOS_P7R_WORLD'})) {
+            $env:APPDATA=Join-Path $temp ($gate.file+'-appdata')
+            $env:LOCALAPPDATA=Join-Path $temp ($gate.file+'-local')
+            New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+            $lab=Join-Path $PWD ("godot_game/"+$gate.file+'.gd')
+            if (Test-Path -LiteralPath $lab) { throw 'Test staging collision' }
+            Copy-Item ("tools/carlos-lab/"+$gate.file+'.gd') $lab
+            try {
+              $log=Join-Path $out ($gate.file+'.log')
+              & $env:GODOT_EDITOR --windowed --rendering-method gl_compatibility --rendering-driver opengl3_angle --audio-driver Dummy --fixed-fps 60 --resolution 960x540 --quit-after 10000 --path godot_game --script ("res://"+$gate.file+'.gd') -- --render-proof 2>&1 | Tee-Object -FilePath $log
+              $code=$LASTEXITCODE
+              $lines=@(Get-Content $log)
+              $audit=Get-P5ALogAudit -Lines $lines -Marker $gate.marker -MaxLeaks 0
+              if (@($lines | Where-Object { $_.StartsWith($gate.marker+' ') }).Count -ne 1) { throw 'P7R evidence marker missing or repeated' }
+              if ($code -ne 0 -or -not $audit.passed) { throw "P7R player test failed ($code)" }
+            } finally {
+              Remove-Item $lab,($lab+'.uid') -Force -ErrorAction SilentlyContinue
+            }
+          }
+      - name: Attribute first-frame latency on Windows (no product tuning)
+        if: matrix.partition == 1
+        run: |
+          & ./tools/carlos-lab/run-p7r-startup.ps1 -Godot $env:GODOT_EDITOR -OutputDir (Join-Path $PWD 'p7r-startup')
       - name: Existing native forest group and cave integration
         if: matrix.partition == 2
         run: |
@@ -242,6 +280,8 @@ jobs:
           name: carlos-p6g-evidence-${{ matrix.partition }}
           path: |
             p7f-render/
+            p7r-player/
+            p7r-startup/
             p6g-focused/
             p6a-focused/
             p6a-migration/
@@ -268,16 +308,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive -LiteralPath $zip -DestinationPath $editor
           $godot=(Get-ChildItem -LiteralPath $editor -Filter '*console.exe').FullName
-          & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot -OutputDir (Join-Path $PWD 'p7f-export')
+          & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot -OutputDir (Join-Path $PWD 'p7r-export') -PlayerReview
       - uses: actions/upload-artifact@v6
         with:
-          name: Carlos-RPG-P7-Review-Windows-x64
-          path: p7f-export/package/
+          name: Carlos-RPG-P7R-Review-Windows-x64
+          path: p7r-export/package/
           retention-days: 30
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: carlos-p7f-export-proof
-          path: p7f-export/proof/
+          name: carlos-p7r-export-proof
+          path: p7r-export/proof/
           retention-days: 30

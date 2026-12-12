@@ -203,10 +203,6 @@ func _draw() -> void:
 			var pixel := _from_world(point)
 			var dash_width := 3 if known else 2
 			draw_rect(Rect2(pixel, Vector2(dash_width, 2)), fill.darkened(0.18))
-		var strip := Rect2(Vector2(first.x, first.y), Vector2(last.x - first.x, 18))
-		draw_rect(strip, fill.darkened(0.37))
-		var name_line := _label_lines[index] if known else _unknown_line
-		_paint_text(name_line, Vector2(strip.get_center().x, strip.position.y + 3), PALE)
 
 	for region: Dictionary in _regions:
 		if not _known.has(region["id"]):
@@ -221,15 +217,50 @@ func _draw() -> void:
 
 	for region in _regions:
 		_cover_unknown_area(region.bounds)
+	# Draw region labels *after* fog and roads. A known region may contain
+	# only one revealed cell far from its name; fog must never cover the name.
+	var reserved: Array[Rect2] = []
 	for place: Dictionary in _places:
 		if _known.has(place["id"]):
-			_draw_place(_from_world(place["position"]), place["id"] == _selected)
+			var mark := _from_world(place["position"])
+			var radius := 12.0 if place["id"] == _selected else 9.0
+			reserved.append(Rect2(mark-Vector2.ONE*radius, Vector2.ONE*radius*2))
+			_draw_place(mark, place["id"] == _selected)
 	if _world.has_point(_player):
 		var point := _from_world(_player)
+		reserved.append(Rect2(point-Vector2(8, 8), Vector2(16, 16)))
 		_diamond(point, 7.0, INK)
 		_diamond(point, 5.0, PLAYER)
+	for index in _regions.size():
+		var region: Dictionary = _regions[index]
+		var known := _known.has(region["id"])
+		var line := _label_lines[index] if known else _unknown_line
+		var box := _region_label_rect(region.bounds, line.get_size(), reserved)
+		if not box.has_area(): continue
+		draw_rect(box, Color("#183129") if known else Color("#20322c"))
+		draw_rect(box, FRAME.darkened(0.35), false, 1.0)
+		_paint_text(line, Vector2(box.get_center().x, box.position.y + 2.0), PALE)
 
 	draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), FRAME, false, 1.0)
+
+
+func _region_label_rect(bounds: Rect2, text_size: Vector2, reserved: Array[Rect2]) -> Rect2:
+	var first := _from_world(bounds.position)
+	var last := _from_world(bounds.end)
+	var visible_bounds := Rect2(first, last-first).intersection(Rect2(Vector2.ONE, size-Vector2(2, 2)))
+	var padded := text_size.ceil()+Vector2(10, 4)
+	if visible_bounds.size.x < padded.x+4 or visible_bounds.size.y < padded.y+4: return Rect2()
+	var x_min := visible_bounds.position.x+2.0
+	var x_max := visible_bounds.end.x-padded.x-2.0
+	var y_min := visible_bounds.position.y+2.0
+	var y_max := visible_bounds.end.y-padded.y-2.0
+	for y in [y_min, y_max, (y_min+y_max)*0.5]:
+		for x in [(x_min+x_max)*0.5, x_min, x_max]:
+			var candidate := Rect2(Vector2(x,y).round(),padded)
+			if not reserved.any(func(mark: Rect2) -> bool: return candidate.intersects(mark)):
+				return candidate
+	# If a zoomed edge is too crowded, keep its visible map markers usable.
+	return Rect2()
 
 
 func _draw_place(point: Vector2, selected: bool) -> void:

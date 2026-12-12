@@ -557,9 +557,11 @@ func _draw_goblin() -> void:
 		draw_rect(Rect2(12,-3,3,2),AMBER)
 	elif _warn_time>0.0 and _warn_time<=0.11:
 		# A brief red glint on the club itself, no floor warning.
+		draw_rect(Rect2(13,-4,5,5),Color("#22232b"))
 		draw_rect(Rect2(14,-3,3,3),DANGER)
 	elif _warn_time>0.0 and is_equal_approx(_warn_duration,GoblinTactics.HEAVY_TELL):
 		# A small warm pixel on the raised weapon distinguishes the heavy tell.
+		draw_rect(Rect2(13,-4,4,4),Color("#22232b"))
 		draw_rect(Rect2(14,-3,2,2),AMBER)
 	draw_set_transform(Vector2.ZERO)
 

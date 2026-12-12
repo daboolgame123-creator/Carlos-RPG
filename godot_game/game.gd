@@ -105,9 +105,11 @@ const Exploration = preload("res://exploration_ledger.gd")
 var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
+const RestCampfire = preload("res://rest_campfire.gd")
 var journey := Journey.new()
 var rest_panel := RestPanel.new()
 var _rest_wait_until := 0.0
+var _rest_fires: Dictionary = {}
 var _essence_marker: Label
 const HeroKit = preload("res://hero_kit.gd")
 var hero_kit := HeroKit.new()
@@ -740,6 +742,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_attack_direction = (click_world - player.position - Combat.AIM_OFFSET).normalized()
 			_attack_pending = true
 		return
+	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F1:
+		if not _modal_open(): hud.toggle_help()
+		return
 	if event.is_action_pressed(&"spell_spark") and not event.is_echo():
 		if not _modal_open():
 			_pending_cast_heading=Vector2.ZERO
@@ -833,6 +838,8 @@ func _sync_pad_menu() -> void:
 		elif not session_menu._continue.disabled: preferred=session_menu._continue
 		else: preferred=session_menu._new
 	elif panel==equipment._overlay: preferred=equipment._items
+	elif panel==livelihood._overlay and livelihood._smith.is_visible_in_tree() and livelihood._smith._items.item_count>0:
+		preferred=livelihood._smith._items
 	elif panel==atlas._overlay: preferred=atlas._picker
 	elif panel==hud._chrome: preferred=hud._dock_buttons.get(&"equipment")
 	_pad_menu.sync(panel,preferred)
@@ -1317,6 +1324,11 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
+	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
+		var fire := RestCampfire.new()
+		fire.position = Journey.POINTS[id].position
+		_actors.add_child(fire)
+		_rest_fires[id] = fire
 	if id==&"wind": _sync_wind_cache()
 	for resident in residents.values():
 		if resident.definition.region == id:
@@ -1324,6 +1336,11 @@ func _region_activated(id: StringName) -> void:
 	combat.set_region_active(id, true)
 
 func _region_deactivated(id: StringName) -> void:
+	if _rest_fires.has(id):
+		var fire: Node2D = _rest_fires[id]
+		_actors.remove_child(fire)
+		fire.queue_free()
+		_rest_fires.erase(id)
 	for resident in residents.values():
 		if resident.definition.region == id:
 			resident.unbind()
@@ -1548,8 +1565,11 @@ func _interact(animated_crossing:=false) -> void:
 	# rather than always selecting the overlapping market interaction radius.
 	for profession in WORKERS:
 		if player.position.distance_to(residents[WORKERS[profession]].definition.route[-1]) <= 18.0:
-			_open_work(profession)
+			_open_work(profession, true)
 			return
+	if _smith_ready():
+		_open_work(&"smith", true)
+		return
 	for village in MARKET_SPOTS:
 		if _near(MARKET_SPOTS[village]):
 			market_village = village
@@ -1558,7 +1578,7 @@ func _interact(animated_crossing:=false) -> void:
 			return
 	for profession in WORKERS:
 		if _near(residents[WORKERS[profession]].definition.route[-1]):
-			_open_work(profession)
+			_open_work(profession, true)
 			return
 	for site in GATHER_SPOTS:
 		if _near(site.position):
@@ -1642,6 +1662,7 @@ func _update_context(discover := true) -> void:
 			var near_bench: bool = player.position.distance_to(residents[WORKERS[profession]].definition.route[-1]) <= 18.0
 			if hint.is_empty() or near_bench:
 				hint = "E  ·  %s — عمل أو إنتاج" % Livelihood.TITLES[profession]
+	if _smith_ready(): hint = "E  ·  راشد الحداد — شراء وترقية أو عمل"
 	if hint.is_empty() and combat.has_loot_nearby():
 		hint = "E  ·  جمع الغنيمة"
 	if player.position.distance_to(Guild.HALL) <= Guild.JOIN_REACH:
@@ -1681,6 +1702,12 @@ func _update_context(discover := true) -> void:
 		hud.show_sword_guard(combat.weapon_id==&"sword",combat.guard.active(),combat.guard.broken,combat.resources.can_spend_stamina(Resources.GUARD_COST))
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id,armory.equipped_load())),combat.momentum.points if combat.momentum.enabled else -1)
 	_sync_momentum_meter()
+	hud.show_arcana_discovery(hero_kit.enabled and combat.arcana_enabled and not _modal_open() and not mount.state.mounted,combat.enhancements.equipped.size())
+	if hero_kit.enabled:
+		_sync_essence_marker()
+		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
+		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
+		elif _quiet_reachable(): hint="E · تفحّص فسحة الضباب"
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
 		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
@@ -1688,11 +1715,6 @@ func _update_context(discover := true) -> void:
 		var quick:=PadBindings.label_for(_pad.bindings,&"quick_menu")
 		hint=hint.replace("G أو E","{interact}").replace("E أو H","{interact} أو {horse}").replace("E ","{interact} ").replace("T ","{talk} ").replace("H ","{horse} ").replace("N  أخبار","{quick}  أخبار")
 		hint=hint.replace("{interact}",interact).replace("{horse}",horse).replace("{talk}",talk).replace("{quick}",quick)
-	if hero_kit.enabled:
-		_sync_essence_marker()
-		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
-		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
-		elif _quiet_reachable(): hint="E · تفحّص فسحة الضباب"
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
@@ -1750,7 +1772,7 @@ func _return_to_village() -> void:
 	_sync_essence_marker()
 	_save_milestone()
 
-func _open_work(profession: StringName) -> void:
+func _open_work(profession: StringName, prefer_smith := false) -> void:
 	mount_panel.close()
 	if mount.state.mounted:
 		_operation_rejected(&"mounted_work")
@@ -1765,7 +1787,7 @@ func _open_work(profession: StringName) -> void:
 		outputs.append("%s ×%d" % [RESOURCE_NAMES.get(resource, str(resource)), recipe.outputs[resource]])
 	var description := "%s: %s\nالناتج: %s\nالمدة %.0f ثانية · الأجر %d نحاس، أو إنتاج لحسابك." % [
 		"المصدر المحدود" if recipe.source else "المواد", "، ".join(inputs), "، ".join(outputs), recipe.duration * WorldClock.SECONDS_PER_HOUR, recipe.wage]
-	livelihood.open_site(profession, description)
+	livelihood.open_site(profession, description, prefer_smith and profession == &"smith" and _smith_ready())
 	_refresh_livelihood()
 
 func _begin_work(profession: StringName, own_inputs: bool) -> void:
@@ -2408,7 +2430,14 @@ func _safe_to_gear() -> bool:
 	return hero_kit.enabled and session_started and player.hp > 0 and not _player_in_combat() and not dodge.active() and combat.can_switch_weapon() and not mount.state.mounted
 
 func _smith_ready() -> bool:
-	return _safe_to_gear() and residents[&"rashid"].at_work and player.position.distance_to(residents[&"rashid"].position) <= 34.0
+	return _smith_service_reason() == &""
+
+func _smith_service_reason() -> StringName:
+	if not _safe_to_gear(): return &"busy"
+	var smith = residents[&"rashid"]
+	if not smith.at_work: return &"merchant_absent"
+	if player.position.distance_to(smith.position) > 34.0: return &"too_far"
+	return &""
 
 func _pay_smith(price: int) -> bool:
 	if not _smith_ready() or trade.player[&"copper"] < price: return false

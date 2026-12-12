@@ -29,7 +29,11 @@ func _draw() -> void:
 	var point:=to_local(_from)
 	var target:=to_local(_to)
 	if point.distance_squared_to(target)>1.0:
+		draw_line(point,target,Color(0.12,0.10,0.16,tint.a),5.0)
 		draw_line(point,target,tint,2.0)
-		draw_circle(target,3.0,tint)
+		draw_circle(target,4.0,tint)
+		draw_circle(target,2.0,Color(1.0,1.0,0.92,tint.a))
 	else:
-		draw_arc(point,8.0+20.0*(0.23-_t),0.0,TAU,20,tint,2.0)
+		var radius:=8.0+20.0*(0.23-_t)
+		draw_arc(point,radius,0.0,TAU,20,Color(0.12,0.10,0.16,tint.a),4.0)
+		draw_arc(point,radius,0.0,TAU,20,tint,2.0)

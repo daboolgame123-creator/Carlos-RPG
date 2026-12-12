@@ -52,9 +52,11 @@ func _draw() -> void:
 	var axe_pose: Dictionary={}
 	var spear_pose: Dictionary={}
 	var dagger_pose: Dictionary={}
+	var special_prepare:=false
 	if actor!=null and actor.has_method("combat_pose"):
 		var pose: Dictionary=actor.render_combat_pose()
 		if pose.roll: return
+		special_prepare=actor.special_family!=&"" or (pose.has("sweep_phase") and pose.sweep_phase<pose.sweep_contact)
 		if pose.has("bow_pull"): bow_pose=pose
 		if pose.has("axe_heavy"): axe_pose=pose
 		if pose.has("hammer_landing"): _draw_hammer_impact(float(pose.hammer_landing))
@@ -122,6 +124,9 @@ func _draw() -> void:
 					var arrow_ink:=accent if bow_pose.red else STEEL
 					draw_line(string,tip,arrow_ink,2.0)
 					draw_colored_polygon(PackedVector2Array([tip+Vector2(3,0),tip+Vector2(-2,-2),tip+Vector2(-2,2)]),arrow_ink)
+	if special_prepare:
+		draw_polyline(PackedVector2Array([Vector2(-3,-7),Vector2(1,-10),Vector2(5,-7)]),OUTLINE,4.0)
+		draw_polyline(PackedVector2Array([Vector2(-3,-7),Vector2(1,-10),Vector2(5,-7)]),GOLD,2.0)
 	draw_set_transform(Vector2.ZERO)
 
 
