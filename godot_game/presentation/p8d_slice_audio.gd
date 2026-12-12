@@ -10,7 +10,12 @@ const WARNING_SCORE_GAIN := 0.065
 const SECONDS_BETWEEN_SCORES := 33.0
 const BRIDGE_DECK := Rect2(2201, 272, 222, 70)
 const RUINS_PATH := Rect2(2019, 405, 34, 50)
-const RIVER_RANGE := Rect2(2193, 52, 218, 462)
+const FOREST_ORIGIN := Vector2(1536, 0)
+const RIVER_AXIS := [
+	Vector2(706, 0), Vector2(738, 61), Vector2(773, 131), Vector2(735, 197),
+	Vector2(752, 245), Vector2(768, 285), Vector2(803, 327), Vector2(792, 381),
+	Vector2(751, 434), Vector2(760, 499), Vector2(804, 576),
+]
 const BEDS := {
 	&"village": preload("res://assets/p8d_audio/bed_village.ogg"),
 	&"forest": preload("res://assets/p8d_audio/bed_forest.ogg"),
@@ -42,6 +47,7 @@ var _loop_streams := {}
 var _score: AudioStreamPlayer
 var _step: AudioStreamPlayer
 var _creature: AudioStreamPlayer
+var _river: AudioStreamPlayer
 var _score_zone := &""
 var _score_wait := 2.4
 var _last_point := Vector2.INF
@@ -60,10 +66,12 @@ func _ready() -> void:
 	_score = _player(&"Score")
 	_step = _player(&"Footsteps")
 	_creature = _player(&"CreatureCue")
+	_river = _player(&"River")
 	for id in BEDS:
 		var stream: AudioStreamOggVorbis = BEDS[id].duplicate()
 		stream.loop = true
 		_loop_streams[id] = stream
+	_river.stream = _loop_streams[&"bridge"]
 
 func _player(label: StringName) -> AudioStreamPlayer:
 	var voice := AudioStreamPlayer.new()
@@ -80,13 +88,33 @@ static func score_zone(region: StringName, boss_active: bool) -> StringName:
 		Cave.REGION_ID: return &"boss" if boss_active else &"cave"
 	return &""
 
-static func ambient_zone(region: StringName, point: Vector2, hour: float) -> StringName:
+static func ambient_zone(region: StringName, _point: Vector2, hour: float) -> StringName:
 	if region == Cave.REGION_ID: return &"cave"
-	if region == &"forest" and RIVER_RANGE.has_point(point): return &"bridge"
 	if region not in [&"oak", &"forest", &"hollow"]: return &""
 	if hour >= 20.0 or hour < 5.5: return &"night"
 	if region == &"oak": return &"village"
 	return region
+
+static func river_gain(region: StringName, point: Vector2) -> float:
+	if region != &"forest" or not Rect2(2112, 0, 306, 576).grow(100).has_point(point):
+		return 0.0
+	var local := point - FOREST_ORIGIN
+	var distance_squared := INF
+	for index in range(1, RIVER_AXIS.size()):
+		var nearest := Geometry2D.get_closest_point_to_segment(local, RIVER_AXIS[index - 1], RIVER_AXIS[index])
+		distance_squared = minf(distance_squared, local.distance_squared_to(nearest))
+	# Strongest over the channel, taper into the trees. The forest bed remains
+	# audible beneath the loop, independently of time and graphics quality.
+	return 0.56 * (1.0 - smoothstep(24.0, 136.0, sqrt(distance_squared)))
+
+func _river_mix(target: float, delta: float) -> void:
+	if target > 0.0 and not _river.playing:
+		_river.volume_db = -80.0
+		_river.play()
+	var gain := move_toward(db_to_linear(_river.volume_db), target, delta * 0.78)
+	_river.volume_db = linear_to_db(maxf(0.0001, gain))
+	if target == 0.0 and gain <= 0.0001 and _river.playing:
+		_river.stop()
 
 static func surface(region: StringName, point: Vector2, roads: Array) -> StringName:
 	if region == Cave.REGION_ID or (region == &"forest" and RUINS_PATH.has_point(point)):
@@ -128,7 +156,10 @@ func update_scene(game: Node, delta: float, allow_actions: bool) -> void:
 						_enemy_gap = 0.45
 						cue_played = true
 	var new_bed := ambient_zone(region, point, game.clock.hour)
-	_ambient(new_bed, delta, (0.59 if battle else 1.0) if allow_actions else 0.38)
+	var ambient_gain := (0.59 if battle else 1.0) if allow_actions else 0.38
+	var water := river_gain(region, point)
+	_ambient(new_bed, delta, ambient_gain * (1.0 - water * 0.47))
+	_river_mix(water * ambient_gain, delta)
 	_music(score_zone(region, boss), delta, allow_actions, battle, _enemy_gap > 0.0)
 	_steps(game, region, point, allow_actions)
 
@@ -198,7 +229,7 @@ func _one_shot(player: AudioStreamPlayer, id: StringName, gain: float) -> void:
 
 func suspend() -> void:
 	if not _usable: return
-	for player: AudioStreamPlayer in [_beds[0], _beds[1], _score, _step, _creature]:
+	for player: AudioStreamPlayer in [_beds[0], _beds[1], _score, _step, _creature, _river]:
 		player.stop()
 	_bed_ids = [&"", &""]
 	_score_zone = &""

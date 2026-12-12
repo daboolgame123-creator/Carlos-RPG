@@ -106,6 +106,7 @@ var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
+const WaterArt = preload("res://presentation/art01_water.gd")
 const SliceLandscape = preload("res://presentation/slice_landscape_detail.gd")
 const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
 const SliceAudio = preload("res://presentation/p8d_slice_audio.gd")
@@ -150,6 +151,7 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
+var _hollow_water: Node2D
 var _light := CanvasModulate.new()
 var _cave_canvas := CanvasLayer.new()
 var _cave_veil := CaveEnvironment.create_veil()
@@ -1363,6 +1365,11 @@ func _region_activated(id: StringName) -> void:
 		_p8_bridge_art = P8BridgeArt.new()
 		_p8_bridge_art.configure(stream.loaded[id],_actors)
 		_set_slice_quality(_slice_quality)
+	if id == &"hollow":
+		_hollow_water = WaterArt.new()
+		stream.loaded[id].add_child(_hollow_water)
+		_hollow_water.configure(&"hollow")
+		_hollow_water.set_quality(_slice_quality)
 	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
 		var fire := RestCampfire.new()
 		fire.position = Journey.POINTS[id].position
@@ -1378,6 +1385,8 @@ func _set_slice_quality(value: int) -> void:
 	_slice_quality=SliceQuality.normalize(value)
 	if is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.set_decorative_profile(_slice_quality)
+	if is_instance_valid(_hollow_water):
+		_hollow_water.set_quality(_slice_quality)
 	if _slice_ambiance.is_inside_tree(): _slice_ambiance.set_profile(_slice_quality)
 
 func _update_p8_review_presentation(delta: float) -> void:
@@ -1385,6 +1394,8 @@ func _update_p8_review_presentation(delta: float) -> void:
 	if is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.update_art(player,clock.daylight(),delta)
 		canopy = _p8_bridge_art.player_cover(player)
+	if is_instance_valid(_hollow_water):
+		_hollow_water.advance(player.global_position,clock.daylight(),delta)
 	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
 	player.use_p8b3_visibility(night,SliceAmbiance.readable_canopy(canopy,night))
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
@@ -1398,6 +1409,8 @@ func _region_deactivated(id: StringName) -> void:
 	if id==&"forest" and is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.clear_art()
 		_p8_bridge_art = null
+	if id == &"hollow":
+		_hollow_water = null
 	if _rest_fires.has(id):
 		var fire: Node2D = _rest_fires[id]
 		_actors.remove_child(fire)

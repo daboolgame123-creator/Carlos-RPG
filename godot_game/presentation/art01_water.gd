@@ -1,0 +1,58 @@
+extends Node2D
+## All coordinates and masks are surface presentation in region-local space.
+const SURFACE = preload("res://presentation/art01_water_surface.gdshader")
+const RIPPLES = preload("res://assets/art01_water/ripples.png")
+const SITES := {
+	&"river": [Vector2(631, 0), preload("res://assets/art01_water/river_bed.png"),
+		preload("res://assets/art01_water/river_flow.png"), Vector2.ZERO],
+	&"spring": [Vector2(1098, 101), preload("res://assets/art01_water/spring_bed.png"),
+		preload("res://assets/art01_water/spring_flow.png"), Vector2(51, 41)],
+	&"hollow": [Vector2(737, 369), preload("res://assets/art01_water/hollow_bed.png"),
+		preload("res://assets/art01_water/hollow_flow.png"), Vector2(72, 57)],
+}
+const RIVER_REFLECTIONS = preload("res://assets/art01_water/river_effects.png")
+
+var surface: Sprite2D
+var material_water: ShaderMaterial
+var profile := 2
+var _phase := 0.0
+var _published := 0.0
+var _water_rect: Rect2
+
+func configure(site: StringName) -> void:
+	var data: Array = SITES[site]
+	var is_river := site == &"river"
+	position = data[0]
+	material_water = ShaderMaterial.new()
+	material_water.shader = SURFACE
+	material_water.set_shader_parameter("ripples", RIPPLES)
+	material_water.set_shader_parameter("flow_map", data[2])
+	material_water.set_shader_parameter("river", is_river)
+	material_water.set_shader_parameter("flow_time", 0.0)
+	material_water.set_shader_parameter("ripple_origin", data[3])
+	material_water.set_shader_parameter("quality", profile)
+	if is_river: material_water.set_shader_parameter("reflections", RIVER_REFLECTIONS)
+	surface = Sprite2D.new()
+	surface.texture = data[1]
+	surface.centered = false
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	surface.name = "WaterSurface" + str(site)
+	surface.material = material_water
+	add_child(surface)
+	_water_rect = Rect2(Vector2.ZERO, surface.texture.get_size()).grow(365)
+
+func set_quality(value: int) -> void:
+	profile = value
+	material_water.set_shader_parameter("quality", profile)
+
+func advance(observer: Vector2, daylight: Color, delta: float) -> void:
+	if not _water_rect.has_point(to_local(observer)):
+		return
+	_phase += clampf(delta, 0.0, 0.25)
+	var interval: float = [0.083, 0.050, 0.0][profile]
+	if _phase - _published < interval:
+		return
+	_published = _phase
+	material_water.set_shader_parameter("flow_time", _phase)
+	material_water.set_shader_parameter("lantern", smoothstep(0.06, 0.43, 1.0 - daylight.r))
+	material_water.set_shader_parameter("dusk", smoothstep(0.03, 0.25, daylight.r - daylight.b))

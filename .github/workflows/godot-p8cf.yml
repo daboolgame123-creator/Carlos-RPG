@@ -1,7 +1,7 @@
 name: Carlos - P8 integrated slice gates
 on:
   push:
-    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability]
+    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability, feature/godot-art-01-water]
     paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml']
 permissions:
   contents: read
@@ -47,6 +47,15 @@ jobs:
           set -euo pipefail
           "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
+      - name: ART-01 water channels, motion profiles and aural falloff
+        if: github.ref_name == 'feature/godot-art-01-water'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp tools/carlos-lab/verify_art01_water.gd godot_game/
+          "$GODOT_EDITOR" --headless --path godot_game --script res://verify_art01_water.gd 2>&1 | tee p8-evidence/art01-water.log
+          grep -E '^CARLOS_ART01_WATER .*"errors":\[\]' p8-evidence/art01-water.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/art01-water.log
       - name: P5 travel contract and P8A authored routes
         shell: bash
         env:
@@ -225,7 +234,7 @@ jobs:
           assert not cave['errors'] and len(cave['animation'])==2 and cave['animation'][0]['enter'], cave
           PY
       - name: Render the P8R actor and canopy contract
-        if: github.ref_name == 'feature/godot-p8r-art-playability'
+        if: github.ref_name == 'feature/godot-p8r-art-playability' || github.ref_name == 'feature/godot-art-01-water'
         shell: bash
         env:
           CARLOS_P8B3_TEST: '1'
@@ -328,11 +337,15 @@ jobs:
           Expand-Archive -LiteralPath $zip -DestinationPath $editor
           $godot=@(Get-ChildItem -LiteralPath $editor -Recurse -File -Filter '*console.exe')
           if ($godot.Count -ne 1) { throw 'Unexpected editor layout' }
-          $review = if ($env:GITHUB_REF_NAME -eq 'feature/godot-p8r-art-playability') { @{ P8RReview = $true } } else { @{ SliceReview = $true } }
+          $review = switch ($env:GITHUB_REF_NAME) {
+            'feature/godot-art-01-water' { @{ Art01WaterReview = $true } }
+            'feature/godot-p8r-art-playability' { @{ P8RReview = $true } }
+            default { @{ SliceReview = $true } }
+          }
           & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8-slice-export') @review
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: ${{ github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
+          name: ${{ github.ref_name == 'feature/godot-art-01-water' && 'Carlos-RPG-ART01-Water-Review-Windows-x64' || github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
           path: p8-slice-export/package/
           retention-days: 30
           if-no-files-found: error

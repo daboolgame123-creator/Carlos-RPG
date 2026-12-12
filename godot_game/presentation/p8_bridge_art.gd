@@ -3,9 +3,8 @@ extends Node2D
 ## No colliders, game coordinates, clocks, AI, or save fields are authored here.
 const DepthCover = preload("res://presentation/depth_cover.gd")
 const FOLIAGE = preload("res://presentation/p8_bridge_foliage.gdshader")
-const FLOW = preload("res://presentation/p8_bridge_flow.gdshader")
+const Water = preload("res://presentation/art01_water.gd")
 const FLOOR = preload("res://assets/p8r_landscape/forest.png")
-const FLOW_MASK = preload("res://assets/p8_bridge/flow_mask.png")
 const OAK = preload("res://assets/p8_bridge/oak.png")
 const ALDER = preload("res://assets/p8_bridge/alder.png")
 const STONE = preload("res://assets/p8_bridge/stone.png")
@@ -28,11 +27,10 @@ const ROCKS := [Vector2(358,266),Vector2(419,355),Vector2(551,259),Vector2(953,3
 var ground: Node2D
 var covers: Array[Node2D] = []
 var lights: Array[PointLight2D] = []
-var flow: ShaderMaterial
-var _flow_layer: Sprite2D
+var river: Node2D
+var spring: Node2D
 var decorative_motion := true
 var decorative_profile := 2
-var _published_art_time := 0.0
 var arch_cover: Node2D
 var art_time := 0.0
 var accumulating := false
@@ -47,10 +45,12 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 	position = sorted_actors.to_local(terrain.global_position)
 	y_sort_enabled = true
 	_add_floor(FLOOR, null)
-	flow = ShaderMaterial.new()
-	flow.shader = FLOW
-	flow.set_shader_parameter("flow_time",0.0)
-	_flow_layer = _add_floor(FLOW_MASK, flow)
+	river = Water.new()
+	ground.add_child(river)
+	river.configure(&"river")
+	spring = Water.new()
+	ground.add_child(spring)
+	spring.configure(&"spring")
 	for index in range(TREES.size()):
 		var foot: Vector2 = TREES[index]
 		var alder := (index % 3 != 1)
@@ -119,6 +119,8 @@ func sample_subjects(actors: Node2D, observer: Node2D) -> Array[Dictionary]:
 	return subjects
 
 func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
+	river.advance(observer.global_position, light_phase, delta)
+	spring.advance(observer.global_position, light_phase, delta)
 	# Limit processing to the local camera band; the exact test art remains
 	# on its existing streaming-region lifetime and is cleaned with the region.
 	var local := to_local(observer.global_position)
@@ -127,12 +129,7 @@ func update_art(observer: Node2D, light_phase: Color, delta: float) -> void:
 	var publish_breeze := false
 	if approach and decorative_motion:
 		art_time += clampf(delta,0.0,0.25)
-		var flow_interval := 0.08 if decorative_profile==1 else 0.0
-		if art_time-_published_art_time>=flow_interval:
-			_published_art_time = art_time
-			flow.set_shader_parameter("flow_time",art_time)
-		# The balanced tier keeps the water moving, but foliage is still:
-		# its static outline and actor-specific occlusion remain intact.
+		# Foliage keeps its static outline and actor-specific occlusion.
 		publish_breeze = decorative_profile==2
 	for lamp in lights:
 		lamp.energy = (1.0-light_phase.r)*0.88
@@ -165,7 +162,9 @@ func set_decorative_profile(tier: int) -> void:
 
 func _apply_decorative_profile() -> void:
 	decorative_motion=decorative_profile>0
-	if is_instance_valid(_flow_layer): _flow_layer.visible=decorative_motion
+	if is_instance_valid(river):
+		river.set_quality(decorative_profile)
+		spring.set_quality(decorative_profile)
 	if decorative_profile<2:
 		for cover in covers:
 			cover.ink.set_shader_parameter("breeze_time",0.0)

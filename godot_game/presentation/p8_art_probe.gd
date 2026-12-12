@@ -105,9 +105,9 @@ func _run() -> void:
 	await paint_at(n,Vector2(775,306),11.0)
 	check(n.player.uses_classic_player_art() and art.lights[0].energy==0.0,"live player proof and lamps not emitting in daylight")
 	await capture("bridge-day")
-	var day_time: float = art.flow.get_shader_parameter("flow_time")
+	var day_time: float = art.river.material_water.get_shader_parameter("flow_time")
 	art.update_art(n.player,n.clock.daylight(),0.51)
-	check(float(art.flow.get_shader_parameter("flow_time"))>day_time,"river shader receives bounded local animation time")
+	check(float(art.river.material_water.get_shader_parameter("flow_time"))>day_time,"river shader receives bounded local animation time")
 	await capture("bridge-day-flow-advanced")
 	# Stationary water must differ while geometry and body coordinates stay put.
 	await paint_at(n,Vector2(775,306),23.0)

@@ -22,7 +22,7 @@ func run() -> void:
 		n.free()
 		quit(2)
 		return
-	expect(audio.get_child_count() == 5, "capped at five dedicated audio players")
+	expect(audio.get_child_count() == 6, "bounded audio players include one dedicated river loop")
 	for key in Audio.BEDS:
 		var bed: AudioStreamOggVorbis = audio._loop_streams[key]
 		expect(bed.loop and bed.get_length() >= 7.98 and bed.get_length() <= 8.02, "loop "+key)
@@ -84,7 +84,12 @@ func run() -> void:
 	n.player.position = Vector2(2230,306)
 	n._update_context(false)
 	audio.update_scene(n, DT, true)
-	expect(&"bridge" in audio._bed_ids and Audio.score_zone(n.current_region,false)==&"forest", "river bed and forest score context")
+	var near_river := Audio.river_gain(&"forest", Vector2(2310,306))
+	var along_bank := Audio.river_gain(&"forest", Vector2(2225,306))
+	var away := Audio.river_gain(&"forest", Vector2(2100,306))
+	expect(audio._river.playing and near_river > along_bank and along_bank > away and away == 0.0
+		and Audio.river_gain(&"hollow",Vector2(2378,1005)) == 0.0
+		and Audio.score_zone(n.current_region,false)==&"forest", "river loop falls off with distance over the forest bed")
 	for i in 34:
 		n.player.position += Vector2(1.05,0)
 		audio.update_scene(n, DT, true)
@@ -137,7 +142,8 @@ func run() -> void:
 		audio.update_scene(n, DT, false)
 		expect(not audio._creature.playing, "modal suppresses creature cue")
 	audio.suspend()
-	expect(not audio._score.playing and not audio._step.playing and not audio._creature.playing and audio._bed_ids == [&"", &""], "suspend clears voices")
+	expect(not audio._score.playing and not audio._step.playing and not audio._creature.playing and not audio._river.playing
+		and audio._bed_ids == [&"", &""], "suspend clears voices")
 	n.free()
 	await process_frame; await process_frame
 	await create_timer(0.10).timeout
