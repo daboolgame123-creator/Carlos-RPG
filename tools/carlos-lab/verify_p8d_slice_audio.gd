@@ -111,9 +111,12 @@ func run() -> void:
 				found = true
 				break
 		expect(found,"native wolf position visible to test listener")
+		audio._score.volume_db = linear_to_db(Audio.SCORE_GAIN)
 		wolf.windup = 0.5
 		audio.update_scene(n, DT, true)
-		expect(audio._enemy_gap > 0.44 and audio._creature.stream == Audio.CUES[&"wolf"], "windup edge plays wolf cue")
+		var ducked := audio._score.volume_db <= linear_to_db(Audio.SCORE_GAIN) - 3.0
+		expect(audio._enemy_gap > 0.44 and audio._creature.stream == Audio.CUES[&"wolf"] and ducked,
+			"windup edge plays wolf cue and ducks an audible score in the same tick")
 		audio._creature.stop()
 		audio.update_scene(n, 0.5, true)
 		expect(not audio._creature.playing, "same windup never retriggers after cooldown")

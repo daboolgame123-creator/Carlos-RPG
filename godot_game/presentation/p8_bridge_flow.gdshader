@@ -19,6 +19,7 @@ void fragment() {
 	float dash = smoothstep(19.0, 22.0, lane) * (1.0 - smoothstep(24.0, 28.0, lane));
 	float sparse = smoothstep(0.55, 0.8, seed);
 	float breath = 0.76 + 0.24 * sin(flow_time * 0.85 + seed * 6.28);
-	float a = texture(TEXTURE, UV).a * dash * crest * sparse * 0.23 * breath;
+	float broad = smoothstep(0.91, 1.0, sin(p.x * 0.16 + p.y * 0.46 - flow_time * 1.8));
+	float a = texture(TEXTURE, UV).a * (dash * crest * sparse * 0.26 * breath + broad * 0.035);
 	COLOR = tint * vec4(0.68, 0.79, 0.75, a);
 }

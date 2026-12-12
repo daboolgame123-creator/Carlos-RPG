@@ -106,6 +106,7 @@ var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
+const SliceLandscape = preload("res://presentation/slice_landscape_detail.gd")
 const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
 const SliceAudio = preload("res://presentation/p8d_slice_audio.gd")
 const SliceAmbiance = preload("res://presentation/p8d_ambiance.gd")
@@ -149,9 +150,6 @@ var market_village: StringName = &"oak"
 var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
-var _p8_creature_records: Dictionary = {}
-var _p8_creature_views: Dictionary = {}
-const P8_SAMPLE_CREATURES := [&"wolf_road", &"slime_spring"]
 var _light := CanvasModulate.new()
 var _cave_canvas := CanvasLayer.new()
 var _cave_veil := CaveEnvironment.create_veil()
@@ -251,8 +249,6 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
-	# Art-review actor identity belongs to the character, not the forest texture.
-	player.use_bridge_figure(true)
 	_slice_quality = SliceQuality.read()
 	player.add_child(_momentum_view)
 	add_child(_aim)
@@ -1356,6 +1352,7 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
+	if id in [&"oak", &"wind"]: SliceLandscape.mount(id, stream.loaded[id])
 	if hero_kit.enabled and P8SliceLandmark.BY_REGION.has(id) and not _slice_props.has(id):
 		var prop := P8SliceLandmark.new()
 		prop.position = P8SliceLandmark.BY_REGION[id].position
@@ -1363,9 +1360,6 @@ func _region_activated(id: StringName) -> void:
 		_actors.add_child(prop)
 		_slice_props[id] = prop
 	if id==&"forest":
-		for threat in combat.threats:
-			if threat.id in P8_SAMPLE_CREATURES:
-				_p8_creature_records[threat.id] = threat
 		_p8_bridge_art = P8BridgeArt.new()
 		_p8_bridge_art.configure(stream.loaded[id],_actors)
 		_set_slice_quality(_slice_quality)
@@ -1389,29 +1383,11 @@ func _set_slice_quality(value: int) -> void:
 func _update_p8_review_presentation(delta: float) -> void:
 	var canopy := 0.0
 	if is_instance_valid(_p8_bridge_art):
-		_sync_p8_sample_actor_views()
 		_p8_bridge_art.update_art(player,clock.daylight(),delta)
 		canopy = _p8_bridge_art.player_cover(player)
 	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
 	player.use_p8b3_visibility(night,SliceAmbiance.readable_canopy(canopy,night))
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
-
-# Only two existing creatures opt into the trial. The player retains the
-# same review presentation even through an actual streamed-region exit.
-func _sync_p8_sample_actor_views() -> void:
-	player.use_bridge_figure(true)
-	var in_sample_scene := current_region==&"forest" and is_instance_valid(_p8_bridge_art)
-	if not in_sample_scene:
-		for actor in _p8_creature_views.values():
-			if is_instance_valid(actor): actor.use_bridge_figure(false)
-		_p8_creature_views.clear()
-		return
-	for id in _p8_creature_records:
-		if is_instance_valid(_p8_creature_views.get(id)): continue
-		var actor: Variant = _p8_creature_records[id].get("actor")
-		if is_instance_valid(actor):
-			actor.use_bridge_figure(true)
-			_p8_creature_views[id] = actor
 
 func _region_deactivated(id: StringName) -> void:
 	if _slice_props.has(id):
@@ -1422,8 +1398,6 @@ func _region_deactivated(id: StringName) -> void:
 	if id==&"forest" and is_instance_valid(_p8_bridge_art):
 		_p8_bridge_art.clear_art()
 		_p8_bridge_art = null
-		_p8_creature_records.clear()
-		_sync_p8_sample_actor_views()
 	if _rest_fires.has(id):
 		var fire: Node2D = _rest_fires[id]
 		_actors.remove_child(fire)
@@ -1813,6 +1787,7 @@ func _update_context(discover := true) -> void:
 		hud.set_hint(hint)
 
 func _return_to_village() -> void:
+	if player.hp == 0: player.show_defeat_pose()
 	var destination:=SPAWN
 	var region: StringName=&"oak"
 	if hero_kit.enabled:

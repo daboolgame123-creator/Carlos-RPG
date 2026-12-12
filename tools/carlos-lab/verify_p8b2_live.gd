@@ -19,6 +19,7 @@ var phases: Dictionary = {}
 var legs: Array[Dictionary] = []
 var draw_counts: Array[float] = []
 var sample_figure_continuous := true
+var initial_figure := false
 var hp_change: int = 0
 var player_min_hp := 100
 var wolf_warning := false
@@ -52,8 +53,7 @@ func cardinal(direction: Vector2) -> String:
 func measure() -> void:
 	tick += 1
 	player_min_hp=mini(player_min_hp,n.player.hp)
-	if n.stream.region_at(n.player.position).id==&"forest" and not n.player._bridge_figure:
-		sample_figure_continuous=false
+	sample_figure_continuous = sample_figure_continuous and n.player._bridge_figure == initial_figure
 	var facing: Vector2 = n.player.facing
 	if n.player.moving:
 		actor_facing[cardinal(facing)]=true
@@ -175,7 +175,7 @@ func _run() -> void:
 	n._activate_player_camera()
 	n._update_context(false)
 	n._update_environment()
-	if n.has_method("_sync_p8_sample_actor_views"): n._sync_p8_sample_actor_views()
+	initial_figure = n.player._bridge_figure
 	n.hud._toast_card.hide()
 	if "--perf" in args:
 		if not rendered: quit(1); return

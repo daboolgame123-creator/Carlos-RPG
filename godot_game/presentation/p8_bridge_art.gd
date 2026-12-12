@@ -11,6 +11,7 @@ const ALDER = preload("res://assets/p8_bridge/alder.png")
 const STONE = preload("res://assets/p8_bridge/stone.png")
 const ARCH = preload("res://assets/p8_bridge/ruins_arch.png")
 const LIGHT = preload("res://cave_interior.gd")
+const Landscape = preload("res://presentation/slice_landscape_detail.gd")
 const START := Vector2(316,0)
 const PATCH := Rect2(316,0,1092,576)
 const ARCH_FOOT := Vector2(500,417)
@@ -47,6 +48,7 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 	position = sorted_actors.to_local(terrain.global_position)
 	y_sort_enabled = true
 	_add_floor(FLOOR, null)
+	Landscape.mount(&"forest", ground)
 	flow = ShaderMaterial.new()
 	flow.shader = FLOW
 	flow.set_shader_parameter("flow_time",0.0)
@@ -61,6 +63,11 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		add_child(cover)
 		var area := Rect2(-pivot.x,-pivot.y,pivot.x*2,pivot.y-24)
 		cover.configure(texture,pivot,area)
+		# Retain the original feet and colliders. Nearby groves alternate
+		# younger, cooler saplings and broader sunlit crowns.
+		var age := 0.91+0.16*absf(sin(coord_seed(foot)*2.6))
+		cover.scale = Vector2(age,age)
+		cover.sprite.self_modulate = Color("#c1c5aa").lerp(Color("#fff3d9"),absf(cos(coord_seed(foot))))
 		cover.ink.shader = FOLIAGE
 		cover.ink.set_shader_parameter("fade_area",Vector4(area.position.x,area.position.y,area.end.x,area.end.y))
 		cover.ink.set_shader_parameter("breeze_seed",coord_seed(foot))
@@ -71,6 +78,8 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 		stone.texture = STONE
 		stone.centered = false
 		stone.offset = Vector2(-18,-16)
+		stone.scale = Vector2.ONE*(0.92+0.17*absf(sin(coord_seed(foot))))
+		stone.self_modulate = Color("#c9cfbc").lerp(Color.WHITE,absf(cos(coord_seed(foot))))
 		stone.position = foot
 		stone.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(stone)

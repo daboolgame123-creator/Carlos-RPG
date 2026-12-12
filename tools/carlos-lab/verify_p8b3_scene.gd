@@ -3,6 +3,7 @@ extends SceneTree
 ## state: inputs, normal streaming and ordinary enemy response are exercised.
 const SCENE = preload("res://game.tscn")
 const COMBAT = preload("res://combat.gd")
+const HeroArt = preload("res://presentation/classic_hero_art.gd")
 var checks := 0
 var errors: Array[String]=[]
 var renders: Dictionary={}
@@ -73,7 +74,7 @@ func traverse(direction: StringName, goal: float) -> bool:
 	Input.action_press(direction)
 	for i in 120:
 		await tick()
-		if not n.player._bridge_figure:
+		if not n.player.uses_classic_player_art():
 			Input.action_release(direction)
 			return false
 		if (direction==&"move_left" and n.player.position.x<goal) or (direction==&"move_right" and n.player.position.x>goal):
@@ -99,7 +100,24 @@ func _run() -> void:
 	current_scene=n
 	n.set_physics_process(false)
 	expect(n.session_started and not n.persistence_enabled,"synthetic non-persistent product scene")
-	expect(n.player._bridge_figure,"player identity already active at village origin")
+	expect(n.player.uses_classic_player_art(),"P8R player identity already active at village origin")
+	var walk := HeroArt.gait(0.25,1.0,0.0,Vector2.RIGHT)
+	var run := HeroArt.gait(0.25,1.0,1.0,Vector2.RIGHT)
+	var idle := HeroArt.gait(0.25,0.0,0.0,Vector2.RIGHT)
+	expect(run.left.x > walk.left.x and run.left.y < walk.left.y and run.lean > walk.lean,
+		"running uses a longer lifted step and forward center of mass")
+	expect(idle.left == Vector2(-4,-1) and idle.right == Vector2(4,-1),
+		"resting feet return to their ground anchors")
+	var sword: Node2D = n.player.held_weapon_view
+	var pose: Dictionary = n.player.render_combat_pose()
+	var grip: Transform2D = sword.held_transform(pose)
+	expect(grip.origin == pose.hand.round(), "idle grip uses the rendered blade origin")
+	n.player.set_sword_combo_presentation(1,0.28,Vector2.LEFT)
+	pose = n.player.render_combat_pose()
+	grip = sword.held_transform(pose)
+	expect(grip.origin == pose.hand.round() and grip.x.is_equal_approx(Vector2.from_angle(pose.weapon_angle)),
+		"moving arm and sword use one grip through the attack pose")
+	n.player.set_sword_combo_presentation(0,0.0,Vector2.ZERO)
 	expect(n.stream.ensure_region(&"forest"),"real forest mounted")
 	var art: Node2D=n._p8_bridge_art
 	var behind:=Vector2(2492,375)
@@ -128,9 +146,9 @@ func _run() -> void:
 	var slime:=find_enemy(&"slime_spring")
 	var wolf:=find_enemy(&"wolf_road")
 	var elsewhere:=find_enemy(&"bear_ruins")
-	expect(not slime.is_empty() and is_instance_valid(slime.actor) and slime.actor._bridge_figure,"existing spring slime uses the shared trial art")
-	expect(not wolf.is_empty() and is_instance_valid(wolf.actor) and wolf.actor._bridge_figure,"existing road wolf uses the same activation contract")
-	if not elsewhere.is_empty() and is_instance_valid(elsewhere.actor): expect(not elsewhere.actor._bridge_figure,"non-sample forest creature is untouched")
+	expect(not slime.is_empty() and is_instance_valid(slime.actor) and slime.actor.uses_classic_creature_art(),"spring slime uses P8R body art")
+	expect(not wolf.is_empty() and is_instance_valid(wolf.actor) and wolf.actor.uses_classic_creature_art(),"road wolf uses P8R body art")
+	expect(not elsewhere.is_empty() and is_instance_valid(elsewhere.actor) and not elsewhere.actor.uses_classic_creature_art(),"bear retains its species art")
 	await shot("spring-slime")
 	var alive:=not slime.is_empty() and is_instance_valid(slime.actor)
 	var native_tell:=false
@@ -150,7 +168,7 @@ func _run() -> void:
 	expect(before==after and not art.decorative_motion,"decorative quality does not enter simulation or save")
 	art.set_decorative_motion(true)
 	n.stream._unmount(&"forest")
-	expect(n.player._bridge_figure and not is_instance_valid(n._p8_bridge_art),"unmount clears only forest presentation")
+	expect(n.player.uses_classic_player_art() and not is_instance_valid(n._p8_bridge_art),"unmount clears only forest presentation")
 	_finish()
 
 func _finish() -> void:

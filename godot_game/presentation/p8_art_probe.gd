@@ -41,7 +41,6 @@ func paint_at(n: Node, local_foot: Vector2, hours: float) -> void:
 	# The probe deliberately disables the normal physics loop between shots.
 	# Synchronize the real HUD after synthetic placement, without discoveries.
 	n._update_context(false)
-	n._sync_p8_sample_actor_views()
 	n.hud._toast_timer.stop()
 	n.hud._toast_card.hide()
 	n._update_p8_review_presentation(0.24)
@@ -104,7 +103,7 @@ func _run() -> void:
 		check(matches.size()==1,"rock visual anchored to exact existing collider at " + str(foot))
 	check(not art.lights[0].shadow_enabled and not art.lights[1].shadow_enabled,"lamps do not introduce dynamic shadow casting")
 	await paint_at(n,Vector2(775,306),11.0)
-	check(n.player._bridge_figure and art.lights[0].energy==0.0,"live player proof and lamps not emitting in daylight")
+	check(n.player.uses_classic_player_art() and art.lights[0].energy==0.0,"live player proof and lamps not emitting in daylight")
 	await capture("bridge-day")
 	var day_time: float = art.flow.get_shader_parameter("flow_time")
 	art.update_art(n.player,n.clock.daylight(),0.51)
@@ -125,14 +124,9 @@ func _run() -> void:
 	await paint_at(n,Vector2(775,306),11.0)
 	art.visible=false
 	art.ground.visible=false
-	n.player.use_bridge_figure(false)
-	for actor in n._p8_creature_views.values():
-		if is_instance_valid(actor): actor.use_bridge_figure(false)
 	await capture("bridge-inherited-reference")
 	art.visible=true
 	art.ground.visible=true
-	for actor in n._p8_creature_views.values():
-		if is_instance_valid(actor): actor.use_bridge_figure(true)
 	if rendered and images.size()==6:
 		var a: Image = images["bridge-day"]
 		var night: Image = images["bridge-night"]
@@ -174,7 +168,7 @@ func _run() -> void:
 	await paint_at(n,art.ARCH_FOOT+Vector2(0,-16),23.0)
 	await capture("ruins-arch-night")
 	n.stream._unmount(&"forest")
-	check(not is_instance_valid(n._p8_bridge_art) and n.player._bridge_figure,"unmount removes terrain art without replacing the player portrait")
+	check(not is_instance_valid(n._p8_bridge_art) and n.player.uses_classic_player_art(),"unmount removes terrain art without replacing the player portrait")
 	check(n.stream.ensure_region(&"forest") and n._p8_bridge_art!=art,"remount creates a fresh single presentation set")
 	n.free()
 	await process_frame

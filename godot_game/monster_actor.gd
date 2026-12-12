@@ -302,48 +302,65 @@ func _draw_wolf() -> void:
 		P8B2Art.draw_wolf(self,cue)
 		_draw_health()
 		return
-	if cue.phase==&"idle":
-		super._draw_wolf()
-		return
-	# Native silhouette, crouched hindquarters, lowered jaw and raised
-	# hackles before a bite. Accents stay on the body, no ground geometry.
+	_draw_classic_wolf(cue)
+	_draw_health()
+
+func uses_classic_creature_art() -> bool:
+	return kind in [&"wolf", &"slime"] and not _bridge_figure
+
+func _draw_classic_wolf(cue: Dictionary, fall := 0.0) -> void:
+	var idle: bool = cue.phase == &"idle"
+	var preparing: bool = cue.phase == &"prepare"
 	var fur:=hit_color(Color("#b7aeb6"))
 	var outline:=Color("#383141")
-	var t: float=cue.amount
-	var drop: float=cue.head_drop
-	var preparing: bool=cue.phase==&"prepare"
-	_pix(-13,-3,26,6,Color("#13192389"))
-	body_transform(cue.origin,0.0,cue.scale)
-	_pix(-15,-13,27,11,outline)
-	_pix(-13,-16,23,11,fur.darkened(0.22))
-	_pix(-11,-15,20,5,fur)
+	var t: float = cue.amount
+	var heading: Vector2 = cue.aim
+	var gait := sin(stride * TAU / 24.0) if moving and idle and fall == 0.0 else 0.0
+	var reach := gait * (5.0 if velocity.length_squared() > 6400.0 else 3.0)
+	if not idle: reach = (-2.0 if preparing else 5.0) * t
+	var lift := roundf(absf(gait) * 1.6)
+	var drop: float = roundf(cue.head_drop) - lift
+	var scale_value: Vector2 = cue.scale
+	scale_value.x *= lerpf(1.0, 0.76, smoothstep(0.45, 1.0, absf(heading.y)))
+	scale_value.y *= lerpf(1.0, 0.32, fall)
+	_pix(-14, -2, 28, 4, Color("#171b253f"))
+	var origin: Vector2 = cue.origin
+	body_transform(origin, hit_feedback.offset().x * 0.026 * (1.0 - fall), scale_value)
+	_wolf_leg(-10, -reach, 2.0 + maxf(0.0, -gait * 2.0), outline, fur.darkened(0.38))
+	_wolf_leg(6, reach, 2.0 + maxf(0.0, gait * 2.0), outline, fur.darkened(0.38))
+	var tail := roundf(gait * 2.0 - (3.0 * t if preparing else 0.0))
+	_pix(-20,-15+tail,8,4,outline)
+	_pix(-19,-14+tail,7,2,fur.darkened(0.27))
+	_pix(-15,-14-lift,28,12,outline)
+	_pix(-13,-16-lift,23,11,fur.darkened(0.23))
+	_pix(-11,-15-lift,19,5,fur)
+	_pix(-11,-13-lift,6,2,fur.lightened(0.18))
+	_pix(-2,-10-lift,10,4,fur.darkened(0.37))
+	_wolf_leg(-10, reach, maxf(0.0, gait * 3.0), outline, fur.darkened(0.20))
+	_wolf_leg(6, -reach, maxf(0.0, -gait * 3.0), outline, fur.darkened(0.20))
 	if preparing:
-		_pix(-10,-18,4,4,fur)
-		_pix(-5,-20,4,5,fur)
-		_pix(0,-18,4,4,fur)
-		_pix(-12,-7,6,5,Color("#736879"))
-		_pix(-8,-3,6,3,outline)
-		_pix(4,-7,5,5,Color("#736879"))
-		_pix(7,-3,6,3,outline)
-		_pix(-19,-19,7,4,fur.darkened(0.25))
-	else:
-		_pix(-13,-7,6,5,Color("#736879"))
-		_pix(-16,-3,6,3,outline)
-		_pix(6,-7,5,5,Color("#736879"))
-		_pix(11,-3,6,3,outline)
-		_pix(-19,-14,7,4,fur.darkened(0.25))
-	_pix(7,-18+drop,10,11,outline)
-	_pix(8,-21+drop,3,5,fur)
-	_pix(14,-21+drop,3,5,fur)
-	_pix(9,-17+drop,8,6,fur)
-	_pix(14,-14+drop,7,4,Color("#d0bdaf"))
-	_pix(19,-14+drop,2,2,outline)
-	_pix(14,-17+drop,2,2,AMBER if preparing and t<0.82 else DANGER)
-	# Two bright teeth under the snout distinguish a loaded bite.
-	_pix(16,-10+drop,2,2,Color("#f2e7d2"))
-	_pix(19,-10+drop,2,2,Color("#f2e7d2"))
+		_pix(-9,-17,4,3,fur)
+		_pix(-4,-19,4,5,fur.lightened(0.15))
+		_pix(1,-17,4,4,fur)
+	var head_x := -2.0 if heading.y < -0.72 else 0.0
+	_pix(head_x+7,-18+drop,10,11,outline)
+	_pix(head_x+8,-21+drop,3,5,fur)
+	_pix(head_x+14,-21+drop,3,5,fur)
+	_pix(head_x+9,-17+drop,8,7,fur)
+	_pix(head_x+14,-14+drop,8,5,outline)
+	_pix(head_x+14,-14+drop,7,3,Color("#d0bdaf"))
+	_pix(head_x+19,-14+drop,3,2,outline)
+	_pix(head_x+14,-17+drop,2,2,AMBER if preparing and t<0.82 else DANGER)
+	if not idle and fall == 0.0:
+		_pix(head_x+16,-11+drop,2,2,Color("#f2e7d2"))
+		_pix(head_x+19,-11+drop,2,1,Color("#f2e7d2"))
 	draw_set_transform(Vector2.ZERO)
-	_draw_health()
+
+func _wolf_leg(x: float, step: float, lift: float, outline: Color, fur: Color) -> void:
+	var foot := Vector2(roundf(x + step), -roundf(lift))
+	draw_line(Vector2(x,-8), foot - Vector2(0,1), outline, 5.0)
+	draw_line(Vector2(x,-8), foot - Vector2(0,1), fur, 3.0)
+	draw_rect(Rect2(foot - Vector2(2,1),Vector2(5,2)),outline)
 
 # Ordinary attacks only. The committed heavy pursuit has its own
 # established presentation; do not let the ordinary strike mask it.
@@ -390,23 +407,43 @@ func _draw_slime() -> void:
 	if _bridge_figure:
 		P8B3Slime.draw(self,cue)
 		return
-	body_transform(Vector2.ZERO,0.0,cue.scale)
-	var lift := 2 if moving and stride < 12.0 else 0
+	_draw_classic_slime(cue)
+
+func _draw_classic_slime(cue: Dictionary, fall := 0.0) -> void:
+	var hop := sin(PI * stride / 24.0) if moving else 0.0
+	var aim: Vector2 = cue.aim
+	var amount: float = cue.amount
+	var lift := roundf(hop * 5.0)
+	var offset := Vector2(0, -lift)
+	var stretch: Vector2 = cue.scale
+	if cue.phase == &"prepare":
+		offset = Vector2(-aim.x * amount * 2.0, 0)
+	elif cue.phase == &"strike":
+		offset = Vector2(aim.x * amount * 3.0, -roundf(sin(PI * amount) * 7.0))
+	stretch.x *= lerpf(1.06 - 0.14 * hop, 1.24, fall)
+	stretch.y *= lerpf(0.95 + 0.15 * hop, 0.27, fall)
+	body_transform(offset * (1.0 - fall),0.0,stretch)
 	var green := _flash_color(Color("#63ad82"))
-	_pix(-11, -12 - lift, 22, 12, OUTLINE)
-	_pix(-7, -16 - lift, 14, 15, OUTLINE)
-	_pix(-9, -11 - lift, 18, 10, green.darkened(0.23))
-	_pix(-6, -15 - lift, 12, 9, green)
-	_pix(-5, -14 - lift, 5, 2, Color("#c4f5c4"))
-	_pix(-5, -8 - lift, 2, 2, OUTLINE)
-	_pix(4, -8 - lift, 2, 2, OUTLINE)
+	_pix(-11,-11,22,12,OUTLINE)
+	_pix(-8,-15,16,15,OUTLINE)
+	_pix(-5,-17,10,7,OUTLINE)
+	_pix(-9,-10,18,9,green.darkened(0.23))
+	_pix(-7,-14,14,9,green)
+	_pix(-4,-16,8,4,green.lightened(0.13))
+	_pix(-5,-14,5,2,Color("#c4f5c4"))
+	_pix(4,-12,2,1,Color("#92cd9b"))
+	var eyes := roundf(aim.x * 2.0)
+	_pix(eyes-5,-8,2,2,OUTLINE)
+	_pix(eyes+3,-8,2,2,OUTLINE)
 	_pix(-12, -3, 24, 4, green.darkened(0.17))
+	_pix(-9,-2,7,1,green)
 	if cue.phase==&"prepare":
 		# Light inside the compressed body, not an expanding ground ring.
 		_pix(-5,-12,10,5,Color("#386748"))
 		_pix(-4,-12,8,4,Color("#e4e59a") if float(cue.amount)<0.82 else Color("#fff1bc"))
 	elif cue.phase==&"strike":
 		_pix(-7,-11,14,4,Color("#b8e6a3"))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_stagger_cue() -> void:
@@ -763,8 +800,13 @@ func _draw_corpse() -> void:
 			tone = Color("#a05240")
 		&"bear":
 			tone = Color("#88634e")
+	var fall := smoothstep(0.0, 0.83, hit_feedback.progress())
 	if kind == &"slime" and _bridge_figure:
 		P8B3Slime.draw(self,slime_cue_pose(),true)
+	elif kind == &"slime":
+		_draw_classic_slime(slime_cue_pose(), fall)
+	elif kind == &"wolf" and not _bridge_figure:
+		_draw_classic_wolf(wolf_cue_pose(), fall)
 	else:
 		_pix(-13, -5, 26, 7, OUTLINE)
 		_pix(-10, -7, 20, 5, tone)

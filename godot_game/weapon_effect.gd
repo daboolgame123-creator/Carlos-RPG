@@ -15,6 +15,12 @@ var _duration := 0.0
 var _reach := 0.0
 var idle_reach := 39.0
 
+func _ready() -> void:
+	name = "HeldWeapon"
+	var actor := get_parent()
+	if actor != null and actor.has_method("uses_classic_player_art"):
+		actor.held_weapon_view = self
+
 func set_reach(reach: float) -> void:
 	if not is_equal_approx(idle_reach, reach):
 		idle_reach = reach
@@ -43,18 +49,36 @@ func advance(delta: float, weapon: StringName, facing: Vector2) -> void:
 		queue_redraw()
 
 
-func _draw() -> void:
+func held_transform(pose: Dictionary) -> Transform2D:
 	var direction := _direction if time_left > 0.0 else _facing
 	var hand := Vector2(0,-11)+direction*9.0
 	var angle := direction.angle()
-	var actor:=get_parent()
+	var actor := get_parent()
+	if not pose.is_empty():
+		if pose.action != &"idle" or pose.has("dagger_pair"):
+			hand = pose.hand
+			angle = pose.weapon_angle
+		else:
+			hand += actor.hit_feedback.offset()
+	elif time_left > 0.0 and _attack == &"sword":
+		angle += 1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
+	if not pose.has("axe_heavy") and time_left > 0.0 and _attack == &"axe" and (actor == null or not actor.has_method("combat_pose") or actor.special_family == &""):
+		var progress := 1.0-time_left/maxf(0.001,_duration)
+		angle += lerpf(-1.3,1.1,progress)*(1.0-progress)
+		hand = Vector2(0,-11)+Vector2.from_angle(angle)*9.0
+		if actor != null and actor.has_method("render_combat_pose"): hand += actor.hit_feedback.offset()
+	return Transform2D(angle, hand.round())
+
+func _draw() -> void:
+	var actor := get_parent()
+	var pose: Dictionary = {}
 	var bow_pose: Dictionary={}
 	var axe_pose: Dictionary={}
 	var spear_pose: Dictionary={}
 	var dagger_pose: Dictionary={}
 	var special_prepare:=false
 	if actor!=null and actor.has_method("combat_pose"):
-		var pose: Dictionary=actor.render_combat_pose()
+		pose=actor.render_combat_pose()
 		if pose.roll: return
 		special_prepare=actor.special_family!=&"" or (pose.has("sweep_phase") and pose.sweep_phase<pose.sweep_contact)
 		if pose.has("bow_pull"): bow_pose=pose
@@ -64,20 +88,8 @@ func _draw() -> void:
 		if pose.has("dagger_focused"): dagger_pose=pose
 		if pose.has("sweep_aim") and _weapon==&"sword":
 			_draw_sword_sweep(pose)
-		if pose.action!=&"idle" or pose.has("dagger_pair"):
-			hand=pose.hand
-			angle=pose.weapon_angle
-		else:
-			# Preserve the locked legacy projectile/windup direction. Only add recoil.
-			hand+=actor.hit_feedback.offset()
-	elif time_left>0.0 and _attack==&"sword":
-		angle+=1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
-	if axe_pose.is_empty() and time_left>0.0 and _attack==&"axe" and (actor==null or not actor.has_method("combat_pose") or actor.special_family==&""):
-		var progress:=1.0-time_left/maxf(0.001,_duration)
-		angle+=lerpf(-1.3,1.1,progress)*(1.0-progress)
-		hand=Vector2(0,-11)+Vector2.from_angle(angle)*9.0
-		if actor!=null and actor.has_method("render_combat_pose"): hand+=actor.hit_feedback.offset()
-	draw_set_transform(hand.round(), angle)
+	var grip := held_transform(pose)
+	draw_set_transform_matrix(grip)
 	match _weapon:
 		&"spear":
 			draw_line(Vector2(-13,0),Vector2(35,0),OUTLINE,4.0)
@@ -91,7 +103,7 @@ func _draw() -> void:
 			if dagger_pose.get("dagger_pair",false):
 				draw_set_transform(dagger_pose.support_hand.round(),dagger_pose.offhand_angle)
 				_draw_dagger_blade(blade_length,tint)
-				draw_set_transform(hand.round(),angle)
+				draw_set_transform_matrix(grip)
 			_draw_dagger_blade(blade_length,tint)
 		&"sword":
 			draw_rect(Rect2(-2, -2, sword_length() + 4.0, 4), OUTLINE)

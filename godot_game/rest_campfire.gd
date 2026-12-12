@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 	var next := floori(_age / FRAME_LENGTH) % TOP.size()
 	if next == frame: return
 	frame = next
-	_light.energy = 0.30 + frame * 0.025
+	_light.energy = [0.32,0.36,0.34,0.31][frame]
 	queue_redraw()
 
 func _draw() -> void:
@@ -61,3 +61,5 @@ func _draw() -> void:
 		Vector2(-1, -4), tip.lerp(Vector2(1, -2), 0.36), Vector2(3, -4),
 		Vector2(2, -1)]), Color("#ffdc82"))
 	draw_rect(Rect2(tip.x + (2 if frame % 2 == 0 else -3), tip.y - 3, 1, 1), Color("#ffd48b"))
+	draw_rect(Rect2(-3+frame*2,-13-frame*2,1,1), Color(1.0,0.65,0.30,0.7-frame*0.13))
+	draw_rect(Rect2(4-frame*2,-16-frame,1,1), Color(1.0,0.82,0.44,0.48-frame*0.08))

@@ -4,7 +4,9 @@ extends Node
 ## and suppresses footsteps and new cues; moving across teleports does not step.
 const Cave = preload("res://cave_interior.gd")
 const BED_GAIN := 0.56
-const SCORE_GAIN := 0.37
+const SCORE_GAIN := 0.29
+const BATTLE_SCORE_GAIN := 0.13
+const WARNING_SCORE_GAIN := 0.065
 const SECONDS_BETWEEN_SCORES := 33.0
 const BRIDGE_DECK := Rect2(2201, 272, 222, 70)
 const RUINS_PATH := Rect2(2019, 405, 34, 50)
@@ -122,12 +124,12 @@ func update_scene(game: Node, delta: float, allow_actions: bool) -> void:
 				_windup[threat.id] = attacks
 				if allow_actions and attacks and not previous and not cue_played and _enemy_gap <= 0.0 and distance < 125.0:
 					if not game.combat._blocked(point, threat.position):
-						_one_shot(_creature, threat.kind, lerpf(-13.0, -24.0, distance / 125.0))
+						_one_shot(_creature, threat.kind, lerpf(-11.0, -22.0, distance / 125.0))
 						_enemy_gap = 0.45
 						cue_played = true
 	var new_bed := ambient_zone(region, point, game.clock.hour)
 	_ambient(new_bed, delta, (0.59 if battle else 1.0) if allow_actions else 0.38)
-	_music(score_zone(region, boss), delta, allow_actions, battle)
+	_music(score_zone(region, boss), delta, allow_actions, battle, _enemy_gap > 0.0)
 	_steps(game, region, point, allow_actions)
 
 func _ambient(id: StringName, delta: float, gain: float) -> void:
@@ -148,18 +150,21 @@ func _ambient(id: StringName, delta: float, gain: float) -> void:
 			player.stop()
 			_bed_ids[i] = &""
 
-func _music(id: StringName, delta: float, allow_actions: bool, battle: bool) -> void:
+func _music(id: StringName, delta: float, allow_actions: bool, battle: bool, warning: bool) -> void:
 	if id != _score_zone:
 		_score_zone = id
 		_score_wait = 0.9 if id == &"boss" else 2.4
 	var selected := SCORES.get(id) as AudioStream
 	var volume := 0.0
 	if allow_actions and selected != null:
-		volume = SCORE_GAIN * (0.61 if battle else 1.0)
+		volume = BATTLE_SCORE_GAIN if battle else SCORE_GAIN
+		if warning: volume = WARNING_SCORE_GAIN
 		_score_wait = maxf(0.0, _score_wait - delta)
 	if _score.playing and _score.stream != selected:
 		volume = 0.0
-	_score.volume_db = linear_to_db(maxf(0.0001, move_toward(db_to_linear(_score.volume_db), volume, delta * 0.65)))
+	var gain := db_to_linear(_score.volume_db)
+	var ramp := 6.0 if warning and gain > volume else (2.0 if battle and gain > volume else 0.65)
+	_score.volume_db = linear_to_db(maxf(0.0001, move_toward(gain, volume, delta * ramp)))
 	if _score.playing and _score.stream != selected and _score.volume_db <= -79.9:
 		_score.stop()
 	if allow_actions and not _score.playing and selected != null and _score_wait <= 0.0:

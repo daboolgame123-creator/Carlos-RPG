@@ -5,6 +5,7 @@ signal damaged(amount: int)
 signal combat_pose_changed
 
 const P8B2Art = preload("res://presentation/p8b2_actor_art.gd")
+const ClassicHero = preload("res://presentation/classic_hero_art.gd")
 const DamageNumbers = preload("res://damage_numbers.gd")
 const HorseView = preload("res://horse_view.gd")
 const Pose = preload("res://combat_pose.gd")
@@ -12,11 +13,18 @@ const SwordCombo = preload("res://sword_combo.gd")
 const HitFeedback = preload("res://hit_feedback.gd")
 var hit_feedback := HitFeedback.new()
 var _hit_spark_view: Node2D
+var held_weapon_view: Node2D
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false
 var _bridge_figure := false
 var _p8b3_visibility_tint := Color.WHITE
+var _hero_cycle := 0.0
+var _hero_motion := 0.0
+var _hero_sprint := 0.0
+var _hero_heading := Vector2.DOWN
+var _hero_breath := 0
+var _hero_breath_time := 0.0
 
 # A rendering-only midtone lift on the player's material. Keep local/global
 # night lighting intact; no silhouette stroke or shader light is introduced.
@@ -24,7 +32,7 @@ func use_p8b3_visibility(night: float, canopy: float) -> void:
 	var tint_value := P8B2Art.visibility_tint(night,canopy)
 	if tint_value==_p8b3_visibility_tint: return
 	_p8b3_visibility_tint=tint_value
-	if _bridge_figure: queue_redraw()
+	if _bridge_figure or role==ROLE_PLAYER: queue_redraw()
 
 func use_bridge_figure(value: bool) -> void:
 	if _bridge_figure==value: return
@@ -350,12 +358,32 @@ func drive(direction: Vector2, speed: float, delta: float, sprinting:=false) -> 
 		motion_changed.emit()
 	running = sprinting or speed >= RUN
 	stride = fposmod(stride + traveled, 24.0) if moving else 0.0
+	if role == ROLE_PLAYER and not mounted and not _bridge_figure:
+		_advance_hero_art(position - before, delta)
 	var was_animated := swing > 0.0 or flash > 0.0
 	swing = maxf(0.0, swing - delta)
 	flash = maxf(0.0, flash - delta)
 	if moving or was_moving or was_animated or not direction.is_zero_approx():
 		queue_redraw()
 	if role==ROLE_PLAYER and was_animated: combat_pose_changed.emit()
+
+func _advance_hero_art(travel: Vector2, delta: float) -> void:
+	var was_blending := _hero_motion > 0.0
+	_hero_motion = move_toward(_hero_motion, 1.0 if moving and not dodging else 0.0, delta * 9.0)
+	_hero_sprint = move_toward(_hero_sprint, 1.0 if running and not dodging else 0.0, delta * 9.0)
+	if moving and not dodging:
+		_hero_heading = travel.normalized()
+		_hero_cycle = fposmod(_hero_cycle + travel.length() / lerpf(30.0, 40.0, _hero_sprint), 1.0)
+	_hero_breath_time = fposmod(_hero_breath_time + delta, 2.6)
+	var breath := 1 if sin(_hero_breath_time * TAU / 2.6) > 0.35 else 0
+	if was_blending or breath != _hero_breath: queue_redraw()
+	_hero_breath = breath
+
+func uses_classic_player_art() -> bool:
+	return role == ROLE_PLAYER and not _bridge_figure
+
+func show_defeat_pose() -> void:
+	if uses_classic_player_art(): ClassicHero.leave_defeat_pose(self)
 
 func add_nameplate(display_name: String, font: Font) -> Label:
 	var label := Label.new()
@@ -435,7 +463,8 @@ func _draw() -> void:
 				_draw_roll(pose)
 		else:
 			draw_set_transform(pose.body,pose.angle,pose.scale)
-			_draw_person(pose)
+			if uses_classic_player_art(): ClassicHero.draw(self, pose)
+			else: _draw_person(pose)
 	else:
 		body_transform()
 		_draw_person()
@@ -451,7 +480,7 @@ func _roll_limb(a: Vector2,b: Vector2,c: Vector2,shade: Color,width: float) -> v
 func _draw_roll(pose: Dictionary) -> void:
 	var j: Dictionary=pose.joints
 	var outline:=Color("#222933")
-	var cloth:=hit_color(tint)
+	var cloth:=hit_color(tint * _p8b3_visibility_tint)
 	var face:=hit_color(Color("#efbc89"))
 	var trousers:=hit_color(Color("#3c474f"))
 	draw_set_transform(pose.body,pose.angle,Vector2(pose.scale.x*pose.roll_side,pose.scale.y))
@@ -470,7 +499,7 @@ func _draw_roll(pose: Dictionary) -> void:
 	draw_rect(Rect2(j.head-Vector2(5,5),Vector2(11,11)),outline)
 	draw_rect(Rect2(j.head-Vector2(4,4),Vector2(9,8)),face)
 	draw_rect(Rect2(j.head-Vector2(6,6),Vector2(12,3)),Color("#5c3042"))
-	draw_rect(Rect2(j.head-Vector2(4,8),Vector2(8,2)),Color("#904a51"))
+	draw_rect(Rect2(j.head-Vector2(4,8),Vector2(8,2)),ClassicHero.BAND_LIGHT)
 	draw_rect(Rect2(j.head+Vector2(2,0),Vector2(1,2)),Color("#513540"))
 	draw_set_transform(Vector2.ZERO)
 
