@@ -186,8 +186,12 @@ jobs:
               assert len(proof['captures']) >= 7 and set(proof['movement_headings'])=={'north','south','east','west'} and proof['aim_independent']
               assert (v['width'], v['height'])==size and v['avg_frame_rate']=='60/1', movie
               assert 7 < float(movie['format']['duration']) < 23, movie
+              # PNG is the Game viewport under stretch/aspect=keep;
+              # the MovieWriter output above is the full requested window.
+              # For 1366x768, 768 * 640 / 360 floors to 1365 active pixels.
+              viewport=(min(size[0],size[1]*640//360),min(size[1],size[0]*360//640))
               for name,row in proof['captures'].items():
-                  assert (row['width'],row['height'])==size, row
+                  assert (row['width'],row['height'])==viewport, (viewport,row)
                   assert hashlib.sha256((d/(name+'.png')).read_bytes()).hexdigest()==row['sha256']
           PY_LIVE
       - name: Record a bounded comparison of draw cost
