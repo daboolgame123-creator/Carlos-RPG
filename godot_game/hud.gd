@@ -20,6 +20,7 @@ const BRASS := Color("#b9a46a")
 const GOLD := Color("#f0d998")
 const TEXT := Color("#e6e9d1")
 const MUTED := Color("#bdc9af")
+const WORLD_TOAST_Y := 104
 const ORE := preload("res://assets/hud/iron.png")
 const AVATAR := preload("res://assets/hud/avatar.png")
 const SHOP := preload("res://assets/hud/shop.png")
@@ -301,7 +302,7 @@ func open_market() -> void:
 
 func close_market() -> void:
 	_market.hide()
-	_toast_card.position.y = 61
+	_toast_card.position.y = WORLD_TOAST_Y
 	_hint_card.visible = not _hint.text.is_empty()
 
 
@@ -552,7 +553,7 @@ func _build_toast() -> void:
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	_toast_card = _panel(host, Rect2(136, 61, 368, 24), INK, BRASS)
+	_toast_card = _panel(host, Rect2(136, WORLD_TOAST_Y, 368, 24), INK, BRASS)
 	_toast_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast = _label(
 		_toast_card, Rect2(7, 1, 354, 22), "", 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER

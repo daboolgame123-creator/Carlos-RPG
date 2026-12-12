@@ -102,6 +102,7 @@ func run() -> void:
 	key(KEY_F1)
 	expect(n.hud._help_card.visible and n.hud._help_rows[8].text.contains("ترميم"),"F1 shows keyboard help")
 	key(KEY_F1)
+	expect(not n.hud._toast_card.get_global_rect().intersects(n.hud._health.get_parent().get_global_rect()),"toasts do not cover the resource HUD")
 	var mana: float=n.combat.resources.state.mana
 	key(KEY_X)
 	# Single simulated simulation frame proves rejection before paying.
