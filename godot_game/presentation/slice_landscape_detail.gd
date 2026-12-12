@@ -2,7 +2,6 @@ extends RefCounted
 
 const OVERLAYS := {
 	&"oak": [preload("res://assets/p8r_landscape/oak.png"), Vector2(28,126)],
-	&"forest": [preload("res://assets/p8r_landscape/forest.png"), Vector2(350,65)],
 	&"wind": [preload("res://assets/p8r_landscape/wind.png"), Vector2(188,102)],
 }
 

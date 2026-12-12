@@ -14,6 +14,7 @@ const HitFeedback = preload("res://hit_feedback.gd")
 var hit_feedback := HitFeedback.new()
 var _hit_spark_view: Node2D
 var held_weapon_view: Node2D
+var body_ink_mesh: ArrayMesh
 var damage_numbers: Node2D
 var strike_reach := 26.0
 var mounted := false

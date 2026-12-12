@@ -42,7 +42,11 @@ func _initialize() -> void:
 		image = Image.create_empty(rect.size.x, rect.size.y, false, Image.FORMAT_RGBA8)
 		match id:
 			"oak": village()
-			"forest": forest()
+			"forest":
+				forest()
+				source.convert(Image.FORMAT_RGBA8)
+				source.blend_rect(image,Rect2i(Vector2i.ZERO,image.get_size()),rect.position-source_offset)
+				image = source
 			"wind": plateau()
 		if image.save_png(args[0].path_join(id + ".png")) != OK:
 			quit(4)

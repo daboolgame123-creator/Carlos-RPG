@@ -4,14 +4,13 @@ extends Node2D
 const DepthCover = preload("res://presentation/depth_cover.gd")
 const FOLIAGE = preload("res://presentation/p8_bridge_foliage.gdshader")
 const FLOW = preload("res://presentation/p8_bridge_flow.gdshader")
-const FLOOR = preload("res://assets/p8_bridge/bridge_floor.png")
+const FLOOR = preload("res://assets/p8r_landscape/forest.png")
 const FLOW_MASK = preload("res://assets/p8_bridge/flow_mask.png")
 const OAK = preload("res://assets/p8_bridge/oak.png")
 const ALDER = preload("res://assets/p8_bridge/alder.png")
 const STONE = preload("res://assets/p8_bridge/stone.png")
 const ARCH = preload("res://assets/p8_bridge/ruins_arch.png")
 const LIGHT = preload("res://cave_interior.gd")
-const Landscape = preload("res://presentation/slice_landscape_detail.gd")
 const START := Vector2(316,0)
 const PATCH := Rect2(316,0,1092,576)
 const ARCH_FOOT := Vector2(500,417)
@@ -48,7 +47,6 @@ func configure(terrain: Node2D, sorted_actors: Node2D) -> void:
 	position = sorted_actors.to_local(terrain.global_position)
 	y_sort_enabled = true
 	_add_floor(FLOOR, null)
-	Landscape.mount(&"forest", ground)
 	flow = ShaderMaterial.new()
 	flow.shader = FLOW
 	flow.set_shader_parameter("flow_time",0.0)
