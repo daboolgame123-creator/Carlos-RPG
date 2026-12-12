@@ -146,11 +146,26 @@ jobs:
           command -v ffmpeg
           command -v ffprobe
           capture() {
-            local size="$1" label="$2" dir movie
+            local size="$1" label="$2" dir movie stage
             shift 2
             dir="$PWD/p8-evidence/live/$label"
             movie="$RUNNER_TEMP/carlos-p8/$label.avi"
-            xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --resolution "$size" --fixed-fps 60 --quit-after 1600 --write-movie "$movie" --path godot_game --script res://verify_p8b2_live.gd -- --require-render --out "$dir" "$@" 2>&1 | tee "$dir/game.log"
+            stage="$RUNNER_TEMP/carlos-p8/movie-$label"
+            cp -a godot_game "$stage"
+            # MovieWriter reads the project's display overrides before the
+            # game script starts. Use a disposable capture copy; do not
+            # change the real project or its 640x360 logical coordinate base.
+            python - "$stage/project.godot" "${size%x*}" "${size#*x}" <<'PY_MOVIE'
+          import re,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          for key,value in [('mode','0'),('window_width_override',sys.argv[2]),('window_height_override',sys.argv[3])]:
+              s,n=re.subn(r'^window/size/'+key+r'=\d+$',f'window/size/{key}={value}',s,flags=re.M)
+              assert n==1,key
+          p.write_text(s)
+          PY_MOVIE
+            xvfb-run -a -s "-screen 0 ${size}x24" "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --resolution "$size" --fixed-fps 60 --quit-after 1600 --write-movie "$movie" --path "$stage" --script res://verify_p8b2_live.gd -- --require-render --out "$dir" "$@" 2>&1 | tee "$dir/game.log"
             ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$dir/game.log"
             ffmpeg -hide_banner -loglevel error -i "$movie" -map 0:v:0 -map '0:a:0?' -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -c:a aac -movflags +faststart "$dir/carlos-p8b2-$label.mp4"
             ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames:format=duration -of json "$dir/carlos-p8b2-$label.mp4" >"$dir/video.json"
