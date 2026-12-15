@@ -91,16 +91,23 @@ jobs:
         run: |
           set -euo pipefail
           proof="$PWD/p8-evidence/world-authoring"
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/world-authoring-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/carlos-p8/world-authoring-config"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/carlos-p8/world-authoring-cache"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
           mkdir -p "$proof"
           python tools/carlos-lab/verify_p8_world_custody.py "$GODOT_EDITOR" "$proof/custody" 2>&1 | tee "$proof/custody.log"
           grep -Fx 'CARLOS_P8_WORLD_CUSTODY PASS' "$proof/custody.log"
           cp tools/carlos-lab/verify_p8_world_authoring.gd godot_game/
           "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 2000 --path godot_game --script res://verify_p8_world_authoring.gd -- "$proof/checks" 2>&1 | tee "$proof/checks.log"
           grep -E '^CARLOS_P8_WORLD_AUTHORING .*"errors":\[\]' "$proof/checks.log"
-          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/checks.log"
+          if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/checks.log"; then exit 1; fi
           xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --quit-after 1500 --path godot_game --script res://verify_p8_world_authoring.gd -- "$proof/render" --render 2>&1 | tee "$proof/render.log"
           grep -E '^CARLOS_P8_WORLD_AUTHORING .*"errors":\[\]' "$proof/render.log"
-          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/render.log"
+          if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/render.log" |
+            grep -vFx 'WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.'; then
+            exit 1
+          fi
           test -s "$proof/render/hour-11.png" && test -s "$proof/render/hour-23.png" && test -s "$proof/render/performance.json"
       - name: P5 travel contract and P8A authored routes
         shell: bash

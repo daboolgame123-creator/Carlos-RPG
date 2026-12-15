@@ -1,4 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://world_authoring/templates/fence.png" id="1"]
 
 [sub_resource type="RectangleShape2D" id="Footprint"]
 size = Vector2(42, 7)
@@ -10,31 +12,11 @@ z_index = -1
 color = Color(0.09, 0.12, 0.09, 0.24)
 polygon = PackedVector2Array(-22, 1, 17, -4, 24, -1, 25, 3, -15, 6, -22, 5)
 
-[node name="Rails" type="Polygon2D" parent="."]
-color = Color(0.31, 0.22, 0.16, 1)
-polygon = PackedVector2Array(-20, -16, 19, -16, 19, -5, -20, -5, -20, -8, 17, -8, 17, -12, -20, -12)
-
-[node name="RailTop" type="Polygon2D" parent="."]
-color = Color(0.57, 0.45, 0.30, 1)
-polygon = PackedVector2Array(-20, -16, 19, -16, 19, -14, -20, -14)
-
-[node name="LeftPost" type="Polygon2D" parent="."]
-position = Vector2(-18, 0)
-color = Color(0.40, 0.28, 0.19, 1)
-polygon = PackedVector2Array(-3, -1, -3, -19, 1, -21, 4, -19, 4, 0, 1, 1)
-
-[node name="LeftCut" type="Polygon2D" parent="LeftPost"]
-color = Color(0.65, 0.52, 0.34, 1)
-polygon = PackedVector2Array(-3, -19, 1, -21, 4, -19, 0, -17)
-
-[node name="RightPost" type="Polygon2D" parent="."]
-position = Vector2(17, 0)
-color = Color(0.40, 0.28, 0.19, 1)
-polygon = PackedVector2Array(-3, -1, -3, -19, 1, -21, 4, -19, 4, 0, 1, 1)
-
-[node name="RightCut" type="Polygon2D" parent="RightPost"]
-color = Color(0.65, 0.52, 0.34, 1)
-polygon = PackedVector2Array(-3, -19, 1, -21, 4, -19, 0, -17)
+[node name="Art" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1")
+centered = false
+offset = Vector2(-22, -22)
 
 [node name="Solid" type="StaticBody2D" parent="."]
 collision_layer = 1
