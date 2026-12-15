@@ -10,13 +10,14 @@ const FADE_IN:=0.18
 const FADE_OUT:=0.24
 const MAX_REDUCTION:=0.70
 var fade_region:=Rect2()
+var _tree_canopy := false
 var sprite: Sprite2D
 var ink: ShaderMaterial
 var idle_ink: ShaderMaterial
 var _idle_static := false
 var slots: Dictionary={}
 
-func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2) -> void:
+func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2, tree_canopy := false) -> void:
 	assert(sprite==null and texture!=null and upper_cover.has_area())
 	var art := Sprite2D.new()
 	art.texture=texture
@@ -24,11 +25,12 @@ func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2) -
 	art.offset=-foot_in_texture
 	art.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(art)
-	configure_sprite(art, upper_cover)
+	configure_sprite(art, upper_cover, tree_canopy)
 
-func configure_sprite(art: Sprite2D, upper_cover: Rect2) -> void:
+func configure_sprite(art: Sprite2D, upper_cover: Rect2, tree_canopy := false) -> void:
 	assert(sprite == null and upper_cover.has_area())
 	sprite = art
+	_tree_canopy = tree_canopy
 	fade_region = upper_cover
 	ink=ShaderMaterial.new()
 	ink.shader=COVER_SHADER
@@ -63,7 +65,11 @@ func advance_subjects(subjects: Array,delta: float) -> void:
 	for subject: Dictionary in subjects:
 		var foot: Vector2=inverse * Vector2(subject.foot)
 		var center: Vector2=inverse * Vector2(subject.center)
-		var radius:=float(subject.radius)
+		var radius := float(subject.radius)
+		# The wolf's long, low body needs more room in the existing foliage mask.
+		if _tree_canopy and subject.has("wolf"):
+			center = inverse * (Vector2(subject.foot) - Vector2(0, 11))
+			radius = 29.0
 		if not foot.is_finite() or not center.is_finite() or not is_finite(radius) or radius<=0.0: continue
 		# Same foot-space ordering as the shared Y-sort root. Equal/forward
 		# feet never request a fade. Authoring uses unrotated unit-scale roots.

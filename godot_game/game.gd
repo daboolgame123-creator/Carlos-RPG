@@ -1434,6 +1434,9 @@ func _update_p8_review_presentation(delta: float) -> void:
 		_hollow_water.advance(player.global_position,clock.daylight(),delta)
 	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
 	player.use_p8b3_visibility(night,SliceAmbiance.readable_canopy(canopy,night))
+	for subject in subjects:
+		if subject.has("wolf"):
+			subject.wolf.set_wolf_night(night)
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
 
 func _region_deactivated(id: StringName) -> void:

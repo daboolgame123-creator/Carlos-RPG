@@ -72,7 +72,7 @@ func configure(id: StringName, terrain: Node2D, actors: Node2D, authored_bounds 
 		cover.position = foot
 		cover.scale = Vector2.ONE * age
 		add_child(cover)
-		cover.configure(texture, Vector2(48, 93), Rect2(-42,-90,84,70))
+		cover.configure(texture, Vector2(48, 93), Rect2(-42,-90,84,70), true)
 		cover.ink.shader = FOLIAGE
 		cover.ink.set_shader_parameter("fade_area", Vector4(-42,-90,42,-20))
 		cover.ink.set_shader_parameter("wind_shape", Vector3(27, 70, springiness))

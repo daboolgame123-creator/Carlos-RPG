@@ -1,6 +1,7 @@
 extends Node2D
 ## Art proof only. Origin is the mounted forest's existing map origin.
 ## No colliders, game coordinates, clocks, AI, or save fields are authored here.
+const Monster = preload("res://monster_actor.gd")
 const DepthCover = preload("res://presentation/depth_cover.gd")
 const FOLIAGE = preload("res://presentation/p8_bridge_foliage.gdshader")
 const Water = preload("res://presentation/art01_water.gd")
@@ -68,7 +69,7 @@ func configure(terrain: Node2D, sorted_actors: Node2D, baked_floor := false, aut
 		cover.position = foot
 		add_child(cover)
 		var area := Rect2(-pivot.x,-pivot.y,pivot.x*2,pivot.y-24)
-		cover.configure(texture,pivot,area)
+		cover.configure(texture,pivot,area,true)
 		# Retain the original feet and colliders. Nearby groves alternate
 		# younger, cooler saplings and broader sunlit crowns.
 		var age := 0.91+0.16*absf(sin(coord_seed(foot)*2.6))
@@ -126,8 +127,11 @@ static func sample_subjects(actors: Node2D, observer: Node2D) -> Array[Dictionar
 		if not (actor is CharacterBody2D) or not actor.visible: continue
 		var foot: Vector2 = actor.global_position
 		if absf(foot.x-observer.global_position.x)>345 or absf(foot.y-observer.global_position.y)>213: continue
-		subjects.append({"id":str(actor.get_instance_id()),"foot":foot,
-			"center":foot-Vector2(0,16),"radius":20.0})
+		var subject := {"id":str(actor.get_instance_id()),"foot":foot,
+			"center":foot-Vector2(0,16),"radius":20.0}
+		if actor is Monster and actor.kind == &"wolf" and actor.hp > 0 and actor.uses_classic_creature_art():
+			subject.wolf = actor
+		subjects.append(subject)
 	return subjects
 
 func update_art(observer: Node2D, light_phase: Color, delta: float, nearby_subjects = null) -> void:

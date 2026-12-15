@@ -309,18 +309,30 @@ func _draw_wolf() -> void:
 func uses_classic_creature_art() -> bool:
 	return kind in [&"wolf", &"slime"] and not _bridge_figure
 
+var _wolf_night := 0.0
+
+func set_wolf_night(value: float) -> void:
+	var shade := snappedf(clampf(value, 0.0, 1.0), 1.0 / 16.0)
+	if shade != _wolf_night:
+		_wolf_night = shade
+		queue_redraw()
+
 func _draw_classic_wolf(cue: Dictionary, fall := 0.0) -> void:
 	var idle: bool = cue.phase == &"idle"
 	var preparing: bool = cue.phase == &"prepare"
-	var fur:=hit_color(Color("#b7aeb6"))
-	var outline:=Color("#383141")
+	var night := _wolf_night if hp > 0 else 0.0
+	var fur := hit_color(Color("#b7aeb6").lerp(Color("#ddd0c9"), night))
+	var muzzle := hit_color(Color("#d0bdaf").lerp(Color("#f4d6b4"), night))
+	var outline := Color("#383141")
 	var t: float = cue.amount
+	var recovery := 0.0 if idle or preparing else sin(PI * smoothstep(0.0, 0.70, t))
 	var heading: Vector2 = cue.aim
 	var gait := sin(stride * TAU / 24.0) if moving and idle and fall == 0.0 else 0.0
 	var reach := gait * (5.0 if velocity.length_squared() > 6400.0 else 3.0)
-	if not idle: reach = (-2.0 if preparing else 5.0) * t
+	if not idle:
+		reach = (-3.0 if preparing else 6.0) * t - 2.0 * recovery
 	var lift := roundf(absf(gait) * 1.6)
-	var drop: float = roundf(cue.head_drop) - lift
+	var drop: float = roundf(cue.head_drop + 2.0 * recovery) - lift
 	var scale_value: Vector2 = cue.scale
 	scale_value.x *= lerpf(1.0, 0.76, smoothstep(0.45, 1.0, absf(heading.y)))
 	scale_value.y *= lerpf(1.0, 0.32, fall)
@@ -337,23 +349,30 @@ func _draw_classic_wolf(cue: Dictionary, fall := 0.0) -> void:
 	ink.rect(-13,-16-lift,23,11,fur.darkened(0.23))
 	ink.rect(-11,-15-lift,19,5,fur)
 	ink.rect(-11,-13-lift,6,2,fur.lightened(0.18))
+	ink.rect(-12,-16-lift,8,1,fur.lightened(0.14))
+	ink.rect(-3,-15-lift,9,1,fur.lightened(0.10))
+	ink.rect(3,-12-lift,5,2,fur.darkened(0.12))
 	ink.rect(-2,-10-lift,10,4,fur.darkened(0.37))
 	_wolf_leg(ink, -10, reach, maxf(0.0, gait * 3.0), outline, fur.darkened(0.20))
 	_wolf_leg(ink, 6, -reach, maxf(0.0, -gait * 3.0), outline, fur.darkened(0.20))
 	if preparing:
-		ink.rect(-9,-17,4,3,fur)
-		ink.rect(-4,-19,4,5,fur.lightened(0.15))
-		ink.rect(1,-17,4,4,fur)
+		var raised := roundf(3.0 * t)
+		ink.rect(-10,-17-raised,4,3+raised,outline)
+		ink.rect(-9,-16-raised,3,2+raised,fur)
+		ink.rect(-5,-19-raised,5,5+raised,outline)
+		ink.rect(-4,-18-raised,3,4+raised,fur.lightened(0.17))
+		ink.rect(1,-17-raised,4,3+raised,fur)
 	var head_x := -2.0 if heading.y < -0.72 else 0.0
 	ink.rect(head_x+7,-18+drop,10,11,outline)
 	ink.rect(head_x+8,-21+drop,3,5,fur)
 	ink.rect(head_x+14,-21+drop,3,5,fur)
 	ink.rect(head_x+9,-17+drop,8,7,fur)
 	ink.rect(head_x+14,-14+drop,8,5,outline)
-	ink.rect(head_x+14,-14+drop,7,3,Color("#d0bdaf"))
+	ink.rect(head_x+14,-14+drop,7,3,muzzle)
 	ink.rect(head_x+19,-14+drop,3,2,outline)
+	ink.rect(head_x+10,-15+drop,4,2,fur.lightened(0.09))
 	ink.rect(head_x+14,-17+drop,2,2,AMBER if preparing and t<0.82 else DANGER)
-	if not idle and fall == 0.0:
+	if not idle and fall == 0.0 and (preparing or t > 0.58):
 		ink.rect(head_x+16,-11+drop,2,2,Color("#f2e7d2"))
 		ink.rect(head_x+19,-11+drop,2,1,Color("#f2e7d2"))
 	body_ink_mesh = ink.paint(self)
@@ -364,6 +383,7 @@ func _wolf_leg(ink: BodyInk, x: float, step: float, lift: float, outline: Color,
 	ink.line(Vector2(x,-8), foot - Vector2(0,1), outline, 5.0)
 	ink.line(Vector2(x,-8), foot - Vector2(0,1), fur, 3.0)
 	ink.rect(foot.x-2,foot.y-1,5,2,outline)
+	ink.rect(foot.x-1,foot.y-1,3,1,fur)
 
 # Ordinary attacks only. The committed heavy pursuit has its own
 # established presentation; do not let the ordinary strike mask it.
