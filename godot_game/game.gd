@@ -197,6 +197,7 @@ var persistence_enabled := true
 # Deliberate opt-in. Read the usual save but never write or autosave it.
 var cave_playtest := false
 var test_persistence_override := false
+var authoring_start := Vector2.INF
 var force_boot_menu := false
 var save_directory := "user://saves"
 var persistence_modules: Dictionary = {}
@@ -776,7 +777,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _modal_open():
 			var changed := (_slice_quality+1)%SliceQuality.NAMES.size()
 			_set_slice_quality(changed)
-			var status := SliceQuality.write(_slice_quality) if persistence_enabled else OK
+			var status := SliceQuality.write(_slice_quality) if persistence_enabled and not authoring_start.is_finite() else OK
 			hud.notify("جودة الزينة: " + SliceQuality.NAMES[_slice_quality] + ("" if status==OK else " · لم تُحفظ" ))
 		return
 	if event.is_action_pressed(&"spell_spark") and not event.is_echo():
@@ -2235,6 +2236,17 @@ func _start_session() -> void:
 	session_started = true
 	session_menu.close()
 	clock.set_process(true)
+	if boot_mode == &"fresh" and authoring_start.is_finite():
+		var region: Resource = stream.region_at(authoring_start)
+		if Mount.HorseRoutes.segment_clear(authoring_start, authoring_start, 7.0) and stream.ensure_region(region.id):
+			player.position = authoring_start
+			player.reset_physics_interpolation()
+			var message := "اختبار الرقعة · الحفظ معزول"
+			if region.authored_scene != null and not _authored_patches.has(region.id):
+				message = "الرقعة غير محمّلة · راجع تحذير المشهد في المحرر"
+			hud.notify.call_deferred(message)
+		else:
+			hud.notify.call_deferred("تعذّر بدء الاختبار عند العلامة · تحقق من خلوها من المصادمات")
 	_update_environment()
 	_activate_player_camera()
 
@@ -2409,9 +2421,10 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	replacement.persistence_enabled = persistence_enabled
 	replacement.cave_playtest = cave_playtest
 	replacement.test_persistence_override = test_persistence_override
-	replacement.character_id = target_id
+	replacement.authoring_start = authoring_start
+	replacement.character_id = character_id if authoring_start.is_finite() else target_id
 	replacement.starter_kit = kit
-	replacement.save_directory = save_directory if target_id.is_empty() else CharacterSlots.path_for(target_id)
+	replacement.save_directory = save_directory if target_id.is_empty() or authoring_start.is_finite() else CharacterSlots.path_for(target_id)
 	replacement.controller_settings_path=controller_settings_path
 	replacement._pad.set_bindings(_pad.bindings)
 	get_parent().add_child(replacement)

@@ -109,6 +109,29 @@ jobs:
             exit 1
           fi
           test -s "$proof/render/hour-11.png" && test -s "$proof/render/hour-23.png" && test -s "$proof/render/performance.json"
+      - name: P8-WORLD-01R preview and editor warning contract
+        if: github.ref_name == 'feature/godot-p8-world-authoring'
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/p8-evidence/world-authoring/preview"
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/world-preview-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/carlos-p8/world-preview-config"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/carlos-p8/world-preview-cache"
+          mkdir -p "$proof" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          cp tools/carlos-lab/verify_p8_world_preview.gd godot_game/
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 2000 --path godot_game --script res://verify_p8_world_preview.gd -- "$proof/checks" 2>&1 | tee "$proof/checks.log"
+          grep -E '^CARLOS_P8_WORLD_PREVIEW .*"errors":\[\]' "$proof/checks.log"
+          if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/checks.log"; then exit 1; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/carlos-p8/world-preview-render-data"
+          mkdir -p "$XDG_DATA_HOME"
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --quit-after 1500 --path godot_game --script res://verify_p8_world_preview.gd -- "$proof/render" --render 2>&1 | tee "$proof/render.log"
+          grep -E '^CARLOS_P8_WORLD_PREVIEW .*"errors":\[\]' "$proof/render.log"
+          if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/render.log" |
+            grep -vFx 'WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.'; then
+            exit 1
+          fi
+          test -s "$proof/render/preview-11.png" && test -s "$proof/render/preview-23.png"
       - name: P5 travel contract and P8A authored routes
         shell: bash
         env:

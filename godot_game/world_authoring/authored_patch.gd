@@ -1,42 +1,112 @@
+@tool
 extends Node2D
 ## The scene owns placement. Routes read the very same bodies before the region streams in.
 
 @export var editable_bounds: Rect2
 
-func _ready() -> void:
-	get_node("EditorReference").hide()
+var _editor_time := 0.0
+var _shown_warnings := PackedStringArray()
+var _shown_bounds := Rect2()
+var _shown_outside: Array[PackedVector2Array] = []
 
-func footprints() -> Array[PackedVector2Array]:
-	var result: Array[PackedVector2Array] = []
-	var props := get_node("Props") as Node2D
-	if transform != Transform2D.IDENTITY or props.transform != Transform2D.IDENTITY:
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		_refresh_editor_preview()
+	else:
+		set_process(false)
+		get_node("EditorReference").hide()
+
+func _process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		return
+	_editor_time += delta
+	if _editor_time >= 0.15:
+		_editor_time = 0.0
+		_refresh_editor_preview()
+
+func _draw() -> void:
+	if not Engine.is_editor_hint():
+		return
+	if _shown_bounds.has_area():
+		draw_rect(_shown_bounds, Color("#54dbef"), false, 2.0)
+	for footprint in _shown_outside:
+		draw_colored_polygon(footprint, Color(1.0, 0.20, 0.18, 0.30))
+		var outline := footprint.duplicate()
+		outline.append(outline[0])
+		draw_polyline(outline, Color("#ff5048"), 2.0)
+
+func _refresh_editor_preview() -> void:
+	var geometry := _inspect_geometry()
+	var warnings := _editor_warnings(geometry.warnings)
+	if warnings != _shown_warnings:
+		_shown_warnings = warnings
+		update_configuration_warnings()
+	if editable_bounds != _shown_bounds or geometry.outside != _shown_outside:
+		_shown_bounds = editable_bounds
+		_shown_outside = geometry.outside
+		queue_redraw()
+
+func _get_configuration_warnings() -> PackedStringArray:
+	return _editor_warnings(_inspect_geometry().warnings)
+
+func _editor_warnings(warnings: PackedStringArray) -> PackedStringArray:
+	var result := warnings.duplicate()
+	var reference := get_node_or_null("EditorReference") as Node2D
+	var ground := get_node_or_null("EditorReference/BakedGround") as Sprite2D
+	if reference != null and ground != null:
+		var offset := ground.region_rect.position - reference.transform * ground.position
+		if not offset.is_zero_approx():
+			result.append("مرجع الأرض مزاح عن إحداثيات العالم. أعده بمقدار (%d، %d)." % [roundi(offset.x), roundi(offset.y)])
+	return result
+
+func _inspect_geometry() -> Dictionary:
+	var valid: Array[PackedVector2Array] = []
+	var outside: Array[PackedVector2Array] = []
+	var warnings := PackedStringArray()
+	var result := {"valid": valid, "outside": outside, "warnings": warnings}
+	var props := get_node_or_null("Props") as Node2D
+	if props == null or not editable_bounds.has_area() \
+			or transform != Transform2D.IDENTITY or props.transform != Transform2D.IDENTITY:
+		result.warnings = PackedStringArray(["تحقق من حدود الرقعة واترك تحويل جذري المشهد وProps عند قيمهما الأصلية."])
 		return result
 	for child in props.get_children():
 		var prop := child as Node2D
 		if prop == null or not prop.scale.is_equal_approx(Vector2.ONE):
-			result.clear()
-			return result
+			warnings.append("%s · استخدم قالبًا بمقياس (1، 1)." % child.name)
+			continue
 		var body := prop.get_node_or_null("Solid") as StaticBody2D
 		var collision := prop.get_node_or_null("Solid/Footprint") as CollisionShape2D
 		if body == null or body.collision_layer != 1 or body.collision_mask != 0 \
-				or collision == null or collision.disabled or not collision.shape is RectangleShape2D:
-			result.clear()
-			return result
+				or body.get_child_count() != 1 or collision == null or collision.disabled \
+				or not collision.shape is RectangleShape2D:
+			warnings.append("%s · يحتاج هذا القالب مصادمًا مستطيلًا واحدًا على طبقة الأرض." % prop.name)
+			continue
 		var half: Vector2 = collision.shape.size * 0.5
 		var placement := prop.transform * body.transform * collision.transform
 		var polygon := PackedVector2Array()
+		var within_bounds := true
 		for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
 				Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
 			var point := placement * corner
-			if not editable_bounds.has_point(point):
-				result.clear()
-				return result
+			within_bounds = within_bounds and editable_bounds.has_point(point)
 			polygon.append(point)
-		result.append(polygon)
+		if within_bounds:
+			valid.append(polygon)
+		else:
+			outside.append(polygon)
+			warnings.append("%s · المصادم خارج حدود الرقعة. ضع كامل البصمة داخل الإطار السماوي." % prop.name)
+	result.warnings = warnings
+	return result
+
+func footprints() -> Array[PackedVector2Array]:
+	var geometry := _inspect_geometry()
+	var result: Array[PackedVector2Array] = geometry.valid
+	if not geometry.warnings.is_empty():
+		result.clear()
 	return result
 
 func is_valid() -> bool:
-	return editable_bounds.has_area() and footprints().size() == get_node("Props").get_child_count()
+	return _inspect_geometry().warnings.is_empty()
 
 func set_quality(tier: int) -> void:
 	for prop in get_node("Props").get_children():
