@@ -1,0 +1,1256 @@
+{
+  "packages": {
+    "before": {
+      "source": "82ccb91d56ff37f31c17f29316bb70fa1b4b69dc",
+      "sha256": "486123e46bd718526ab56a6c9dcf364ab530e1e5006aafd40c8a1ea16c59638a",
+      "ci": "49650195700"
+    },
+    "after": {
+      "source": "9b989b749893b63633af5cce8f923d55bd8aea7c",
+      "sha256": "79a112cc3fc1c8df2ece4790c1875b7735990ea7a44ff69b7530c633d749f5fd",
+      "ci": "49663700872"
+    }
+  },
+  "order": [
+    "before-1",
+    "after-1",
+    "after-2",
+    "before-2",
+    "after-3",
+    "before-3",
+    "before-4",
+    "after-4"
+  ],
+  "sessions": {
+    "before-1": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.412042384754182,
+          "radius": 20.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 20.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.467,
+          "p50_ms": 8.676,
+          "p95_ms": 10.942,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.297,
+          "p50_ms": 8.552,
+          "p95_ms": 10.804,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.724,
+          "p50_ms": 8.559,
+          "p95_ms": 10.164,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.731,
+          "p50_ms": 8.409,
+          "p95_ms": 9.95,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.2,
+          "p50_ms": 8.457,
+          "p95_ms": 9.793,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.677,
+          "p50_ms": 8.341,
+          "p95_ms": 9.178,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "after-1": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.302881798154478,
+          "radius": 29.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 29.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.525,
+          "p50_ms": 8.501,
+          "p95_ms": 9.944,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.558,
+          "p50_ms": 8.473,
+          "p95_ms": 9.892,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.019,
+          "p50_ms": 8.47,
+          "p95_ms": 9.947,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.702,
+          "p50_ms": 8.361,
+          "p95_ms": 9.605,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.069,
+          "p50_ms": 8.505,
+          "p95_ms": 10.525,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.696,
+          "p50_ms": 8.423,
+          "p95_ms": 9.389,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "after-2": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.302881798154478,
+          "radius": 29.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 29.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 16.567,
+          "p50_ms": 11.827,
+          "p95_ms": 15.925,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.841,
+          "p50_ms": 8.303,
+          "p95_ms": 9.648,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.677,
+          "p50_ms": 8.29,
+          "p95_ms": 9.433,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.483,
+          "p50_ms": 8.281,
+          "p95_ms": 9.205,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.619,
+          "p50_ms": 8.332,
+          "p95_ms": 10.166,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 14.064,
+          "p50_ms": 8.114,
+          "p95_ms": 9.667,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "before-2": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.412042384754182,
+          "radius": 20.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 20.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.902,
+          "p50_ms": 8.383,
+          "p95_ms": 10.382,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.179,
+          "p50_ms": 8.338,
+          "p95_ms": 10.055,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.24,
+          "p50_ms": 8.433,
+          "p95_ms": 9.818,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.269,
+          "p50_ms": 8.337,
+          "p95_ms": 10.07,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.098,
+          "p50_ms": 8.7,
+          "p95_ms": 10.478,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.982,
+          "p50_ms": 8.43,
+          "p95_ms": 9.813,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "after-3": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.302881798154478,
+          "radius": 29.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 29.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 9.818,
+          "p50_ms": 8.482,
+          "p95_ms": 9.452,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.528,
+          "p50_ms": 8.447,
+          "p95_ms": 9.502,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.806,
+          "p50_ms": 8.298,
+          "p95_ms": 9.64,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.654,
+          "p50_ms": 8.356,
+          "p95_ms": 9.718,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.319,
+          "p50_ms": 8.349,
+          "p95_ms": 9.704,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.711,
+          "p50_ms": 8.517,
+          "p95_ms": 9.989,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "before-3": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.412042384754182,
+          "radius": 20.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 20.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.337,
+          "p50_ms": 8.414,
+          "p95_ms": 10.008,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.671,
+          "p50_ms": 8.462,
+          "p95_ms": 9.691,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.423,
+          "p50_ms": 8.343,
+          "p95_ms": 9.779,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.305,
+          "p50_ms": 8.325,
+          "p95_ms": 9.473,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.917,
+          "p50_ms": 8.435,
+          "p95_ms": 10.184,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 16.635,
+          "p50_ms": 8.566,
+          "p95_ms": 15.096,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "before-4": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.412042384754182,
+          "radius": 20.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 20.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.691,
+          "p50_ms": 8.395,
+          "p95_ms": 9.63,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.67,
+          "p50_ms": 8.401,
+          "p95_ms": 9.894,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.564,
+          "p50_ms": 8.304,
+          "p95_ms": 9.683,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 11.468,
+          "p50_ms": 8.455,
+          "p95_ms": 9.632,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.523,
+          "p50_ms": 8.414,
+          "p95_ms": 11.875,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 12.617,
+          "p50_ms": 8.386,
+          "p95_ms": 9.721,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    },
+    "after-4": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cover": [
+        {
+          "center_alpha": 0.3,
+          "head_alpha": 0.302881798154478,
+          "radius": 29.0,
+          "tree": "(219.0, 151.0)"
+        },
+        {
+          "center_alpha": 1.0,
+          "head_alpha": 1.0,
+          "radius": 29.0,
+          "tree": "(272.0, 130.0)"
+        }
+      ],
+      "driver": "opengl3_angle",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "mode": "perf",
+      "samples": [
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 14.732,
+          "p50_ms": 8.5,
+          "p95_ms": 10.36,
+          "tier": 0
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.939,
+          "p50_ms": 8.376,
+          "p95_ms": 9.722,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.458,
+          "p50_ms": 8.546,
+          "p95_ms": 10.757,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.276,
+          "p50_ms": 8.449,
+          "p95_ms": 9.664,
+          "tier": 2
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 13.619,
+          "p50_ms": 8.885,
+          "p95_ms": 11.689,
+          "tier": 1
+        },
+        {
+          "draw_calls_p50": 94.0,
+          "frames": 150,
+          "max_ms": 10.319,
+          "p50_ms": 8.561,
+          "p95_ms": 9.7,
+          "tier": 0
+        }
+      ],
+      "shots": {},
+      "viewport": [
+        1365,
+        768
+      ]
+    }
+  },
+  "summaries": {
+    "first": {
+      "before": [
+        {
+          "p50_ms": 8.406,
+          "p95_ms": 10.098,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 12.902
+        },
+        {
+          "p50_ms": 8.505,
+          "p95_ms": 10.267,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 12.297
+        },
+        {
+          "p50_ms": 8.421,
+          "p95_ms": 10.01,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.731
+        }
+      ],
+      "after": [
+        {
+          "p50_ms": 8.462,
+          "p95_ms": 9.806,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 16.567
+        },
+        {
+          "p50_ms": 8.402,
+          "p95_ms": 10.029,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.558
+        },
+        {
+          "p50_ms": 8.325,
+          "p95_ms": 9.519,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.702
+        }
+      ]
+    },
+    "repeat": {
+      "before": [
+        {
+          "p50_ms": 8.404,
+          "p95_ms": 9.864,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 16.635
+        },
+        {
+          "p50_ms": 8.425,
+          "p95_ms": 10.039,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.523
+        },
+        {
+          "p50_ms": 8.334,
+          "p95_ms": 9.657,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 11.564
+        }
+      ],
+      "after": [
+        {
+          "p50_ms": 8.508,
+          "p95_ms": 9.845,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 14.732
+        },
+        {
+          "p50_ms": 8.412,
+          "p95_ms": 9.713,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.619
+        },
+        {
+          "p50_ms": 8.402,
+          "p95_ms": 9.691,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.458
+        }
+      ]
+    },
+    "all": {
+      "before": [
+        {
+          "p50_ms": 8.404,
+          "p95_ms": 9.91,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 16.635
+        },
+        {
+          "p50_ms": 8.446,
+          "p95_ms": 10.119,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.523
+        },
+        {
+          "p50_ms": 8.376,
+          "p95_ms": 9.799,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.731
+        }
+      ],
+      "after": [
+        {
+          "p50_ms": 8.5,
+          "p95_ms": 9.822,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 16.567
+        },
+        {
+          "p50_ms": 8.412,
+          "p95_ms": 9.807,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.619
+        },
+        {
+          "p50_ms": 8.358,
+          "p95_ms": 9.652,
+          "draw_calls_p50": 94.0,
+          "worst_ms": 13.702
+        }
+      ]
+    }
+  },
+  "candidate_start_cave_bridge": {
+    "startup-1": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cpu_only": false,
+      "display": "Windows",
+      "driver": "opengl3_angle",
+      "error": "",
+      "measures": {
+        "create_request_ms": 677.767,
+        "menu": {
+          "begin_to_first_post_ms": 15109.15,
+          "first_pre_to_post_ms": 12580.423,
+          "later_frames": 60,
+          "later_max_ms": 21.873,
+          "later_p95_ms": 18.067,
+          "ready_to_first_post_ms": 12608.529,
+          "setup_ms": 2500.621
+        },
+        "menu_setup_ms": 2500.621,
+        "resource_load_ms": 1746.715,
+        "world": {
+          "begin_to_first_post_ms": 4904.063,
+          "first_pre_to_post_ms": 4183.718,
+          "later_frames": 60,
+          "later_max_ms": 32.263,
+          "later_p95_ms": 23.237,
+          "ready_to_first_post_ms": 4226.296,
+          "setup_ms": 677.767
+        }
+      },
+      "stage": "normal"
+    },
+    "cave-1": {
+      "animation": [
+        {
+          "distinct_rendered_poses": 2,
+          "enter": true,
+          "max_observed_frame_ms": 213.205,
+          "stage_transitions": 2,
+          "stages": [
+            {
+              "main_thread_ms": 0.191,
+              "phase": 2,
+              "until_presented_ms": 9.229
+            },
+            {
+              "main_thread_ms": 10.364,
+              "phase": 3,
+              "until_presented_ms": 118.815
+            }
+          ],
+          "unique_poses": 4,
+          "visible_ms": 1002.793
+        },
+        {
+          "distinct_rendered_poses": 2,
+          "enter": false,
+          "max_observed_frame_ms": 487.516,
+          "stage_transitions": 2,
+          "stages": [
+            {
+              "main_thread_ms": 0.97,
+              "phase": 2,
+              "until_presented_ms": 4.874
+            },
+            {
+              "main_thread_ms": 6.835,
+              "phase": 3,
+              "until_presented_ms": 396.034
+            }
+          ],
+          "unique_poses": 3,
+          "visible_ms": 1673.077
+        }
+      ],
+      "checks": 32,
+      "errors": [],
+      "method": "rendered real E interaction, distinct runner pixels at work boundaries; frame stalls measured, not a hardware guarantee"
+    },
+    "startup-2": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cpu_only": false,
+      "display": "Windows",
+      "driver": "opengl3_angle",
+      "error": "",
+      "measures": {
+        "create_request_ms": 665.938,
+        "menu": {
+          "begin_to_first_post_ms": 14924.739,
+          "first_pre_to_post_ms": 12404.115,
+          "later_frames": 60,
+          "later_max_ms": 17.931,
+          "later_p95_ms": 17.63,
+          "ready_to_first_post_ms": 12430.347,
+          "setup_ms": 2494.392
+        },
+        "menu_setup_ms": 2494.392,
+        "resource_load_ms": 1739.238,
+        "world": {
+          "begin_to_first_post_ms": 5176.934,
+          "first_pre_to_post_ms": 4469.544,
+          "later_frames": 60,
+          "later_max_ms": 30.168,
+          "later_p95_ms": 19.794,
+          "ready_to_first_post_ms": 4510.996,
+          "setup_ms": 665.938
+        }
+      },
+      "stage": "normal"
+    },
+    "cave-2": {
+      "animation": [
+        {
+          "distinct_rendered_poses": 2,
+          "enter": true,
+          "max_observed_frame_ms": 201.595,
+          "stage_transitions": 2,
+          "stages": [
+            {
+              "main_thread_ms": 0.263,
+              "phase": 2,
+              "until_presented_ms": 12.164
+            },
+            {
+              "main_thread_ms": 8.606,
+              "phase": 3,
+              "until_presented_ms": 110.89
+            }
+          ],
+          "unique_poses": 4,
+          "visible_ms": 1000.731
+        },
+        {
+          "distinct_rendered_poses": 2,
+          "enter": false,
+          "max_observed_frame_ms": 554.72,
+          "stage_transitions": 2,
+          "stages": [
+            {
+              "main_thread_ms": 1.138,
+              "phase": 2,
+              "until_presented_ms": 5.288
+            },
+            {
+              "main_thread_ms": 5.585,
+              "phase": 3,
+              "until_presented_ms": 464.146
+            }
+          ],
+          "unique_poses": 3,
+          "visible_ms": 1739.566
+        }
+      ],
+      "checks": 32,
+      "errors": [],
+      "method": "rendered real E interaction, distinct runner pixels at work boundaries; frame stalls measured, not a hardware guarantee"
+    },
+    "startup-3": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "cpu_only": false,
+      "display": "Windows",
+      "driver": "opengl3_angle",
+      "error": "",
+      "measures": {
+        "create_request_ms": 669.501,
+        "menu": {
+          "begin_to_first_post_ms": 14165.98,
+          "first_pre_to_post_ms": 11650.375,
+          "later_frames": 60,
+          "later_max_ms": 19.038,
+          "later_p95_ms": 17.787,
+          "ready_to_first_post_ms": 11676.638,
+          "setup_ms": 2489.342
+        },
+        "menu_setup_ms": 2489.342,
+        "resource_load_ms": 1760.455,
+        "world": {
+          "begin_to_first_post_ms": 4911.692,
+          "first_pre_to_post_ms": 4200.426,
+          "later_frames": 60,
+          "later_max_ms": 69.18,
+          "later_p95_ms": 24.362,
+          "ready_to_first_post_ms": 4242.191,
+          "setup_ms": 669.501
+        }
+      },
+      "stage": "normal"
+    },
+    "cave-3": {
+      "animation": [
+        {
+          "distinct_rendered_poses": 2,
+          "enter": true,
+          "max_observed_frame_ms": 214.262,
+          "stage_transitions": 2,
+          "stages": [
+            {
+              "main_thread_ms": 0.336,
+              "phase": 2,
+              "until_presented_ms": 9.068
+            },
+            {
+              "main_thread_ms": 10.755,
+              "phase": 3,
+              "until_presented_ms": 115.987
+            }
+          ],
+          "unique_poses": 4,
+          "visible_ms": 1002.364
+        },
+        {
+          "distinct_rendered_poses": 2,
+          "enter": false,
+          "max_observed_frame_ms": 490.331,
+          "stage_transitions": 2,
+          "stages": [
+            {
+              "main_thread_ms": 1.034,
+              "phase": 2,
+              "until_presented_ms": 4.992
+            },
+            {
+              "main_thread_ms": 5.649,
+              "phase": 3,
+              "until_presented_ms": 405.902
+            }
+          ],
+          "unique_poses": 3,
+          "visible_ms": 1684.505
+        }
+      ],
+      "checks": 32,
+      "errors": [],
+      "method": "rendered real E interaction, distinct runner pixels at work boundaries; frame stalls measured, not a hardware guarantee"
+    },
+    "bridge": {
+      "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+      "display": "Windows",
+      "errors": [],
+      "frames_total": 420,
+      "samples": [
+        {
+          "draw_calls_p50": 89.0,
+          "frames": 60,
+          "p50_ms": 8.889,
+          "p95_ms": 12.568,
+          "quality": 2,
+          "scene": "village_live",
+          "worst_ms": 16.355
+        },
+        {
+          "draw_calls_p50": 103.0,
+          "frames": 60,
+          "p50_ms": 13.854,
+          "p95_ms": 15.061,
+          "quality": 2,
+          "scene": "bridge_night_matched",
+          "worst_ms": 16.456
+        },
+        {
+          "draw_calls_p50": 103.0,
+          "frames": 60,
+          "p50_ms": 13.93,
+          "p95_ms": 15.633,
+          "quality": 1,
+          "scene": "bridge_night_matched",
+          "worst_ms": 18.07
+        },
+        {
+          "draw_calls_p50": 102.0,
+          "frames": 60,
+          "p50_ms": 12.733,
+          "p95_ms": 14.679,
+          "quality": 0,
+          "scene": "bridge_night_matched",
+          "worst_ms": 15.347
+        },
+        {
+          "draw_calls_p50": 102.0,
+          "frames": 60,
+          "p50_ms": 12.871,
+          "p95_ms": 14.59,
+          "quality": 0,
+          "scene": "bridge_night_matched",
+          "worst_ms": 14.816
+        },
+        {
+          "draw_calls_p50": 103.0,
+          "frames": 60,
+          "p50_ms": 14.265,
+          "p95_ms": 15.502,
+          "quality": 1,
+          "scene": "bridge_night_matched",
+          "worst_ms": 17.593
+        },
+        {
+          "draw_calls_p50": 103.0,
+          "frames": 60,
+          "p50_ms": 13.784,
+          "p95_ms": 14.852,
+          "quality": 2,
+          "scene": "bridge_night_matched",
+          "worst_ms": 15.689
+        }
+      ],
+      "size": [
+        1365,
+        768
+      ]
+    }
+  },
+  "method": "Same local Windows and ANGLE for both CI executable packs, mounted in the Godot 4.7.2 console with external read-only probes. Timings are from the instrumentation, not process creation.",
+  "process_start": {
+    "milliseconds_from_console_process_creation_to_first_menu_frame_marker": [
+      21678.256,
+      21991.702,
+      20812.714
+    ],
+    "paired_runs": [
+      {
+        "side": "after",
+        "index": 1,
+        "relaunch_with_same_profile_cache": false,
+        "process_to_frame_marker_ms": 21678.256,
+        "menu": {
+          "begin_to_first_post_ms": 14880.58,
+          "first_pre_to_post_ms": 12328.357,
+          "later_frames": 60,
+          "later_max_ms": 21.681,
+          "later_p95_ms": 17.635,
+          "ready_to_first_post_ms": 12355.48,
+          "setup_ms": 2525.1
+        },
+        "world": {
+          "begin_to_first_post_ms": 5275.785,
+          "first_pre_to_post_ms": 4043.048,
+          "later_frames": 60,
+          "later_max_ms": 29.833,
+          "later_p95_ms": 19.641,
+          "ready_to_first_post_ms": 4100.267,
+          "setup_ms": 1175.518
+        }
+      },
+      {
+        "side": "after",
+        "index": 1,
+        "relaunch_with_same_profile_cache": true,
+        "process_to_frame_marker_ms": 3637.585,
+        "menu": {
+          "begin_to_first_post_ms": 2688.648,
+          "first_pre_to_post_ms": 180.548,
+          "later_frames": 60,
+          "later_max_ms": 18.83,
+          "later_p95_ms": 17.942,
+          "ready_to_first_post_ms": 208.064,
+          "setup_ms": 2480.584
+        },
+        "world": {
+          "begin_to_first_post_ms": 803.829,
+          "first_pre_to_post_ms": 64.34,
+          "later_frames": 60,
+          "later_max_ms": 27.215,
+          "later_p95_ms": 20.673,
+          "ready_to_first_post_ms": 105.781,
+          "setup_ms": 698.048
+        }
+      },
+      {
+        "side": "before",
+        "index": 1,
+        "relaunch_with_same_profile_cache": false,
+        "process_to_frame_marker_ms": 21908.946,
+        "menu": {
+          "begin_to_first_post_ms": 15276.692,
+          "first_pre_to_post_ms": 12075.209,
+          "later_frames": 60,
+          "later_max_ms": 21.247,
+          "later_p95_ms": 18.919,
+          "ready_to_first_post_ms": 12102.005,
+          "setup_ms": 3174.687
+        },
+        "world": {
+          "begin_to_first_post_ms": 4584.606,
+          "first_pre_to_post_ms": 3870.588,
+          "later_frames": 60,
+          "later_max_ms": 29.284,
+          "later_p95_ms": 19.538,
+          "ready_to_first_post_ms": 3912.997,
+          "setup_ms": 671.609
+        }
+      },
+      {
+        "side": "before",
+        "index": 1,
+        "relaunch_with_same_profile_cache": true,
+        "process_to_frame_marker_ms": 3729.291,
+        "menu": {
+          "begin_to_first_post_ms": 2676.534,
+          "first_pre_to_post_ms": 181.854,
+          "later_frames": 60,
+          "later_max_ms": 18.549,
+          "later_p95_ms": 17.382,
+          "ready_to_first_post_ms": 211.026,
+          "setup_ms": 2465.508
+        },
+        "world": {
+          "begin_to_first_post_ms": 770.059,
+          "first_pre_to_post_ms": 67.174,
+          "later_frames": 60,
+          "later_max_ms": 27.773,
+          "later_p95_ms": 21.481,
+          "ready_to_first_post_ms": 110.301,
+          "setup_ms": 659.758
+        }
+      },
+      {
+        "side": "before",
+        "index": 2,
+        "relaunch_with_same_profile_cache": false,
+        "process_to_frame_marker_ms": 21180.268,
+        "menu": {
+          "begin_to_first_post_ms": 14222.631,
+          "first_pre_to_post_ms": 11717.82,
+          "later_frames": 60,
+          "later_max_ms": 32.235,
+          "later_p95_ms": 18.098,
+          "ready_to_first_post_ms": 11745.724,
+          "setup_ms": 2476.907
+        },
+        "world": {
+          "begin_to_first_post_ms": 4568.366,
+          "first_pre_to_post_ms": 3860.9,
+          "later_frames": 60,
+          "later_max_ms": 29.22,
+          "later_p95_ms": 19.593,
+          "ready_to_first_post_ms": 3902.318,
+          "setup_ms": 666.048
+        }
+      },
+      {
+        "side": "after",
+        "index": 2,
+        "relaunch_with_same_profile_cache": false,
+        "process_to_frame_marker_ms": 21991.702,
+        "menu": {
+          "begin_to_first_post_ms": 14725.054,
+          "first_pre_to_post_ms": 11729.384,
+          "later_frames": 60,
+          "later_max_ms": 18.612,
+          "later_p95_ms": 17.734,
+          "ready_to_first_post_ms": 11762.601,
+          "setup_ms": 2962.453
+        },
+        "world": {
+          "begin_to_first_post_ms": 4718.201,
+          "first_pre_to_post_ms": 3997.37,
+          "later_frames": 60,
+          "later_max_ms": 31.121,
+          "later_p95_ms": 20.942,
+          "ready_to_first_post_ms": 4041.098,
+          "setup_ms": 677.103
+        }
+      },
+      {
+        "side": "after",
+        "index": 3,
+        "relaunch_with_same_profile_cache": false,
+        "process_to_frame_marker_ms": 20812.714,
+        "menu": {
+          "begin_to_first_post_ms": 14076.424,
+          "first_pre_to_post_ms": 11593.538,
+          "later_frames": 60,
+          "later_max_ms": 18.333,
+          "later_p95_ms": 17.705,
+          "ready_to_first_post_ms": 11620.323,
+          "setup_ms": 2456.101
+        },
+        "world": {
+          "begin_to_first_post_ms": 4579.77,
+          "first_pre_to_post_ms": 3864.963,
+          "later_frames": 60,
+          "later_max_ms": 28.256,
+          "later_p95_ms": 20.019,
+          "ready_to_first_post_ms": 3904.619,
+          "setup_ms": 675.151
+        }
+      }
+    ],
+    "includes_pipe_delivery": true
+  },
+  "machine": {
+    "windows_build": "19045",
+    "cpu": "Intel Core i5-3320M @ 2.60 GHz"
+  }
+}

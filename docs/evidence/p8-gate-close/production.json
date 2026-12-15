@@ -1,0 +1,303 @@
+{
+  "head": "9b989b749893b63633af5cce8f923d55bd8aea7c",
+  "runs": [
+    {
+      "trial": 1,
+      "source_sha256": "5ac4263ad9f5ca5269da56cfc03d023b877b60eb3f67d1de7b1e4298159cacb5",
+      "registration_sha256": "251d7df539ebd9923eff786843332fa74479a9ef8d106c365a9d3bf33b87ebd0",
+      "owner_sha256": "eed87c97d110d44e76bdeb4a2eba1c5aa569dea8456c424f3ef4dc8b95d67a16",
+      "bakes": {
+        "world/regions/oak.tscn": "e69226fc4ee9abd6c3d8792443183e94cd5d5922f013d29891d6835c77efccab",
+        "assets/regions/oak.png": "6dd6044aef7c25b4427aaf4d0107894698ff81138099b7986507a3684ae427a4",
+        "world/regions/forest.tscn": "0d92e81170af866cbf4c54de9b9043a44736f205ed1ef107d9d37399e9b21e80",
+        "assets/regions/forest.png": "f5e99b2357968c1a49aaa852e84d1056d06302e5716e79c8a2bc5fd952456240",
+        "world/regions/hollow.tscn": "08e1884d538d965658baafde33298df847295f3b3b98cb26832ca2eae5c19861",
+        "assets/regions/hollow.png": "2b8673b3c8089fb6f5234af78c467120233d20827a3e9340eaa751d375d5bbd6",
+        "world/regions/willow.tscn": "cd9838d33a3ac1b83116234890ac94a76be22b134a3d5fae90df27e26dbb820a",
+        "assets/regions/willow.png": "5f4e08863bf98f579f199b676d8aa2bda78f6283349a859ffa4a04ae1723c5e2",
+        "world/regions/wind.tscn": "03d5a15c415d6ff57516dd89b6affe1a54da0cbdd85be11a22e4f0f03b87570b",
+        "assets/regions/wind.png": "06b04fbe74ce52cd37ed748d5845f0fdcc12b9004ab72b68fa0ed21aeed51201"
+      },
+      "seconds": {
+        "stage_authoring": 0.507,
+        "import": 20.006,
+        "invalid": 4.99,
+        "source_position_correction": 0.000643,
+        "bake": 9.491,
+        "reimport": 9.807,
+        "play": 4.579,
+        "owner": 4.96
+      },
+      "total_seconds": 54.515,
+      "rejected": {
+        "checks": 2,
+        "details": {
+          "warnings": [
+            "GateFence · المصادم خارج حدود الرقعة. ضع كامل البصمة داخل الإطار السماوي."
+          ]
+        },
+        "errors": []
+      },
+      "play": {
+        "checks": 21,
+        "details": {
+          "corridor_px": 164.0,
+          "placements": {
+            "GateFence": [
+              1300.0,
+              402.0
+            ],
+            "GateRock": [
+              1258.0,
+              399.0
+            ],
+            "GateTree": [
+              1212.0,
+              385.0
+            ]
+          },
+          "route_points": 2
+        },
+        "errors": []
+      },
+      "integrated": {
+        "checks": 102,
+        "errors": [],
+        "legacy": [
+          {
+            "case": 0,
+            "drop_relocated": true,
+            "player_relocated": true
+          },
+          {
+            "case": 1,
+            "drop_relocated": false,
+            "player_relocated": false
+          }
+        ],
+        "navigation": {
+          "direct_distance": 70.0,
+          "distance": 472.020286560059,
+          "leg_count": 6
+        },
+        "scenes": {
+          "res://world/owner/forest_bridge_east.tscn": {
+            "placements": [
+              {
+                "name": "Birch",
+                "world_foot": [
+                  2659.0,
+                  404.0
+                ]
+              },
+              {
+                "name": "Birch2",
+                "world_foot": [
+                  2621.0,
+                  396.0
+                ]
+              },
+              {
+                "name": "Rock",
+                "world_foot": [
+                  2677.0,
+                  420.0
+                ]
+              },
+              {
+                "name": "Fence",
+                "world_foot": [
+                  2577.0,
+                  423.0
+                ]
+              },
+              {
+                "name": "Fence2",
+                "world_foot": [
+                  2575.0,
+                  394.0
+                ]
+              }
+            ],
+            "sha256": "eed87c97d110d44e76bdeb4a2eba1c5aa569dea8456c424f3ef4dc8b95d67a16"
+          },
+          "res://world/owner/p8_gate_oak_test.tscn": {
+            "placements": [
+              {
+                "name": "GateTree",
+                "world_foot": [
+                  1212.0,
+                  385.0
+                ]
+              },
+              {
+                "name": "GateRock",
+                "world_foot": [
+                  1258.0,
+                  399.0
+                ]
+              },
+              {
+                "name": "GateFence",
+                "world_foot": [
+                  1300.0,
+                  402.0
+                ]
+              }
+            ],
+            "sha256": "5ac4263ad9f5ca5269da56cfc03d023b877b60eb3f67d1de7b1e4298159cacb5"
+          }
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "source_sha256": "5ac4263ad9f5ca5269da56cfc03d023b877b60eb3f67d1de7b1e4298159cacb5",
+      "registration_sha256": "251d7df539ebd9923eff786843332fa74479a9ef8d106c365a9d3bf33b87ebd0",
+      "owner_sha256": "eed87c97d110d44e76bdeb4a2eba1c5aa569dea8456c424f3ef4dc8b95d67a16",
+      "bakes": {
+        "world/regions/oak.tscn": "e69226fc4ee9abd6c3d8792443183e94cd5d5922f013d29891d6835c77efccab",
+        "assets/regions/oak.png": "6dd6044aef7c25b4427aaf4d0107894698ff81138099b7986507a3684ae427a4",
+        "world/regions/forest.tscn": "0d92e81170af866cbf4c54de9b9043a44736f205ed1ef107d9d37399e9b21e80",
+        "assets/regions/forest.png": "f5e99b2357968c1a49aaa852e84d1056d06302e5716e79c8a2bc5fd952456240",
+        "world/regions/hollow.tscn": "08e1884d538d965658baafde33298df847295f3b3b98cb26832ca2eae5c19861",
+        "assets/regions/hollow.png": "2b8673b3c8089fb6f5234af78c467120233d20827a3e9340eaa751d375d5bbd6",
+        "world/regions/willow.tscn": "cd9838d33a3ac1b83116234890ac94a76be22b134a3d5fae90df27e26dbb820a",
+        "assets/regions/willow.png": "5f4e08863bf98f579f199b676d8aa2bda78f6283349a859ffa4a04ae1723c5e2",
+        "world/regions/wind.tscn": "03d5a15c415d6ff57516dd89b6affe1a54da0cbdd85be11a22e4f0f03b87570b",
+        "assets/regions/wind.png": "06b04fbe74ce52cd37ed748d5845f0fdcc12b9004ab72b68fa0ed21aeed51201"
+      },
+      "seconds": {
+        "stage_authoring": 0.457,
+        "import": 22.61,
+        "invalid": 3.595,
+        "source_position_correction": 0.000626,
+        "bake": 10.211,
+        "reimport": 16.524,
+        "play": 5.575,
+        "owner": 5.262
+      },
+      "total_seconds": 64.336,
+      "rejected": {
+        "checks": 2,
+        "details": {
+          "warnings": [
+            "GateFence · المصادم خارج حدود الرقعة. ضع كامل البصمة داخل الإطار السماوي."
+          ]
+        },
+        "errors": []
+      },
+      "play": {
+        "checks": 21,
+        "details": {
+          "corridor_px": 164.0,
+          "placements": {
+            "GateFence": [
+              1300.0,
+              402.0
+            ],
+            "GateRock": [
+              1258.0,
+              399.0
+            ],
+            "GateTree": [
+              1212.0,
+              385.0
+            ]
+          },
+          "route_points": 2
+        },
+        "errors": []
+      },
+      "integrated": {
+        "checks": 102,
+        "errors": [],
+        "legacy": [
+          {
+            "case": 0,
+            "drop_relocated": true,
+            "player_relocated": true
+          },
+          {
+            "case": 1,
+            "drop_relocated": false,
+            "player_relocated": false
+          }
+        ],
+        "navigation": {
+          "direct_distance": 70.0,
+          "distance": 472.020286560059,
+          "leg_count": 6
+        },
+        "scenes": {
+          "res://world/owner/forest_bridge_east.tscn": {
+            "placements": [
+              {
+                "name": "Birch",
+                "world_foot": [
+                  2659.0,
+                  404.0
+                ]
+              },
+              {
+                "name": "Birch2",
+                "world_foot": [
+                  2621.0,
+                  396.0
+                ]
+              },
+              {
+                "name": "Rock",
+                "world_foot": [
+                  2677.0,
+                  420.0
+                ]
+              },
+              {
+                "name": "Fence",
+                "world_foot": [
+                  2577.0,
+                  423.0
+                ]
+              },
+              {
+                "name": "Fence2",
+                "world_foot": [
+                  2575.0,
+                  394.0
+                ]
+              }
+            ],
+            "sha256": "eed87c97d110d44e76bdeb4a2eba1c5aa569dea8456c424f3ef4dc8b95d67a16"
+          },
+          "res://world/owner/p8_gate_oak_test.tscn": {
+            "placements": [
+              {
+                "name": "GateTree",
+                "world_foot": [
+                  1212.0,
+                  385.0
+                ]
+              },
+              {
+                "name": "GateRock",
+                "world_foot": [
+                  1258.0,
+                  399.0
+                ]
+              },
+              {
+                "name": "GateFence",
+                "world_foot": [
+                  1300.0,
+                  402.0
+                ]
+              }
+            ],
+            "sha256": "5ac4263ad9f5ca5269da56cfc03d023b877b60eb3f67d1de7b1e4298159cacb5"
+          }
+        }
+      }
+    }
+  ]
+}

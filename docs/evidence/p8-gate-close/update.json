@@ -1,0 +1,94 @@
+{
+  "old_sha256": "a8750880119310a63a7c22e5e6c120bd0899955535e9227c9f38423af4dabd84",
+  "new_sha256": "79a112cc3fc1c8df2ece4790c1875b7735990ea7a44ff69b7530c633d749f5fd",
+  "lock_failure": "File.Open refused the isolated .update.lock because it was already held exclusively. The previously installed executable and its save kept their SHA-256.",
+  "old_executable_and_save_untouched_on_rejection": true,
+  "explicit_review_profile_copy": true,
+  "seed": {
+    "checks": 7,
+    "errors": [],
+    "namespace": "CarlosRPG-ART03-Terrain-Review",
+    "profile": {
+      "bow_owner": "player",
+      "discovered": [
+        "oak",
+        "oak_market",
+        "oak_subsistence_field",
+        "oak_well",
+        "forest"
+      ],
+      "equipped": "oak_bow",
+      "essence": 4,
+      "hp": 8,
+      "name": "P8 Gate synthetic",
+      "pearl": true,
+      "position": [
+        2575.0,
+        465.0
+      ],
+      "profile": "0123456789abcdef0123456789abcdef",
+      "region": "forest",
+      "xp": 60
+    },
+    "sha256": "d862c98ef21a4327d709de9b43cd8eed3295e9acb9af68f69d4a28a6795b33cd"
+  },
+  "after_update": {
+    "checks": 8,
+    "errors": [],
+    "namespace": "CarlosRPG-ART04-Review",
+    "profile": {
+      "bow_owner": "player",
+      "discovered": [
+        "oak",
+        "oak_market",
+        "oak_subsistence_field",
+        "oak_well",
+        "forest"
+      ],
+      "equipped": "oak_bow",
+      "essence": 4,
+      "hp": 8,
+      "name": "P8 Gate synthetic",
+      "pearl": true,
+      "position": [
+        2575.0,
+        465.0
+      ],
+      "profile": "0123456789abcdef0123456789abcdef",
+      "region": "forest",
+      "xp": 60
+    },
+    "sha256": "d862c98ef21a4327d709de9b43cd8eed3295e9acb9af68f69d4a28a6795b33cd"
+  },
+  "after_rollback": {
+    "checks": 8,
+    "errors": [],
+    "namespace": "CarlosRPG-ART03-Terrain-Review",
+    "profile": {
+      "bow_owner": "player",
+      "discovered": [
+        "oak",
+        "oak_market",
+        "oak_subsistence_field",
+        "oak_well",
+        "forest"
+      ],
+      "equipped": "oak_bow",
+      "essence": 4,
+      "hp": 8,
+      "name": "P8 Gate synthetic",
+      "pearl": true,
+      "position": [
+        2575.0,
+        465.0
+      ],
+      "profile": "0123456789abcdef0123456789abcdef",
+      "region": "forest",
+      "xp": 60
+    },
+    "sha256": "d862c98ef21a4327d709de9b43cd8eed3295e9acb9af68f69d4a28a6795b33cd"
+  },
+  "native_candidate": "CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, aimed input, equipment, loot, bridges, 4 regions, atlas, combat, round trip",
+  "native_rollback": "CARLOS_VERIFY PASS: movement, clock, 8 routines, finite trade, aimed input, equipment, loot, bridges, 4 regions, atlas, combat, round trip",
+  "restored_executable_sha256": "a8750880119310a63a7c22e5e6c120bd0899955535e9227c9f38423af4dabd84"
+}
