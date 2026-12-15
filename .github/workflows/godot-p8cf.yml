@@ -2,7 +2,7 @@ name: Carlos - P8 integrated slice gates
 on:
   push:
     branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability, feature/godot-art-01-water, feature/godot-art-02-nature, feature/godot-art-03-terrain, feature/godot-p8-world-authoring, content/p8-world-01c]
-    paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml']
+    paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml', 'docs/P8_WORLD_01C_CLOSURE_AR.md']
 permissions:
   contents: read
 concurrency:
