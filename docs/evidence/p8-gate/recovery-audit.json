@@ -1,0 +1,51 @@
+{
+    "source":  "9b989b749893b63633af5cce8f923d55bd8aea7c",
+    "engine":  "4.7.2.stable.official.ed1daf0bf",
+    "fixture":  "engineering/evidence/godot06fc/baseline-day5.carlos",
+    "fixture_sha256":  "d93e15b098b65e2a8d72ae68057b056afa613218255382f69ebfbf03b5204ec2",
+    "existing_test_command":  "godot --headless --fixed-fps 60 --quit-after 20000 --path godot_game --script res://verify_village_livelihood.gd",
+    "existing_test_result":  "CARLOS_VILLAGE_LIVELIHOOD FAIL checks=112 errors=[\"legacy extension changed beyond cave migration: recovery\"]",
+    "focused_probe_method":  "Load the repository fixture and its in-memory copy with v2 recovery set to quiet 5.0, elapsed 2.0, started true. Capture each state on resume with persistence disabled, then compare HP and recovery to the independently computed v2 to v3 ratio 1.25 / 4.0.",
+    "focused_probe_result":  {
+                                 "checks":  2,
+                                 "outcomes":  [
+                                                  {
+                                                      "after":  {
+                                                                    "elapsed":  0.0,
+                                                                    "quiet":  0.0,
+                                                                    "started":  false,
+                                                                    "version":  3
+                                                                },
+                                                      "before":  {
+                                                                     "elapsed":  0.0,
+                                                                     "quiet":  0.0,
+                                                                     "started":  false,
+                                                                     "version":  2
+                                                                 },
+                                                      "hp_after":  8,
+                                                      "hp_before":  8,
+                                                      "loaded":  true,
+                                                      "matches_documented_v2_upgrade":  true
+                                                  },
+                                                  {
+                                                      "after":  {
+                                                                    "elapsed":  0.625,
+                                                                    "quiet":  5.0,
+                                                                    "started":  true,
+                                                                    "version":  3
+                                                                },
+                                                      "before":  {
+                                                                     "elapsed":  2.0,
+                                                                     "quiet":  5.0,
+                                                                     "started":  true,
+                                                                     "version":  2
+                                                                 },
+                                                      "hp_after":  8,
+                                                      "hp_before":  8,
+                                                      "loaded":  true,
+                                                      "matches_documented_v2_upgrade":  true
+                                                  }
+                                              ],
+                                 "passed":  2
+                             }
+}
