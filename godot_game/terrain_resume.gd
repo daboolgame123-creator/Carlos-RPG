@@ -1,12 +1,12 @@
 extends RefCounted
-## Resume-only relocation for the explicitly tagged new water polygons.
+## Resume-only relocation for tagged water and authored footprints.
 ## Input has already passed Snapshot.validate. Never mutate caller data,
 ## never advance the simulation, never change ownership or reward ledgers.
 const Routes=preload("res://horse_routes.gd")
 const Combat=preload("res://combat.gd")
 
 static func recover(source: Dictionary,regions: Array) -> Dictionary:
-	if Routes._recovery_water.is_empty():
+	if Routes._recovery_water.is_empty() and Routes._authored_obstacles.is_empty():
 		return {"ok":true,"state":source,"moves":0}
 	var state:=source.duplicate(true)
 	var entries:Array[Dictionary]=[]
@@ -52,6 +52,17 @@ static func recover(source: Dictionary,regions: Array) -> Dictionary:
 		elif entry.id=="player" and mounted:
 			mount.position=safe
 		moves+=1
+	var drop: Dictionary = state.extensions.get(&"journey", {}).get("drop", {})
+	if not drop.is_empty() and Routes.authored_recovery_required(drop.point, 7.0):
+		for region in regions:
+			if not region.bounds.has_point(drop.point):
+				continue
+			var safe := Routes.recovery_position(drop.point, 7.0, region.bounds, func(_point: Vector2) -> bool: return true)
+			if not safe.is_finite():
+				return {"ok":false,"error":"SNAPSHOT_TERRAIN_RECOVERY_NO_SAFE_POINT"}
+			drop.point = safe
+			moves += 1
+			break
 	# Leave all other fields exactly as recorded; even the existing motion
 	# and combat clocks survive the relocation. The next normal physics
 	# step obeys the same collision geometry as any ordinary movement.

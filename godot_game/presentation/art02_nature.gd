@@ -28,7 +28,7 @@ const OAK_PERIMETER := [
 var covers: Array[Node2D] = []
 var grass: MultiMeshInstance2D
 
-func configure(id: StringName, terrain: Node2D, actors: Node2D) -> void:
+func configure(id: StringName, terrain: Node2D, actors: Node2D, authored_bounds := Rect2()) -> void:
 	name = "Nature" + str(id).capitalize()
 	y_sort_enabled = true
 	actors.add_child(self)
@@ -48,6 +48,8 @@ func configure(id: StringName, terrain: Node2D, actors: Node2D) -> void:
 	var idle_materials := {}
 	for entry: Vector3i in Layout.TREES[id]:
 		var foot := Vector2(entry.x, entry.y)
+		if authored_bounds.has_point(foot):
+			continue
 		var seed := posmod(entry.x * 31 + entry.y * 17, 103)
 		var species := 3 if entry.z == 0 and seed % 4 == 0 else entry.z
 		var age := 0.76 + float(seed) * 0.0023

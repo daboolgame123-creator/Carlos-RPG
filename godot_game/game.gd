@@ -108,6 +108,7 @@ const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
 const WaterArt = preload("res://presentation/art01_water.gd")
 const NatureArt = preload("res://presentation/art02_nature.gd")
+const AuthoredPatch = preload("res://world_authoring/authored_patch.gd")
 const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
 const SliceAudio = preload("res://presentation/p8d_slice_audio.gd")
 const SliceAmbiance = preload("res://presentation/p8d_ambiance.gd")
@@ -152,6 +153,7 @@ var current_region: StringName = &"oak"
 var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
 var _nature_art: Dictionary = {}
+var _authored_patches: Dictionary = {}
 var _breeze_time := 0.0
 var _hollow_water: Node2D
 var _light := CanvasModulate.new()
@@ -1356,6 +1358,20 @@ func _add_action(action: StringName, keys: Array) -> void:
 			InputMap.action_add_event(action, binding)
 
 func _region_activated(id: StringName) -> void:
+	var terrain: Node2D = stream.loaded[id]
+	var definition: Resource = stream.region_at(terrain.position)
+	var authored_bounds := Rect2()
+	if definition.id == id and definition.authored_scene != null:
+		var patch := definition.authored_scene.instantiate() as AuthoredPatch
+		if patch.is_valid():
+			authored_bounds = patch.editable_bounds
+			patch.position = _actors.to_local(terrain.global_position)
+			_actors.add_child(patch)
+			patch.set_quality(_slice_quality)
+			_authored_patches[id] = patch
+		else:
+			patch.free()
+			push_error("Invalid authored patch: " + str(id))
 	if hero_kit.enabled and P8SliceLandmark.BY_REGION.has(id) and not _slice_props.has(id):
 		var prop := P8SliceLandmark.new()
 		prop.position = P8SliceLandmark.BY_REGION[id].position
@@ -1364,12 +1380,11 @@ func _region_activated(id: StringName) -> void:
 		_slice_props[id] = prop
 	if id==&"forest":
 		_p8_bridge_art = P8BridgeArt.new()
-		_p8_bridge_art.configure(stream.loaded[id],_actors,true)
+		_p8_bridge_art.configure(terrain,_actors,true,authored_bounds)
 		_set_slice_quality(_slice_quality)
 	if NatureArt.GROUND.has(id):
-		var terrain: Node2D = stream.loaded[id]
 		var plants := NatureArt.new()
-		plants.configure(id, terrain, _actors)
+		plants.configure(id, terrain, _actors, authored_bounds)
 		plants.set_quality(_slice_quality)
 		_nature_art[id] = plants
 	if id == &"hollow":
@@ -1390,6 +1405,8 @@ func _region_activated(id: StringName) -> void:
 
 func _set_slice_quality(value: int) -> void:
 	_slice_quality=SliceQuality.normalize(value)
+	for patch in _authored_patches.values():
+		patch.set_quality(_slice_quality)
 	for plants in _nature_art.values():
 		plants.set_quality(_slice_quality)
 	if is_instance_valid(_p8_bridge_art):
@@ -1410,6 +1427,8 @@ func _update_p8_review_presentation(delta: float) -> void:
 		canopy = _p8_bridge_art.player_cover(player)
 	for plants in _nature_art.values():
 		canopy = maxf(canopy, plants.update_cover(player, subjects, delta))
+	for patch in _authored_patches.values():
+		canopy = maxf(canopy, patch.update_cover(player, subjects, delta))
 	if is_instance_valid(_hollow_water):
 		_hollow_water.advance(player.global_position,clock.daylight(),delta)
 	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
@@ -1417,6 +1436,11 @@ func _update_p8_review_presentation(delta: float) -> void:
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
 
 func _region_deactivated(id: StringName) -> void:
+	var patch: Node2D = _authored_patches.get(id)
+	if patch != null:
+		_actors.remove_child(patch)
+		patch.queue_free()
+		_authored_patches.erase(id)
 	if _nature_art.has(id):
 		var plants: Node2D = _nature_art[id]
 		_actors.remove_child(plants)

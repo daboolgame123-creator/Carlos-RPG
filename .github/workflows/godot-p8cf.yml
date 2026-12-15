@@ -1,7 +1,7 @@
 name: Carlos - P8 integrated slice gates
 on:
   push:
-    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability, feature/godot-art-01-water, feature/godot-art-02-nature, feature/godot-art-03-terrain]
+    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability, feature/godot-art-01-water, feature/godot-art-02-nature, feature/godot-art-03-terrain, feature/godot-p8-world-authoring]
     paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml']
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
           "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
       - name: ART-01 water channels, motion profiles and aural falloff
-        if: contains(fromJSON('["feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -57,7 +57,7 @@ jobs:
           grep -E '^CARLOS_ART01_WATER .*"errors":\[\]' p8-evidence/art01-water.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/art01-water.log
       - name: ART-02 types, trunk anchors and live cover
-        if: contains(fromJSON('["feature/godot-art-02-nature","feature/godot-art-03-terrain"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -66,7 +66,7 @@ jobs:
           grep -E '^CARLOS_ART02_NATURE .*"errors":\[\]' p8-evidence/art02-nature.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/art02-nature.log
       - name: ART-03 exterior geography and rendered crossings
-        if: github.ref_name == 'feature/godot-art-03-terrain'
+        if: contains(fromJSON('["feature/godot-art-03-terrain","feature/godot-p8-world-authoring"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -85,6 +85,23 @@ jobs:
             ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$local_proof/game.log"
             test -s "$local_proof/02-arrival.png" && test -s "$local_proof/result.json"
           done
+      - name: P8-WORLD-01 editable placement, persistence and repeat bake
+        if: github.ref_name == 'feature/godot-p8-world-authoring'
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/p8-evidence/world-authoring"
+          mkdir -p "$proof"
+          python tools/carlos-lab/verify_p8_world_custody.py "$GODOT_EDITOR" "$proof/custody" 2>&1 | tee "$proof/custody.log"
+          grep -Fx 'CARLOS_P8_WORLD_CUSTODY PASS' "$proof/custody.log"
+          cp tools/carlos-lab/verify_p8_world_authoring.gd godot_game/
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 2000 --path godot_game --script res://verify_p8_world_authoring.gd -- "$proof/checks" 2>&1 | tee "$proof/checks.log"
+          grep -E '^CARLOS_P8_WORLD_AUTHORING .*"errors":\[\]' "$proof/checks.log"
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/checks.log"
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --quit-after 1500 --path godot_game --script res://verify_p8_world_authoring.gd -- "$proof/render" --render 2>&1 | tee "$proof/render.log"
+          grep -E '^CARLOS_P8_WORLD_AUTHORING .*"errors":\[\]' "$proof/render.log"
+          ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' "$proof/render.log"
+          test -s "$proof/render/hour-11.png" && test -s "$proof/render/hour-23.png" && test -s "$proof/render/performance.json"
       - name: P5 travel contract and P8A authored routes
         shell: bash
         env:
@@ -263,7 +280,7 @@ jobs:
           assert not cave['errors'] and len(cave['animation'])==2 and cave['animation'][0]['enter'], cave
           PY
       - name: Render the P8R actor and canopy contract
-        if: contains(fromJSON('["feature/godot-p8r-art-playability","feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-p8r-art-playability","feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring"]'), github.ref_name)
         shell: bash
         env:
           CARLOS_P8B3_TEST: '1'
@@ -367,6 +384,7 @@ jobs:
           $godot=@(Get-ChildItem -LiteralPath $editor -Recurse -File -Filter '*console.exe')
           if ($godot.Count -ne 1) { throw 'Unexpected editor layout' }
           $review = switch ($env:GITHUB_REF_NAME) {
+            'feature/godot-p8-world-authoring' { @{ WorldAuthoringReview = $true } }
             'feature/godot-art-03-terrain' { @{ Art03TerrainReview = $true } }
             'feature/godot-art-02-nature' { @{ Art02NatureReview = $true } }
             'feature/godot-art-01-water' { @{ Art01WaterReview = $true } }
@@ -376,7 +394,7 @@ jobs:
           & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8-slice-export') @review
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: ${{ github.ref_name == 'feature/godot-art-03-terrain' && 'Carlos-RPG-ART03-Terrain-Review-Windows-x64' || github.ref_name == 'feature/godot-art-02-nature' && 'Carlos-RPG-ART02-Nature-Review-Windows-x64' || github.ref_name == 'feature/godot-art-01-water' && 'Carlos-RPG-ART01-Water-Review-Windows-x64' || github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
+          name: ${{ github.ref_name == 'feature/godot-p8-world-authoring' && 'Carlos-RPG-P8-World-Authoring-Windows-x64' || github.ref_name == 'feature/godot-art-03-terrain' && 'Carlos-RPG-ART03-Terrain-Review-Windows-x64' || github.ref_name == 'feature/godot-art-02-nature' && 'Carlos-RPG-ART02-Nature-Review-Windows-x64' || github.ref_name == 'feature/godot-art-01-water' && 'Carlos-RPG-ART01-Water-Review-Windows-x64' || github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
           path: p8-slice-export/package/
           retention-days: 30
           if-no-files-found: error

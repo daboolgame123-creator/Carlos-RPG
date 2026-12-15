@@ -34,7 +34,7 @@ var decorative_profile := 2
 var arch_cover: Node2D
 var accumulating := false
 
-func configure(terrain: Node2D, sorted_actors: Node2D, baked_floor := false) -> void:
+func configure(terrain: Node2D, sorted_actors: Node2D, baked_floor := false, authored_bounds := Rect2()) -> void:
 	assert(terrain != null and sorted_actors.y_sort_enabled)
 	ground = Node2D.new()
 	ground.name = "P8BridgeFloor"
@@ -59,6 +59,8 @@ func configure(terrain: Node2D, sorted_actors: Node2D, baked_floor := false) -> 
 		idle_materials.append(idle)
 	for index in range(TREES.size()):
 		var foot: Vector2 = TREES[index]
+		if authored_bounds.has_point(foot):
+			continue
 		var alder := (index % 3 != 1)
 		var texture: Texture2D = ALDER if alder else OAK
 		var pivot := Vector2(30,66) if alder else Vector2(45,77)
@@ -80,6 +82,8 @@ func configure(terrain: Node2D, sorted_actors: Node2D, baked_floor := false) -> 
 		cover.advance_subjects([],0.0)
 		covers.append(cover)
 	for foot in ROCKS:
+		if authored_bounds.has_point(foot):
+			continue
 		var stone := Sprite2D.new()
 		stone.texture = STONE
 		stone.centered = false

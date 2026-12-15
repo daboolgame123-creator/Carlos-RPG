@@ -1,14 +1,14 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
-if (@(@($ArtReview,$PlayerReview,$SliceReview,$P8RReview,$Art01WaterReview,$Art02NatureReview,$Art03TerrainReview) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one review namespace' }
-$artDirectionReview=$Art01WaterReview -or $Art02NatureReview -or $Art03TerrainReview
+if (@(@($ArtReview,$PlayerReview,$SliceReview,$P8RReview,$Art01WaterReview,$Art02NatureReview,$Art03TerrainReview,$WorldAuthoringReview) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one review namespace' }
+$artDirectionReview=$Art01WaterReview -or $Art02NatureReview -or $Art03TerrainReview -or $WorldAuthoringReview
 $classicReview=$P8RReview -or $artDirectionReview
-$namespace=if ($Art03TerrainReview) { 'CarlosRPG-ART03-Terrain-Review' } elseif ($Art02NatureReview) { 'CarlosRPG-ART02-Nature-Review' } elseif ($Art01WaterReview) { 'CarlosRPG-ART01-Water-Review' } elseif ($P8RReview) { 'CarlosRPG-P8R-Review' } elseif ($SliceReview) { 'CarlosRPG-P8-Slice-Review' } elseif ($ArtReview) { 'CarlosRPG-P8B3-Review' } elseif ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
-$exeName=if ($Art03TerrainReview) { 'Carlos-RPG-ART03-Terrain-Review.exe' } elseif ($Art02NatureReview) { 'Carlos-RPG-ART02-Nature-Review.exe' } elseif ($Art01WaterReview) { 'Carlos-RPG-ART01-Water-Review.exe' } elseif ($P8RReview) { 'Carlos-RPG-P8R-Review.exe' } elseif ($SliceReview) { 'Carlos-RPG-P8-Slice-Review.exe' } elseif ($ArtReview) { 'Carlos-RPG-P8B3-Review.exe' } elseif ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
-$guideName=if ($Art03TerrainReview) { 'docs/ART-03-TERRAIN-REVIEW.md' } elseif ($Art02NatureReview) { 'docs/ART-02-NATURE-REVIEW.md' } elseif ($Art01WaterReview) { 'docs/ART-01-WATER-REVIEW.md' } elseif ($P8RReview) { 'docs/P8R_REVIEW_GUIDE_AR.md' } elseif ($SliceReview) { 'docs/P8CF_REVIEW_GUIDE_AR.md' } elseif ($ArtReview) { 'docs/P8B3_REVIEW_GUIDE_AR.md' } elseif ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
+$namespace=if ($WorldAuthoringReview) { 'CarlosRPG-P8-World-Authoring' } elseif ($Art03TerrainReview) { 'CarlosRPG-ART03-Terrain-Review' } elseif ($Art02NatureReview) { 'CarlosRPG-ART02-Nature-Review' } elseif ($Art01WaterReview) { 'CarlosRPG-ART01-Water-Review' } elseif ($P8RReview) { 'CarlosRPG-P8R-Review' } elseif ($SliceReview) { 'CarlosRPG-P8-Slice-Review' } elseif ($ArtReview) { 'CarlosRPG-P8B3-Review' } elseif ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
+$exeName=if ($WorldAuthoringReview) { 'Carlos-RPG-P8-World-Authoring.exe' } elseif ($Art03TerrainReview) { 'Carlos-RPG-ART03-Terrain-Review.exe' } elseif ($Art02NatureReview) { 'Carlos-RPG-ART02-Nature-Review.exe' } elseif ($Art01WaterReview) { 'Carlos-RPG-ART01-Water-Review.exe' } elseif ($P8RReview) { 'Carlos-RPG-P8R-Review.exe' } elseif ($SliceReview) { 'Carlos-RPG-P8-Slice-Review.exe' } elseif ($ArtReview) { 'Carlos-RPG-P8B3-Review.exe' } elseif ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
+$guideName=if ($WorldAuthoringReview) { 'docs/P8_WORLD_AUTHORING_AR.md' } elseif ($Art03TerrainReview) { 'docs/ART-03-TERRAIN-REVIEW.md' } elseif ($Art02NatureReview) { 'docs/ART-02-NATURE-REVIEW.md' } elseif ($Art01WaterReview) { 'docs/ART-01-WATER-REVIEW.md' } elseif ($P8RReview) { 'docs/P8R_REVIEW_GUIDE_AR.md' } elseif ($SliceReview) { 'docs/P8CF_REVIEW_GUIDE_AR.md' } elseif ($ArtReview) { 'docs/P8B3_REVIEW_GUIDE_AR.md' } elseif ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
 $package=Join-Path $out 'package'
@@ -98,7 +98,8 @@ try {
   if ($classicReview) { $foreign+='CarlosRPG-P8-Slice-Review' }
   if ($artDirectionReview) { $foreign+='CarlosRPG-P8R-Review' }
   if ($Art02NatureReview -or $Art03TerrainReview) { $foreign+='CarlosRPG-ART01-Water-Review' }
-  if ($Art03TerrainReview) { $foreign+='CarlosRPG-ART02-Nature-Review' }
+  if ($Art03TerrainReview -or $WorldAuthoringReview) { $foreign+='CarlosRPG-ART02-Nature-Review' }
+  if ($WorldAuthoringReview) { $foreign+='CarlosRPG-ART03-Terrain-Review' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
   $hashes=@{}
   foreach ($name in $foreign) {

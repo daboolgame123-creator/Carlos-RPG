@@ -5,11 +5,13 @@ extends RefCounted
 # authored walls, water, bridge rails and regional portals as loaded travel.
 const RADIUS := 7.05
 const CELL := 64.0
+const AuthoredPatch = preload("res://world_authoring/authored_patch.gd")
 static var _built := false
 static var _valid := true
 static var _bounds: Array[Rect2] = []
 static var _obstacles: Array[Dictionary] = []
 static var _recovery_water: Array[PackedVector2Array] = []
+static var _authored_obstacles: Array[PackedVector2Array] = []
 static var _cells := {}
 static var _graph := AStar2D.new()
 static var _ids := {}
@@ -23,6 +25,8 @@ func configure(regions: Array) -> void:
 	for region in regions:
 		_bounds.append(region.bounds)
 		_read_terrain(region)
+		if region.authored_scene != null:
+			_read_authored_patch(region.authored_scene, region.bounds.position)
 		for road in region.roads:
 			for point in road: vertices.append(point)
 			for index in range(road.size() - 1):
@@ -81,15 +85,27 @@ func _read_terrain(region: Resource) -> void:
 		if polygon.size() < 3:
 			_valid = false
 			continue
-		var rect := Rect2(polygon[0], Vector2.ZERO)
-		for point in polygon: rect = rect.expand(point)
-		var id := _obstacles.size()
-		_obstacles.append({"rect": rect, "polygon": polygon})
+		_add_obstacle(polygon)
 		if kind == &"CollisionPolygon2D" and str(data.get_node_name(node)).begins_with("RecoveryWater"):
 			_recovery_water.append(polygon)
-		for cell in _cover(rect):
-			if not _cells.has(cell): _cells[cell] = []
-			_cells[cell].append(id)
+
+func _read_authored_patch(scene: PackedScene, origin: Vector2) -> void:
+	var patch := scene.instantiate() as AuthoredPatch
+	if patch.is_valid():
+		for footprint in patch.footprints():
+			var polygon := Transform2D(0.0, origin) * footprint
+			_authored_obstacles.append(polygon)
+			_add_obstacle(polygon)
+	patch.free()
+
+static func _add_obstacle(polygon: PackedVector2Array) -> void:
+	var rect := Rect2(polygon[0], Vector2.ZERO)
+	for point in polygon: rect = rect.expand(point)
+	var id := _obstacles.size()
+	_obstacles.append({"rect": rect, "polygon": polygon})
+	for cell in _cover(rect):
+		if not _cells.has(cell): _cells[cell] = []
+		_cells[cell].append(id)
 
 static func _cover(rect: Rect2) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -127,11 +143,15 @@ static func segment_clear(a: Vector2, b: Vector2, radius: float = RADIUS) -> boo
 					d.distance_squared_to(Geometry2D.get_closest_point_to_segment(d,a,b))))) <= radius * radius: return false
 	return true
 
-# Resume compatibility only: existing geometry is never a reason to
-# relocate an otherwise valid save. The tagged polygons are the two
-# new basins, read from the exact same packed scenes as normal collision.
+# Resume compatibility checks the tagged basins and editable footprints.
 static func recovery_required(point: Vector2, radius: float) -> bool:
-	for poly in _recovery_water:
+	return _overlaps(_recovery_water, point, radius) or authored_recovery_required(point, radius)
+
+static func authored_recovery_required(point: Vector2, radius: float) -> bool:
+	return _overlaps(_authored_obstacles, point, radius)
+
+static func _overlaps(polygons: Array[PackedVector2Array], point: Vector2, radius: float) -> bool:
+	for poly in polygons:
 		if Geometry2D.is_point_in_polygon(point,poly): return true
 		for i in range(poly.size()):
 			var nearest:=Geometry2D.get_closest_point_to_segment(point,poly[i],poly[(i+1)%poly.size()])

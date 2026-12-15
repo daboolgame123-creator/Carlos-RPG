@@ -18,17 +18,22 @@ var slots: Dictionary={}
 
 func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2) -> void:
 	assert(sprite==null and texture!=null and upper_cover.has_area())
-	fade_region=upper_cover
-	sprite=Sprite2D.new()
-	sprite.texture=texture
-	sprite.centered=false
-	sprite.offset=-foot_in_texture
-	sprite.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	var art := Sprite2D.new()
+	art.texture=texture
+	art.centered=false
+	art.offset=-foot_in_texture
+	art.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(art)
+	configure_sprite(art, upper_cover)
+
+func configure_sprite(art: Sprite2D, upper_cover: Rect2) -> void:
+	assert(sprite == null and upper_cover.has_area())
+	sprite = art
+	fade_region = upper_cover
 	ink=ShaderMaterial.new()
 	ink.shader=COVER_SHADER
 	ink.set_shader_parameter("fade_area",Vector4(fade_region.position.x,fade_region.position.y,fade_region.end.x,fade_region.end.y))
 	sprite.material=ink
-	add_child(sprite)
 	_publish()
 
 func _publish() -> void:

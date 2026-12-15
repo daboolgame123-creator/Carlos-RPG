@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world_authoring/authored_patch.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art03_terrain/forest.png" id="2"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/tree.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/rock.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/fence.tscn" id="5"]
+
+[node name="ForestBridgeEast" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1")
+editable_bounds = Rect2(1016, 385, 142, 45)
+
+[node name="EditorReference" type="Node2D" parent="."]
+z_index = -4
+metadata/_edit_lock_ = true
+
+[node name="BakedGround" type="Sprite2D" parent="EditorReference"]
+position = Vector2(650, 235)
+texture_filter = 1
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(650, 235, 595, 250)
+
+[node name="EditableBoundary" type="Line2D" parent="EditorReference"]
+points = PackedVector2Array(1016, 385, 1158, 385, 1158, 430, 1016, 430)
+closed = true
+width = 1.0
+default_color = Color(0.96, 0.79, 0.40, 0.94)
+
+[node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Birch" parent="Props" instance=ExtResource("3")]
+position = Vector2(1120, 411)
+
+[node name="Rock" parent="Props" instance=ExtResource("4")]
+position = Vector2(1141, 420)
+
+[node name="Fence" parent="Props" instance=ExtResource("5")]
+position = Vector2(1045, 417)
