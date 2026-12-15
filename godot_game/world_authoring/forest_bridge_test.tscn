@@ -6,4 +6,4 @@
 script = ExtResource("1")
 
 [node name="Start" type="Marker2D" parent="."]
-position = Vector2(2620, 355)
+position = Vector2(2648, 465)

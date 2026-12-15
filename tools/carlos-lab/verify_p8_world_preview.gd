@@ -4,7 +4,7 @@ const GAME := preload("res://game.tscn")
 const PREVIEW := preload("res://world_authoring/forest_bridge_test.tscn")
 const AREA := preload("res://world_authoring/forest_bridge_test.gd")
 const PATCH := "res://world/owner/forest_bridge_east.tscn"
-const START := Vector2(2620, 355)
+const START := Vector2(2648, 465)
 const SENTINELS := [
 	"user://saves/world.carlos",
 	"user://saves/world.backup.carlos",
@@ -98,6 +98,10 @@ func _verify() -> void:
 		"preview uses the real player, combat and camera")
 	_expect(game.save_directory == AREA.SAVE_DIRECTORY and not game._uses_profiles() and
 		game.controller_settings_path == AREA.CONTROLLER_SETTINGS, "preview has separate save and controller paths")
+	var hp: int = game.player.hp
+	for frame in 90:
+		await physics_frame
+	_expect(game.player.hp == hp, "the live road encounter does not hit the player at the initial marker")
 	Input.action_press(&"move_right")
 	for frame in 12:
 		await physics_frame
