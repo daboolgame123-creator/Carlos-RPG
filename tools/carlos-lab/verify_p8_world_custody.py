@@ -25,6 +25,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("godot", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--project", type=Path, default=ROOT / "godot_game")
     args = parser.parse_args()
     godot = args.godot.resolve()
     output = args.output.resolve()
@@ -33,7 +34,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="carlos-p8-world-proof-") as scratch:
         scratch = Path(scratch)
         project = scratch / "godot_game"
-        source = ROOT / "godot_game"
+        source = args.project.resolve()
         source_hash = digest(source / OWNER)
         shutil.copytree(source, project, ignore=shutil.ignore_patterns(".godot"))
         shutil.copyfile(ROOT / "tools/carlos-lab/verify_p8_world_authoring.gd", project / Path(GATE).name)
