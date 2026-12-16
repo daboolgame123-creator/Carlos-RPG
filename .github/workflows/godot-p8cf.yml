@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
+          bash tools/carlos-lab/p8_cave_import.sh godot_game p8-evidence/import.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
       - name: ART-01 water channels, motion profiles and aural falloff
         if: contains(fromJSON('["feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
@@ -101,7 +101,7 @@ jobs:
           git archive HEAD godot_game | tar -x -C "$fixture"
           owner_scene=godot_game/world/owner/forest_bridge_east.tscn
           git show "541178a24993072130c2d11c323c0403b2cda9b3:$owner_scene" > "$fixture/$owner_scene"
-          "$GODOT_EDITOR" --headless --path "$fixture/godot_game" --editor --import 2>&1 | tee p8-evidence/reference-import.log
+          bash tools/carlos-lab/p8_cave_import.sh "$fixture/godot_game" p8-evidence/reference-import.log
           if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/reference-import.log; then exit 1; fi
           printf 'P8_WORLD_REFERENCE=%s\n' "$fixture/godot_game" >> "$GITHUB_ENV"
       - name: P8-WORLD-01 editable placement, persistence and repeat bake
@@ -197,7 +197,7 @@ jobs:
             project="$PWD/godot_game"
             if [ "$side" = before ]; then
               project="$baseline/godot_game"
-              "$GODOT_EDITOR" --headless --path "$project" --editor --import 2>&1 | tee "$proof/base-import.log"
+              bash tools/carlos-lab/p8_cave_import.sh "$project" "$proof/base-import.log"
             fi
             cp tools/carlos-lab/capture_art04_actors.gd "$project/"
             xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 --quit-after 600 --path "$project" --script res://capture_art04_actors.gd -- visual "$proof/$side" 2>&1 | tee "$proof/$side.log"
