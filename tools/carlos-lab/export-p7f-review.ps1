@@ -171,7 +171,7 @@ try {
   if ($CaveReview) {
     $env:P8_OUTPUT=$proof
     try {
-      Run-Exe 'probe-smoke' @('--windowed','--resolution','1366x768','--disable-vsync','--audio-driver','Dummy','--','--measure-cave','--probe-smoke') '' '' 0
+      Run-Exe 'probe-smoke' @('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--resolution','1366x768','--disable-vsync','--audio-driver','Dummy','--','--measure-cave','--probe-smoke') '' '' 0
       if (-not (Select-String -LiteralPath (Join-Path $proof 'probe-smoke.log') -SimpleMatch 'P8_PROBE_SMOKE [' -Quiet)) { throw 'Measurement entry not reached' }
       foreach ($image in @('entry-reference.png','entry-paired.png')) {
         if (-not (Test-Path -LiteralPath (Join-Path $proof $image))) { throw "Missing $image" }
