@@ -130,6 +130,8 @@ try {
   Copy-Item -LiteralPath $fixture -Destination $fixtureStage
   if ((Get-FileHash -LiteralPath $fixtureStage -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'Staged historical fixture hash changed' }
   if ($CaveReview) {
+    $autoload = "`n[autoload]`n" + 'CaveMeasurement="*res://p8_cave_probe.gd"' + "`n"
+    [IO.File]::AppendAllText($settings,$autoload,[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'p8_cave_probe.gd') -Destination $stage
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Measure-Cave.cmd') -Destination $package
   }
@@ -166,6 +168,16 @@ try {
   if (-not (Test-Path -LiteralPath $exe) -or (Get-Item -LiteralPath $exe).Length -lt 1000000) { throw 'Export missing' }
   # Actual release binary: smoke verification plus independent default-log namespace proof.
   Run-Exe 'export-verify' @('--verbose','--headless','--fixed-fps','60','--','--verify') '' 'CARLOS_VERIFY' 12
+  if ($CaveReview) {
+    $env:P8_OUTPUT=$proof
+    try {
+      Run-Exe 'probe-smoke' @('--windowed','--resolution','1366x768','--disable-vsync','--audio-driver','Dummy','--','--measure-cave','--probe-smoke') '' '' 0
+      if (-not (Select-String -LiteralPath (Join-Path $proof 'probe-smoke.log') -SimpleMatch 'P8_PROBE_SMOKE [' -Quiet)) { throw 'Measurement entry not reached' }
+      foreach ($image in @('entry-reference.png','entry-paired.png')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $proof $image))) { throw "Missing $image" }
+      }
+    } finally { Remove-Item Env:P8_OUTPUT -ErrorAction SilentlyContinue }
+  }
   # Remove only synthetic review logs so the normal executable must create a new one.
   $reviewLogs=Join-Path $review 'logs'
   if (Test-Path -LiteralPath $reviewLogs) { Remove-Item -LiteralPath $reviewLogs -Recurse -Force }
@@ -180,6 +192,10 @@ try {
   $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
   $tree=(git -C $repo rev-parse HEAD:godot_game).Trim()
   $build=[ordered]@{source=(git -C $repo rev-parse HEAD).Trim();game_tree=$tree;verified_commit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;godot=$version;executable=$exeName;sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;review_user_dir=$namespace;untouched_user_dirs=$foreign;source_files_identical=$checked;staging_override=$to;staging_verifier_assertion=$expectReview;staged_saves=86;synthetic_save_files=$testSaves.Count;synthetic_character_saves=$characterSaves.Count;foreign_sentinels_preserved=$hashes.Count;actual_export_verify='PASS';production_momentum_default='PASS';spell_input_bindings='PASS';normal_rendered_boot_exit=0;owner_acceptance_pending=$true}
+  if ($CaveReview) {
+    $build['review_only_autoload']='CaveMeasurement'
+    $build['paired_render_smoke']='PASS'
+  }
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'BUILD.json') -Encoding utf8
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $proof 'BUILD.json') -Encoding utf8
   "$hash  $exeName" | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding ascii

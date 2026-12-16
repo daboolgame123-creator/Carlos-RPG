@@ -10,10 +10,10 @@ for side in before after; do
   project="$RUNNER_TEMP/cave-$side"
   mkdir -p "$project" "$proof/$side"
   git archive "$ref" godot_game | tar -x -C "$project"
-  cp tools/carlos-lab/p8_cave_probe.gd "$project/godot_game/"
+  cp tools/carlos-lab/p8_cave_{probe,runner}.gd "$project/godot_game/"
   export XDG_DATA_HOME="$project/data" P8_OUTPUT="$proof/$side"
   "$GODOT_EDITOR" --headless --path "$project/godot_game" --editor --import > "$proof/$side/import.log" 2>&1
-  xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --resolution 1366x768 --audio-driver Dummy --disable-vsync --path "$project/godot_game" --quit-after 4200 --script res://p8_cave_probe.gd 2>&1 | tee "$proof/$side/render.log"
+  xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --resolution 1366x768 --audio-driver Dummy --disable-vsync --path "$project/godot_game" --quit-after 4200 --script res://p8_cave_runner.gd -- --measure-cave 2>&1 | tee "$proof/$side/render.log"
   grep -Fx 'P8_DONE []' "$proof/$side/render.log"
   if grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$proof/$side/"*.log; then exit 1; fi
 done

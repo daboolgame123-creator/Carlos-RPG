@@ -1,5 +1,57 @@
-extends "res://profile_cave_render.gd"
-# External lab script only. No writes to settings or saves.
+extends Node
+# Loaded only by the lab runner or the isolated Windows staging step.
+const Scene=preload("res://game.tscn")
+const Cave=preload("res://cave_interior.gd")
+var world: Node
+var folder: String
+var samples: Array[Dictionary]=[]
+var failures: Array[String]=[]
+var comparisons: Array[Dictionary]=[]
+var capture: Image
+@onready var root:=get_tree().root
+
+func _ready() -> void:
+	if "--measure-cave" not in OS.get_cmdline_user_args():
+		queue_free()
+		return
+	call_deferred("run")
+
+# Recreate the product's one-batch ground and full-screen veil in the lab.
+# Keep the same active cave, actor state, lights, props and colliders.
+class ReferenceGround:
+	extends Node2D
+	var batch:=Cave.TerrainBatch.new()
+	func _draw() -> void:
+		draw_rect(Rect2(Cave.BOUNDS.position-Cave.ORIGIN,Cave.BOUNDS.size),Color("#151d1d"))
+		batch.paint(self)
+
+func reference(cave: Node, view: String) -> void:
+	var ground:=ReferenceGround.new()
+	var random:=RandomNumberGenerator.new()
+	random.seed=71303
+	cave._paint_tiles(ground.batch,random)
+	ground.batch.finish_tiles()
+	cave._paint_flecks(ground.batch,random)
+	ground.show_behind_parent=true
+	for layer in cave._terrain_batch.layers: layer.hide()
+	cave.add_child(ground)
+	var veil: Control=world._cave_veil
+	var old:=TextureRect.new()
+	old.texture=veil.get_child(0).gradient
+	old.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	old.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for part in veil.get_children(): part.hide()
+	veil.add_child(old)
+	old.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await sample(view+"-reference",60,true)
+	var original:=capture
+	old.free()
+	ground.free()
+	for part in veil.get_children(): part.show()
+	for layer in cave._terrain_batch.layers: layer.show()
+	await sample(view+"-paired",60,true)
+	comparisons.append({"view":view,"identical":original.get_data()==capture.get_data()})
+
 func sample(label: String, n: int, screenshot:=false) -> void:
 	for i in 12: await RenderingServer.frame_post_draw
 	var times:=PackedFloat64Array()
@@ -40,8 +92,11 @@ func place(point: Vector2) -> void:
 	world._cave_fade.modulate.a=0.0
 
 func run() -> void:
+	if get_tree().current_scene:
+		get_tree().unload_current_scene()
+		await get_tree().process_frame
 	folder=OS.get_environment("P8_OUTPUT")
-	if folder.is_empty() or DisplayServer.get_name()=="headless": quit(2); return
+	if folder.is_empty() or DisplayServer.get_name()=="headless": get_tree().quit(2); return
 	DirAccess.make_dir_recursive_absolute(folder)
 	Engine.max_fps=0
 	root.mode=Window.MODE_WINDOWED
@@ -57,10 +112,18 @@ func run() -> void:
 	world.clock.set_process(false)
 	place(Cave.OUTSIDE_PORTAL)
 	world.lifecycle.advance(world.clock.hours,world.player.position)
+	if "--probe-smoke" in OS.get_cmdline_user_args():
+		if not world._cross_cave(true): get_tree().quit(3); return
+		place(Cave.ARRIVAL)
+		await reference(world.stream.loaded[Cave.REGION_ID],"entry")
+		print("P8_PROBE_SMOKE ",JSON.stringify(comparisons))
+		world.free()
+		get_tree().quit(0 if failures.is_empty() else 1)
+		return
 	for quality in 3:
 		world._set_slice_quality(quality)
 		await sample("outside-"+str(quality),60)
-	if not world._cross_cave(true): quit(3); return
+	if not world._cross_cave(true): get_tree().quit(3); return
 	place(Cave.ARRIVAL)
 	var cave: Node=world.stream.loaded[Cave.REGION_ID]
 	var torches: Array=[]
@@ -74,7 +137,7 @@ func run() -> void:
 		place({"entry":Cave.ARRIVAL,"crystals":Cave.ORIGIN+Vector2(480,366),"guardian":Cave.GUARDIAN_HOME+Vector2(36,0)}[view])
 		if view=="guardian":
 			world._physics_process(1.0/60.0)
-			await physics_frame
+			await get_tree().physics_frame
 			var cue:=false
 			for enemy in world.combat.extra_threats:
 				if enemy.id==Cave.GUARDIAN_ID: cue=is_instance_valid(enemy.actor) and enemy.actor.is_visible_in_tree() and enemy.actor.guardian_cue_active()
@@ -83,6 +146,8 @@ func run() -> void:
 			world._set_slice_quality(quality)
 			await sample(view+"-"+str(quality),60,quality==1)
 		world._set_slice_quality(1)
+		if "--paired" in OS.get_cmdline_user_args():
+			await reference(cave,view)
 		if view=="guardian" and OS.get_environment("P8_VIDEO")=="1":
 			DirAccess.make_dir_recursive_absolute(folder.path_join("frames"))
 			for frame in 180:
@@ -91,7 +156,7 @@ func run() -> void:
 				if frame==66: Input.action_press(&"move_up")
 				if frame==98: Input.action_release(&"move_up")
 				world._physics_process(1.0/60.0)
-				await physics_frame
+				await get_tree().physics_frame
 				if frame%3==0:
 					await RenderingServer.frame_post_draw
 					if root.get_texture().get_image().save_png(folder.path_join("frames/%03d.png"%int(frame/3)))!=OK: failures.append("video")
@@ -120,9 +185,9 @@ func run() -> void:
 	await sample("return",60)
 	if root.get_texture().get_image().get_width()<900: failures.append("render resolution")
 	var file:=FileAccess.open(folder.path_join("cave.json"),FileAccess.WRITE)
-	if not file: quit(4); return
+	if not file: get_tree().quit(4); return
 	file.store_string(JSON.stringify({"adapter":RenderingServer.get_video_adapter_name(),"rows":samples,"errors":failures,"comparisons":comparisons},"\t"))
 	file.close()
 	print("P8_DONE ",failures)
 	world.free()
-	quit(0 if failures.is_empty() else 1)
+	get_tree().quit(0 if failures.is_empty() else 1)
