@@ -201,11 +201,184 @@ func visual_matrix(cave: Node) -> void:
 	print("P8_MATRIX ",JSON.stringify({"checks":comparisons.size(),"failures":candidate_failures,
 		"diagnostic_differences":expected_regressions,"errors":failures,"adapter":RenderingServer.get_video_adapter_name()}))
 
+# Q: compare real profile changes on the same frozen scene. The full-grade
+# R reference stays a hard byte-exact gate; lower grades may only alter
+# the decorative surfaces. No resizing of HUD or world is performed.
+var quality_rows: Array[Dictionary]=[]
+
+func lighting_contract(cave: Node) -> Array:
+	var data: Array=[]
+	for lamp in cave.get_children():
+		if lamp is PointLight2D:
+			data.append([lamp.position,lamp.color,lamp.energy,lamp.texture_scale,lamp.enabled,lamp.visible,lamp.range_item_cull_mask])
+	var player_lamp: PointLight2D=world._cave_player_light
+	data.append([player_lamp.position,player_lamp.color,player_lamp.energy,player_lamp.texture_scale,player_lamp.enabled])
+	data.append([world._light.color,world._camera.zoom,root.content_scale_mode,root.content_scale_size,
+		world._cave_veil.texture,world._cave_veil.modulate,world._cave_veil.get_child_count()])
+	return data
+
+func grade_contract(cave: Node, grade: int) -> bool:
+	var veil: TextureRect=world._cave_veil
+	var backing: Node2D=cave._terrain_batch.backing
+	var veil_ok: bool=veil.material==null if grade==2 else veil.material is CanvasItemMaterial and veil.material.light_mode==CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	var backing_ok: bool=backing.material==null and backing.self_modulate==Color.WHITE if grade!=0 else backing.material is CanvasItemMaterial and backing.material.light_mode==CanvasItemMaterial.LIGHT_MODE_UNSHADED and backing.self_modulate==Cave.AMBIENT
+	return veil_ok and backing_ok and veil.visible and veil.get_child_count()==0 and world._cave_player_light.enabled and world._slice_quality==grade
+
+# Detect a broad NEW vertical step at the old seven veil boundaries,
+# excluding both HUD bands and high-contrast geometry already in full.
+# Check +/- 2 pixels because the real 1366 window renders 1365 pixels.
+func seam_score(original: Image, candidate: Image) -> Dictionary:
+	var width:=original.get_width()
+	var height:=original.get_height()
+	var a:=original.get_data()
+	var b:=candidate.get_data()
+	var highest:=0.0
+	var worst:=0
+	for column in range(1,8):
+		for offset in range(-2,3):
+			var x:=roundi(width*column/8.0)+offset
+			var eligible:=0
+			var jumps:=0
+			for y in range(roundi(height*0.28),roundi(height*0.86)):
+				var i:=(y*width+x)*4
+				var before:=0
+				var after:=0
+				for c in 3:
+					before=maxi(before,absi(int(a[i+c])-int(a[i+c-4])))
+					after=maxi(after,absi(int(b[i+c])-int(b[i+c-4])))
+				if before<=3:
+					eligible+=1
+					if after>=before+7: jumps+=1
+			var coverage:=float(jumps)/maxi(1,roundi(height*0.58))
+			if eligible>=height*0.25 and coverage>highest:
+				highest=coverage
+				worst=x
+	return {"seam_coverage":highest,"boundary_x":worst,"seam_pass":highest<0.35}
+
+func compare_grade(label: String, full: Image, actual: Image, cave: Node, grade: int, lights: Array) -> void:
+	var same_size:=full.get_size()==actual.get_size()
+	var row: Dictionary={"view":label,"quality":grade,"size":str(actual.get_size()),"window":str(root.size),
+		"same_size":same_size,"lights_and_view_preserved":lights==lighting_contract(cave),
+		"profile_correct":grade_contract(cave,grade)}
+	if same_size:
+		row.merge(seam_score(full,actual))
+	else:
+		row["seam_pass"]=false
+	row["status"]="PASS" if same_size and row.lights_and_view_preserved and row.profile_correct and row.seam_pass else "FAIL"
+	if row.status!="PASS":
+		failures.append("quality visual/profile "+label)
+		push_error("P8_QUALITY_FAIL "+label)
+	quality_rows.append(row)
+	print("P8_QUALITY ",JSON.stringify(row))
+
+func guardian_cue() -> bool:
+	for enemy in world.combat.extra_threats:
+		if enemy.id==Cave.GUARDIAN_ID:
+			return is_instance_valid(enemy.actor) and enemy.actor.is_visible_in_tree() and enemy.actor.guardian_cue_active()
+	return false
+
+func prepare_guardian() -> void:
+	world._physics_process(1.0/60.0)
+	await get_tree().physics_frame
+	if not guardian_cue(): failures.append("guardian tell")
+	# The transient tutorial toast is not the attack cue; keep camera captures deterministic.
+	world.hud._toast_card.hide()
+
+func capture_grade(label: String, measure: bool) -> Image:
+	if measure:
+		await sample(label,60,true)
+		var img:=capture
+		img.convert(Image.FORMAT_RGBA8)
+		return img
+	return await shot(label)
+
+func quality_view(cave: Node,label: String,measure: bool, guardian: bool) -> void:
+	world._set_slice_quality(2)
+	prepare_variants(cave)
+	variant(cave,false,false)
+	var r:=await capture_grade(label+"-R-reference",measure)
+	variant(cave,true,false)
+	reference_ground.free()
+	for part in legacy_parts: part.free()
+	legacy_parts.clear()
+	var full:=await capture_grade(label+"-full",measure)
+	comparisons.append(exact_compare(label+"-full-R",r,full,true))
+	var lights:=lighting_contract(cave)
+	if not grade_contract(cave,2): failures.append("full profile "+label)
+	for grade in [1,0]:
+		world._set_slice_quality(grade)
+		var image:=await capture_grade(label+("-balanced" if grade==1 else "-low"),measure)
+		compare_grade(label,full,image,cave,grade,lights)
+		if guardian and not guardian_cue(): failures.append("guardian cue "+label)
+	world._set_slice_quality(2)
+	var restored:=await shot(label+"-full-restored")
+	comparisons.append(exact_compare(label+"-restored",full,restored,true))
+	if not grade_contract(cave,2): failures.append("full restore profile "+label)
+
+func quality_baseline() -> void:
+	for quality in [0,1,2]:
+		world._set_slice_quality(quality)
+		await sample("outside-"+str(quality),60,quality==2)
+	if not world._cross_cave(true): failures.append("entry"); return
+	for view in ["entry","crystals","guardian"]:
+		place({"entry":Cave.ARRIVAL,"crystals":Cave.ORIGIN+Vector2(480,366),"guardian":Cave.GUARDIAN_HOME+Vector2(36,0)}[view])
+		if view=="guardian": await prepare_guardian()
+		world._set_slice_quality(2)
+		await sample("1366x768-"+view+"-full",60,true)
+	place(Cave.EXIT_POINT)
+	if not world._cross_cave(false): failures.append("exit")
+	place(Cave.RETURN_POINT)
+	await sample("return",60,true)
+
+func quality_matrix() -> void:
+	for quality in [0,1,2]:
+		world._set_slice_quality(quality)
+		await sample("outside-"+str(quality),60,quality==2)
+	world._set_slice_quality(0)
+	if not world._cross_cave(true): failures.append("low entry"); return
+	place(Cave.ARRIVAL)
+	var cave: Node=world.stream.loaded[Cave.REGION_ID]
+	if not grade_contract(cave,0): failures.append("low entry profile")
+	var views:=[["entry",Cave.ARRIVAL],["crystals",Cave.ORIGIN+Vector2(480,366)],
+		["guardian",Cave.GUARDIAN_HOME+Vector2(36,0)],["secret",Cave.SECRET_CHEST]]
+	for dims in [Vector2i(1366,768),Vector2i(1280,720),Vector2i(1024,768)]:
+		root.size=dims
+		for i in 4: await RenderingServer.frame_post_draw
+		for view in views:
+			cave.set_secret_state(view[0]=="secret",view[0]=="secret")
+			place(view[1])
+			if view[0]=="guardian" and dims==Vector2i(1366,768): await prepare_guardian()
+			await quality_view(cave,"%dx%d-%s"%[dims.x,dims.y,view[0]],dims==Vector2i(1366,768) and view[0]!="secret",view[0]=="guardian")
+		cave.set_secret_state(false,false)
+		var centers: Dictionary={}
+		for step in 5:
+			place(Cave.ORIGIN+Vector2(480,620-step*42))
+			await quality_view(cave,"%dx%d-pan-%d"%[dims.x,dims.y,step],false,false)
+			centers[str(world._camera.get_screen_center_position())]=true
+		if centers.size()<4: failures.append("camera did not move "+str(dims))
+	root.size=Vector2i(1366,768)
+	world._set_slice_quality(0)
+	place(Cave.EXIT_POINT)
+	if not world._cross_cave(false): failures.append("low exit")
+	place(Cave.RETURN_POINT)
+	if world._cave_veil.visible or world._cave_player_light.enabled or world.stream.loaded.has(Cave.REGION_ID): failures.append("outside cave surfaces active")
+	world._set_slice_quality(2)
+	await sample("return",60,true)
+	# Positive control for the actual seam detector (not a product image).
+	var plain:=Image.create_empty(640,360,false,Image.FORMAT_RGBA8)
+	plain.fill(Color(0.2,0.2,0.2))
+	var striped:=plain.duplicate() as Image
+	striped.fill_rect(Rect2i(80,0,80,360),Color(0.3,0.3,0.3))
+	var negative:=seam_score(plain,striped)
+	if negative.seam_pass: failures.append("seam negative not detected")
+	print("P8_SEAM_NEGATIVE ",JSON.stringify(negative))
+
+
 func write_result() -> void:
 	var file:=FileAccess.open(folder.path_join("cave.json"),FileAccess.WRITE)
 	if not file: failures.append("result file"); return
 	file.store_string(JSON.stringify({"adapter":RenderingServer.get_video_adapter_name(),"rows":samples,
-		"errors":failures,"comparisons":comparisons,"diagnostic_comparisons":matrix_rows,
+		"errors":failures,"comparisons":comparisons,"diagnostic_comparisons":matrix_rows,"quality_comparisons":quality_rows,
 		"visual_status":"PASS" if comparisons.size()>0 and candidate_failures==0 else ("NOT_TESTED" if comparisons.is_empty() else "FAIL")},"\t"))
 	file.close()
 
@@ -269,6 +442,14 @@ func run() -> void:
 	world.clock.set_process(false)
 	place(Cave.OUTSIDE_PORTAL)
 	world.lifecycle.advance(world.clock.hours,world.player.position)
+	if "--quality-matrix" in OS.get_cmdline_user_args() or "--quality-baseline" in OS.get_cmdline_user_args():
+		if "--quality-matrix" in OS.get_cmdline_user_args(): await quality_matrix()
+		else: await quality_baseline()
+		write_result()
+		print("P8_QUALITY_DONE ",JSON.stringify({"errors":failures,"exact":comparisons.size(),"lower":quality_rows.size()}))
+		world.free()
+		get_tree().quit(0 if failures.is_empty() else 1)
+		return
 	if "--negative-visual-control" in OS.get_cmdline_user_args():
 		if not world._cross_cave(true): get_tree().quit(3); return
 		place(Cave.ARRIVAL)
@@ -288,6 +469,7 @@ func run() -> void:
 		get_tree().quit(0 if failures.is_empty() else 1)
 		return
 	if "--probe-smoke" in OS.get_cmdline_user_args():
+		world._set_slice_quality(2)
 		if not world._cross_cave(true): get_tree().quit(3); return
 		place(Cave.ARRIVAL)
 		await reference(world.stream.loaded[Cave.REGION_ID],"entry")

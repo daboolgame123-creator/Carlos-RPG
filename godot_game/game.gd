@@ -276,6 +276,7 @@ func _ready() -> void:
 
 	_cave_canvas.layer = 0
 	_cave_canvas.add_child(_cave_veil)
+	CaveEnvironment.set_veil_quality(_cave_veil,_slice_quality)
 	add_child(_cave_canvas)
 	_cave_fade_layer.layer = 90
 	add_child(_cave_fade_layer)
@@ -1360,6 +1361,7 @@ func _add_action(action: StringName, keys: Array) -> void:
 
 func _region_activated(id: StringName) -> void:
 	var terrain: Node2D = stream.loaded[id]
+	if id==CaveInterior.REGION_ID: terrain.set_cave_quality(_slice_quality)
 	var definition: Resource = stream.region_at(terrain.position)
 	var authored_bounds := Rect2()
 	if definition.id == id and definition.authored_scene != null:
@@ -1406,6 +1408,9 @@ func _region_activated(id: StringName) -> void:
 
 func _set_slice_quality(value: int) -> void:
 	_slice_quality=SliceQuality.normalize(value)
+	CaveEnvironment.set_veil_quality(_cave_veil,_slice_quality)
+	var cave: Node2D=stream.loaded.get(CaveInterior.REGION_ID)
+	if is_instance_valid(cave): cave.set_cave_quality(_slice_quality)
 	for patch in _authored_patches.values():
 		patch.set_quality(_slice_quality)
 	for plants in _nature_art.values():

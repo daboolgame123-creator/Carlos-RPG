@@ -1,6 +1,6 @@
 extends RefCounted
 ## Optional view preference, deliberately outside Game/Snapshot. Profiles
-## control purely decorative layers, not light used for telegraph legibility,
+## control purely decorative layers (including the cave veil/backing), not light used for telegraph legibility,
 ## AI, movement, timings, occlusion, view bounds or the world clock.
 const FILE := "user://slice-graphics.cfg"
 const LOW := 0

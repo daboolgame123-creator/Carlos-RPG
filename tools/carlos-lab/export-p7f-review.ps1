@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview,[switch]$Art04Review,[switch]$CaveReview,[switch]$CaveRepairReview)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview,[switch]$Art04Review,[switch]$CaveReview,[switch]$CaveRepairReview,[switch]$CaveQualityReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
@@ -20,6 +20,12 @@ if ($CaveRepairReview) {
   $namespace='CarlosRPG-P8-Perf-Cave-R'
   $exeName='Carlos-RPG-P8-Cave-R.exe'
   $guideName='docs/P8_PERF_CAVE_R_AR.md'
+}
+if ($CaveQualityReview) {
+  if (-not $CaveRepairReview) { throw 'Cave quality requires CaveRepairReview' }
+  $namespace='CarlosRPG-P8-Perf-Cave-Q'
+  $exeName='Carlos-RPG-P8-Cave-Q.exe'
+  $guideName='docs/P8_PERF_CAVE_Q_AR.md'
 }
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
@@ -56,7 +62,7 @@ function Run-Exe([string]$Tag,[string[]]$Arguments,[string]$LogName,[string]$Mar
     $Arguments=@('--log-file',('"{0}"' -f $log))+$Arguments
   }
   $p=Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $package -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden -PassThru
-  $timeout=if ($Tag -eq 'visual-matrix') { 420000 } else { 120000 }
+  $timeout=if ($Tag -eq 'quality-matrix') { 600000 } elseif ($Tag -eq 'visual-matrix') { 420000 } else { 120000 }
   if (-not $p.WaitForExit($timeout)) { $p.Kill(); throw "Export $Tag timed out" }
   if ($LogName -and (Test-Path -LiteralPath $log)) { Copy-Item -LiteralPath $log -Destination (Join-Path $proof ($Tag+'.log')) }
   if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) {
@@ -117,6 +123,7 @@ try {
   if ($CaveReview) { $foreign+='CarlosRPG-ART04-Review' }
   if ($CaveRepairReview) { $foreign+='CarlosRPG-P8-Perf-Cave' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
+  if ($CaveQualityReview) { $foreign+='CarlosRPG-P8-Perf-Cave-R'; $sentinels+='slice-graphics.cfg' }
   $hashes=@{}
   foreach ($name in $foreign) {
     $root=Join-Path $env:APPDATA $name
@@ -141,7 +148,7 @@ try {
     $autoload = "`n[autoload]`n" + 'CaveMeasurement="*res://p8_cave_probe.gd"' + "`n"
     [IO.File]::AppendAllText($settings,$autoload,[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'p8_cave_probe.gd') -Destination $stage
-    $measure=if ($CaveRepairReview) { 'Measure-Cave-R.cmd' } else { 'Measure-Cave.cmd' }
+    $measure=if ($CaveQualityReview) { 'Measure-Cave-Q.cmd' } elseif ($CaveRepairReview) { 'Measure-Cave-R.cmd' } else { 'Measure-Cave.cmd' }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $measure) -Destination $package
   }
   Run-Editor 'import' @('--headless','--path',$stage,'--editor','--import') '' 0
@@ -185,7 +192,19 @@ try {
       foreach ($image in @('entry-reference.png','entry-paired.png')) {
         if (-not (Test-Path -LiteralPath (Join-Path $proof $image))) { throw "Missing $image" }
       }
-      if ($CaveRepairReview) {
+      if ($CaveQualityReview) {
+        $env:P8_OUTPUT=Join-Path $proof 'quality-matrix'
+        Run-Exe 'quality-matrix' @('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--resolution','1366x768','--disable-vsync','--audio-driver','Dummy','--','--measure-cave','--quality-matrix') '' '' 0
+        $matrix=Get-Content -Raw (Join-Path $env:P8_OUTPUT 'cave.json') | ConvertFrom-Json
+        if ($matrix.visual_status -ne 'PASS' -or $matrix.comparisons.Count -ne 54 -or $matrix.quality_comparisons.Count -ne 54 -or $matrix.errors.Count -ne 0 -or @($matrix.comparisons | Where-Object { -not $_.identical -or -not $_.required }).Count -ne 0 -or @($matrix.quality_comparisons | Where-Object { $_.status -ne 'PASS' -or -not $_.same_size -or -not $_.profile_correct -or -not $_.seam_pass -or -not $_.lights_and_view_preserved }).Count -ne 0) { throw 'Windows ANGLE quality matrix failed' }
+        if (-not (Select-String -LiteralPath (Join-Path $proof 'quality-matrix.log') -Pattern 'ANGLE' -Quiet)) { throw 'ANGLE renderer not proven' }
+        foreach ($view in @('entry','crystals','guardian')) {
+          $full=@($matrix.rows | Where-Object { $_.label -eq "1366x768-$view-full" })[0]
+          $low=@($matrix.rows | Where-Object { $_.label -eq "1366x768-$view-low" })[0]
+          $balanced=@($matrix.rows | Where-Object { $_.label -eq "1366x768-$view-balanced" })[0]
+          if (-not $full -or -not $low -or -not $balanced -or $low.fps -le $full.fps*1.15 -or $balanced.fps -le $full.fps*1.05) { throw "No material gain on ANGLE: $view" }
+        }
+      } elseif ($CaveRepairReview) {
         $env:P8_OUTPUT=Join-Path $proof 'visual-matrix'
         Run-Exe 'visual-matrix' @('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--resolution','1366x768','--disable-vsync','--audio-driver','Dummy','--','--measure-cave','--visual-matrix') '' '' 0
         $matrix=Get-Content -Raw (Join-Path $env:P8_OUTPUT 'cave.json') | ConvertFrom-Json
@@ -211,7 +230,7 @@ try {
   if ($CaveReview) {
     $build['review_only_autoload']='CaveMeasurement'
     $build['paired_render_smoke']='PASS'
-    if ($CaveRepairReview) { $build['windows_angle_visual_matrix']=27 }
+    if ($CaveQualityReview) { $build['windows_angle_visual_matrix']=54; $build['windows_angle_lower_quality_matrix']=54 } elseif ($CaveRepairReview) { $build['windows_angle_visual_matrix']=27 }
   }
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'BUILD.json') -Encoding utf8
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $proof 'BUILD.json') -Encoding utf8

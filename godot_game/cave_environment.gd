@@ -2,6 +2,18 @@ extends Node2D
 ## Presentation only: the surface gate in front of the baked mountain face.
 ## The detached interior still uses its existing veil; no save state is added.
 
+# In lower grades the screen-space vignette has its same single gradient
+# and alpha, but is no longer evaluated by each world light. No subdivision.
+static var _unshaded_veil: CanvasItemMaterial
+static func set_veil_quality(veil: TextureRect, quality: int) -> void:
+	if quality==2:
+		veil.material=null
+		return
+	if _unshaded_veil==null:
+		_unshaded_veil=CanvasItemMaterial.new()
+		_unshaded_veil.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	veil.material=_unshaded_veil
+
 static func create_veil() -> TextureRect:
 	# A small cached radial gradient shades the view edges below the HUD. It
 	# suggests enclosure without obscuring the player, exit or nearby combat.

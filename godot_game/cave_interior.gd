@@ -73,6 +73,24 @@ const TerrainBatch = preload("res://cave_terrain_batch.gd")
 static var _glow_texture: GradientTexture2D
 var _terrain_batch: RefCounted
 var _terrain_batched := true
+var _unshaded_backing: CanvasItemMaterial
+
+# Low only: remove per-light work on the continuous dark field behind all
+# opaque detailed terrain. Preserve the ambient tint, every world light,
+# actor, lit tile, crystal, prop, collider and the player/secret light.
+func set_cave_quality(value: int) -> void:
+	if _terrain_batch==null or not _terrain_batch.valid: return
+	var backing: Node2D=_terrain_batch.backing
+	if not is_instance_valid(backing): return
+	if value==0:
+		if _unshaded_backing==null:
+			_unshaded_backing=CanvasItemMaterial.new()
+			_unshaded_backing.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		backing.material=_unshaded_backing
+		backing.self_modulate=AMBIENT
+	else:
+		backing.material=null
+		backing.self_modulate=Color.WHITE
 
 # Diagnostic A/B switch only; production always starts with batching.
 # This does not change terrain, collision, light objects or save state.
@@ -164,6 +182,7 @@ class GroundChunks:
 	var valid:=true
 	var primitive_count:=0
 	var layers: Array[Node2D]=[]
+	var backing: Node2D
 
 	func batch(point: Vector2) -> RefCounted:
 		var groups: Dictionary=flecks if building_flecks else tiles
@@ -191,7 +210,7 @@ class GroundChunks:
 		# Retain the original continuous dark field. Separate dark tile
 		# rectangles introduced one-LSB raster differences at some scroll
 		# offsets. Only the detailed geometry needs spatial batching.
-		var backing:=Node2D.new()
+		backing=Node2D.new()
 		backing.show_behind_parent=true
 		backing.draw.connect(func(): backing.draw_rect(Rect2(BOUNDS.position-ORIGIN,BOUNDS.size),Color("#151d1d")))
 		parent.add_child(backing)
