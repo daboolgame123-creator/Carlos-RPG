@@ -2,7 +2,16 @@ extends Node2D
 ## Presentation only: the surface gate in front of the baked mountain face.
 ## The detached interior still uses its existing veil; no save state is added.
 
-static func create_veil() -> TextureRect:
+# Sample the same gradient in independent rectangles so each receives
+# only nearby lights. Coordinates are proportional at every window size.
+class VeilPart:
+	extends Control
+	var gradient: Texture2D
+	var region: Rect2
+	func _draw() -> void:
+		draw_texture_rect_region(gradient,Rect2(Vector2.ZERO,size),region,Color.WHITE,false,false)
+
+static func create_veil() -> Control:
 	# A small cached radial gradient shades the view edges below the HUD. It
 	# suggests enclosure without obscuring the player, exit or nearby combat.
 	var gradient := Gradient.new()
@@ -13,11 +22,20 @@ static func create_veil() -> TextureRect:
 	texture.width = 128; texture.height = 128
 	texture.fill = GradientTexture2D.FILL_RADIAL
 	texture.fill_from = Vector2(0.5,0.5); texture.fill_to = Vector2(1.0,0.5)
-	var veil := TextureRect.new()
-	veil.texture = texture
+	var veil := Control.new()
 	veil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	for y in 4:
+		for x in 8:
+			var part:=VeilPart.new()
+			part.gradient=texture
+			part.region=Rect2(x*16,y*32,16,32)
+			part.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			veil.add_child(part)
+			part.anchor_left=x/8.0
+			part.anchor_right=(x+1)/8.0
+			part.anchor_top=y/4.0
+			part.anchor_bottom=(y+1)/4.0
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.visible = false
 	return veil

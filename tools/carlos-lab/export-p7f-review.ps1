@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview,[switch]$Art04Review)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview,[switch]$Art04Review,[switch]$CaveReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
@@ -9,6 +9,12 @@ $classicReview=$P8RReview -or $artDirectionReview
 $namespace=if ($Art04Review) { 'CarlosRPG-ART04-Review' } elseif ($WorldAuthoringReview) { 'CarlosRPG-P8-World-Authoring' } elseif ($Art03TerrainReview) { 'CarlosRPG-ART03-Terrain-Review' } elseif ($Art02NatureReview) { 'CarlosRPG-ART02-Nature-Review' } elseif ($Art01WaterReview) { 'CarlosRPG-ART01-Water-Review' } elseif ($P8RReview) { 'CarlosRPG-P8R-Review' } elseif ($SliceReview) { 'CarlosRPG-P8-Slice-Review' } elseif ($ArtReview) { 'CarlosRPG-P8B3-Review' } elseif ($PlayerReview) { 'CarlosRPG-P7R-Review' } else { 'CarlosRPG-P7-Review' }
 $exeName=if ($Art04Review) { 'Carlos-RPG-ART04-Review.exe' } elseif ($WorldAuthoringReview) { 'Carlos-RPG-P8-World-Authoring.exe' } elseif ($Art03TerrainReview) { 'Carlos-RPG-ART03-Terrain-Review.exe' } elseif ($Art02NatureReview) { 'Carlos-RPG-ART02-Nature-Review.exe' } elseif ($Art01WaterReview) { 'Carlos-RPG-ART01-Water-Review.exe' } elseif ($P8RReview) { 'Carlos-RPG-P8R-Review.exe' } elseif ($SliceReview) { 'Carlos-RPG-P8-Slice-Review.exe' } elseif ($ArtReview) { 'Carlos-RPG-P8B3-Review.exe' } elseif ($PlayerReview) { 'Carlos-RPG-P7R-Review.exe' } else { 'Carlos-RPG-P7-Review.exe' }
 $guideName=if ($Art04Review) { 'docs/ART-04-ACTOR-REVIEW.md' } elseif ($WorldAuthoringReview) { 'docs/P8_WORLD_AUTHORING_AR.md' } elseif ($Art03TerrainReview) { 'docs/ART-03-TERRAIN-REVIEW.md' } elseif ($Art02NatureReview) { 'docs/ART-02-NATURE-REVIEW.md' } elseif ($Art01WaterReview) { 'docs/ART-01-WATER-REVIEW.md' } elseif ($P8RReview) { 'docs/P8R_REVIEW_GUIDE_AR.md' } elseif ($SliceReview) { 'docs/P8CF_REVIEW_GUIDE_AR.md' } elseif ($ArtReview) { 'docs/P8B3_REVIEW_GUIDE_AR.md' } elseif ($PlayerReview) { 'docs/P7R_REVIEW_GUIDE_AR.md' } else { 'docs/P7F_REVIEW_GUIDE_AR.md' }
+if ($CaveReview) {
+  if (-not $Art04Review) { throw 'Cave review requires ART04 contracts' }
+  $namespace='CarlosRPG-P8-Perf-Cave'
+  $exeName='Carlos-RPG-P8-Cave.exe'
+  $guideName='docs/P8_PERF_CAVE_AR.md'
+}
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
 $package=Join-Path $out 'package'
@@ -101,6 +107,7 @@ try {
   if ($Art03TerrainReview -or $WorldAuthoringReview -or $Art04Review) { $foreign+='CarlosRPG-ART02-Nature-Review' }
   if ($WorldAuthoringReview -or $Art04Review) { $foreign+='CarlosRPG-ART03-Terrain-Review' }
   if ($Art04Review) { $foreign+='CarlosRPG-P8-World-Authoring' }
+  if ($CaveReview) { $foreign+='CarlosRPG-ART04-Review' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
   $hashes=@{}
   foreach ($name in $foreign) {
@@ -122,6 +129,10 @@ try {
   New-Item -ItemType Directory -Path (Split-Path -Parent $fixtureStage) -Force | Out-Null
   Copy-Item -LiteralPath $fixture -Destination $fixtureStage
   if ((Get-FileHash -LiteralPath $fixtureStage -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'Staged historical fixture hash changed' }
+  if ($CaveReview) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'p8_cave_probe.gd') -Destination $stage
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Measure-Cave.cmd') -Destination $package
+  }
   Run-Editor 'import' @('--headless','--path',$stage,'--editor','--import') '' 0
   $lab=Join-Path $stage 'verify_p7a_profiles.gd'
   if (Test-Path -LiteralPath $lab) { throw 'Profile test staging collision' }

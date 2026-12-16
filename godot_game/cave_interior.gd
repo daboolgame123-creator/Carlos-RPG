@@ -79,6 +79,8 @@ var _terrain_batched := true
 func set_terrain_batched(value: bool) -> void:
 	if _terrain_batched==value: return
 	_terrain_batched=value
+	if _terrain_batch:
+		for layer in _terrain_batch.layers: layer.visible=value
 	queue_redraw()
 var chest_opened := false
 var mine_cache_opened := false
@@ -152,6 +154,48 @@ static func make_light(point: Vector2, tint: Color, energy: float, size: float) 
 	lamp.shadow_enabled = false
 	return lamp
 
+# Separate CanvasItems let the renderer reject distant geometry and lights.
+# Keep flecks above all tiles, including strokes crossing a chunk boundary.
+class GroundChunks:
+	extends RefCounted
+	var tiles: Dictionary={}
+	var flecks: Dictionary={}
+	var building_flecks:=false
+	var valid:=true
+	var primitive_count:=0
+	var layers: Array[Node2D]=[]
+
+	func batch(point: Vector2) -> RefCounted:
+		var groups: Dictionary=flecks if building_flecks else tiles
+		var key:=(point/128.0).floor()
+		if not groups.has(key):
+			groups[key]=TerrainBatch.new()
+		primitive_count+=1
+		return groups[key]
+
+	func draw_rect(rect: Rect2, color: Color) -> void:
+		batch(rect.position).draw_rect(rect,color)
+
+	func draw_colored_polygon(points: PackedVector2Array, color: Color) -> void:
+		batch(points[0]).draw_colored_polygon(points,color)
+
+	func draw_line(a: Vector2,b: Vector2,color: Color,width: float) -> void:
+		batch(a).draw_line(a,b,color,width)
+
+	func mount(parent: Node2D) -> void:
+		for group in [tiles,flecks]:
+			for part in group.values():
+				if not part.valid:
+					valid=false
+					return
+		for group in [tiles,flecks]:
+			for part in group.values():
+				var layer:=Node2D.new()
+				layer.show_behind_parent=true
+				layer.draw.connect(part.paint.bind(layer))
+				parent.add_child(layer)
+				layers.append(layer)
+
 func _ready() -> void:
 	# One static body, with maximal horizontal runs of solid tiles. Geometry
 	# and drawing share walkable_cell rather than maintaining two maps.
@@ -198,12 +242,19 @@ func _ready() -> void:
 	for point in CRYSTALS:
 		add_child(make_light(point, Color("#67d7d5"), 0.8, 1.7))
 	add_child(make_light(CENTRAL_CRYSTAL, Color("#67d7d5"), 0.95, 2.5))
+	var random:=RandomNumberGenerator.new()
+	random.seed=71303
+	_terrain_batch=GroundChunks.new()
+	_paint_tiles(_terrain_batch,random)
+	_terrain_batch.building_flecks=true
+	_paint_flecks(_terrain_batch,random)
+	_terrain_batch.mount(self)
 
 func _draw() -> void:
 	# Match the exterior's muted earth/stone palette and small pixel clusters.
 	# The same canonical tile coordinates serve rendering and collision.
-	draw_rect(Rect2(BOUNDS.position-ORIGIN, BOUNDS.size), Color("#151d1d"))
-	_draw_terrain()
+	if not _terrain_batched or not _terrain_batch.valid:
+		_draw_terrain()
 	for cell in ROCKS: _stone(Vector2(cell*TILE)+Vector2(16,23))
 	_draw_wing_details()
 	# Same wood post and compact gold lamp used along the exterior roads.
@@ -274,17 +325,7 @@ func _draw() -> void:
 # One canonical geometry generator for both the original and batched render.
 # Preserve seeded random order, colors, coordinates and primitive dimensions.
 func _draw_terrain() -> void:
-	if _terrain_batched:
-		if _terrain_batch==null:
-			var random:=RandomNumberGenerator.new()
-			random.seed=71303
-			_terrain_batch=TerrainBatch.new()
-			_paint_tiles(_terrain_batch,random)
-			_terrain_batch.finish_tiles()
-			_paint_flecks(_terrain_batch,random)
-		if _terrain_batch.valid:
-			_terrain_batch.paint(self)
-			return
+	draw_rect(Rect2(BOUNDS.position-ORIGIN, BOUNDS.size), Color("#151d1d"))
 	var random:=RandomNumberGenerator.new()
 	random.seed=71303
 	_paint_tiles(self,random)
@@ -306,6 +347,8 @@ func _paint_tiles(painter,random: RandomNumberGenerator) -> void:
 			var edge := false
 			for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 				if walkable_cell(cell+offset): edge = true
+			if not edge and painter is GroundChunks:
+				painter.draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#151d1d"))
 			if edge:
 				painter.draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#343f3b"))
 				var cut := random.randi_range(3,8)

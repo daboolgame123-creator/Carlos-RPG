@@ -1,7 +1,7 @@
 name: Carlos - P8 integrated slice gates
 on:
   push:
-    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability, feature/godot-art-01-water, feature/godot-art-02-nature, feature/godot-art-03-terrain, feature/godot-p8-world-authoring, content/p8-world-01c, feature/godot-p8-art04]
+    branches: [feature/godot-p8cf-vertical-slice, feature/godot-p8r-art-playability, feature/godot-art-01-water, feature/godot-art-02-nature, feature/godot-art-03-terrain, feature/godot-p8-world-authoring, content/p8-world-01c, feature/godot-p8-art04, feature/godot-p8-perf-cave]
     paths: ['godot_game/**', 'tools/carlos-lab/**', '.github/workflows/godot-p8cf.yml', 'docs/P8_WORLD_01C_CLOSURE_AR.md']
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: ${{ contains(fromJSON('["content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name) && '0' || '1' }}
+          fetch-depth: ${{ contains(fromJSON('["content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name) && '0' || '1' }}
       - name: Set up the fixed editor and synthetic save roots
         shell: bash
         run: |
@@ -32,6 +32,10 @@ jobs:
           "$editor" --version | grep '^4\.7\.2\.stable'
           printf '%s\n' "GODOT_EDITOR=$editor" "XDG_DATA_HOME=$dir/data" "XDG_CONFIG_HOME=$dir/config" "XDG_CACHE_HOME=$dir/cache" >> "$GITHUB_ENV"
           git rev-parse HEAD > p8-evidence/commit.txt
+      - name: Cave renderer parity, light isolation and real routes
+        if: github.ref_name == 'feature/godot-p8-perf-cave'
+        shell: bash
+        run: bash tools/carlos-lab/p8_cave_ci.sh
       - name: Stage test-only scripts
         shell: bash
         run: |
@@ -49,7 +53,7 @@ jobs:
           "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p8-evidence/import.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/import.log
       - name: ART-01 water channels, motion profiles and aural falloff
-        if: contains(fromJSON('["feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -58,7 +62,7 @@ jobs:
           grep -E '^CARLOS_ART01_WATER .*"errors":\[\]' p8-evidence/art01-water.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/art01-water.log
       - name: ART-02 types, trunk anchors and live cover
-        if: contains(fromJSON('["feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -67,7 +71,7 @@ jobs:
           grep -E '^CARLOS_ART02_NATURE .*"errors":\[\]' p8-evidence/art02-nature.log
           ! grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/art02-nature.log
       - name: ART-03 exterior geography and rendered crossings
-        if: contains(fromJSON('["feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -87,7 +91,7 @@ jobs:
             test -s "$local_proof/02-arrival.png" && test -s "$local_proof/result.json"
           done
       - name: Stage the original authoring scene in an isolated project
-        if: contains(fromJSON('["content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -101,7 +105,7 @@ jobs:
           if grep -E '^(SCRIPT ERROR|ERROR|WARNING|FATAL|Parse Error):' p8-evidence/reference-import.log; then exit 1; fi
           printf 'P8_WORLD_REFERENCE=%s\n' "$fixture/godot_game" >> "$GITHUB_ENV"
       - name: P8-WORLD-01 editable placement, persistence and repeat bake
-        if: contains(fromJSON('["feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -126,7 +130,7 @@ jobs:
           fi
           test -s "$proof/render/hour-11.png" && test -s "$proof/render/hour-23.png" && test -s "$proof/render/performance.json"
       - name: P8-WORLD-01R preview and editor warning contract
-        if: contains(fromJSON('["feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -150,7 +154,7 @@ jobs:
           fi
           test -s "$proof/render/preview-11.png" && test -s "$proof/render/preview-23.png"
       - name: P8-WORLD-01C verify the actual owner scene and resume older saves
-        if: contains(fromJSON('["content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         run: |
           set -euo pipefail
@@ -178,7 +182,7 @@ jobs:
           test -s "$proof/render/preview-11.png" && test -s "$proof/render/preview-23.png"
           git diff --exit-code -- godot_game/world/owner
       - name: ART-04 matched wolf and sword renders
-        if: github.ref_name == 'feature/godot-p8-art04'
+        if: github.ref_name == 'feature/godot-p8-art04' || github.ref_name == 'feature/godot-p8-perf-cave'
         shell: bash
         run: |
           set -euo pipefail
@@ -379,7 +383,7 @@ jobs:
           assert not cave['errors'] and len(cave['animation'])==2 and cave['animation'][0]['enter'], cave
           PY
       - name: Render the P8R actor and canopy contract
-        if: contains(fromJSON('["feature/godot-p8r-art-playability","feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04"]'), github.ref_name)
+        if: contains(fromJSON('["feature/godot-p8r-art-playability","feature/godot-art-01-water","feature/godot-art-02-nature","feature/godot-art-03-terrain","feature/godot-p8-world-authoring","content/p8-world-01c","feature/godot-p8-art04","feature/godot-p8-perf-cave"]'), github.ref_name)
         shell: bash
         env:
           CARLOS_P8B3_TEST: '1'
@@ -485,6 +489,7 @@ jobs:
           $review = switch ($env:GITHUB_REF_NAME) {
             'feature/godot-p8-world-authoring' { @{ WorldAuthoringReview = $true } }
             'content/p8-world-01c' { @{ WorldAuthoringReview = $true } }
+            'feature/godot-p8-perf-cave' { @{ Art04Review = $true; CaveReview = $true } }
             'feature/godot-p8-art04' { @{ Art04Review = $true } }
             'feature/godot-art-03-terrain' { @{ Art03TerrainReview = $true } }
             'feature/godot-art-02-nature' { @{ Art02NatureReview = $true } }
@@ -495,7 +500,7 @@ jobs:
           & ./tools/carlos-lab/export-p7f-review.ps1 -Godot $godot[0].FullName -OutputDir (Join-Path $PWD 'p8-slice-export') @review
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: ${{ github.ref_name == 'feature/godot-p8-art04' && 'Carlos-RPG-ART04-Review-Windows-x64' || github.ref_name == 'content/p8-world-01c' && 'Carlos-RPG-P8-World-Owner-Windows-x64' || github.ref_name == 'feature/godot-p8-world-authoring' && 'Carlos-RPG-P8-World-Authoring-Windows-x64' || github.ref_name == 'feature/godot-art-03-terrain' && 'Carlos-RPG-ART03-Terrain-Review-Windows-x64' || github.ref_name == 'feature/godot-art-02-nature' && 'Carlos-RPG-ART02-Nature-Review-Windows-x64' || github.ref_name == 'feature/godot-art-01-water' && 'Carlos-RPG-ART01-Water-Review-Windows-x64' || github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
+          name: ${{ github.ref_name == 'feature/godot-p8-perf-cave' && 'Carlos-RPG-P8-Cave-Windows-x64' || github.ref_name == 'feature/godot-p8-art04' && 'Carlos-RPG-ART04-Review-Windows-x64' || github.ref_name == 'content/p8-world-01c' && 'Carlos-RPG-P8-World-Owner-Windows-x64' || github.ref_name == 'feature/godot-p8-world-authoring' && 'Carlos-RPG-P8-World-Authoring-Windows-x64' || github.ref_name == 'feature/godot-art-03-terrain' && 'Carlos-RPG-ART03-Terrain-Review-Windows-x64' || github.ref_name == 'feature/godot-art-02-nature' && 'Carlos-RPG-ART02-Nature-Review-Windows-x64' || github.ref_name == 'feature/godot-art-01-water' && 'Carlos-RPG-ART01-Water-Review-Windows-x64' || github.ref_name == 'feature/godot-p8r-art-playability' && 'Carlos-RPG-P8R-Review-Windows-x64' || 'Carlos-RPG-P8-Slice-Review-Windows-x64' }}
           path: p8-slice-export/package/
           retention-days: 30
           if-no-files-found: error
