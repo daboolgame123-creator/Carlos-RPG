@@ -4,7 +4,7 @@
 set -euo pipefail
 project=$1
 log=$2
-if [[ ${GITHUB_REF_NAME:-} != feature/godot-p8-perf-cave ]]; then
+if [[ ${GITHUB_REF_NAME:-} != feature/godot-p8-perf-cave && ${GITHUB_REF_NAME:-} != feature/godot-p8-perf-cave-r ]]; then
   "$GODOT_EDITOR" --headless --path "$project" --editor --import 2>&1 | tee "$log"
   exit 0
 fi

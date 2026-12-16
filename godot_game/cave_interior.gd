@@ -188,6 +188,14 @@ class GroundChunks:
 				if not part.valid:
 					valid=false
 					return
+		# Retain the original continuous dark field. Separate dark tile
+		# rectangles introduced one-LSB raster differences at some scroll
+		# offsets. Only the detailed geometry needs spatial batching.
+		var backing:=Node2D.new()
+		backing.show_behind_parent=true
+		backing.draw.connect(func(): backing.draw_rect(Rect2(BOUNDS.position-ORIGIN,BOUNDS.size),Color("#151d1d")))
+		parent.add_child(backing)
+		layers.append(backing)
 		for group in [tiles,flecks]:
 			for part in group.values():
 				var layer:=Node2D.new()
@@ -347,8 +355,6 @@ func _paint_tiles(painter,random: RandomNumberGenerator) -> void:
 			var edge := false
 			for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 				if walkable_cell(cell+offset): edge = true
-			if not edge and painter is GroundChunks:
-				painter.draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#151d1d"))
 			if edge:
 				painter.draw_rect(Rect2(p,Vector2(TILE,TILE)),Color("#343f3b"))
 				var cut := random.randi_range(3,8)

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview,[switch]$Art04Review,[switch]$CaveReview)
+param([Parameter(Mandatory=$true)][string]$Godot,[Parameter(Mandatory=$true)][string]$OutputDir,[switch]$PlayerReview,[switch]$ArtReview,[switch]$SliceReview,[switch]$P8RReview,[switch]$Art01WaterReview,[switch]$Art02NatureReview,[switch]$Art03TerrainReview,[switch]$WorldAuthoringReview,[switch]$Art04Review,[switch]$CaveReview,[switch]$CaveRepairReview)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source=Join-Path $repo 'godot_game'
@@ -14,6 +14,12 @@ if ($CaveReview) {
   $namespace='CarlosRPG-P8-Perf-Cave'
   $exeName='Carlos-RPG-P8-Cave.exe'
   $guideName='docs/P8_PERF_CAVE_AR.md'
+}
+if ($CaveRepairReview) {
+  if (-not $CaveReview) { throw 'Cave repair requires CaveReview' }
+  $namespace='CarlosRPG-P8-Perf-Cave-R'
+  $exeName='Carlos-RPG-P8-Cave-R.exe'
+  $guideName='docs/P8_PERF_CAVE_R_AR.md'
 }
 $out=[IO.Path]::GetFullPath($OutputDir)
 $proof=Join-Path $out 'proof'
@@ -50,7 +56,8 @@ function Run-Exe([string]$Tag,[string[]]$Arguments,[string]$LogName,[string]$Mar
     $Arguments=@('--log-file',('"{0}"' -f $log))+$Arguments
   }
   $p=Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $package -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden -PassThru
-  if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Export $Tag timed out" }
+  $timeout=if ($Tag -eq 'visual-matrix') { 420000 } else { 120000 }
+  if (-not $p.WaitForExit($timeout)) { $p.Kill(); throw "Export $Tag timed out" }
   if ($LogName -and (Test-Path -LiteralPath $log)) { Copy-Item -LiteralPath $log -Destination (Join-Path $proof ($Tag+'.log')) }
   if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) {
     foreach ($f in @($log,$stdout,$stderr)) { if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f | Select-Object -Last 100 | Write-Host } }
@@ -108,6 +115,7 @@ try {
   if ($WorldAuthoringReview -or $Art04Review) { $foreign+='CarlosRPG-ART03-Terrain-Review' }
   if ($Art04Review) { $foreign+='CarlosRPG-P8-World-Authoring' }
   if ($CaveReview) { $foreign+='CarlosRPG-ART04-Review' }
+  if ($CaveRepairReview) { $foreign+='CarlosRPG-P8-Perf-Cave' }
   $sentinels=@('saves/world.carlos','saves/world.backup.carlos','controller.cfg')
   $hashes=@{}
   foreach ($name in $foreign) {
@@ -133,7 +141,8 @@ try {
     $autoload = "`n[autoload]`n" + 'CaveMeasurement="*res://p8_cave_probe.gd"' + "`n"
     [IO.File]::AppendAllText($settings,$autoload,[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'p8_cave_probe.gd') -Destination $stage
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Measure-Cave.cmd') -Destination $package
+    $measure=if ($CaveRepairReview) { 'Measure-Cave-R.cmd' } else { 'Measure-Cave.cmd' }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $measure) -Destination $package
   }
   Run-Editor 'import' @('--headless','--path',$stage,'--editor','--import') '' 0
   $lab=Join-Path $stage 'verify_p7a_profiles.gd'
@@ -176,6 +185,13 @@ try {
       foreach ($image in @('entry-reference.png','entry-paired.png')) {
         if (-not (Test-Path -LiteralPath (Join-Path $proof $image))) { throw "Missing $image" }
       }
+      if ($CaveRepairReview) {
+        $env:P8_OUTPUT=Join-Path $proof 'visual-matrix'
+        Run-Exe 'visual-matrix' @('--windowed','--rendering-method','gl_compatibility','--rendering-driver','opengl3_angle','--resolution','1366x768','--disable-vsync','--audio-driver','Dummy','--','--measure-cave','--visual-matrix') '' '' 0
+        $matrix=Get-Content -Raw (Join-Path $env:P8_OUTPUT 'cave.json') | ConvertFrom-Json
+        if ($matrix.visual_status -ne 'PASS' -or $matrix.comparisons.Count -ne 27 -or $matrix.diagnostic_comparisons.Count -ne 24 -or $matrix.errors.Count -ne 0 -or @($matrix.comparisons | Where-Object { -not $_.identical -or -not $_.required }).Count -ne 0) { throw 'Windows ANGLE visual matrix failed' }
+        if (-not (Select-String -LiteralPath (Join-Path $proof 'visual-matrix.log') -Pattern 'ANGLE' -Quiet)) { throw 'ANGLE renderer not proven' }
+      }
     } finally { Remove-Item Env:P8_OUTPUT -ErrorAction SilentlyContinue }
   }
   # Remove only synthetic review logs so the normal executable must create a new one.
@@ -195,6 +211,7 @@ try {
   if ($CaveReview) {
     $build['review_only_autoload']='CaveMeasurement'
     $build['paired_render_smoke']='PASS'
+    if ($CaveRepairReview) { $build['windows_angle_visual_matrix']=27 }
   }
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $package 'BUILD.json') -Encoding utf8
   $build | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $proof 'BUILD.json') -Encoding utf8

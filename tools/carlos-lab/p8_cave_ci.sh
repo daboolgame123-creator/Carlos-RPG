@@ -4,9 +4,12 @@ proof="$PWD/p8-evidence/cave-perf"
 base=9b989b749893b63633af5cce8f923d55bd8aea7c
 test "$(git rev-parse HEAD:godot_game/world/owner/forest_bridge_east.tscn)" = 9a2a0dbce8e0cc962268d6a82b75237479230c64
 mkdir -p "$proof"
-for side in before after; do
+sides=(before after)
+if [[ ${GITHUB_REF_NAME:-} == feature/godot-p8-perf-cave-r ]]; then sides=(before previous after); fi
+for side in "${sides[@]}"; do
   ref=$base
   if [[ $side == after ]]; then ref=HEAD; fi
+  if [[ $side == previous ]]; then ref=e30c19547d86d6e6fd59a6cbacce39f9d8592295; fi
   project="$RUNNER_TEMP/cave-$side"
   mkdir -p "$project" "$proof/$side"
   git archive "$ref" godot_game | tar -x -C "$project"
@@ -17,6 +20,28 @@ for side in before after; do
   grep -Fx 'P8_DONE []' "$proof/$side/render.log"
   if grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$proof/$side/"*.log; then exit 1; fi
 done
+if [[ ${GITHUB_REF_NAME:-} == feature/godot-p8-perf-cave-r ]]; then
+  mkdir -p "$proof/matrix" "$proof/negative"
+  P8_OUTPUT="$proof/matrix" xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --resolution 1366x768 --audio-driver Dummy --disable-vsync --path "$project/godot_game" --quit-after 6000 --script res://p8_cave_runner.gd -- --measure-cave --visual-matrix 2>&1 | tee "$proof/matrix/render.log"
+  python - "$proof/matrix/cave.json" <<'PYCODE'
+import json,sys
+r=json.load(open(sys.argv[1]))
+assert r['visual_status']=='PASS' and not r['errors'],r
+assert len(r['comparisons'])==27 and len(r['diagnostic_comparisons'])==24,r
+assert all(x['required'] and x['identical'] and x['status']=='PASS' for x in r['comparisons']),r
+assert len({x['window'] for x in r['comparisons']})==3,r
+PYCODE
+  status=0
+  P8_OUTPUT="$proof/negative" xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --resolution 1366x768 --audio-driver Dummy --disable-vsync --path "$project/godot_game" --quit-after 600 --script res://p8_cave_runner.gd -- --measure-cave --negative-visual-control >"$proof/negative/render.log" 2>&1 || status=$?
+  test "$status" = 1
+  grep -F 'P8_VISUAL_FAIL negative-control' "$proof/negative/render.log"
+  python - "$proof/negative/cave.json" <<'PYCODE'
+import json,sys
+r=json.load(open(sys.argv[1]))
+assert r['visual_status']=='FAIL' and r['errors']==['visual mismatch: negative-control'],r
+assert len(r['comparisons'])==1 and r['comparisons'][0]['pixels_changed']==1 and not r['comparisons'][0]['identical'],r
+PYCODE
+fi
 xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT_EDITOR" --windowed --disable-vsync --audio-driver Dummy --path "$project/godot_game" --quit-after 2000 --script res://profile_cave_render.gd -- "--output=$proof/parity" 2>&1 | tee "$proof/parity.log"
 grep -E '^CARLOS_CAVE_RENDER_PROFILE .*"errors":\[\]' "$proof/parity.log"
 for key in secret complete treasure; do
