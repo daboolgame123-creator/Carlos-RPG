@@ -1,0 +1,10 @@
+; Standalone technical spike; never uses Carlos RPG user data.
+config_version=5
+[application]
+config/name="Carlos P9 Elevation Spike"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Carlos-P9-Elevation-Spike"
+[physics]
+common/physics_ticks_per_second=60
+[rendering]
+renderer/rendering_method="gl_compatibility"

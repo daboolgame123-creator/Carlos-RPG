@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS: lower actor blocked by lower terrain
+PASS: lower actor stays before wall
+PASS: upper actor blocked by upper terrain
+PASS: lower actor passes under upper wall
+PASS: upper actor passes above lower wall
+PASS: lower passage travels full distance
+PASS: upper passage travels full distance
+PASS: lower ray selects lower target
+PASS: upper ray selects upper target
+PASS: upper ray respects upper wall
+PASS: lower ray ignores upper obstruction
+PASS: lower ray respects lower wall
+PASS: upper ray ignores lower wall
+PASS: ascending gate updates level
+PASS: ascending updates collision filter
+PASS: descending gate restores level
+PASS: descending restores collision filter
+PASS: side crossing is not a ramp
+PASS: diagonal crossing samples actual gate intersection
+PASS: stopped before gate leaves level unchanged
+PASS: standing on gate does not oscillate
+PASS: exact arrival transitions once
+PASS: reversing at gate returns to low
+PASS: JSON round trip preserves logical floor
+P9-ELEVATION-00: 24/24 checks passed
