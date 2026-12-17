@@ -6,15 +6,17 @@ extends Node2D
 
 func _ready() -> void:
 	if drive != null:
-		var loop := drive.stream.duplicate() as AudioStreamWAV
-		loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		loop.loop_end = int(loop.get_length() * loop.mix_rate)
-		drive.stream = loop
 		drive.tree_exiting.connect(drive.stop)
-		drive.play()
 
-func present(daylight: Color, delta: float) -> void:
+func present(observer: Vector2, daylight: Color, delta: float) -> void:
 	window.visible = daylight.r < 0.80
 	window.modulate.a = (1.0 - smoothstep(0.49, 0.80, daylight.r)) * 0.88
 	if wheel != null:
 		wheel.rotation = fposmod(wheel.rotation + delta * 1.18, TAU)
+	if drive != null:
+		var distance := observer.distance_to(drive.global_position)
+		# At the audible limit, retain one playback while the listener crosses the edge.
+		if drive.playing and distance > drive.max_distance + 16.0:
+			drive.stop()
+		elif not drive.playing and distance < drive.max_distance:
+			drive.play()

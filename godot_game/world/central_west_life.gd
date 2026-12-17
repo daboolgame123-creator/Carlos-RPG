@@ -76,7 +76,7 @@ func present(observer: Vector2, daylight: Color, delta: float) -> void:
 	for water in waters:
 		water.advance(observer, daylight, delta)
 	for building in buildings:
-		building.present(daylight, delta)
+		building.present(observer, daylight, delta)
 
 func set_quality(tier: int) -> void:
 	for water in waters:

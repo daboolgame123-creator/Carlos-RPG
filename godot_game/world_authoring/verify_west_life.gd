@@ -45,6 +45,8 @@ func run() -> void:
 			mill = building
 	var wheel := mill.get_node("Wheel") as Sprite2D
 	var sound := mill.get_node("Drive") as AudioStreamPlayer2D
+	check(not sound.playing, "preloading West does not start an inaudible loop")
+	life.present(game.player.position, Color.WHITE, 0.1)
 	check(sound.playing and sound.max_distance == 150.0 and sound.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "local audio plays on a loop")
 	for tier in 3:
 		game._set_slice_quality(tier)
@@ -56,6 +58,8 @@ func run() -> void:
 	check(not mill.get_node("Window").visible, "window does not glow during daytime")
 	life.present(game.player.position, Color(0.49, 0.56, 0.78), 0.25)
 	check(mill.get_node("Window").visible, "night lights the mill window")
+	life.present(Vector2(-70, 300), Color.WHITE, 0.1)
+	check(not sound.playing, "walking beyond the audible range stops playback")
 	var actors_at_start: int = game._actors.get_child_count()
 	var operator: Node = life.residents[0]
 	var morning: Node = life.residents[1]
@@ -100,7 +104,13 @@ func path_length(path: PackedVector2Array) -> float:
 	return length
 
 func finish(game: Node) -> void:
-	game.stream.update_position(Vector2(790, 306))
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		game.stream.update_position(Vector2(790, 306))
+		if game.stream._requested.is_empty():
+			break
+		await process_frame
+	check(game.stream._requested.is_empty(), "background region loads finish before test shutdown")
 	game.free()
 	await process_frame
 	print("CARLOS_P9_WEST_LIFE ", JSON.stringify({"checks": checks, "errors": errors, "metrics": metrics}))
