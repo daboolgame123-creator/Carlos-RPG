@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          fetch-depth: 0  # Read the approved reference scene independently of future owner edits.
       - name: Set up Godot 4.7.2
         shell: bash
         run: |
@@ -60,6 +61,53 @@ jobs:
               result = json.loads((Path("p9-evidence") / path).read_text())
               assert result["checks"] > 0 and result["errors"] == [], result
           PY
+      - name: Reference layout and editable Props cases in a staged copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/p9-west-authoring"
+          proof="$PWD/p9-evidence/authoring"
+          scene=godot_game/world/owner/central_west_meadows.tscn
+          mkdir -p "$stage" "$proof"
+          cp -a godot_game "$stage/"
+          git show "b8f388109023acd6a4a5c7209498d4574532e92d:$scene" > "$stage/$scene"
+          export CARLOS_P9_WEST_TEST=1 XDG_DATA_HOME="$stage/fixtures-data"
+          "$GODOT_EDITOR" --headless --path "$stage/godot_game" --script "$PWD/tools/carlos-lab/make_p9_west_authoring_fixtures.gd" -- "$stage/fixtures" 2>&1 | tee "$proof/fixtures.log"
+          for name in reference added edited outside prop-overlap terrain-overlap blocked-road; do
+            flags=()
+            if [[ "$name" == reference ]]; then
+              flags+=(--reference-layout)
+            else
+              cp "$stage/fixtures/$name.tscn" "$stage/$scene"
+            fi
+            export XDG_DATA_HOME="$stage/$name-data"
+            status=0
+            "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 22000 --path "$stage/godot_game" --script res://world_authoring/verify_central_west.gd -- "--output=$proof/$name" "${flags[@]}" > "$proof/$name.log" 2>&1 || status=$?
+            cat "$proof/$name.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "$proof/$name.log"
+            case "$name" in
+              reference|added|edited) test "$status" = 0 ;;
+              *) test "$status" = 1 ;;
+            esac
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("p9-evidence/authoring")
+          for name, count in (("reference", 9), ("added", 11), ("edited", 8)):
+              result = json.loads((root / name / "result.json").read_text())
+              assert not result["errors"] and result["metrics"]["authored_props"] == count, result
+              assert result["metrics"]["movement_frames"]["horse"] > 0, result
+          for name, expected in (
+              ("outside", "BeyondTheLine"),
+              ("prop-overlap", "prop footprint overlaps terrain or another prop: FirstRock"),
+              ("terrain-overlap", "prop footprint overlaps terrain or another prop: InTheRiver"),
+              ("blocked-road", "main road lacks horse clearance"),
+          ):
+              result = json.loads((root / name / "result.json").read_text())
+              assert any(expected in issue for issue in result["errors"]), result
+          PY
+          git diff --exit-code -- godot_game/world/owner
       - name: Render the west seam in all three graphics tiers
         shell: bash
         run: |

@@ -2,6 +2,7 @@ extends SceneTree
 
 const Game := preload("res://game.tscn")
 const Preview := preload("res://world_authoring/central_west_test.tscn")
+const AuthoredPatch := preload("res://world_authoring/authored_patch.gd")
 const Routes := preload("res://horse_routes.gd")
 const Store := preload("res://save_store.gd")
 const Quality := preload("res://presentation/p8d_slice_quality.gd")
@@ -14,6 +15,7 @@ var issues: Array[String] = []
 var metrics := {}
 var output := ""
 var render := false
+var reference_layout := false
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -38,6 +40,7 @@ func world(state := {}) -> Node:
 func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--render": render = true
+		elif arg == "--reference-layout": reference_layout = true
 		elif arg.begins_with("--output="): output = arg.trim_prefix("--output=")
 	if output.is_empty() or not output.is_absolute_path() or OS.get_environment("CARLOS_P9_WEST_TEST") != "1":
 		quit(2)
@@ -45,6 +48,15 @@ func _run() -> void:
 	if DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(2)
 		return
+	var definition: Resource = load("res://regions/central_west.tres")
+	var authored := definition.authored_scene.instantiate() as AuthoredPatch
+	if not check(authored.is_valid(), "invalid Props: %s" % "; ".join(authored._get_configuration_warnings())):
+		authored.free()
+		finish()
+		return
+	if reference_layout:
+		verify_reference_layout(authored)
+
 	var g := world()
 	var defs: Array = g.stream.definitions
 	check(defs.size() == 6 and defs[0].id == &"oak" and defs[-1].id == Region, "kept the five regions and registered west")
@@ -56,28 +68,25 @@ func _run() -> void:
 	check(seam_pixels_match(), "all 576 texture-edge rows join Oak on both sides")
 	if not g._authored_patches.has(Region):
 		check(false, "western authored props mounted")
+		authored.free()
 		finish()
 		return
 	var scene: Node2D = g._authored_patches[Region]
 	check(scene.position == Vector2(-960, 0), "owner props use the region transform")
 	check(not scene.get_node("EditorReference").visible, "editor reference hidden live")
-	var west_position: Vector2 = scene.get_node("Props/FieldFence/Solid/Footprint").global_position
-	var authored: Node2D = defs[-1].authored_scene.instantiate()
-	var moveable: Node2D = authored.get_node("Props/FieldFence")
-	var original := moveable.position
-	moveable.position.x = -3
-	check(not authored.is_valid() and str(authored._get_configuration_warnings()).contains("FieldFence"), "moving a template outside warns by name")
-	moveable.position = original
-	check(authored.is_valid() and authored.footprints().size() == 9, "all supplied template footprints valid")
+	await physics_frame
+	await physics_frame
+	verify_authored_props(authored, scene)
 	authored.free()
-	await physics_frame
-	await physics_frame
-	for point: Vector2 in [west_position, Vector2(-520, 430), Vector2(-775, 144), Vector2(-958, 300)]:
+	for point: Vector2 in [Vector2(-520, 430), Vector2(-775, 144), Vector2(-958, 300)]:
 		var pose: Transform2D = g.player.global_transform
 		pose.origin = point - Vector2(0, 30)
 		var hit: bool = g.player.test_move(pose, Vector2(0, 30))
 		check(hit and not Routes.segment_clear(point, point, 0.0), "physics and offline collisions agree at %s" % point)
 	check(Routes.inside(West) and not Routes.inside(Vector2(-961, 306)), "outside western boundary is rejected")
+	var main_road: PackedVector2Array = definition.roads[0]
+	for i in range(1, main_road.size()):
+		check(Routes.segment_clear(main_road[i - 1], main_road[i], 10.0), "main road lacks horse clearance on leg %d" % i)
 	for pair in [[Oak, West], [West, Oak], [Vector2(-900, 322), Oak]]:
 		var route := Routes.new().path(pair[0], pair[1])
 		check(route.size() >= 2 and route[0] == pair[0] and route[-1] == pair[1], "connected route %s" % [pair])
@@ -153,6 +162,64 @@ func _run() -> void:
 		await capture(g)
 	g.free()
 	finish()
+
+func verify_reference_layout(authored: AuthoredPatch) -> void:
+	var fence := authored.get_node_or_null("Props/FieldFence") as Node2D
+	check(authored.footprints().size() == 9, "reference layout retains its nine footprints")
+	if not check(fence != null and fence.position == Vector2(710, 253), "reference fence retains its approved placement"):
+		return
+	var original := fence.position
+	fence.position.x = -3
+	check(not authored.is_valid() and str(authored._get_configuration_warnings()).contains("FieldFence"),
+		"reference fence outside the boundary warns by name")
+	fence.position = original
+	check(authored.is_valid(), "reference fence is accepted again after restoring its placement")
+
+func verify_authored_props(authored: AuthoredPatch, live: Node2D) -> void:
+	var props := authored.get_node("Props").get_children()
+	var live_props := live.get_node("Props")
+	var footprints := authored.footprints()
+	metrics["authored_props"] = props.size()
+	if not check(footprints.size() == props.size() and live_props.get_child_count() == props.size(),
+			"each current template has one boundary-checked footprint and one live instance"):
+		return
+	for i in props.size():
+		var source := props[i] as Node2D
+		var instance := live_props.get_node_or_null(NodePath(str(source.name))) as Node2D
+		if not check(instance != null, "mounts current prop %s" % source.name):
+			continue
+		var shape := instance.get_node_or_null("Solid/Footprint") as CollisionShape2D
+		var local_shape := source.get_node("Solid/Footprint") as CollisionShape2D
+		var expected_transform := live.global_transform * source.transform * (local_shape.get_parent() as Node2D).transform * local_shape.transform
+		if not check(shape != null and shape.global_transform.is_equal_approx(expected_transform)
+				and shape.shape.get_rect() == local_shape.shape.get_rect(), "live footprint matches %s" % source.name):
+			continue
+		var polygon: PackedVector2Array = live.global_transform * footprints[i]
+		var center: Vector2 = (polygon[0] + polygon[2]) * 0.5
+		var query := PhysicsPointQueryParameters2D.new()
+		query.position = center
+		query.collision_mask = 1
+		var hits := live.get_world_2d().direct_space_state.intersect_point(query)
+		check(hits.any(func(hit: Dictionary) -> bool: return hit.collider == shape.get_parent())
+			and Routes._authored_obstacles.has(polygon) and not Routes.segment_clear(center, center, 0.0),
+			"physics and offline navigation agree for %s" % source.name)
+		check(not overlaps_another_obstacle(polygon), "prop footprint overlaps terrain or another prop: %s" % source.name)
+
+func overlaps_another_obstacle(polygon: PackedVector2Array) -> bool:
+	var bounds := Rect2(polygon[0], Vector2.ZERO)
+	for point in polygon:
+		bounds = bounds.expand(point)
+	var own_seen := false
+	for obstacle in Routes._obstacles:
+		if not bounds.intersects(obstacle.rect):
+			continue
+		if not own_seen and obstacle.polygon == polygon:
+			own_seen = true
+			continue
+		# Polygon intersection tests the full footprint, including corners missed by center probes.
+		if not Geometry2D.intersect_polygons(polygon, obstacle.polygon).is_empty():
+			return true
+	return false
 
 func seam_pixels_match() -> bool:
 	var west := Image.new()
