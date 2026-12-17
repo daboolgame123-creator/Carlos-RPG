@@ -1,0 +1,81 @@
+name: Carlos - P9 elevation lab
+
+on:
+  push:
+    branches: [experiment/godot-p9-elevation-01]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-elevation:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install and import using Godot 4.7.2
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $editorDir = Join-Path $env:RUNNER_TEMP 'godot'
+          $evidence = New-Item -ItemType Directory -Path (Join-Path $PWD 'p9-evidence')
+          curl.exe --fail --silent --show-error --location --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Godot download failed' }
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne '731980F9608D61333E5BAF54A2EF17210ACC7A538446C0CB9969F002ACA1E953') {
+            throw 'Godot archive SHA-256 mismatch'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $editorDir
+          $editor = (Get-ChildItem -LiteralPath $editorDir -Filter '*console.exe').FullName
+          "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
+          git rev-parse HEAD | Set-Content (Join-Path $evidence 'sha.txt')
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'p9-import'
+          $env:LOCALAPPDATA = $env:APPDATA
+          & $editor --version | Tee-Object (Join-Path $evidence 'version.txt')
+          & $editor --headless --audio-driver Dummy --path godot_game --editor --import 2>&1 | Tee-Object (Join-Path $evidence 'import.log')
+          if ($LASTEXITCODE -ne 0 -or (Select-String -Path (Join-Path $evidence 'import.log') -Pattern 'SCRIPT ERROR|Parse Error')) {
+            throw 'Godot import failed'
+          }
+      - name: Elevation and existing Windows regressions
+        shell: pwsh
+        run: |
+          function Invoke-Check($name, $script, $marker, $checks = 0) {
+            $data = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "p9-$name")
+            $env:APPDATA = $data.FullName
+            $env:LOCALAPPDATA = $data.FullName
+            $log = Join-Path $PWD "p9-evidence/$name.log"
+            & $env:GODOT_EDITOR --headless --audio-driver Dummy --fixed-fps 60 --quit-after 22000 --path godot_game --script $script -- "--output=$($data.FullName)" 2>&1 | Out-File $log
+            $code = $LASTEXITCODE
+            $lines = Get-Content -LiteralPath $log
+            $passed = $lines | Where-Object { $_.StartsWith($marker) } | Select-Object -Last 1
+            $errors = $lines | Select-String -Pattern 'SCRIPT ERROR|^FATAL:|Parse Error'
+            if ($code -ne 0 -or $errors -or -not $passed) {
+              Get-Content -LiteralPath $log -Tail 100
+              throw "$name failed on $env:GITHUB_SHA"
+            }
+            if ($checks -gt 0) {
+              $summary = $passed.Substring($marker.Length) | ConvertFrom-Json
+              if ($summary.errors.Count -ne 0 -or $summary.checks -lt $checks) { throw $passed }
+              Write-Host "$name passed $($summary.checks) checks"
+            } else {
+              Write-Host $passed
+            }
+          }
+          Invoke-Check elevation 'res://labs/elevation/verify_elevation.gd' 'CARLOS_P9_ELEVATION PASS '
+          Invoke-Check movement (Join-Path $PWD 'tools/carlos-lab/verify_p5a_movement.gd') 'CARLOS_P5A_BASELINE ' 196
+          Invoke-Check dodge 'res://verify_player_dodge.gd' 'CARLOS_PLAYER_DODGE ' 91
+          Invoke-Check sword 'res://verify_sword_combo_live.gd' 'CARLOS_SWORD_COMBO_LIVE ' 48
+          $env:CARLOS_P9_WEST_TEST = '1'
+          Invoke-Check west 'res://world_authoring/verify_central_west.gd' 'CARLOS_P9_WEST ' 190
+          Invoke-Check cave 'res://verify_cave_playthrough.gd' 'CARLOS_CAVE_PLAYTHROUGH ' 50
+          $env:CARLOS_P7A_TEST = '1'
+          $env:CARLOS_LEGACY_TIMER_TEST = '1'
+          Invoke-Check saves 'res://verify_saves.gd' 'CARLOS_SAVES PASS'
+          Invoke-Check legacy-save 'res://verify_guild_saves.gd' 'CARLOS_GUILD_SAVES PASS'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: p9-elevation-windows-evidence
+          path: p9-evidence/

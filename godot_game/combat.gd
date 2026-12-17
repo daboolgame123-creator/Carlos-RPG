@@ -211,6 +211,9 @@ func current_hour() -> float:
 static func same_space(a: Vector2, b: Vector2) -> bool:
 	return Cave.contains(a) == Cave.contains(b)
 
+func _can_contact_player(actor: MonsterActor) -> bool:
+	return same_space(player.global_position, actor.global_position)
+
 func weapon_profile(id: StringName) -> Dictionary:
 	if progression != null:
 		return progression.weapon_profile(id)
@@ -2260,7 +2263,7 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 
 
 func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bool:
-	if not same_space(player.global_position,actor.global_position): return false
+	if not _can_contact_player(actor): return false
 	threat.cooldown = profile.cooldown
 	actor.strike()
 	if threat.kind == &"archer":
@@ -2271,7 +2274,7 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 			if charged: hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
 		return false
 	var offset := player.global_position - actor.global_position
-	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
+	var connected: bool = offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
 	if connected and not _blocked(actor.global_position, player.global_position):
 		receive_player_hit(profile.damage,-offset,profile.cone<0.0,true,0,
@@ -2444,9 +2447,16 @@ func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false,third:=fals
 	arrow.range_left=profile.range
 	add_child(arrow)
 	arrow.global_position=player.global_position+AIM_OFFSET
+	_configure_arrow(arrow)
 	arrow.reset_physics_interpolation()
 	_shots.append(arrow)
 	hit_audio.trigger(CombatAudio.BOW_THIRD_RELEASE if third else CombatAudio.ARCHER_RELEASE)
+
+# Take the eligible contact set before pushing anyone. Each target is
+# damaged once by the existing progression/armor path; no wall bonus.
+func _configure_arrow(_arrow: Projectile) -> void:
+	pass
+
 
 # Take the eligible contact set before pushing anyone. Each target is
 # damaged once by the existing progression/armor path; no wall bonus.
@@ -2455,7 +2465,7 @@ func _resolve_sword_sweep(aim: Vector2,profile: Dictionary) -> void:
 	var origin:=player.global_position
 	for threat in all_threats():
 		var actor: MonsterActor=threat.actor
-		if not is_instance_valid(actor) or actor.hp<=0 or not same_space(origin,actor.global_position): continue
+		if not is_instance_valid(actor) or actor.hp<=0 or not _can_contact_player(actor): continue
 		if SwordSweep.contains(actor.global_position-origin,aim,profile.range) and not _blocked(origin,actor.global_position):
 			targets.append(threat)
 	for threat in targets:
@@ -2521,7 +2531,7 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
 		var offset := actor.global_position - player.global_position
-		if not same_space(actor.global_position,player.global_position): continue
+		if not _can_contact_player(actor): continue
 		if offset.length_squared() > weapon.range * weapon.range or aim.dot(offset.normalized()) < weapon.cone:
 			continue
 		if not _blocked(player.global_position, actor.global_position):

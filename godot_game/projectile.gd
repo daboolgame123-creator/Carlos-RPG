@@ -9,6 +9,7 @@ var speed := NORMAL_SPEED
 var range_left := 254.0
 var damage := 2
 var finished := false
+var query_mask := COLLISION_MASK
 # Only version-6 focused shots use this optional disk state. Ordinary and
 # legacy focused shots retain their six-field snapshot and first-hit stop.
 var piercing:=false
@@ -24,7 +25,7 @@ func advance(delta: float) -> Node2D:
 		finished = true
 		return null
 	var target := global_position + direction * step
-	var ray := PhysicsRayQueryParameters2D.create(global_position, target, COLLISION_MASK)
+	var ray := PhysicsRayQueryParameters2D.create(global_position, target, query_mask)
 	ray.hit_from_inside = true
 	ray.collide_with_areas = true
 	var contact := get_world_2d().direct_space_state.intersect_ray(ray)
@@ -50,7 +51,7 @@ func advance_piercing(distance: float,excluded: Array[RID]) -> Node2D:
 		return null
 	var origin:=global_position
 	var target:=origin+direction*step
-	var ray:=PhysicsRayQueryParameters2D.create(origin,target,COLLISION_MASK,excluded)
+	var ray:=PhysicsRayQueryParameters2D.create(origin,target,query_mask,excluded)
 	ray.hit_from_inside=true
 	ray.collide_with_areas=true
 	var contact:=get_world_2d().direct_space_state.intersect_ray(ray)
