@@ -1,0 +1,381 @@
+{
+  "journey": {
+    "checks": 140,
+    "errors": [],
+    "godot": "4.7.2-stable (official)",
+    "method": "fresh production menu, real fixed-step keyboard/cursor and loaded physics, no save fixture, resets, position or inventory injection",
+    "metrics": {
+      "attacks": 22,
+      "damage_dealt": 26,
+      "damage_taken": 11,
+      "earnings": {
+        "boss": 145,
+        "encounters": {
+          "bear_ruins": 80,
+          "cave_archer": 50,
+          "cave_guardian": 145,
+          "goblin_cave": 55,
+          "wolf_hollow": 45
+        },
+        "ordinary": 230
+      },
+      "essence": {
+        "earned_and_recovered": 375,
+        "minimum_health_before_defeat": 1
+      },
+      "fights": [
+        {
+          "attacks": 1,
+          "damage_dealt": 2,
+          "damage_taken": 0,
+          "end_hp": 8,
+          "end_stamina": 92.0,
+          "enemy": "goblin_cave",
+          "focus_started": false,
+          "hit_events": [
+            {
+              "damage": 2,
+              "hp_after": 0,
+              "sword_move": 1
+            }
+          ],
+          "landed_hits": 1,
+          "min_hp": 8,
+          "min_stamina": 92.0,
+          "normal_profile_damage": 2,
+          "normal_profile_period": 0.32,
+          "player_local": [
+            480.0,
+            370.7890625
+          ],
+          "remaining_enemy_hp": 0,
+          "seconds": 0.0833333333333333,
+          "start_enemy_hp": 2,
+          "start_hp": 8,
+          "start_stamina": 100.0,
+          "warning_modes": [],
+          "warnings": 1,
+          "weapon": "starter_sword"
+        },
+        {
+          "attacks": 3,
+          "damage_dealt": 6,
+          "damage_taken": 1,
+          "end_hp": 7,
+          "end_stamina": 73.5999999999999,
+          "enemy": "cave_archer",
+          "focus_started": false,
+          "hit_events": [
+            {
+              "damage": 2,
+              "hp_after": 4,
+              "sword_move": 1
+            },
+            {
+              "damage": 2,
+              "hp_after": 2,
+              "sword_move": 2
+            },
+            {
+              "damage": 2,
+              "hp_after": 0,
+              "sword_move": 3
+            }
+          ],
+          "landed_hits": 3,
+          "min_hp": 7,
+          "min_stamina": 73.5999999999999,
+          "normal_profile_damage": 2,
+          "normal_profile_period": 0.32,
+          "player_local": [
+            844.87890625,
+            375.47216796875
+          ],
+          "remaining_enemy_hp": 0,
+          "seconds": 1.13333333333333,
+          "start_enemy_hp": 6,
+          "start_hp": 8,
+          "start_stamina": 100.0,
+          "warning_modes": [],
+          "warnings": 1,
+          "weapon": "starter_sword"
+        },
+        {
+          "attacks": 6,
+          "damage_dealt": 18,
+          "damage_taken": 0,
+          "end_hp": 6,
+          "end_stamina": 46.7999999999997,
+          "enemy": "cave_guardian",
+          "focus_started": false,
+          "hit_events": [
+            {
+              "damage": 3,
+              "hp_after": 15,
+              "sword_move": 1
+            },
+            {
+              "damage": 3,
+              "hp_after": 12,
+              "sword_move": 2
+            },
+            {
+              "damage": 4,
+              "hp_after": 8,
+              "sword_move": 3
+            },
+            {
+              "damage": 3,
+              "hp_after": 5,
+              "sword_move": 1
+            },
+            {
+              "damage": 3,
+              "hp_after": 2,
+              "sword_move": 2
+            },
+            {
+              "damage": 2,
+              "hp_after": 0,
+              "sword_move": 3
+            }
+          ],
+          "landed_hits": 6,
+          "min_hp": 6,
+          "min_stamina": 46.7999999999997,
+          "normal_profile_damage": 3,
+          "normal_profile_period": 0.4,
+          "player_local": [
+            237.6513671875,
+            167.611328125
+          ],
+          "remaining_enemy_hp": 0,
+          "seconds": 3.2,
+          "start_enemy_hp": 18,
+          "start_hp": 6,
+          "start_stamina": 100.0,
+          "warning_modes": [
+            4.0
+          ],
+          "warnings": 1,
+          "weapon": "wayfarer_blade"
+        }
+      ],
+      "first_affordable": {
+        "seconds": 20.2333333333333,
+        "souls": 80
+      },
+      "frames": 8835,
+      "landed_hits": 10,
+      "min_hp": 1,
+      "progression": {
+        "cost": 80,
+        "legacy_xp": 0,
+        "level": 2,
+        "remaining": 295,
+        "seconds_to_first_purchase": 147.25,
+        "souls_before": 375
+      },
+      "quiet_in_journal": true,
+      "ruins_bear": {
+        "tells": 2,
+        "ticks": 209,
+        "xp": 0
+      },
+      "shortcut_landed": [
+        1876.13659667969,
+        928.587097167969
+      ],
+      "spark": {
+        "burn": true,
+        "burn_damage": 2,
+        "clear_at_input": true,
+        "direct_damage": 3,
+        "mana_charged": 24.0,
+        "target_gap": 147.8212890625
+      },
+      "special": {
+        "earned": 100,
+        "remaining": 0
+      }
+    }
+  },
+  "focused": {
+    "checks": 37,
+    "errors": [],
+    "metrics": {
+      "attributes": {
+        "mana": 112.0,
+        "stamina": 105.0,
+        "strength_opening_damage": 3,
+        "vitality": 10,
+        "walk": 111.0
+      },
+      "repeat": {
+        "renewal_real_seconds_at_1x": 480.0,
+        "rewards": [
+          30,
+          30,
+          30
+        ],
+        "scope": "waiting between eligible respawns; movement and combat time excluded",
+        "world_hours": 24.0000000000009
+      }
+    }
+  },
+  "visual": {
+    "checks": 7,
+    "errors": [],
+    "metrics": {}
+  },
+  "performance_baseline": {
+    "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+    "display": "Windows",
+    "errors": [],
+    "frames_total": 420,
+    "samples": [
+      {
+        "draw_calls_p50": 89.0,
+        "frames": 60,
+        "p50_ms": 18.329,
+        "p95_ms": 24.352,
+        "quality": 2,
+        "scene": "village_live",
+        "worst_ms": 26.948
+      },
+      {
+        "draw_calls_p50": 102.0,
+        "frames": 60,
+        "p50_ms": 13.902,
+        "p95_ms": 15.345,
+        "quality": 2,
+        "scene": "bridge_night_matched",
+        "worst_ms": 16.556
+      },
+      {
+        "draw_calls_p50": 102.0,
+        "frames": 60,
+        "p50_ms": 15.03,
+        "p95_ms": 18.112,
+        "quality": 1,
+        "scene": "bridge_night_matched",
+        "worst_ms": 18.522
+      },
+      {
+        "draw_calls_p50": 101.0,
+        "frames": 60,
+        "p50_ms": 13.357,
+        "p95_ms": 15.089,
+        "quality": 0,
+        "scene": "bridge_night_matched",
+        "worst_ms": 15.344
+      },
+      {
+        "draw_calls_p50": 101.0,
+        "frames": 60,
+        "p50_ms": 13.172,
+        "p95_ms": 15.694,
+        "quality": 0,
+        "scene": "bridge_night_matched",
+        "worst_ms": 16.648
+      },
+      {
+        "draw_calls_p50": 102.0,
+        "frames": 60,
+        "p50_ms": 15.043,
+        "p95_ms": 17.582,
+        "quality": 1,
+        "scene": "bridge_night_matched",
+        "worst_ms": 36.264
+      },
+      {
+        "draw_calls_p50": 102.0,
+        "frames": 60,
+        "p50_ms": 14.266,
+        "p95_ms": 18.035,
+        "quality": 2,
+        "scene": "bridge_night_matched",
+        "worst_ms": 18.897
+      }
+    ],
+    "size": [
+      1365,
+      768
+    ]
+  },
+  "performance_review": {
+    "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+    "display": "Windows",
+    "errors": [],
+    "frames_total": 420,
+    "samples": [
+      {
+        "draw_calls_p50": 92.0,
+        "frames": 60,
+        "p50_ms": 12.062,
+        "p95_ms": 18.441,
+        "quality": 2,
+        "scene": "village_live",
+        "worst_ms": 20.948
+      },
+      {
+        "draw_calls_p50": 105.0,
+        "frames": 60,
+        "p50_ms": 14.422,
+        "p95_ms": 19.222,
+        "quality": 2,
+        "scene": "bridge_night_matched",
+        "worst_ms": 19.899
+      },
+      {
+        "draw_calls_p50": 105.0,
+        "frames": 60,
+        "p50_ms": 13.794,
+        "p95_ms": 14.947,
+        "quality": 1,
+        "scene": "bridge_night_matched",
+        "worst_ms": 15.468
+      },
+      {
+        "draw_calls_p50": 104.0,
+        "frames": 60,
+        "p50_ms": 13.518,
+        "p95_ms": 15.031,
+        "quality": 0,
+        "scene": "bridge_night_matched",
+        "worst_ms": 16.442
+      },
+      {
+        "draw_calls_p50": 104.0,
+        "frames": 60,
+        "p50_ms": 13.321,
+        "p95_ms": 14.926,
+        "quality": 0,
+        "scene": "bridge_night_matched",
+        "worst_ms": 16.344
+      },
+      {
+        "draw_calls_p50": 105.0,
+        "frames": 60,
+        "p50_ms": 14.291,
+        "p95_ms": 15.959,
+        "quality": 1,
+        "scene": "bridge_night_matched",
+        "worst_ms": 17.011
+      },
+      {
+        "draw_calls_p50": 105.0,
+        "frames": 60,
+        "p50_ms": 14.635,
+        "p95_ms": 18.705,
+        "quality": 2,
+        "scene": "bridge_night_matched",
+        "worst_ms": 19.465
+      }
+    ],
+    "size": [
+      1365,
+      768
+    ]
+  }
+}

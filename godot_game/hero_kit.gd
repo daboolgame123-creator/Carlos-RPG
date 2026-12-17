@@ -55,6 +55,16 @@ static func strip_retired(data: Dictionary) -> void:
 static func caps(data: Dictionary, attributes: Dictionary) -> Vector2:
 	return Vector2(100.0 + 5.0 * attributes.get(&"endurance", 0), 100.0 + 6.0 * data.get("intellect", 0))
 
+static func spell_power(intellect: int) -> int:
+	@warning_ignore("integer_division")
+	return intellect / 2
+
+static func armor_burden(data: Dictionary, endurance: int) -> int:
+	var mass := 0
+	for id in data.slots.values(): mass += GEAR[id].mass
+	@warning_ignore("integer_division")
+	return maxi(0, mass - endurance / 2)
+
 static func legacy_caps(data: Dictionary, attributes: Dictionary) -> Vector2:
 	var slots: Dictionary=data.get("slots",{})
 	return Vector2(100.0+5.0*attributes.get(&"endurance",0)+(5.0 if slots.has(&"ring") else 0.0),100.0+6.0*data.get("intellect",0)+(6.0 if slots.has(&"neck") else 0.0))

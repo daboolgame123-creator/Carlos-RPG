@@ -43,7 +43,7 @@ func _ready() -> void:
 	_body = Control.new()
 	_panel.add_child(_body)
 	_body.position = Vector2(14, 111)
-	_preview = _skin._label(_panel, Rect2(154, 270, 390, 44), "اختر ترقية لمعاينة أثرها قبل الإنفاق.", 11, Hud.TEXT)
+	_preview = _skin._label(_panel, Rect2(176, 267, 368, 54), "اختر ترقية لمعاينة أثرها قبل الإنفاق.", 11, Hud.TEXT)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_confirm = _skin._button(_panel, Rect2(14, 277, 130, 28), "أنفق نقطة واحدة", _purchase)
 	_respec = _skin._button(_panel,Rect2(14,306,160,18),"إعادة التوزيع · 2 نحاس",func():
@@ -93,14 +93,14 @@ func refresh() -> void:
 		for index in attributes.size():
 			var id: StringName = attributes[index]
 			var rank: int = _model.attribute_rank(id)
-			_row(id, index * (31 if attributes.size()==5 else 38), "%s  %d من %d" % [Progression.ATTRIBUTE_NAMES[id], rank, Progression.ATTRIBUTE_LIMIT], _model.attribute_preview(id), rank < Progression.ATTRIBUTE_LIMIT)
+			_row(id, index * (31 if attributes.size()==5 else 38), "%s  %d من %d" % [Progression.ATTRIBUTE_NAMES[id], rank, Progression.ATTRIBUTE_LIMIT])
 	else:
 		var track: Dictionary = _model.mastery_track(_tab)
 		_summary.text = "%s · إتقان %d · خبرة %d من %d · نقاط هذه العائلة %d" % [Weapons.DATA[_tab].title, track.level, track.xp, track.needed, _model.mastery_points(_tab)]
 		for index in Progression.UPGRADES.size():
 			var id: StringName = Progression.UPGRADES[index]
 			var rank: int = _model.state.masteries[_tab].upgrades[id]
-			_row(id, index * 45, "%s  %d من %d" % ["قوة الإصابة" if id == &"damage" else "التمرس", rank, Progression.UPGRADE_LIMIT], _model.mastery_preview(_tab, id), rank < Progression.UPGRADE_LIMIT)
+			_row(id, index * 45, "%s  %d من %d" % ["قوة الإصابة" if id == &"damage" else "التمرس", rank, Progression.UPGRADE_LIMIT])
 		_skin._label(_body, Rect2(0, 98, 532, 43), "المعاينة على: %s. البيع والتبديل لا يمسحان الخبرة.\nالخبرة من الضرر الحقيقي؛ نقاط هذه العائلة لها وحدها." % _model.weapon_profile(_tab).title, 11, Hud.MUTED)
 	Feedback.button(_confirm, &"select")
 	_preview.text = "اختر ترقية لمعاينة أثرها قبل الإنفاق."
@@ -114,18 +114,17 @@ func refresh() -> void:
 			_preview.text = "بلغت هذه الترقية الحد الحالي."
 		elif points <= 0:
 			_preview.text += "\n" + Feedback.message(&"points")
+	_preview.tooltip_text = _preview.text
 
-func _row(id: StringName, y: int, title: String, effect: String, available: bool) -> void:
-	_skin._label(_body, Rect2(363, y, 168, 19), title, 12, Hud.TEXT)
-	var text := _skin._label(_body, Rect2(102, y + 18, 429, 18), effect if available else "الحد الأقصى", 10, Hud.MUTED)
-	text.text_direction = Control.TEXT_DIRECTION_RTL
-	_skin._button(_body, Rect2(0, y + 3, 87, 27), "معاينة", func() -> void: _selection = id; refresh())
+func _row(id: StringName, y: int, title: String) -> void:
+	_skin._label(_body, Rect2(106, y + 2, 425, 25), title, 12, Hud.TEXT)
+	var button := _skin._button(_body, Rect2(0, y + 2, 96, 25), "معاينة", func() -> void: _selection = id; refresh())
+	if _selection == id: Feedback.button(button, &"selected")
 
 func _purchase() -> void:
 	if _selection == &"":
 		return
 	var selected := _selection
-	_selection = &""
 	if _tab == &"character":
 		_model.spend_attribute(selected)
 	else:

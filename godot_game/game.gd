@@ -54,6 +54,7 @@ var controller_settings:=ControllerSettings.new()
 # Tests may inject an isolated config path; normal sessions share one local preference.
 var controller_settings_path:=""
 var _pad_focus:=true
+var _keyboard_menu_focus := false
 const ControllerMenu=preload("res://controller_menu.gd")
 var _pad_menu:=ControllerMenu.new()
 var _pad_quick:=false
@@ -247,7 +248,7 @@ func _ready() -> void:
 	armory.armor_burden = _armor_load
 	combat.equipped_shield = func() -> bool: return hero_kit.enabled and hero_kit.state.slots.has(&"shield")
 	combat.protection = _gear_resistance
-	combat.spell_power = func() -> int: return int(progression.attribute_rank(&"intellect") / 2.0)
+	combat.spell_power = func() -> int: return HeroKit.spell_power(progression.attribute_rank(&"intellect"))
 	progression.initialize(combat.threats, initial_character_name)
 	add_child(_light)
 	add_child(clock)
@@ -443,7 +444,7 @@ func _ready() -> void:
 	_update_context(boot_mode != &"resume" or not load_result.get("ok",false))
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
-	hud.set_modal_active(_modal_open() and not _pad_quick, equipment.is_open() or rest_panel.is_open())
+	hud.set_modal_active(_modal_open() and not _pad_quick, equipment.is_open() or rest_panel.is_open() or progression_panel.is_open())
 	if persistence_enabled:
 		get_tree().auto_accept_quit = false
 
@@ -737,7 +738,7 @@ func _process(delta: float) -> void:
 	if _cave_loading_phase!=0:
 		_poll_cave_loading()
 		return
-	hud.set_modal_active(_modal_open() and not _pad_quick, equipment.is_open() or rest_panel.is_open())
+	hud.set_modal_active(_modal_open() and not _pad_quick, equipment.is_open() or rest_panel.is_open() or progression_panel.is_open())
 	if not session_started:
 		_slice_audio.suspend()
 		developer_panel.show_poise_readout(false,"")
@@ -871,11 +872,18 @@ func _actual_menu_root() -> Control:
 	if hud.is_market_open(): return hud._market
 	return null
 
+func _keyboard_review_panel(panel: Control) -> bool:
+	return panel != null and panel in [rest_panel.overlay, progression_panel._overlay, equipment._overlay]
+
 func _sync_pad_menu() -> void:
-	if not _pad.using_pad or not _pad_focus or _cave_loading_phase!=0 or developer_busy:
+	if (not _pad.using_pad and not _keyboard_menu_focus) or not _pad_focus or _cave_loading_phase!=0 or developer_busy:
 		_pad_menu.clear()
 		return
 	var panel:=_actual_menu_root()
+	if not _pad.using_pad and not _keyboard_review_panel(panel):
+		_keyboard_menu_focus = false
+		_pad_menu.clear()
+		return
 	if panel!=null: _pad_quick=false
 	elif _pad_quick: panel=hud._chrome
 	hud.show_arcana_quick(_pad_quick and hero_kit.enabled and combat.arcana_enabled,combat.enhancements.equipped.size())
@@ -886,6 +894,8 @@ func _sync_pad_menu() -> void:
 		elif not session_menu._continue.disabled: preferred=session_menu._continue
 		else: preferred=session_menu._new
 	elif panel==equipment._overlay: preferred=equipment._items
+	elif panel==progression_panel._overlay:
+		preferred=progression_panel._confirm if progression_panel._selection != &"" else progression_panel._buttons.get(progression_panel._tab)
 	elif panel==livelihood._overlay and livelihood._smith.is_visible_in_tree() and livelihood._smith._items.item_count>0:
 		preferred=livelihood._smith._items
 	elif panel==atlas._overlay: preferred=atlas._picker
@@ -968,6 +978,7 @@ func _controller_event(event: InputEvent) -> void:
 	var allowed:=_controller_gameplay()
 	var action:=_pad.observe(event,allowed)
 	if not _pad.using_pad: return
+	_keyboard_menu_focus = false
 	if not was_pad:
 		_aim.clear()
 		hud.set_controller_mode(true)
@@ -1028,6 +1039,22 @@ func _controller_event(event: InputEvent) -> void:
 		_discard_pad_intent()
 		_sync_pad_menu()
 
+func _keyboard_review_action(event: InputEventKey) -> bool:
+	if not event.pressed or event.is_echo() or not _keyboard_review_panel(_actual_menu_root()): return false
+	var key: Key = event.keycode if event.keycode != KEY_NONE else event.physical_keycode
+	if key not in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER]: return false
+	_leave_controller()
+	_keyboard_menu_focus = true
+	_sync_pad_menu()
+	match key:
+		KEY_UP: _pad_menu.move(Vector2.UP)
+		KEY_DOWN: _pad_menu.move(Vector2.DOWN)
+		KEY_LEFT: _pad_menu.move(Vector2.LEFT)
+		KEY_RIGHT: _pad_menu.move(Vector2.RIGHT)
+		KEY_ENTER, KEY_KP_ENTER: _pad_menu.confirm()
+	_sync_pad_menu()
+	return true
+
 func _input(event: InputEvent) -> void:
 	if not is_node_ready(): return
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
@@ -1039,7 +1066,11 @@ func _input(event: InputEvent) -> void:
 	if _pad_session_pending:
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and _keyboard_review_action(event):
+		get_viewport().set_input_as_handled()
+		return
 	if (event is InputEventKey and event.pressed and not event.is_echo()) or (event is InputEventMouseButton and event.pressed) or (event is InputEventMouseMotion and event.relative.length()>=2.0):
+		_keyboard_menu_focus = false
 		_leave_controller()
 	# Observe motion over passive HUD chrome, but only unhandled clicks
 	# commit an attack (UI clicks do not attack).
@@ -1544,6 +1575,7 @@ func _record_soul_damage(threat: Dictionary, generation: int, damage: int, from_
 	if defeated: _save_milestone()
 	if amount > 0:
 		_update_inventory()
+		hud.show_soul_gain(amount)
 		_show_soul_trail(point)
 
 func _show_soul_trail(point: Vector2) -> void:
@@ -1792,6 +1824,7 @@ func _market_action(action: StringName) -> void:
 
 func _update_inventory() -> void:
 	hud.show_progression(progression.state.name, progression.character_track(), journey.state.essence if progression.uses_souls() else -1)
+	if rest_panel.is_open(): rest_panel.refresh()
 	if is_instance_valid(equipment):
 		equipment.refresh()
 	hud.show_weapon(Weapons.DATA[combat.weapon_id].title if combat.weapon_id != &"" else "بلا سلاح")
@@ -1958,6 +1991,7 @@ func _return_to_village() -> void:
 	_sync_momentum_meter()
 	hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.", true)
 	_sync_essence_marker()
+	if progression.uses_souls(): hud.show_soul_balance(journey.state.essence)
 	_save_milestone()
 
 func _open_work(profession: StringName, prefer_smith := false) -> void:
@@ -2622,9 +2656,7 @@ func _learn_arcana(enhancement: StringName) -> void:
 
 func _armor_load() -> int:
 	if not hero_kit.enabled: return 0
-	var mass := 0
-	for id in hero_kit.state.slots.values(): mass += HeroKit.GEAR[id].mass
-	return maxi(0,mass-int(progression.attribute_rank(&"endurance") / 2.0))
+	return HeroKit.armor_burden(hero_kit.state, progression.attribute_rank(&"endurance"))
 
 func _gear_resistance() -> Dictionary:
 	var factors := {}
@@ -2911,8 +2943,9 @@ func _essence_in_reach() -> bool:
 func _recover_essence() -> bool:
 	if not _essence_in_reach() or not journey.take(): return false
 	_sync_essence_marker()
+	hud.show_soul_balance(journey.state.essence)
 	_save_milestone()
-	hud.notify("استعدت جوهر الأرواح.")
+	hud.notify("استعدت جوهر الأرواح.", true)
 	return true
 
 func _sync_essence_marker() -> void:
@@ -2921,13 +2954,21 @@ func _sync_essence_marker() -> void:
 	_essence_marker.visible=point.is_finite() and Combat.same_space(player.position,point)
 	if _essence_marker.visible: _essence_marker.position=point+Vector2(-5,-13)
 
-func buy_soul_level(expected_level: int, expected_cost: int) -> bool:
+func soul_level_blocker() -> StringName:
 	if not progression.uses_souls() or not rest_panel.is_open() or _near_rest() == &"" \
 		or not _safe_to_gear() or _rest_wait_until > 0.0 or not economy.player_job.is_empty():
-		return false
+		return &"busy"
+	if journey.level() >= Journey.MAX_LEVEL: return &"level_limit"
+	if progression.attribute_points() >= progression.remaining_attribute_ranks():
+		return &"ranks_covered"
+	if journey.state.essence < journey.level_cost(): return &"souls_short"
+	return &""
+
+func buy_soul_level(expected_level: int, expected_cost: int) -> bool:
+	if soul_level_blocker() != &"": return false
 	if not journey.buy_level(expected_level, expected_cost): return false
 	_progression_changed()
-	hud.notify("بلغت المستوى %d وحصلت على نقطتي تطوير." % journey.level())
+	hud.notify("بلغت المستوى %d وحصلت على نقطتي تطوير." % journey.level(), true)
 	return true
 
 func _quiet_reachable() -> bool:

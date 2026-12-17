@@ -20,6 +20,7 @@ func mastery_reason(id: StringName, upgrade: StringName) -> StringName:
 	return &"points" if mastery_points(id) <= 0 else &""
 
 const HeroKit = preload("res://hero_kit.gd")
+const Spells = preload("res://spell_cast.gd")
 var hero: RefCounted
 var journey: RefCounted
 const Weapons = preload("res://weapons.gd")
@@ -157,6 +158,9 @@ func mastery_track(id: StringName) -> Dictionary:
 func attribute_points() -> int:
 	return (character_track().level - 1) * 2 - _sum(state.attributes) - attribute_rank(INTELLECT)
 
+func remaining_attribute_ranks() -> int:
+	return attribute_ids().size() * ATTRIBUTE_LIMIT - _sum(state.attributes) - attribute_rank(INTELLECT)
+
 func mastery_points(id: StringName) -> int:
 	return mastery_track(id).level - 1 - _sum(state.masteries[id].upgrades)
 
@@ -175,14 +179,20 @@ func spend_mastery(id: StringName, upgrade: StringName) -> bool:
 	changed.emit()
 	return true
 
+static func health_at(vitality: int) -> int:
+	return 8 + vitality * 2
+
 func max_health() -> int:
-	return 8 + state.attributes[&"vitality"] * 2
+	return health_at(attribute_rank(&"vitality"))
+
+static func movement_at(agility: int, sprint: bool) -> float:
+	return 180.0 + agility * 4.0 if sprint else 108.0 + agility * 3.0
 
 func walk_speed() -> float:
-	return 108.0 + state.attributes[&"agility"] * 3.0
+	return movement_at(attribute_rank(&"agility"), false)
 
 func run_speed() -> float:
-	return 180.0 + state.attributes[&"agility"] * 4.0
+	return movement_at(attribute_rank(&"agility"), true)
 
 func weapon_profile(id: StringName) -> Dictionary:
 	return preview_profile(state, id, _base_profile(id))
@@ -229,22 +239,45 @@ static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {},
 	return result
 
 func attribute_preview(id: StringName) -> String:
+	if id not in attribute_ids(): return ""
 	var rank := attribute_rank(id)
+	if rank >= ATTRIBUTE_LIMIT: return "بلغت الخاصية حدها الحالي."
+	if id == &"vitality":
+		return "الصحة القصوى من %d إلى %d. تبقى صحتك الحالية." % [max_health(), health_at(rank + 1)]
+	if id == INTELLECT:
+		var next_hero: Dictionary = hero.state.duplicate()
+		next_hero.intellect += 1
+		var mana := HeroKit.caps(hero.state, state.attributes).y
+		var next_mana := HeroKit.caps(next_hero, state.attributes).y
+		var power := HeroKit.spell_power(rank)
+		var next_power := HeroKit.spell_power(rank + 1)
+		var spark: int = Spells.DATA.spark.damage.magic + Spells.DATA.spark.damage.fire
+		var mend: int = Spells.DATA.mend.heal
+		return "المانا %d إلى %d · ضرر الشرارة %d إلى %d · شفاء الترميم %d إلى %d" % [
+			mana, next_mana, spark + power, spark + next_power, mend + power, mend + next_power]
+
+	var family: StringName = armory.equipped_family() if armory != null else &""
+	if family == &"": family = &"sword"
+	var current := weapon_profile(family)
+	var next := state.duplicate(true)
+	next.attributes[id] += 1
+	var improved := preview_profile(next, family, _base_profile(family))
 	match id:
 		&"strength":
-			# Preview the equipped melee family; a bow or empty hands uses
-			# sword as a named example. This is a preview, never a spend.
-			var family: StringName=armory.equipped_family() if armory!=null else &"sword"
-			if family not in Weapons.IDS or family==&"bow": family=&"sword"
-			var current:=weapon_profile(family)
-			var next:=state.duplicate(true)
-			next.attributes[&"strength"]+=1
-			var improved:=preview_profile(next,family,_base_profile(family))
-			return "%s: قيمة %.1f ← %.1f · عادي %d ← %d" % [Weapons.DATA[family].title,current.damage_rating,improved.damage_rating,current.damage,improved.damage]
-		&"vitality": return "الصحة القصوى %d ← %d (دون علاج)" % [max_health(), max_health() + 2]
-		&"agility": return "مشي %.0f ← %.0f · جري %.0f ← %.0f · مدى +1%%" % [walk_speed(), walk_speed() + 3, run_speed(), run_speed() + 4]
-		&"endurance": return "تحمّل +5 وسعة تجهيز أعلى" if adventure_enabled() else "تقليل فترة الهجوم %d%% ← %d%%" % [rank * 3, (rank + 1) * 3]
-		&"intellect": return "مانا +6 وكفاءة السحر أعلى"
+			return "%s · ضرر أول ضربة %d إلى %d · قيمة الضرر %.2f إلى %.2f" % [
+				current.title, current.damage, improved.damage, current.damage_rating, improved.damage_rating]
+		&"agility":
+			return "مشي %.0f إلى %.0f · جري %.0f إلى %.0f · مدى %s %.1f إلى %.1f" % [
+				walk_speed(), movement_at(rank + 1, false), run_speed(), movement_at(rank + 1, true),
+				current.title, current.range, improved.range]
+		&"endurance":
+			var period := "فترة أساس السلاح %.3f إلى %.3f ث" % [current.cooldown, improved.cooldown]
+			if not adventure_enabled() or armory == null: return period
+			var stamina := HeroKit.caps(hero.state, state.attributes).x
+			var next_stamina := HeroKit.caps(hero.state, next.attributes).x
+			var load: int = armory.equipped_load()
+			var next_load: int = armory.load_with_weapon(armory.state.equipped, HeroKit.armor_burden(hero.state, rank + 1))
+			return "التحمل %d إلى %d · حمل التجهيز %d إلى %d\n%s" % [stamina, next_stamina, load, next_load, period]
 	return ""
 
 func mastery_preview(id: StringName, upgrade: StringName) -> String:

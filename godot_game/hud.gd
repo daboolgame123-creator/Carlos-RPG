@@ -73,6 +73,14 @@ var _goods: Label
 var _weapon: Label
 var _player_name: Label
 var _experience: ProgressBar
+var _soul_card: Panel
+var _soul_label: Label
+var _soul_gain_card: Panel
+var _soul_gain_label: Label
+var _soul_gain_timer: Timer
+var _carried_souls := -1
+var _recent_soul_gain := 0
+const SOUL_TINT := Color("#a3e6d7")
 var _level := 1
 var _speed_button: Button
 
@@ -282,6 +290,7 @@ func show_progression(character_name: String, track: Dictionary, souls := -1) ->
 	_level = track.level
 	_player_name.text = "%s · %d" % [character_name, track.level]
 	_experience.visible = souls < 0
+	show_soul_balance(souls)
 	if souls >= 0:
 		_player_name.tooltip_text = "%s · المستوى %d · الأرواح المحمولة %d" % [character_name, track.level, souls]
 		return
@@ -289,6 +298,25 @@ func show_progression(character_name: String, track: Dictionary, souls := -1) ->
 	_experience.max_value = track.needed
 	_experience.value = track.xp
 	_experience.tooltip_text = "الخبرة %d / %d" % [track.xp, track.needed]
+
+func show_soul_balance(souls: int) -> void:
+	if _carried_souls == souls: return
+	if souls < _carried_souls: _clear_soul_gain()
+	_carried_souls = souls
+	_soul_card.visible = souls >= 0
+	_soul_label.text = "الأرواح %d" % souls if souls >= 0 else ""
+
+func show_soul_gain(amount: int) -> void:
+	if amount <= 0 or _carried_souls < 0: return
+	_recent_soul_gain += amount
+	_soul_gain_label.text = "\u2066+%d\u2069 روح" % _recent_soul_gain
+	_soul_gain_card.show()
+	_soul_gain_timer.start()
+
+func _clear_soul_gain() -> void:
+	_recent_soul_gain = 0
+	_soul_gain_card.hide()
+	_soul_gain_timer.stop()
 
 func show_place(place: String, day: int, time: String) -> void:
 	_place.text = place
@@ -473,6 +501,20 @@ func _build_status() -> void:
 	_goods = Label.new()
 	player.add_child(_goods)
 	_goods.hide()
+
+	_soul_card = _panel(_chrome, Rect2(516, 101, 116, 21), INK, SOUL_TINT)
+	_soul_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_soul_label = _label(_soul_card, Rect2(5, 2, 106, 17), "", 11, SOUL_TINT)
+	_soul_card.hide()
+	_soul_gain_card = _panel(_chrome, Rect2(541, 125, 91, 18), INK, EDGE)
+	_soul_gain_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_soul_gain_label = _label(_soul_gain_card, Rect2(4, 1, 83, 16), "", 10, SOUL_TINT)
+	_soul_gain_card.hide()
+	_soul_gain_timer = Timer.new()
+	_soul_gain_timer.one_shot = true
+	_soul_gain_timer.wait_time = 1.35
+	_soul_gain_timer.timeout.connect(_clear_soul_gain)
+	add_child(_soul_gain_timer)
 
 	_performance_card = _panel(_chrome, Rect2(8, 50, 232, 28))
 	_performance = _label(_performance_card, Rect2(6, 3, 220, 22), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)

@@ -148,9 +148,11 @@ static func family_of(id: StringName) -> StringName:
 func equipped_load() -> int:
 	return load_with_weapon(state.equipped)
 
-func load_with_weapon(id: StringName) -> int:
+func load_with_weapon(id: StringName, armor_override := -1) -> int:
 	var base := Weapons.definition_load(GENESIS[id].definition) if GENESIS.has(id) else 0
-	return clampi(base+int(armor_burden.call()),0,2) if armor_burden.is_valid() else base
+	var worn := armor_override
+	if worn < 0: worn = int(armor_burden.call()) if armor_burden.is_valid() else 0
+	return clampi(base + worn, 0, 2)
 
 func equipped_family() -> StringName:
 	return family_of(state.equipped)

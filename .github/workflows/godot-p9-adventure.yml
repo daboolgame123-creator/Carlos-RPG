@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d]
   workflow_dispatch:
 
 permissions:
@@ -90,6 +90,10 @@ jobs:
             Invoke-Gate ground-loot godot_game @('--fixed-fps','60','--quit-after','7000','--script','res://verify_p9_ground_loot.gd') '^CARLOS_P9_GROUND_LOOT .*"errors":\[\]'
             $gates += ,@('res://verify_economy.gd','^CARLOS_ECONOMY PASS')
             $gates += ,@('res://verify_economic_recovery.gd','^CARLOS_ECONOMIC_RECOVERY PASS')
+          }
+          if (Test-Path -LiteralPath 'godot_game/verify_p9_progression_experience.gd') {
+            $env:CARLOS_P9_PROGRESSION_TEST = '1'
+            Invoke-Gate progression-experience godot_game @('--fixed-fps','60','--quit-after','9000','--script','res://verify_p9_progression_experience.gd') '^CARLOS_P9_PROGRESSION_EXPERIENCE .*"errors":\[\]'
           }
           $env:CARLOS_LEGACY_TIMER_TEST = '1'
           foreach ($gate in $gates) {

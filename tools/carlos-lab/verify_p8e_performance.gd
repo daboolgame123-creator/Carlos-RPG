@@ -32,9 +32,16 @@ func sample(label: String, quality: int, stable: bool) -> void:
 
 func _run() -> void:
 	var args:=OS.get_cmdline_user_args()
-	if DisplayServer.get_name()=="headless" or OS.get_environment("CARLOS_P8E_TEST")!="1" or args.size()!=1 or not args[0].is_absolute_path() or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("user://saves")):
+	if DisplayServer.get_name()=="headless" or OS.get_environment("CARLOS_P8E_TEST")!="1" or args.size() not in [1, 2] or not args[0].is_absolute_path() or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("user://saves")):
 		quit(2)
 		return
+	var expected_size := Vector2i(1280, 720)
+	if args.size() == 2:
+		var dimensions := args[1].split("x")
+		if dimensions.size() != 2 or not dimensions[0].is_valid_int() or not dimensions[1].is_valid_int():
+			quit(2)
+			return
+		expected_size = Vector2i(int(dimensions[0]), int(dimensions[1]))
 	Engine.max_fps=0
 	world=GAME.instantiate()
 	world.boot_mode=&"fresh"
@@ -57,7 +64,7 @@ func _run() -> void:
 	for profile in [Quality.FULL,Quality.BALANCED,Quality.LOW,Quality.LOW,Quality.BALANCED,Quality.FULL]:
 		await sample("bridge_night_matched",profile,true)
 	var size:=root.get_texture().get_image().get_size()
-	if size!=Vector2i(1280,720): errors.append("unexpected viewport: "+str(size))
+	if size != expected_size: errors.append("unexpected viewport: " + str(size))
 	var format:={"frames_total":420,"adapter":RenderingServer.get_video_adapter_name(),
 		"display":DisplayServer.get_name(),"size":[size.x,size.y],"errors":errors,"samples":results}
 	var f:=FileAccess.open(args[0],FileAccess.WRITE)

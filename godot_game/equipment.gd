@@ -88,10 +88,10 @@ func _ready() -> void:
 	_sell_button = _skin._button(panel, Rect2(148, 190, 128, 27), "بِع", _sell)
 	var bag := _skin._panel(panel, Rect2(10, 248, 548, 70), Hud.INSET, Hud.EDGE)
 	_skin._label(bag, Rect2(395, 4, 143, 20), "الموارد", 13, Hud.GOLD)
-	_bag = _skin._label(bag, Rect2(8, 27, 530, 29), "", 11, Hud.TEXT)
+	_bag = _skin._label(bag, Rect2(8, 24, 530, 28), "", 11, Hud.TEXT)
 	_heal = _skin._button(bag, Rect2(8, 5, 100, 21), "استخدم الهلام", _consume)
 	_bread = _skin._button(bag, Rect2(116, 5, 105, 21), "تناول خبزًا", _consume_bread)
-	_feedback = _skin._label(bag, Rect2(8, 51, 530, 17), "", 10, Hud.MUTED)
+	_feedback = _skin._label(bag, Rect2(8, 55, 530, 14), "", 10, Hud.MUTED)
 	_overlay.hide()
 
 func configure(combat, trade: RefCounted, economy = null) -> void:

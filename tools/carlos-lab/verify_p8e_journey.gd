@@ -11,6 +11,23 @@ const RETURN_FROM_OAK := [
 	Vector2(2312,908),Vector2(2466,882),Vector2(2660,886),Vector2(2734,937),Vector2(2818,969)
 ]
 
+func frame(n: Node, desired := Vector2.ZERO, sprint := false, aim := Vector2.ZERO, interact := false) -> void:
+	await super.frame(n, desired, sprint, aim, interact)
+	if not metrics.has("first_affordable") and n.journey.state.essence >= n.journey.level_cost():
+		metrics.first_affordable = {"seconds": float(metrics.frames) / 60.0, "souls": n.journey.state.essence}
+
+func _souls_before_death(n: Node) -> Dictionary:
+	var encounters := {}
+	var ordinary := 0
+	var boss := 0
+	for id in n.journey.state.kills:
+		var amount: int = maxi(0, n.journey.state.kills[id].amount)
+		if amount == 0: continue
+		encounters[id] = amount
+		if id == Cave.GUARDIAN_ID: boss += amount
+		else: ordinary += amount
+	return {"encounters": encounters, "ordinary": ordinary, "boss": boss}
+
 func pause_driver(n: Node) -> void:
 	n.set_process(false)
 	n.set_physics_process(false)
@@ -135,7 +152,9 @@ func run() -> void:
 	var ok := await rest(n)
 	if ok: ok=await surface(n)
 	if ok: ok=await cave(n)
-	if ok: ok = await reclaim(n)
+	if ok:
+		metrics.earnings = _souls_before_death(n)
+		ok = await reclaim(n)
 	if ok:
 		var home: Array = RETURN_FROM_OAK.slice(0, -1)
 		home.reverse()
@@ -155,7 +174,8 @@ func run() -> void:
 			expect(n.progression.spend_attribute(&"intellect") and n.progression.attribute_points() == 1
 				and n.combat.resources.capacity.y == 106.0, "one point affected the native mana cap")
 			metrics.progression = {"souls_before": balance, "cost": cost, "remaining": n.journey.state.essence,
-				"legacy_xp": n.progression.state.total_xp, "level": n.progression.character_track().level}
+				"legacy_xp": n.progression.state.total_xp, "level": n.progression.character_track().level,
+				"seconds_to_first_purchase": float(metrics.frames) / 60.0}
 	if ok:
 		expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"adventure chronology, loot and copper remain valid")
 		var saved: Dictionary=n.save_now()
