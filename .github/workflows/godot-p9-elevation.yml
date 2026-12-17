@@ -2,7 +2,7 @@ name: Carlos - P9 elevation lab
 
 on:
   push:
-    branches: [experiment/godot-p9-elevation-01]
+    branches: [experiment/godot-p9-elevation-01, experiment/godot-p9-elevation-01r]
   workflow_dispatch:
 
 permissions:
@@ -64,6 +64,7 @@ jobs:
             }
           }
           Invoke-Check elevation 'res://labs/elevation/verify_elevation.gd' 'CARLOS_P9_ELEVATION PASS '
+          Invoke-Check elevation-displacement 'res://labs/elevation/verify_elevation_displacement.gd' 'CARLOS_P9_ELEVATION_DISPLACEMENT ' 224
           Invoke-Check movement (Join-Path $PWD 'tools/carlos-lab/verify_p5a_movement.gd') 'CARLOS_P5A_BASELINE ' 196
           Invoke-Check dodge 'res://verify_player_dodge.gd' 'CARLOS_PLAYER_DODGE ' 91
           Invoke-Check sword 'res://verify_sword_combo_live.gd' 'CARLOS_SWORD_COMBO_LIVE ' 48
@@ -74,6 +75,11 @@ jobs:
           $env:CARLOS_LEGACY_TIMER_TEST = '1'
           Invoke-Check saves 'res://verify_saves.gd' 'CARLOS_SAVES PASS'
           Invoke-Check legacy-save 'res://verify_guild_saves.gd' 'CARLOS_GUILD_SAVES PASS'
+          Invoke-Check sword-sweep 'res://verify_sword_sweep.gd' 'CARLOS_SWORD_SWEEP ' 130
+          Invoke-Check hammer-leap 'res://verify_hammer_slam.gd' 'CARLOS_HAMMER_SLAM ' 68
+          Invoke-Check dagger-approach 'res://verify_player_dagger.gd' 'CARLOS_PLAYER_DAGGER ' 324
+          Invoke-Check archer-kick 'res://verify_archer_tactics.gd' 'CARLOS_ARCHER_TACTICS ' 97
+          Invoke-Check cave-archer 'res://verify_cave_archer.gd' 'CARLOS_CAVE_ARCHER ' 54
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

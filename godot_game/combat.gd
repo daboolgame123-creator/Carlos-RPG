@@ -911,8 +911,7 @@ func _advance_hammer_leap(delta: float) -> void:
 		if not same_space(point,player.global_position): break
 		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
 		if stream!=null and not stream.contains_loaded_point(point): break
-		if player.test_move(player.global_transform,motion): break
-		player.move_and_collide(motion)
+		if not _try_combat_displacement(player,motion): break
 		_execute_ability(&"axe")
 		left-=amount
 	player.facing=heading
@@ -934,8 +933,7 @@ func _advance_dagger_approach(delta: float) -> void:
 		if not same_space(point,player.global_position): break
 		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
 		if stream!=null and not stream.contains_loaded_point(point): break
-		if player.test_move(player.global_transform,motion): break
-		player.move_and_collide(motion)
+		if not _try_combat_displacement(player,motion): break
 		_execute_ability(&"dagger")
 		left-=amount
 	player.face_aim(heading)
@@ -1874,8 +1872,8 @@ func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) ->
 	# the next step would leave valid cave floor.
 	var unit:=away*4.0
 	for i in range(int(ArcherTactics.PUSH_DISTANCE/4.0)):
-		if not Cave.contains_floor(player.global_position+unit) or player.test_move(player.global_transform,unit): break
-		player.move_and_collide(unit)
+		if not Cave.contains_floor(player.global_position+unit): break
+		if not _try_combat_displacement(player,unit): break
 	hit_audio.trigger(HitFeedback.NORMAL)
 	return true
 
@@ -2491,7 +2489,6 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 		var point:=actor.global_position+motion
 		if not _terrain_allowed(threat,point) or point.distance_to(home)>leash: break
 		if threat.region==Cave.REGION_ID and not Cave.contains_floor(point): break
-		if actor.test_move(actor.global_transform,motion): break
 		# Other monsters do not normally collide with each other. For
 		# shoves, avoid pushing their feet into another live actor.
 		var occupied:=false
@@ -2501,11 +2498,17 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 			if gap<actor.body_radius+other.actor.body_radius and gap<other.actor.global_position.distance_to(actor.global_position):
 				occupied=true
 				break
-		if occupied: break
-		actor.move_and_collide(motion)
+		if occupied or not _try_combat_displacement(actor,motion): break
 		left-=travel
 	threat.position=actor.global_position
 	actor.queue_redraw()
+
+func _try_combat_displacement(actor: Actor, motion: Vector2) -> bool:
+	if actor.test_move(actor.global_transform, motion):
+		return false
+	actor.move_and_collide(motion)
+	return true
+
 
 # Capture actual HP loss only at this synchronous contact. This helper
 # is also used for ordinary cleaves, whose caller awards once in total.

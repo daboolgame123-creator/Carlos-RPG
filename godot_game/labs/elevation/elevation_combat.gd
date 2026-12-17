@@ -12,6 +12,10 @@ func _spawn(threat: Dictionary) -> void:
 	home_floor[threat.id] = course.floor_at(threat.home)
 
 
+func _try_combat_displacement(actor: Actor, motion: Vector2) -> bool:
+	return course.displace_actor(actor, motion)
+
+
 func _can_contact_player(actor: MonsterActor) -> bool:
 	return course.level(actor) == course.level(player)
 

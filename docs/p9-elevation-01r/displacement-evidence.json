@@ -1,0 +1,965 @@
+{
+  "base_sha": "2706f590d31aa80b3f28be5cb9e9e4334db158ca",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "os": "Windows",
+  "before": {
+    "cases": [
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 0",
+        "expected_level": 1,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 8",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "NaturalSlope down wall 0",
+        "expected_level": 0,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "NaturalSlope down wall 8",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "StoneStairs up wall 0",
+        "expected_level": 1,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "StoneStairs up wall 8",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 0",
+        "expected_level": 0,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 8",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 15",
+        "expected_level": 1,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 15",
+        "expected_level": 0,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            315.0,
+            186.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            315.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "Cliff up wall 0",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 2.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            315.0,
+            162.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            315.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "Cliff down wall 0",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 2.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": null,
+          "projected_floor": null,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 0 full tick",
+        "expected_level": 1,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": -1.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": null,
+          "projected_floor": null,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 0 full tick",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": -1.0
+      }
+    ],
+    "checks": 224,
+    "errors": [
+      "NaturalSlope up wall 0 logical floor matches feet",
+      "NaturalSlope up wall 0 body mask and layer match expected floor",
+      "NaturalSlope up wall 0 hurtbox and draw depth match expected floor",
+      "NaturalSlope up wall 0 physics queries hit only the expected hurtbox layer",
+      "NaturalSlope up wall 8 feet finish on expected floor",
+      "NaturalSlope up wall 8 logical floor matches feet",
+      "NaturalSlope up wall 8 wall clips shove distance",
+      "NaturalSlope down wall 0 logical floor matches feet",
+      "NaturalSlope down wall 0 body mask and layer match expected floor",
+      "NaturalSlope down wall 0 hurtbox and draw depth match expected floor",
+      "NaturalSlope down wall 0 physics queries hit only the expected hurtbox layer",
+      "NaturalSlope down wall 8 feet finish on expected floor",
+      "NaturalSlope down wall 8 logical floor matches feet",
+      "NaturalSlope down wall 8 wall clips shove distance",
+      "StoneStairs up wall 0 logical floor matches feet",
+      "StoneStairs up wall 0 body mask and layer match expected floor",
+      "StoneStairs up wall 0 hurtbox and draw depth match expected floor",
+      "StoneStairs up wall 0 physics queries hit only the expected hurtbox layer",
+      "StoneStairs up wall 8 feet finish on expected floor",
+      "StoneStairs up wall 8 logical floor matches feet",
+      "StoneStairs up wall 8 wall clips shove distance",
+      "StoneStairs down wall 0 logical floor matches feet",
+      "StoneStairs down wall 0 body mask and layer match expected floor",
+      "StoneStairs down wall 0 hurtbox and draw depth match expected floor",
+      "StoneStairs down wall 0 physics queries hit only the expected hurtbox layer",
+      "StoneStairs down wall 8 feet finish on expected floor",
+      "StoneStairs down wall 8 logical floor matches feet",
+      "StoneStairs down wall 8 wall clips shove distance",
+      "NaturalSlope up wall 15 logical floor matches feet",
+      "NaturalSlope up wall 15 body mask and layer match expected floor",
+      "NaturalSlope up wall 15 hurtbox and draw depth match expected floor",
+      "NaturalSlope up wall 15 destination footprint is clear",
+      "NaturalSlope up wall 15 wall clips shove distance",
+      "NaturalSlope up wall 15 physics queries hit only the expected hurtbox layer",
+      "StoneStairs down wall 15 logical floor matches feet",
+      "StoneStairs down wall 15 body mask and layer match expected floor",
+      "StoneStairs down wall 15 hurtbox and draw depth match expected floor",
+      "StoneStairs down wall 15 destination footprint is clear",
+      "StoneStairs down wall 15 wall clips shove distance",
+      "StoneStairs down wall 15 physics queries hit only the expected hurtbox layer",
+      "NaturalSlope up wall 0 full tick threat position follows actor",
+      "NaturalSlope up wall 0 full tick feet finish on expected floor",
+      "NaturalSlope up wall 0 full tick body mask and layer match expected floor",
+      "NaturalSlope up wall 0 full tick hurtbox and draw depth match expected floor",
+      "NaturalSlope up wall 0 full tick destination footprint is clear",
+      "NaturalSlope up wall 0 full tick full unchanged shove",
+      "NaturalSlope up wall 0 full tick physics queries hit only the expected hurtbox layer",
+      "NaturalSlope up wall 0 full tick following tick does not repeat contact or repair state",
+      "StoneStairs down wall 0 full tick threat position follows actor",
+      "StoneStairs down wall 0 full tick feet finish on expected floor",
+      "StoneStairs down wall 0 full tick logical floor matches feet",
+      "StoneStairs down wall 0 full tick body mask and layer match expected floor",
+      "StoneStairs down wall 0 full tick hurtbox and draw depth match expected floor",
+      "StoneStairs down wall 0 full tick destination footprint is clear",
+      "StoneStairs down wall 0 full tick full unchanged shove",
+      "StoneStairs down wall 0 full tick physics queries hit only the expected hurtbox layer",
+      "StoneStairs down wall 0 full tick following tick does not repeat contact or repair state"
+    ]
+  },
+  "after": {
+    "cases": [
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 0",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            174.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 8",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 14.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "NaturalSlope down wall 0",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            172.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "NaturalSlope down wall 8",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 12.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "StoneStairs up wall 0",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            174.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "StoneStairs up wall 8",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 14.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 0",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            172.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 8",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 12.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            170.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 15",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 18.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            178.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 15",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 18.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            315.0,
+            186.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            315.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "Cliff up wall 0",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 2.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            315.0,
+            162.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            315.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "Cliff down wall 0",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 2.0
+      },
+      {
+        "after": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            218.0,
+            164.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "before": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            218.0,
+            188.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "case": "NaturalSlope up wall 0 full tick",
+        "expected_level": 1,
+        "high_hurtbox_hit": true,
+        "hp_loss": 4,
+        "low_hurtbox_hit": false,
+        "travel_px": 24.0
+      },
+      {
+        "after": {
+          "body_layer": 4,
+          "body_mask": 7,
+          "hurtbox_layer": 8,
+          "logical_level": 0,
+          "point": [
+            411.0,
+            184.0
+          ],
+          "projected_floor": 0,
+          "z": 0
+        },
+        "before": {
+          "body_layer": 4194304,
+          "body_mask": 7340032,
+          "hurtbox_layer": 8388608,
+          "logical_level": 1,
+          "point": [
+            411.0,
+            160.0
+          ],
+          "projected_floor": 1,
+          "z": 2
+        },
+        "case": "StoneStairs down wall 0 full tick",
+        "expected_level": 0,
+        "high_hurtbox_hit": false,
+        "hp_loss": 4,
+        "low_hurtbox_hit": true,
+        "travel_px": 24.0
+      }
+    ],
+    "checks": 224,
+    "errors": []
+  }
+}

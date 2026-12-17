@@ -141,9 +141,39 @@ func move_actor(actor: CharacterBody2D, delta: float) -> void:
 			actor.global_position = start
 			actor.velocity.y = 0.0
 		return
-	var crossing := start.lerp(end, (seam - start.y) / (end.y - start.y))
+	var crossing := _crossing_point(start, end)
+	if _try_crossing(actor, start, crossing, end):
+		return
+	# Keep the source filter while advancing only as far as the seam.
 	var direction := start.direction_to(end)
 	var before := crossing - direction * minf(TRANSITION_GAP, start.distance_to(crossing))
+	actor.move_and_collide(before - start)
+	actor.velocity.y = 0.0
+
+
+# Combat advances in fixed swept substeps and stops the shove on rejection.
+# It shares the crossing transaction without changing the actor's velocity.
+func displace_actor(actor: CharacterBody2D, motion: Vector2) -> bool:
+	var start := actor.global_position
+	var end := start + motion
+	var current := level(actor)
+	if floor_at(end) != current:
+		return _try_crossing(actor, start, _crossing_point(start, end), end)
+	if actor.test_move(actor.global_transform, motion):
+		return false
+	actor.move_and_collide(motion)
+	# Collision recovery, like ordinary sliding, cannot silently change floors.
+	if floor_at(actor.global_position) == current:
+		return true
+	actor.global_position = start
+	return false
+
+
+func _crossing_point(start: Vector2, end: Vector2) -> Vector2:
+	return start.lerp(end, (seam - start.y) / (end.y - start.y))
+
+
+func _try_crossing(actor: CharacterBody2D, start: Vector2, crossing: Vector2, end: Vector2) -> bool:
 	var radius: float = foot(actor).shape.radius + actor.safe_margin
 	var valid_gate := false
 	for gate in entrances.get_children():
@@ -151,15 +181,13 @@ func move_actor(actor: CharacterBody2D, delta: float) -> void:
 		if crossing.x >= span.x + radius and crossing.x <= span.y - radius:
 			valid_gate = true
 			break
-	if valid_gate and clear(actor, start, crossing, body_mask(current)) \
-			and clear(actor, crossing, end, body_mask(next)):
-		actor.global_position = end
-		_set_level(actor, next)
-		return
-	# Keep the source filter while advancing only as far as the seam.
-	# move_and_collide also stops at an obstacle before the seam.
-	actor.move_and_collide(before - start)
-	actor.velocity.y = 0.0
+	var next := floor_at(end)
+	if not valid_gate or not clear(actor, start, crossing, body_mask(level(actor))) \
+			or not clear(actor, crossing, end, body_mask(next)):
+		return false
+	actor.global_position = end
+	_set_level(actor, next)
+	return true
 
 
 func waypoint(actor: CharacterBody2D, goal: Vector2, goal_floor: int, home: Vector2, leash: float) -> Vector2:
