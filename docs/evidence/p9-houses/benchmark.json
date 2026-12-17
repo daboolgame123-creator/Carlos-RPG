@@ -1,0 +1,78 @@
+{
+  "engine": "4.7.2-stable (official)",
+  "gpu": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+  "runs": {
+    "0_day_new": {
+      "calls": 59,
+      "frames": 200,
+      "median_ms": 4.576,
+      "p95_ms": 6.014
+    },
+    "0_day_old": {
+      "calls": 55,
+      "frames": 200,
+      "median_ms": 4.543,
+      "p95_ms": 6.711
+    },
+    "0_night_new": {
+      "calls": 62,
+      "frames": 200,
+      "median_ms": 4.979,
+      "p95_ms": 8.721
+    },
+    "0_night_old": {
+      "calls": 59,
+      "frames": 200,
+      "median_ms": 4.738,
+      "p95_ms": 7.15
+    },
+    "1_day_new": {
+      "calls": 65,
+      "frames": 200,
+      "median_ms": 6.826,
+      "p95_ms": 9.976
+    },
+    "1_day_old": {
+      "calls": 60,
+      "frames": 200,
+      "median_ms": 5.349,
+      "p95_ms": 8.277
+    },
+    "1_night_new": {
+      "calls": 68,
+      "frames": 200,
+      "median_ms": 5.053,
+      "p95_ms": 8.127
+    },
+    "1_night_old": {
+      "calls": 64,
+      "frames": 200,
+      "median_ms": 5.215,
+      "p95_ms": 9.675
+    },
+    "2_day_new": {
+      "calls": 65,
+      "frames": 200,
+      "median_ms": 5.018,
+      "p95_ms": 6.552
+    },
+    "2_day_old": {
+      "calls": 60,
+      "frames": 200,
+      "median_ms": 4.977,
+      "p95_ms": 7.278
+    },
+    "2_night_new": {
+      "calls": 68,
+      "frames": 200,
+      "median_ms": 5.148,
+      "p95_ms": 7.092
+    },
+    "2_night_old": {
+      "calls": 64,
+      "frames": 200,
+      "median_ms": 4.994,
+      "p95_ms": 6.631
+    }
+  }
+}
