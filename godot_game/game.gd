@@ -107,6 +107,7 @@ const Journey = preload("res://journey_state.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
 const WaterArt = preload("res://presentation/art01_water.gd")
+const WestLife = preload("res://world/central_west_life.gd")
 const NatureArt = preload("res://presentation/art02_nature.gd")
 const AuthoredPatch = preload("res://world_authoring/authored_patch.gd")
 const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
@@ -155,6 +156,7 @@ var _actors := Node2D.new()
 var _p8_bridge_art: Node2D
 var _nature_art: Dictionary = {}
 var _authored_patches: Dictionary = {}
+var _west_life: WestLife
 var _breeze_time := 0.0
 var _hollow_water: Node2D
 var _light := CanvasModulate.new()
@@ -685,6 +687,8 @@ func _physics_process(delta: float) -> void:
 func _world_step(delta: float, combat_delta: float) -> void:
 	clock.advance_step(delta)
 	for resident in residents.values(): resident.advance(clock.hour, delta)
+	if is_instance_valid(_west_life):
+		_west_life.advance(clock.hour, clock.day, delta)
 	guild.tick_travel_and_combat(delta, clock.hours, player.position, player.hp, combat_delta)
 	if player.hp <= 0:
 		combat._clear_attacks()
@@ -1374,6 +1378,11 @@ func _region_activated(id: StringName) -> void:
 			_actors.add_child(patch)
 			patch.set_quality(_slice_quality)
 			_authored_patches[id] = patch
+			if id == &"central_west":
+				_west_life = WestLife.new()
+				terrain.add_child(_west_life)
+				_west_life.configure(patch, _actors)
+				_west_life.set_quality(_slice_quality)
 		else:
 			patch.free()
 			push_error("Invalid authored patch: " + str(id))
@@ -1415,6 +1424,8 @@ func _set_slice_quality(value: int) -> void:
 	if is_instance_valid(cave): cave.set_cave_quality(_slice_quality)
 	for patch in _authored_patches.values():
 		patch.set_quality(_slice_quality)
+	if is_instance_valid(_west_life):
+		_west_life.set_quality(_slice_quality)
 	for plants in _nature_art.values():
 		plants.set_quality(_slice_quality)
 	if is_instance_valid(_p8_bridge_art):
@@ -1439,6 +1450,8 @@ func _update_p8_review_presentation(delta: float) -> void:
 		canopy = maxf(canopy, patch.update_cover(player, subjects, delta))
 	if is_instance_valid(_hollow_water):
 		_hollow_water.advance(player.global_position,clock.daylight(),delta)
+	if is_instance_valid(_west_life):
+		_west_life.present(observer, clock.daylight(), delta)
 	var night := clampf((1.0-_light.color.r)/0.51,0.0,1.0)
 	player.use_p8b3_visibility(night,SliceAmbiance.readable_canopy(canopy,night))
 	for subject in subjects:
@@ -1447,6 +1460,9 @@ func _update_p8_review_presentation(delta: float) -> void:
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
 
 func _region_deactivated(id: StringName) -> void:
+	if id == &"central_west" and is_instance_valid(_west_life):
+		_west_life.release()
+		_west_life = null
 	var patch: Node2D = _authored_patches.get(id)
 	if patch != null:
 		_actors.remove_child(patch)

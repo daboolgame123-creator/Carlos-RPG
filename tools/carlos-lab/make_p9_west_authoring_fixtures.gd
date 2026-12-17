@@ -8,13 +8,15 @@ const CASES := ["added", "edited", "outside", "prop-overlap", "terrain-overlap",
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	if OS.get_environment("CARLOS_P9_WEST_TEST") != "1" or args.size() != 1 or not args[0].is_absolute_path():
+	var production := args.size() == 2 and args[1] == "--current"
+	if OS.get_environment("CARLOS_P9_WEST_TEST") != "1" or (args.size() != 1 and not production) or not args[0].is_absolute_path():
 		quit(2)
 		return
 	if DirAccess.make_dir_recursive_absolute(args[0]) != OK:
 		quit(2)
 		return
-	for case_name in CASES:
+	var cases := ["production-edited"] if production else CASES
+	for case_name in cases:
 		var scene := WEST.instantiate()
 		edit_fixture(scene, case_name)
 		var packed := PackedScene.new()
@@ -25,11 +27,20 @@ func _initialize() -> void:
 			quit(1)
 			return
 		scene.free()
-	print("CARLOS_P9_WEST_FIXTURES ", JSON.stringify(CASES))
+	print("CARLOS_P9_WEST_FIXTURES ", JSON.stringify(cases))
 	quit()
 
 func edit_fixture(scene: Node, case_name: String) -> void:
 	match case_name:
+		"production-edited":
+			add_prop(scene, ROCK, &"ReviewMeadowStone", Vector2(434, 230))
+			add_prop(scene, TREE, &"ReviewTrailBirch", Vector2(388, 255))
+			scene.get_node("Props/MeadowBoulder").free()
+			var mill := scene.get_node("Props/WaterMill") as Node2D
+			mill.name = &"ReviewMill"
+			mill.position.x -= 8.0
+			var home := scene.get_node("Props/MillerHome") as Node2D
+			home.position.x += 8.0
 		"added":
 			add_prop(scene, TREE, &"NewBirch", Vector2(370, 204))
 			add_prop(scene, ROCK, &"NewRock", Vector2(606, 188))

@@ -24,31 +24,37 @@ var _water_rect: Rect2
 func configure(site: StringName) -> void:
 	var data: Array = SITES[site]
 	var is_river := site == &"river"
-	position = data[0]
-	material_water = ShaderMaterial.new()
-	material_water.shader = SURFACE
-	material_water.set_shader_parameter("ripples", RIPPLES)
-	material_water.set_shader_parameter("flow_map", data[2])
-	material_water.set_shader_parameter("river", is_river)
-	material_water.set_shader_parameter("flow_time", 0.0)
-	material_water.set_shader_parameter("ripple_origin", data[3])
-	material_water.set_shader_parameter("quality", profile)
-	if is_river:
-		material_water.set_shader_parameter("reflections", RIVER_REFLECTIONS)
-		material_water.set_shader_parameter("legacy_river", RIVER_ENDS)
-	surface = Sprite2D.new()
-	surface.texture = data[1]
-	surface.centered = false
-	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	configure_surface(data[0], data[1], data[2], data[3], is_river, is_river)
 	surface.name = "WaterSurface" + str(site)
-	surface.material = material_water
-	add_child(surface)
 	if site == &"hollow":
 		var stones := Sprite2D.new()
 		stones.texture = POOL_STONES
 		stones.centered = false
 		stones.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(stones)
+
+func configure_surface(origin: Vector2, bed: Texture2D, flow: Texture2D, ripple: Vector2,
+		is_river: bool, legacy: bool = false) -> void:
+	position = origin
+	material_water = ShaderMaterial.new()
+	material_water.shader = SURFACE
+	material_water.set_shader_parameter("ripples", RIPPLES)
+	material_water.set_shader_parameter("flow_map", flow)
+	material_water.set_shader_parameter("river", is_river)
+	material_water.set_shader_parameter("legacy_edges", legacy)
+	material_water.set_shader_parameter("overlay_only", bed == null)
+	material_water.set_shader_parameter("flow_time", 0.0)
+	material_water.set_shader_parameter("ripple_origin", ripple)
+	material_water.set_shader_parameter("quality", profile)
+	if legacy:
+		material_water.set_shader_parameter("reflections", RIVER_REFLECTIONS)
+		material_water.set_shader_parameter("legacy_river", RIVER_ENDS)
+	surface = Sprite2D.new()
+	surface.texture = flow if bed == null else bed
+	surface.centered = false
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	surface.material = material_water
+	add_child(surface)
 	_water_rect = Rect2(Vector2.ZERO, surface.texture.get_size()).grow(365)
 
 func set_quality(value: int) -> void:

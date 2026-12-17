@@ -9,6 +9,8 @@ uniform sampler2D legacy_river : filter_nearest, repeat_disable;
 uniform float flow_time = 0.0;
 uniform int quality = 2;
 uniform bool river = true;
+uniform bool legacy_edges = false;
+uniform bool overlay_only = false;
 uniform float lantern = 0.0;
 uniform float dusk = 0.0;
 uniform vec2 ripple_origin = vec2(0.0);
@@ -53,10 +55,12 @@ vec4 water(vec4 field, vec2 point, vec2 uv, vec2 texel) {
 		if (quality > 0) {
 			crest += advect((point + vec2(73.0, 29.0)) / vec2(222.0, 164.0),
 				drift / vec2(222.0, 164.0), t * 0.25 + 0.19, true) * 0.64;
-			vec2 ripple = vec2(sin(point.y * 0.34 - t * 4.4) * 1.4, 0.0);
-			mirror = texture(reflections, uv + ripple * texel);
-			if (quality > 1) {
-				mirror = mix(mirror, texture(reflections, uv + (ripple + vec2(2.0, -1.0)) * texel), 0.29);
+			if (legacy_edges) {
+				vec2 ripple = vec2(sin(point.y * 0.34 - t * 4.4) * 1.4, 0.0);
+				mirror = texture(reflections, uv + ripple * texel);
+				if (quality > 1) {
+					mirror = mix(mirror, texture(reflections, uv + (ripple + vec2(2.0, -1.0)) * texel), 0.29);
+				}
 			}
 		}
 	} else {
@@ -83,7 +87,7 @@ vec4 water(vec4 field, vec2 point, vec2 uv, vec2 texel) {
 }
 
 void fragment() {
-	vec4 bed = texture(TEXTURE, UV);
+	vec4 bed = overlay_only ? vec4(0.0) : texture(TEXTURE, UV);
 	vec4 field = texture(flow_map, UV);
 	vec2 point = floor(UV / TEXTURE_PIXEL_SIZE);
 	if (field.a > 0.005) {
@@ -92,7 +96,7 @@ void fragment() {
 		bed.rgb = (surface.rgb * surface.a + bed.rgb * bed.a * (1.0 - surface.a)) / max(alpha, 0.001);
 		bed.a = alpha;
 	}
-	if (river) {
+	if (legacy_edges) {
 		float end_distance = min(point.y, (1.0 / TEXTURE_PIXEL_SIZE.y) - 1.0 - point.y);
 		if (end_distance < 76.0) {
 			// The original edge pixels already meet the adjacent basin.

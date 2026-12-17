@@ -5,8 +5,10 @@
 [ext_resource type="PackedScene" path="res://world_authoring/templates/tree.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://world_authoring/templates/rock.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://world_authoring/templates/fence.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://world_authoring/templates/mill_blockout.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/water_mill.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://world_authoring/templates/glade_tree.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/miller_home.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/meadow_tuft.tscn" id="9"]
 
 [node name="CentralWestMeadows" type="Node2D"]
 script = ExtResource("1")
@@ -48,5 +50,370 @@ position = Vector2(710, 253)
 [node name="SouthFieldFence" parent="Props" instance=ExtResource("5")]
 position = Vector2(790, 378)
 
-[node name="MillFootprint" parent="Props" instance=ExtResource("6")]
+[node name="WaterMill" parent="Props" instance=ExtResource("6")]
 position = Vector2(416, 398)
+
+[node name="NorthHedgeBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(681, 144)
+
+[node name="NorthHedgeWillowEdge" parent="Props" instance=ExtResource("3")]
+position = Vector2(764, 152)
+
+[node name="TwinMeadowBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(548, 181)
+
+[node name="CrestBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(486, 137)
+
+[node name="HollowApproachBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(322, 205)
+
+[node name="GladeScreen" parent="Props" instance=ExtResource("3")]
+position = Vector2(275, 139)
+
+[node name="WestMeadowBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(113, 207)
+
+[node name="LowerRidgeBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(139, 365)
+
+[node name="BrookBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(305, 397)
+
+[node name="MillYardBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(571, 382)
+
+[node name="SouthCopseBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(672, 466)
+
+[node name="SouthCopseTwin" parent="Props" instance=ExtResource("3")]
+position = Vector2(709, 493)
+
+[node name="FieldCornerBirch" parent="Props" instance=ExtResource("3")]
+position = Vector2(850, 459)
+
+[node name="GladePebbles" parent="Props" instance=ExtResource("4")]
+position = Vector2(203, 126)
+
+[node name="GladeGateStone" parent="Props" instance=ExtResource("4")]
+position = Vector2(197, 195)
+
+[node name="CrestBoulder" parent="Props" instance=ExtResource("4")]
+position = Vector2(457, 158)
+
+[node name="MeadowBoulder" parent="Props" instance=ExtResource("4")]
+position = Vector2(101, 250)
+
+[node name="BrookStone" parent="Props" instance=ExtResource("4")]
+position = Vector2(114, 378)
+
+[node name="MillYardStone" parent="Props" instance=ExtResource("4")]
+position = Vector2(471, 397)
+
+[node name="SouthCopseStone" parent="Props" instance=ExtResource("4")]
+position = Vector2(685, 504)
+
+[node name="FarmWallStone" parent="Props" instance=ExtResource("4")]
+position = Vector2(681, 393)
+
+[node name="NorthFieldRailWest" parent="Props" instance=ExtResource("5")]
+position = Vector2(661, 253)
+
+[node name="NorthFieldRailEast" parent="Props" instance=ExtResource("5")]
+position = Vector2(814, 253)
+
+[node name="LowerFieldRail" parent="Props" instance=ExtResource("5")]
+position = Vector2(848, 378)
+
+[node name="YardRail" parent="Props" instance=ExtResource("5")]
+position = Vector2(536, 412)
+
+[node name="MillerHome" parent="Props" instance=ExtResource("8")]
+position = Vector2(533, 364)
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Tuft01" parent="Decor" instance=ExtResource("9")]
+position = Vector2(102, 243)
+scale = Vector2(0.75, 0.75)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft02" parent="Decor" instance=ExtResource("9")]
+position = Vector2(110, 254)
+scale = Vector2(0.65, 0.65)
+
+[node name="Tuft03" parent="Decor" instance=ExtResource("9")]
+position = Vector2(128, 242)
+scale = Vector2(0.69, 0.69)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft04" parent="Decor" instance=ExtResource("9")]
+position = Vector2(138, 367)
+scale = Vector2(0.8, 0.8)
+
+[node name="Tuft05" parent="Decor" instance=ExtResource("9")]
+position = Vector2(151, 372)
+scale = Vector2(0.8, 0.8)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft06" parent="Decor" instance=ExtResource("9")]
+position = Vector2(168, 366)
+scale = Vector2(0.65, 0.65)
+
+[node name="Tuft07" parent="Decor" instance=ExtResource("9")]
+position = Vector2(197, 168)
+scale = Vector2(0.56, 0.56)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft08" parent="Decor" instance=ExtResource("9")]
+position = Vector2(208, 165)
+scale = Vector2(0.77, 0.77)
+
+[node name="Tuft09" parent="Decor" instance=ExtResource("9")]
+position = Vector2(210, 179)
+scale = Vector2(0.6, 0.6)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft10" parent="Decor" instance=ExtResource("9")]
+position = Vector2(213, 135)
+scale = Vector2(0.61, 0.61)
+
+[node name="Tuft11" parent="Decor" instance=ExtResource("9")]
+position = Vector2(226, 128)
+scale = Vector2(1, 1)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft12" parent="Decor" instance=ExtResource("9")]
+position = Vector2(181, 126)
+scale = Vector2(0.58, 0.58)
+
+[node name="Tuft13" parent="Decor" instance=ExtResource("9")]
+position = Vector2(163, 142)
+scale = Vector2(0.62, 0.62)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft14" parent="Decor" instance=ExtResource("9")]
+position = Vector2(151, 151)
+scale = Vector2(0.8, 0.8)
+
+[node name="Tuft15" parent="Decor" instance=ExtResource("9")]
+position = Vector2(252, 178)
+scale = Vector2(0.9, 0.9)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft16" parent="Decor" instance=ExtResource("9")]
+position = Vector2(261, 181)
+scale = Vector2(0.62, 0.62)
+
+[node name="Tuft17" parent="Decor" instance=ExtResource("9")]
+position = Vector2(274, 163)
+scale = Vector2(0.75, 0.75)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft18" parent="Decor" instance=ExtResource("9")]
+position = Vector2(259, 203)
+scale = Vector2(0.83, 0.83)
+
+[node name="Tuft19" parent="Decor" instance=ExtResource("9")]
+position = Vector2(285, 220)
+scale = Vector2(0.85, 0.85)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft20" parent="Decor" instance=ExtResource("9")]
+position = Vector2(296, 225)
+scale = Vector2(0.77, 0.77)
+
+[node name="Tuft21" parent="Decor" instance=ExtResource("9")]
+position = Vector2(318, 222)
+scale = Vector2(0.67, 0.67)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft22" parent="Decor" instance=ExtResource("9")]
+position = Vector2(324, 246)
+scale = Vector2(0.9, 0.9)
+
+[node name="Tuft23" parent="Decor" instance=ExtResource("9")]
+position = Vector2(338, 248)
+scale = Vector2(0.7, 0.7)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft24" parent="Decor" instance=ExtResource("9")]
+position = Vector2(273, 402)
+scale = Vector2(0.85, 0.85)
+
+[node name="Tuft25" parent="Decor" instance=ExtResource("9")]
+position = Vector2(292, 407)
+scale = Vector2(1, 1)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft26" parent="Decor" instance=ExtResource("9")]
+position = Vector2(307, 409)
+scale = Vector2(0.74, 0.74)
+
+[node name="Tuft27" parent="Decor" instance=ExtResource("9")]
+position = Vector2(316, 405)
+scale = Vector2(0.78, 0.78)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft28" parent="Decor" instance=ExtResource("9")]
+position = Vector2(311, 461)
+scale = Vector2(0.72, 0.72)
+
+[node name="Tuft29" parent="Decor" instance=ExtResource("9")]
+position = Vector2(340, 484)
+scale = Vector2(0.8, 0.8)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft30" parent="Decor" instance=ExtResource("9")]
+position = Vector2(360, 475)
+scale = Vector2(0.85, 0.85)
+
+[node name="Tuft31" parent="Decor" instance=ExtResource("9")]
+position = Vector2(372, 467)
+scale = Vector2(0.65, 0.65)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft32" parent="Decor" instance=ExtResource("9")]
+position = Vector2(380, 414)
+scale = Vector2(0.72, 0.72)
+
+[node name="Tuft33" parent="Decor" instance=ExtResource("9")]
+position = Vector2(397, 407)
+scale = Vector2(0.58, 0.58)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft34" parent="Decor" instance=ExtResource("9")]
+position = Vector2(515, 426)
+scale = Vector2(0.69, 0.69)
+
+[node name="Tuft35" parent="Decor" instance=ExtResource("9")]
+position = Vector2(534, 438)
+scale = Vector2(0.72, 0.72)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft36" parent="Decor" instance=ExtResource("9")]
+position = Vector2(543, 448)
+scale = Vector2(0.88, 0.88)
+
+[node name="Tuft37" parent="Decor" instance=ExtResource("9")]
+position = Vector2(549, 453)
+scale = Vector2(0.73, 0.73)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft38" parent="Decor" instance=ExtResource("9")]
+position = Vector2(565, 471)
+scale = Vector2(0.7, 0.7)
+
+[node name="Tuft39" parent="Decor" instance=ExtResource("9")]
+position = Vector2(583, 486)
+scale = Vector2(0.75, 0.75)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft40" parent="Decor" instance=ExtResource("9")]
+position = Vector2(598, 495)
+scale = Vector2(0.8, 0.8)
+
+[node name="Tuft41" parent="Decor" instance=ExtResource("9")]
+position = Vector2(608, 507)
+scale = Vector2(0.61, 0.61)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft42" parent="Decor" instance=ExtResource("9")]
+position = Vector2(634, 526)
+scale = Vector2(0.82, 0.82)
+
+[node name="Tuft43" parent="Decor" instance=ExtResource("9")]
+position = Vector2(482, 152)
+scale = Vector2(0.85, 0.85)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft44" parent="Decor" instance=ExtResource("9")]
+position = Vector2(486, 159)
+scale = Vector2(0.64, 0.64)
+
+[node name="Tuft45" parent="Decor" instance=ExtResource("9")]
+position = Vector2(496, 143)
+scale = Vector2(0.95, 0.95)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft46" parent="Decor" instance=ExtResource("9")]
+position = Vector2(507, 158)
+scale = Vector2(0.72, 0.72)
+
+[node name="Tuft47" parent="Decor" instance=ExtResource("9")]
+position = Vector2(518, 158)
+scale = Vector2(0.8, 0.8)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft48" parent="Decor" instance=ExtResource("9")]
+position = Vector2(523, 179)
+scale = Vector2(0.75, 0.75)
+
+[node name="Tuft49" parent="Decor" instance=ExtResource("9")]
+position = Vector2(544, 194)
+scale = Vector2(0.88, 0.88)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft50" parent="Decor" instance=ExtResource("9")]
+position = Vector2(556, 197)
+scale = Vector2(0.71, 0.71)
+
+[node name="Tuft51" parent="Decor" instance=ExtResource("9")]
+position = Vector2(659, 261)
+scale = Vector2(0.63, 0.63)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft52" parent="Decor" instance=ExtResource("9")]
+position = Vector2(675, 261)
+scale = Vector2(0.72, 0.72)
+
+[node name="Tuft53" parent="Decor" instance=ExtResource("9")]
+position = Vector2(688, 260)
+scale = Vector2(0.63, 0.63)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft54" parent="Decor" instance=ExtResource("9")]
+position = Vector2(754, 253)
+scale = Vector2(0.8, 0.8)
+
+[node name="Tuft55" parent="Decor" instance=ExtResource("9")]
+position = Vector2(769, 256)
+scale = Vector2(0.7, 0.7)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft56" parent="Decor" instance=ExtResource("9")]
+position = Vector2(826, 255)
+scale = Vector2(0.62, 0.62)
+
+[node name="Tuft57" parent="Decor" instance=ExtResource("9")]
+position = Vector2(829, 365)
+scale = Vector2(0.81, 0.81)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft58" parent="Decor" instance=ExtResource("9")]
+position = Vector2(848, 360)
+scale = Vector2(0.65, 0.65)
+
+[node name="Tuft59" parent="Decor" instance=ExtResource("9")]
+position = Vector2(855, 458)
+scale = Vector2(0.85, 0.85)
+modulate = Color(0.81, 0.94, 0.77, 1)
+
+[node name="Tuft60" parent="Decor" instance=ExtResource("9")]
+position = Vector2(864, 455)
+scale = Vector2(0.68, 0.68)
+
+[node name="Tuft61" parent="Decor" instance=ExtResource("9")]
+position = Vector2(695, 495)
+scale = Vector2(0.92, 0.92)
+modulate = Color(1, 0.92, 0.72, 1)
+
+[node name="Tuft62" parent="Decor" instance=ExtResource("9")]
+position = Vector2(706, 500)
+scale = Vector2(0.75, 0.75)
+
+[node name="Tuft63" parent="Decor" instance=ExtResource("9")]
+position = Vector2(716, 518)
+scale = Vector2(0.77, 0.77)
+modulate = Color(0.81, 0.94, 0.77, 1)

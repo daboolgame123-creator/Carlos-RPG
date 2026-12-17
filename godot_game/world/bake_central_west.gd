@@ -39,6 +39,11 @@ func _initialize() -> void:
 	if not _write_region("Central_West", result, 0):
 		quit(1)
 		return
+	if not _write_water_flow(result, 0, Rect2i(0, 380, 706, 196), "west_creek_flow") \
+			or not _write_water_flow(result, 1, Rect2i(161, 127, 49, 37), "west_spring_flow"):
+		push_error("Could not save both west water masks")
+		quit(1)
+		return
 	var join := Image.create_empty(TRACE_WIDTH, Layout.SIZE.y, false, Image.FORMAT_RGB8)
 	for y in Layout.SIZE.y:
 		for x in TRACE_WIDTH:
@@ -112,38 +117,67 @@ func _make_terrain(edge: Array[Color], water_detail: Image) -> Terrain:
 	var road := PackedVector2Array(Layout.ROAD)
 	var mill := PackedVector2Array(Layout.MILL_PATH)
 	var glade := PackedVector2Array(Layout.GLADE_PATH)
+	var yard := PackedVector2Array([Vector2(447, 354), Vector2(484, 365), Vector2(530, 383)])
 	for y in range(0, Layout.SIZE.y, 2):
 		for x in range(0, Layout.SIZE.x, 2):
 			var point := Vector2(x, y)
 			var broad := rolling.get_noise_2dv(point)
 			var grain := detail.get_noise_2dv(point)
 			var grass := Color("#596a45").lerp(Color("#88915a"), clampf(0.48 + broad * 0.64 + grain * 0.18, 0, 1))
+			var speckle := posmod(x * 83 + y * 137 + (x ^ y) * 11, 97)
 			var hill := maxf(0.0, 1.0 - (point - Vector2(505, 134)).length() / 145.0)
 			grass = grass.lightened(0.12 * hill)
+			var meadow := smoothstep(0.10, 0.46, broad + grain * 0.22)
+			grass = grass.lerp(Color("#a3a05f"), meadow * 0.23)
+			if speckle < 5 or (grain > 0.29 and speckle > 87):
+				grass = grass.lerp(Color("#b3a675"), 0.19 + meadow * 0.26)
+			elif speckle > 90:
+				grass = grass.darkened(0.12)
 			var color := grass
 			var broad_road := _distance(point, road)
-			var trail := minf(_distance(point, mill) + 12.0, _distance(point, glade) + 17.0)
 			var path_width := lerpf(15.0, 34.0, smoothstep(45.0, 560.0, float(x)))
 			var earth := Color("#8b7955").lerp(Color("#b2a17c"), clampf(0.55 + broad * 0.35 + grain * 0.20, 0, 1))
-			var path_depth := minf(broad_road - path_width, trail - 24.0)
+			var ruts := 1.0 - smoothstep(1.0, 5.0, absf(broad_road - path_width * 0.39 + grain))
+			earth = earth.lerp(Color("#695d44"), ruts * (0.15 + maxf(0.0, broad) * 0.18))
+			if speckle < 6:
+				earth = earth.lerp(Color("#c5b694"), 0.33)
+			elif speckle > 92:
+				earth = earth.darkened(0.16)
+			var path_depth := broad_road - path_width
 			color = color.lerp(earth, 1.0 - smoothstep(-3.0, 3.0, path_depth + grain * 3.0))
+			var mill_depth := minf(_distance(point, mill) - 10.0, _distance(point, yard) - 6.5)
+			var glade_depth := _distance(point, glade) - lerpf(3.0, 6.5, smoothstep(171.0, 300.0, float(y)))
+			color = color.lerp(earth, (1.0 - smoothstep(-3.0, 3.0, mill_depth + grain * 2.0)) * 0.80)
+			color = color.lerp(earth, (1.0 - smoothstep(-2.0, 3.0, glade_depth + grain * 2.0)) * 0.62)
 			for field: Rect2 in Layout.FIELDS:
 				if field.has_point(point):
-					color = Color("#6b583d").lerp(Color("#968054"), 0.40 + grain * 0.25)
-					if posmod(x - int(field.position.x), 12) < 4:
-						color = color.lerp(Color("#9c9a56"), 0.43)
+					var edge_distance := minf(minf(x - field.position.x, field.end.x - x),
+						minf(y - field.position.y, field.end.y - y))
+					var loam := Color("#5d4d37").lerp(Color("#978058"), 0.40 + grain * 0.30)
+					var furrow := posmod(x - int(field.position.x) + int((y - field.position.y) * 0.20), 12)
+					if furrow < 5:
+						var wheat := field.position.y < 300.0
+						var crop := Color("#a79b5d") if wheat else Color("#7b8351")
+						crop = crop.lerp(Color("#c6af70"), 0.25 if speckle < 24 else 0.0)
+						loam = loam.lerp(crop, 0.77 if speckle > 17 else 0.50)
+					elif furrow > 8:
+						loam = loam.darkened(0.14)
+					color = grass.lerp(loam, smoothstep(0.0, 4.0, edge_distance + grain * 3.0))
 			if x > 23 and x < 60 and absf(y - 322.0) < 27.0:
 				color = color.lerp(grass, (60.0 - x) / 37.0)
 			var river := _distance(point, stream)
 			var spring_depth := ((point - Layout.SPRING) / Vector2(18, 12)).length()
 			if river < 29.0 or spring_depth < 1.38:
 				var bank := Color("#667257").lerp(Color("#9b9871"), clampf(0.4 + grain * 0.4, 0, 1))
-				color = color.lerp(bank, 0.72)
+				if speckle < 16:
+					bank = bank.lerp(Color("#b2a789"), 0.43)
+				color = color.lerp(bank, 0.78 * (1.0 - minf(smoothstep(22.0, 30.0, river),
+					smoothstep(1.02, 1.42, spring_depth))))
 				if Geometry2D.is_point_in_polygon(point, design.polygon_solids[0]) or Geometry2D.is_point_in_polygon(point, spring):
 					var depth := minf(river / 21.0, spring_depth)
-					color = Color("#41665a").lerp(Color("#739183"), clampf(depth * 0.8 + grain * 0.15, 0, 1))
+					color = Color("#355750").lerp(Color("#81968a"), clampf(depth * 0.89 + grain * 0.20, 0, 1))
 					var ripple := water_detail.get_pixel(x % water_detail.get_width(), y % water_detail.get_height())
-					color = color.lerp(ripple, ripple.a * 0.20)
+					color = color.lerp(Color("#97ad9f"), ripple.r * ripple.a * 0.13)
 			var exterior := minf(float(x), minf(y, Layout.SIZE.y - 1 - y))
 			color = color.darkened((1.0 - smoothstep(3.0, 38.0, exterior)) * 0.27)
 			for offset_y in 2:
@@ -155,6 +189,22 @@ func _make_terrain(edge: Array[Color], water_detail: Image) -> Terrain:
 					var target := edge[row].lerp(color, 0.15 + grain * 0.10)
 					design.ground.set_pixel(column, row, color.lerp(target, weight))
 	return design
+
+func _write_water_flow(design: Terrain, index: int, bounds: Rect2i, name: String) -> bool:
+	var flow := Image.create_empty(bounds.size.x, bounds.size.y, false, Image.FORMAT_RGBA8)
+	var channel := PackedVector2Array(Layout.STREAM)
+	var polygon := design.polygon_solids[index]
+	for y in bounds.size.y:
+		for x in bounds.size.x:
+			var point := Vector2(bounds.position + Vector2i(x, y))
+			if not Geometry2D.is_point_in_polygon(point, polygon):
+				continue
+			var depth := 1.0 - (_distance(point, channel) / 19.0 if index == 0
+				else ((point - Layout.SPRING) / Vector2(18, 12)).length())
+			var water := smoothstep(0.0, 0.35, depth)
+			flow.set_pixel(x, y, Color(0.78, 0.56 + smoothstep(440.0, 640.0, point.x) * 0.24,
+				clampf(depth, 0.0, 1.0), 0.68 * water))
+	return flow.save_png("res://assets/regions/%s.png" % name) == OK
 
 func _distance(point: Vector2, nodes: PackedVector2Array) -> float:
 	var smallest := INF

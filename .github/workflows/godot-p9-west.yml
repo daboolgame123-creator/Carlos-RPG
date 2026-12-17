@@ -1,7 +1,7 @@
 name: Carlos - P9 central west foundation
 on:
   push:
-    branches: [feature/godot-p9-central-west-01a]
+    branches: [feature/godot-p9-central-west-01a, feature/godot-p9-central-west-01b]
   workflow_dispatch:
 
 permissions:
@@ -116,6 +116,29 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --path godot_game --script res://world_authoring/verify_central_west.gd -- --render "--output=$PWD/p9-evidence/render" 2>&1 | tee p9-evidence/render.log
           grep -F CARLOS_P9_WEST p9-evidence/render.log
           ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p9-evidence/render.log
+      - name: Western landmarks, schedules, authoring and moving captures
+        if: github.ref_name == 'feature/godot-p9-central-west-01b'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CARLOS_P9_WEST_TEST=1 XDG_DATA_HOME="$RUNNER_TEMP/west-life-data"
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 22000 --path godot_game --script res://world_authoring/verify_west_life.gd 2>&1 | tee p9-evidence/west-life.log
+          grep -F CARLOS_P9_WEST_LIFE p9-evidence/west-life.log
+          stage="$RUNNER_TEMP/p9-west-production-authoring"
+          mkdir -p "$stage"
+          cp -a godot_game "$stage/"
+          "$GODOT_EDITOR" --headless --path "$stage/godot_game" --script "$PWD/tools/carlos-lab/make_p9_west_authoring_fixtures.gd" -- "$stage/fixtures" --current
+          cp "$stage/fixtures/production-edited.tscn" "$stage/godot_game/world/owner/central_west_meadows.tscn"
+          export XDG_DATA_HOME="$stage/data"
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 22000 --path "$stage/godot_game" --script res://world_authoring/verify_central_west.gd -- "--output=$PWD/p9-evidence/production-edited" 2>&1 | tee p9-evidence/production-edited.log
+          "$GODOT_EDITOR" --headless --fixed-fps 60 --quit-after 22000 --path "$stage/godot_game" --script res://world_authoring/verify_west_life.gd 2>&1 | tee p9-evidence/production-edited-life.log
+          grep -F CARLOS_P9_WEST_LIFE p9-evidence/production-edited-life.log
+          export XDG_DATA_HOME="$RUNNER_TEMP/west-media-data"
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --path godot_game --script "$PWD/tools/carlos-lab/capture_p9_west.gd" -- "--output=$PWD/p9-evidence/media" 2>&1 | tee p9-evidence/media.log
+          grep -F CARLOS_P9_WEST_MEDIA p9-evidence/media.log
+          test "$(find p9-evidence/media -name '*.png' | wc -l)" = 8
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p9-evidence/{west-life,production-edited,production-edited-life,media}.log
+          git diff --exit-code -- godot_game/world/owner
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

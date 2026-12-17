@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art02_nature/grass.png" id="1"]
+[ext_resource type="Shader" path="res://presentation/art02_grass.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="MeadowWind"]
+shader = ExtResource("2")
+
+[node name="MeadowTuft" type="Sprite2D"]
+material = SubResource("MeadowWind")
+texture_filter = 1
+texture = ExtResource("1")
