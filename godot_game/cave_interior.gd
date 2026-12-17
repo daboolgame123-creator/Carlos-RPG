@@ -28,6 +28,8 @@ const DEEP_ARCHER_ID := &"cave_deep_archer"
 const DEEP_ARCHER_HOME := ORIGIN + Vector2(1200,368)
 # A single optional landmark in the existing west alcove, not new terrain.
 const CHEST_POINT := ORIGIN + Vector2(880,224)
+const BLADE_POINT := CHEST_POINT + Vector2(0, 11)
+const GroundLootView = preload("res://ground_loot_view.gd")
 const INSCRIPTION_ID := &"rock_cave_wayfarer"
 const INSCRIPTION_POINT := ORIGIN + Vector2(160,350)
 const INSCRIPTION_TITLE := "نقش الرحّال"
@@ -101,11 +103,20 @@ func set_terrain_batched(value: bool) -> void:
 		for layer in _terrain_batch.layers: layer.visible=value
 	queue_redraw()
 var chest_opened := false
+var _blade_on_ground: GroundLootView
 var mine_cache_opened := false
 var secret_revealed := false
 var secret_chest_opened := false
 var _secret_gate: CollisionShape2D
 var _secret_light: PointLight2D
+
+func set_blade_on_ground(value: bool) -> void:
+	if value and not is_instance_valid(_blade_on_ground):
+		_blade_on_ground = GroundLootView.new()
+		add_child(_blade_on_ground)
+		_blade_on_ground.global_position = BLADE_POINT
+		_blade_on_ground.configure([&"wayfarer_blade"])
+	if is_instance_valid(_blade_on_ground): _blade_on_ground.visible = value
 
 func set_chest_opened(value: bool) -> void:
 	if chest_opened == value: return

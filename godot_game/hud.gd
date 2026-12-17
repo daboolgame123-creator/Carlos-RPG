@@ -86,6 +86,8 @@ var _toast_card: Panel
 var _toast: Label
 var _toast_timer: Timer
 var _modal_toast:=false
+var _inspection_toast := false
+var _pickup_receipt := false
 var _market: ColorRect
 var _market_title: Label
 var _market_item: Label
@@ -298,13 +300,21 @@ func set_hint(message: String) -> void:
 	_hint_card.visible = not _market.visible and not message.is_empty()
 
 
-func notify(message: String) -> void:
+func notify(message: String, interrupt := false) -> void:
+	if _pickup_receipt and _toast_card.visible and not interrupt: return
+	_show_notice(message, false)
+
+func notify_pickup(message: String) -> void:
+	_show_notice(message, true)
+
+func _show_notice(message: String, pickup: bool) -> void:
+	_pickup_receipt = pickup
 	_toast.text = message
 	_toast_card.show()
-	_toast_timer.start()
+	_toast_timer.start(1.8 if pickup else 3.2)
 
 func reject(code: StringName) -> void:
-	notify(Feedback.message(code))
+	notify(Feedback.message(code), true)
 
 
 func is_market_open() -> bool:
@@ -314,12 +324,12 @@ func is_market_open() -> bool:
 func open_market() -> void:
 	_hint_card.hide()
 	_market.show()
-	_toast_card.position.y = 305
+	_position_toast()
 
 
 func close_market() -> void:
 	_market.hide()
-	_toast_card.position.y = MODAL_TOAST_Y if _modal_toast else WORLD_TOAST_Y
+	_position_toast()
 	_hint_card.visible = not _hint.text.is_empty()
 
 
@@ -361,9 +371,17 @@ func show_performance(report: String) -> void:
 	_performance_card.visible = not report.is_empty()
 
 
-func set_modal_active(active: bool) -> void:
+func _position_toast() -> void:
+	var compact := _inspection_toast and not _market.visible
+	_toast_card.position.y = 1 if compact else (305 if _market.visible else (MODAL_TOAST_Y if _modal_toast else WORLD_TOAST_Y))
+	_toast_card.size.y = 16 if compact else 24
+	_toast.position.y = 0 if compact else 1
+	_toast.size.y = 16 if compact else 22
+
+func set_modal_active(active: bool, inspection := false) -> void:
 	_modal_toast=active
-	if not _market.visible: _toast_card.position.y=MODAL_TOAST_Y if active else WORLD_TOAST_Y
+	_inspection_toast = inspection
+	_position_toast()
 	if _chrome.visible == active:
 		_chrome.visible = not active
 	if active and _help_card.visible:

@@ -7,7 +7,6 @@ const Hud = preload("res://hud.gd")
 const Weapons = preload("res://weapons.gd")
 const Armory = preload("res://armory.gd")
 const Progression = preload("res://progression.gd")
-const Resources = preload("res://combat_resources.gd")
 const Feedback = preload("res://operation_feedback.gd")
 var _combat
 var _trade
@@ -195,18 +194,23 @@ func refresh() -> void:
 		_details.text = "%s ×%s" % [row.label, row.count]
 		if _selected in AdventureBag.FINDS: _details.text += "\nمقتنى مغامرة؛ غير معروض للتجارة."
 	elif _selected != &"":
-		var base: Dictionary = Armory.base_profile(_selected)
-		var profile: Dictionary = _combat.progression.preview_profile(_combat.progression.state, base.family, base)
-		if base.family==&"axe": profile=Weapons.hammer_first_profile(profile)
-		if base.family==&"dagger": profile=preload("res://dagger_action.gd").normal_profile(profile)
+		var profile: Dictionary = _combat.item_attack_preview(_selected)
+		var family: StringName = profile.family
 		var definition: Dictionary = Weapons.CATALOG[Armory.GENESIS[_selected].definition]
-		var normal_cost:=Resources.normal_attack_cost(base.family,base.load)
-		var focus_cost:=Resources.focused_attack_cost(base.family,base.load)
-		_details.text = "%s · %s\nضرر %d · مدى %.1f · فترة %.3fث\nتحمّل %d%s\nنحاس التاجر %d · %s" % [base.title, Weapons.DATA[base.family].title, profile.damage, profile.range, profile.cooldown, int(normal_cost), " · مركز %d" % int(focus_cost) if focus_cost>0.0 else "", _trade.villages[_village].merchant_copper, "حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
+		var equipped_label := " · مجهّز" if _selected == equipped else ""
+		_details.text = "%s%s\nضرر أول ضربة %d · مدى %.1f · %.3fث\nتحمّل %d · مركز %d · حمل %d" % [
+			profile.title, equipped_label, profile.damage, profile.range, profile.cooldown,
+			int(profile.normal_stamina), int(profile.focus_stamina), profile.effective_load]
+		if not show_bag:
+			_details.text += "\nنحاس التاجر %d · %s" % [_trade.villages[_village].merchant_copper,
+				"حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
 		_details.tooltip_text = _details.text
-		if base.load>0: _details.tooltip_text+="\nحمل إضافي %d · حركة %d%% · مدى الدحرجة %d%%" % [base.load,roundi(100*Weapons.ground_speed_factor(base.load)),roundi(100*Weapons.roll_speed_factor(base.load))]
-		if base.family==&"spear": _details.tooltip_text+="\nQ: الطعنة المركزة أطول وأضيق. إصابة الطرف البعيد تضيف نقطة ضرر."
-		if base.family==&"dagger": _details.tooltip_text+="\nثلاث ضربات متتابعة: يمين، يسار، قطع متقاطع (6 تحمّل للأخيرة).\nQ: اندفاع وطعنتان؛ إصابة الظهر في الثانية تزيد الضرر."
+		var load: int = profile.effective_load
+		if load > 0:
+			_details.tooltip_text += "\nحمل مع تجهيزك الحالي · حركة %d%% · مدى الدحرجة %d%%" % [
+				roundi(100 * Weapons.ground_speed_factor(load)), roundi(100 * Weapons.roll_speed_factor(load))]
+		if family == &"spear": _details.tooltip_text+="\nQ: الطعنة المركزة أطول وأضيق. إصابة الطرف البعيد تضيف نقطة ضرر."
+		if family == &"dagger": _details.tooltip_text+="\nثلاث ضربات متتابعة: يمين، يسار، قطع متقاطع (6 تحمّل للأخيرة).\nQ: اندفاع وطعنتان؛ إصابة الظهر في الثانية تزيد الضرر."
 		_equip_button.text="جهّز القطعة المحددة"
 		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))
 		_buy_button.text = "اشترِ بـ %d" % definition.buy

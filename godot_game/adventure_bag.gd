@@ -57,15 +57,18 @@ func _award(id: StringName) -> bool:
 func record_inscription() -> bool: return _award(&"traveler_rubbing")
 func record_river_votive() -> bool: return _award(&"river_votive")
 
-# Called exclusively after the authoritative corpse's loot flag is cleared.
-# A reproducible per-generation roll cannot be rerolled by saving/loading.
-func record_corpse(id: StringName, kind: StringName, region: StringName, generation: int) -> StringName:
-	if generation < 0: return &""
-	if id == &"slime_spring" and kind == &"slime" and region == &"forest" and _award(&"spring_pearl"): return &"spring_pearl"
-	if kind == &"wolf" and region == &"forest":
-		var roll := ("%s:%d" % [id, generation]).sha256_buffer()[0]
-		if roll < 128 and _award(&"wolf_fang"): return &"wolf_fang"
+# Both the view and the transfer read the same deterministic life and unique flag.
+func corpse_find(id: StringName, kind: StringName, region: StringName, generation: int) -> StringName:
+	if generation < 0 or region != &"forest": return &""
+	if id == &"slime_spring" and kind == &"slime" and not state.finds.has(&"spring_pearl"):
+		return &"spring_pearl"
+	if kind == &"wolf" and ("%s:%d" % [id, generation]).sha256_buffer()[0] < 128:
+		return &"wolf_fang"
 	return &""
+
+func record_corpse(id: StringName, kind: StringName, region: StringName, generation: int) -> StringName:
+	var find := corpse_find(id, kind, region, generation)
+	return find if find != &"" and _award(find) else &""
 
 func rows(category: StringName, armory: RefCounted, player: Dictionary, favorite_first := true) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

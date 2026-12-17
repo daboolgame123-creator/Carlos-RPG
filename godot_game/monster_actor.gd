@@ -3,7 +3,6 @@ extends "res://actor.gd"
 const OUTLINE := Color("#30272e")
 const AMBER := Color("#f6c36c")
 const DANGER := Color("#d76d50")
-const PICKUP := Color("#ffde8c")
 const DAMAGE_LAYER := 8
 const BodyInk = preload("res://presentation/actor_ink.gd")
 const P8B3Slime = preload("res://presentation/p8b3_slime_art.gd")
@@ -19,6 +18,8 @@ var body_radius := 8.0
 var warning_range := 26.0
 var warning_cone := 0.45
 var loot_visible := false
+const GroundLootView = preload("res://ground_loot_view.gd")
+var ground_loot: GroundLootView
 var guarding := false
 var pursuit_phase: StringName=&""
 var pursuit_progress:=0.0
@@ -204,9 +205,17 @@ func show_warning(remaining: float, duration: float, aim: Vector2) -> void:
 
 
 func show_loot(visible_pickup: bool) -> void:
-	if loot_visible != visible_pickup:
-		loot_visible = visible_pickup
-		queue_redraw()
+	loot_visible = visible_pickup
+	if is_instance_valid(ground_loot): ground_loot.visible = visible_pickup
+
+func place_loot(items: Array[StringName], point: Vector2) -> void:
+	if not is_instance_valid(ground_loot):
+		ground_loot = GroundLootView.new()
+		add_child(ground_loot)
+	ground_loot.global_position = point
+	ground_loot.reset_physics_interpolation()
+	ground_loot.configure(items)
+	show_loot(not items.is_empty())
 
 
 func _draw() -> void:
@@ -833,10 +842,6 @@ func _draw_corpse() -> void:
 	else:
 		_pix(-13, -5, 26, 7, OUTLINE)
 		_pix(-10, -7, 20, 5, tone)
-	if loot_visible:
-		_pix(-4, -12, 8, 7, OUTLINE)
-		_pix(-3, -12, 6, 5, AMBER)
-		_pix(-1, -14, 2, 5, PICKUP)
 
 
 func _draw_health() -> void:

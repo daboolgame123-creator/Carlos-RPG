@@ -137,7 +137,11 @@ const SPECIES := {
 		"detect": 136.0, "leash": 172.0, "reach": 46.0, "cone": 0.79, "tell": 0.44,
 		"cooldown": 0.96, "damage": 1},
 }
-const RESOURCE_NAMES := {&"gel": "هلام", &"hide": "جلد", &"iron_ore": "خام حديد"}
+const AdventureBag = preload("res://adventure_bag.gd")
+const LOOT_OFFSETS := [Vector2(0, 15), Vector2(15, 11), Vector2(-15, 11), Vector2(16, -7),
+	Vector2(-16, -7), Vector2(0, -15)]
+var adventure_drop: Callable
+var _highlighted_loot: Node2D
 
 var threats: Array[Dictionary] = [
 	_threat(&"wolf_road", &"forest", &"wolf", Vector2(2616, 305)),
@@ -219,6 +223,18 @@ func weapon_profile(id: StringName) -> Dictionary:
 	var item: StringName = armory.preferred_item(id)
 	return armory.base_profile(item) if item != &"" else Weapons.DATA[id]
 
+
+func item_attack_preview(item: StringName) -> Dictionary:
+	if not Armory.GENESIS.has(item): return {}
+	var profile: Dictionary = Armory.base_profile(item) if progression == null else progression.item_profile(item)
+	var family: StringName = profile.family
+	var load := armory.load_with_weapon(item)
+	if family == &"axe": profile = Weapons.hammer_first_profile(profile)
+	if family == &"dagger": profile = Dagger.normal_profile(profile)
+	profile.effective_load = load
+	profile.normal_stamina = Resources.normal_attack_cost(family, load)
+	profile.focus_stamina = Resources.focused_attack_cost(family, load)
+	return profile
 
 func _init() -> void:
 	add_child(hit_audio)
@@ -441,7 +457,7 @@ func _dagger_buffer_open() -> bool:
 
 func _start_dagger_stroke(index: int,aim: Vector2) -> bool:
 	if player.hp<=0 or player.mounted or player.dodging or guard.active() or special.active() or weapon_id!=&"dagger" or armory.equipped_family()!=&"dagger" or _pending_weapon!=&"": return false
-	var cost:=Dagger.THIRD_COST if index==3 else Resources.normal_attack_cost(&"dagger")
+	var cost:=Dagger.THIRD_COST if index==3 else Resources.normal_attack_cost(&"dagger", armory.equipped_load())
 	if not resources.spend_stamina(cost):
 		resource_rejected()
 		return false
@@ -1281,6 +1297,15 @@ func tick(delta: float) -> bool:
 func has_loot_nearby() -> bool:
 	return not _find_loot().is_empty()
 
+func ground_loot_hint(show_target := true) -> String:
+	var target := _find_loot() if show_target else {}
+	var view: Node2D = null if target.is_empty() else target.actor.ground_loot
+	if is_instance_valid(_highlighted_loot) and _highlighted_loot != view: _highlighted_loot.highlight(false)
+	_highlighted_loot = view
+	if not is_instance_valid(view): return ""
+	view.highlight(true)
+	return "E · جمع " + _loot_names(_loot_items(target))
+
 
 signal corpse_looted(id: StringName, kind: StringName, region: StringName, generation: int)
 
@@ -1294,10 +1319,11 @@ func collect_loot() -> bool:
 	threat.loot = false
 	inventory[resource] += 1
 	var actor: MonsterActor = threat.actor
+	var contents := _loot_names(_loot_items(threat))
 	actor.show_loot(false)
-	_notify("التقطت غنيمة: %s." % RESOURCE_NAMES[resource])
 	if lifecycle != null:
 		corpse_looted.emit(threat.id, threat.kind, threat.region, int(lifecycle.state.lives.get(threat.id, {}).get("generation", -1)))
+	if is_instance_valid(hud): hud.notify_pickup("التقطت " + contents)
 	inventory_changed.emit()
 	return true
 
@@ -2750,7 +2776,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 	if after == 0 and is_instance_valid(actor):
 		actor.disable_collisions()
 		actor.velocity = Vector2.ZERO
-		actor.show_loot(threat.loot)
+		_refresh_ground_loot()
 		if threat.id == Cave.GUARDIAN_ID:
 			_notify("هزمت حارس الصخر! لن يعود. يمكنك جمع غنيمته.")
 		else:
@@ -2836,17 +2862,71 @@ func clear_boundary_attacks() -> void:
 	_enemy_view.queue_redraw()
 
 
+func _loot_items(threat: Dictionary) -> Array[StringName]:
+	var items: Array[StringName] = [SPECIES[threat.kind].loot]
+	if adventure_drop.is_valid() and lifecycle != null:
+		var bonus: StringName = adventure_drop.call(threat.id, threat.kind, threat.region,
+			lifecycle.state.lives[threat.id].generation)
+		if bonus != &"": items.append(bonus)
+	return items
+
+static func _loot_names(items: Array[StringName]) -> String:
+	var labels := PackedStringArray()
+	for id in items:
+		var catalog := AdventureBag.FINDS if AdventureBag.FINDS.has(id) else AdventureBag.TRADE
+		labels.append("%s ×1" % catalog[id][1])
+	return " · ".join(labels)
+
+func _same_loot_area(a: Vector2, b: Vector2) -> bool:
+	if not same_space(a, b): return false
+	var stream: Variant = _world_stream()
+	return stream == null or Cave.contains(a) or stream.region_at(a).id == stream.region_at(b).id
+
+func _refresh_ground_loot() -> void:
+	var occupied: Array[Vector2] = []
+	for threat in all_threats():
+		var actor: MonsterActor = threat.actor
+		if not is_instance_valid(actor) or actor.hp > 0: continue
+		# Pick positions in roster order, including claimed corpses as anchors.
+		# The same saved life/projected terrain reconstructs the same grouping.
+		var origin := actor.global_position
+		var anchor := origin
+		var first: int = posmod(String(threat.id).hash(), LOOT_OFFSETS.size())
+		for index in LOOT_OFFSETS.size():
+			var point: Vector2 = origin + LOOT_OFFSETS[(first + index) % LOOT_OFFSETS.size()]
+			if not _same_loot_area(origin, point) or (Cave.contains(origin) and not Cave.contains_floor(point)):
+				continue
+			if _blocked(origin, point): continue
+			var clear := true
+			for other in occupied:
+				if point.distance_squared_to(other) < 22.0 * 22.0:
+					clear = false
+					break
+			if clear:
+				anchor = point
+				break
+		occupied.append(anchor)
+		if threat.loot:
+			actor.place_loot(_loot_items(threat), anchor)
+		else:
+			actor.show_loot(false)
+
 func _find_loot() -> Dictionary:
 	var nearest: Dictionary = {}
+	if player.hp <= 0 or player.mounted: return nearest
+	var origin := player.global_position
 	var reach := LOOT_REACH * LOOT_REACH
 	for threat in all_threats():
 		var actor: MonsterActor = threat.actor
-		if not is_instance_valid(actor) or actor.hp > 0 or not threat.loot or not same_space(player.global_position,actor.global_position):
+		if not is_instance_valid(actor) or actor.hp > 0 or not threat.loot or not is_instance_valid(actor.ground_loot):
 			continue
-		var distance := player.global_position.distance_squared_to(actor.global_position)
-		if distance <= reach and not _blocked(player.global_position, actor.global_position):
-			nearest = threat
-			reach = distance
+		var point := actor.ground_loot.global_position
+		if not _same_loot_area(origin, point): continue
+		var distance := origin.distance_squared_to(point)
+		if distance > reach or (not nearest.is_empty() and distance == reach): continue
+		if _blocked(origin, point): continue
+		nearest = threat
+		reach = distance
 	return nearest
 
 
@@ -2885,7 +2965,7 @@ func _spawn(threat: Dictionary) -> void:
 	threat.actor = actor
 	if actor.hp == 0:
 		actor.disable_collisions()
-		actor.show_loot(threat.loot)
+		_refresh_ground_loot()
 
 
 func _blocked(from: Vector2, to: Vector2) -> bool:

@@ -23,6 +23,7 @@ const HeroKit = preload("res://hero_kit.gd")
 var hero: RefCounted
 var journey: RefCounted
 const Weapons = preload("res://weapons.gd")
+const Armory = preload("res://armory.gd")
 const Combat = preload("res://combat.gd")
 const ATTRIBUTES := [&"strength", &"vitality", &"agility", &"endurance"]
 const ATTRIBUTE_NAMES := {&"strength": "القوة", &"vitality": "الحيوية", &"agility": "الرشاقة", &"endurance": "التحمل", &"intellect": "الذكاء"}
@@ -193,8 +194,14 @@ func _base_profile(id: StringName) -> Dictionary:
 			return armory.base_profile(item)
 	return Weapons.DATA[id]
 
-func preview_profile(data: Dictionary, id: StringName, base: Dictionary = {}) -> Dictionary:
-	var ranked: bool = adventure_enabled() and armory != null and hero.state.weapon_ranks.has(armory.preferred_item(id))
+func item_profile(item: StringName) -> Dictionary:
+	var base := Armory.base_profile(item)
+	return preview_profile(state, base.family, base, item)
+
+func preview_profile(data: Dictionary, id: StringName, base: Dictionary = {}, item: StringName = &"") -> Dictionary:
+	var identity := item
+	if identity == &"" and armory != null: identity = armory.preferred_item(id)
+	var ranked: bool = adventure_enabled() and hero.state.weapon_ranks.has(identity)
 	return profile_for(data,id,base,adventure_enabled(),ranked)
 
 static func profile_for(data: Dictionary, id: StringName, base: Dictionary = {}, adventure := false, ranked := false) -> Dictionary:

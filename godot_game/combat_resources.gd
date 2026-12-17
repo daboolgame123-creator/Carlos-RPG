@@ -62,7 +62,7 @@ func reset() -> void:
 static func normal_attack_cost(family: StringName, load:=0) -> float:
 	# Medium load affects travel, rolls and focused actions; basic
 	# swings pay a premium only at the highest load in this slice.
-	return Weapons.action_cost(float(NORMAL_ATTACK_COSTS.get(family,0.0)),2 if load>=2 else 0)
+	return Weapons.action_cost(float(NORMAL_ATTACK_COSTS.get(family,0.0)),2 if load>=2 and family != &"dagger" else 0)
 
 static func focused_attack_cost(family: StringName, load:=0) -> float:
 	return Weapons.action_cost(float(FOCUSED_ATTACK_COSTS.get(family,0.0)),load)

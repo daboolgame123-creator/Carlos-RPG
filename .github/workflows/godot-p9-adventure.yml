@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c]
   workflow_dispatch:
 
 permissions:
@@ -85,6 +85,12 @@ jobs:
             @('res://verify_combat.gd','^CARLOS_COMBAT PASS'),
             @('res://verify_player_dodge.gd','^CARLOS_PLAYER_DODGE .*"errors":\[\]')
           )
+          if (Test-Path -LiteralPath 'godot_game/verify_p9_ground_loot.gd') {
+            $env:CARLOS_P9_LOOT_TEST = '1'
+            Invoke-Gate ground-loot godot_game @('--fixed-fps','60','--quit-after','7000','--script','res://verify_p9_ground_loot.gd') '^CARLOS_P9_GROUND_LOOT .*"errors":\[\]'
+            $gates += ,@('res://verify_economy.gd','^CARLOS_ECONOMY PASS')
+            $gates += ,@('res://verify_economic_recovery.gd','^CARLOS_ECONOMIC_RECOVERY PASS')
+          }
           $env:CARLOS_LEGACY_TIMER_TEST = '1'
           foreach ($gate in $gates) {
             Invoke-Gate ([IO.Path]::GetFileNameWithoutExtension($gate[0])) godot_game @('--fixed-fps','60','--quit-after','20000','--script',$gate[0]) $gate[1]
@@ -92,6 +98,6 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: p9-adventure-01b-windows-evidence
+          name: p9-adventure-windows-evidence
           path: adventure-evidence/
           if-no-files-found: error

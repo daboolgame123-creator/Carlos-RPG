@@ -146,7 +146,9 @@ static func family_of(id: StringName) -> StringName:
 	return Weapons.CATALOG[GENESIS[id].definition].family if GENESIS.has(id) else &""
 
 func equipped_load() -> int:
-	var id: StringName=state.equipped
+	return load_with_weapon(state.equipped)
+
+func load_with_weapon(id: StringName) -> int:
 	var base := Weapons.definition_load(GENESIS[id].definition) if GENESIS.has(id) else 0
 	return clampi(base+int(armor_burden.call()),0,2) if armor_burden.is_valid() else base
 

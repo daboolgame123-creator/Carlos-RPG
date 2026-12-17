@@ -329,6 +329,7 @@ func _ready() -> void:
 	combat.progression = progression
 	combat.world_hour = func() -> float: return clock.hours
 	combat.inventory_changed.connect(_update_inventory)
+	combat.adventure_drop = _adventure_drop
 	combat.corpse_looted.connect(_record_adventure_loot)
 	add_child(combat)
 	_world_genesis = _world_explained()
@@ -442,7 +443,7 @@ func _ready() -> void:
 	_update_context(boot_mode != &"resume" or not load_result.get("ok",false))
 	add_child(probe)
 	probe.configure(self, OS.get_cmdline_user_args())
-	hud.set_modal_active(_modal_open() and not _pad_quick)
+	hud.set_modal_active(_modal_open() and not _pad_quick, equipment.is_open() or rest_panel.is_open())
 	if persistence_enabled:
 		get_tree().auto_accept_quit = false
 
@@ -736,7 +737,7 @@ func _process(delta: float) -> void:
 	if _cave_loading_phase!=0:
 		_poll_cave_loading()
 		return
-	hud.set_modal_active(_modal_open() and not _pad_quick)
+	hud.set_modal_active(_modal_open() and not _pad_quick, equipment.is_open() or rest_panel.is_open())
 	if not session_started:
 		_slice_audio.suspend()
 		developer_panel.show_poise_readout(false,"")
@@ -1553,15 +1554,16 @@ func _show_soul_trail(point: Vector2) -> void:
 	add_child(trail)
 	trail.launch(point, player)
 
+func _adventure_drop(id: StringName, kind: StringName, region: StringName, generation: int) -> StringName:
+	return adventure_bag.corpse_find(id, kind, region, generation) if _uses_profiles() else &""
+
 func _record_adventure_loot(id: StringName, kind: StringName, region: StringName, generation: int) -> void:
 	if not _uses_profiles(): return
 	if id == CaveInterior.GUARDIAN_ID and hero_kit.claim(&"guardian"):
 		if journey.claim_legacy(&"guardian", generation): _update_inventory()
 	var found := adventure_bag.record_corpse(id, kind, region, generation)
-	if found != &"":
-		hud.notify("وجدت أيضًا: " + AdventureBag.FINDS[found][1])
-		if found == &"spring_pearl" and hero_kit.enabled and journey.claim_legacy(&"spring_pearl", generation):
-			_update_inventory()
+	if found == &"spring_pearl" and hero_kit.enabled and journey.claim_legacy(&"spring_pearl", generation):
+		_update_inventory()
 	_save_milestone()
 
 func _read_cave_inscription() -> bool:
@@ -1581,8 +1583,11 @@ func _read_cave_inscription() -> bool:
 	return true
 
 func _near_cave_chest() -> bool:
-	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.CHEST_POINT) \
-		and not combat._blocked(player.position,CaveInterior.CHEST_POINT)
+	var point := CaveInterior.BLADE_POINT if _cave_blade_available() else CaveInterior.CHEST_POINT
+	return player.hp > 0 and CaveInterior.contains(player.position) and _near(point) and not combat._blocked(player.position, point)
+
+func _cave_blade_available() -> bool:
+	return not armory.cave_chest_opened() and _cave_chest_guard_defeated()
 
 func _cave_chest_guard_defeated() -> bool:
 	for threat in combat.extra_threats:
@@ -1594,6 +1599,7 @@ func _sync_cave_chest() -> void:
 	var cave: Variant = stream.loaded.get(CaveInterior.REGION_ID)
 	if is_instance_valid(cave):
 		cave.set_chest_opened(armory.cave_chest_opened())
+		cave.set_blade_on_ground(_cave_blade_available())
 		cave.set_mine_cache_opened(armory.mine_cache_opened())
 		cave.set_secret_state(CaveInterior.SECRET_ID in discovered,armory.secret_chest_opened())
 
@@ -1608,7 +1614,7 @@ func _open_cave_chest() -> bool:
 	if not armory.claim_cave_blade(): return false
 	_save_milestone()
 	_sync_cave_chest()
-	hud.notify("وجدت نصل الرحّال! جهّزه من حقيبتك عبر I.")
+	hud.notify_pickup("التقطت نصل الرحّال ×1")
 	return true
 
 func _near_mine_cache() -> bool:
@@ -1698,8 +1704,9 @@ func _inspect_wind_cache() -> bool:
 
 func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
+	if hero_kit.enabled and _recover_essence(): return
+	if not _modal_open() and combat.collect_loot(): return
 	if hero_kit.enabled:
-		if _recover_essence(): return
 		if _discover_quiet_place(): return
 		if _inspect_slice_landmark(): return
 		if _near_rest() != &"" and _safe_to_gear() and economy.player_job.is_empty():
@@ -1711,7 +1718,7 @@ func _interact(animated_crossing:=false) -> void:
 		if _near(CaveInterior.EXIT_POINT):
 			if animated_crossing: _begin_cave_loading(false)
 			else: _cross_cave(false)
-		elif not combat.collect_loot():
+		else:
 			if _near_cave_chest(): _open_cave_chest()
 			elif _near_mine_cache(): _open_mine_cache()
 			elif _near_secret_switch(): _reveal_secret()
@@ -1719,8 +1726,7 @@ func _interact(animated_crossing:=false) -> void:
 			else: _read_cave_inscription()
 		return
 	if _near(CaveInterior.OUTSIDE_PORTAL):
-		if combat.has_loot_nearby(): combat.collect_loot()
-		elif animated_crossing: _begin_cave_loading(true)
+		if animated_crossing: _begin_cave_loading(true)
 		else: _cross_cave(true)
 		return
 	if mount.state.mounted or (mount.state.owner == &"player" and player.position.distance_to(mount.state.position) <= Mount.REACH):
@@ -1730,7 +1736,7 @@ func _interact(animated_crossing:=false) -> void:
 		_toggle_mount_panel()
 		return
 	if _near_wind_cache():
-		if not combat.collect_loot(): _inspect_wind_cache()
+		_inspect_wind_cache()
 		return
 	if hud.is_market_open():
 		hud.close_market()
@@ -1761,7 +1767,6 @@ func _interact(animated_crossing:=false) -> void:
 		if _near(site.position):
 			_open_work({&"iron_ore": &"mine", &"wood": &"chop", &"grain": &"farm"}[site.resource])
 			return
-	combat.collect_loot()
 
 func _select_resource(resource: StringName) -> void:
 	if resource in Trade.RESOURCES:
@@ -1840,8 +1845,6 @@ func _update_context(discover := true) -> void:
 			if hint.is_empty() or near_bench:
 				hint = "E  ·  %s — عمل أو إنتاج" % Livelihood.TITLES[profession]
 	if _smith_ready(): hint = "E  ·  راشد الحداد — شراء وترقية أو عمل"
-	if hint.is_empty() and combat.has_loot_nearby():
-		hint = "E  ·  جمع الغنيمة"
 	if player.position.distance_to(Guild.HALL) <= Guild.JOIN_REACH:
 		hint = "G أو E  ·  نقابة درب القريتين"
 	if mount.state.mounted:
@@ -1851,19 +1854,20 @@ func _update_context(discover := true) -> void:
 	if CaveInterior.contains(player.position):
 		_sync_cave_chest()
 		if _near(CaveInterior.EXIT_POINT): hint = "E · الخروج من كهف الصخر"
-		elif not combat.has_loot_nearby():
-			if _near_cave_chest(): hint = "E · تفقد الصندوق" if armory.cave_chest_opened() else "E · فتح صندوق الرحّال"
-			elif _near_mine_cache(): hint = "E · تفقد صندوق المنجم" if armory.mine_cache_opened() else "E · فتح صندوق المنجم"
-			elif _near_secret_switch(): hint = "E · تفحص الشق في الصخر"
-			elif _near_secret_chest(): hint = "E · تفقد الصندوق" if armory.secret_chest_opened() else "E · فتح صندوق المخبأ"
-			elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
+		elif _near_cave_chest():
+			if _cave_blade_available(): hint = "E · جمع نصل الرحّال ×1"
+			else: hint = "E · تفقد صندوق الرحّال"
+		elif _near_mine_cache(): hint = "E · تفقد صندوق المنجم" if armory.mine_cache_opened() else "E · فتح صندوق المنجم"
+		elif _near_secret_switch(): hint = "E · تفحص الشق في الصخر"
+		elif _near_secret_chest(): hint = "E · تفقد الصندوق" if armory.secret_chest_opened() else "E · فتح صندوق المخبأ"
+		elif _can_read_cave_inscription(): hint = "E · قراءة نقش الرحّال"
 	elif region.id==&"wind":
 		_sync_wind_cache()
 		if hint.is_empty() and _near_wind_cache():
 			if WindCache.ID not in discovered: hint="E · تفحص الحجارة المتآكلة"
 			else: hint="E · تفقد المخبأ" if armory.wind_cache_opened() else "E · فتح مخبأ المراقب"
 	elif _near(CaveInterior.OUTSIDE_PORTAL):
-		hint = "E · دخول كهف الصخر" if not combat.has_loot_nearby() else "E · جمع الغنيمة"
+		hint = "E · دخول كهف الصخر"
 	elif not _modal_open() and hint.is_empty():
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
@@ -1889,6 +1893,8 @@ func _update_context(discover := true) -> void:
 		elif hint.is_empty():
 			var landmark := _reachable_slice_landmark()
 			if not landmark.is_empty(): hint = "E · تفحّص " + landmark.name
+	var ground_hint := combat.ground_loot_hint(not _modal_open() and not _essence_in_reach())
+	if not ground_hint.is_empty(): hint = ground_hint
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
 		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
@@ -1950,7 +1956,7 @@ func _return_to_village() -> void:
 	_update_environment()
 	_activate_player_camera()
 	_sync_momentum_meter()
-	hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.")
+	hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.", true)
 	_sync_essence_marker()
 	_save_milestone()
 
