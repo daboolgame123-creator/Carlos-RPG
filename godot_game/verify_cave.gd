@@ -119,7 +119,8 @@ func run() -> void:
 	for rect in [Rect2i(0,0,1536,48),Rect2i(0,48,885,246),Rect2i(1486,48,50,246),Rect2i(0,294,1536,282)]:
 		expect(reference.get_region(rect).get_data() == previous.get_region(rect).get_data(),"facade altered exterior terrain outside its bounds")
 	expect(n.stream.INTERIOR.bounds == Cave.BOUNDS,"interior definition mismatch")
-	expect(n.stream.definitions.map(func(r): return r.id) == [&"oak",&"forest",&"willow",&"hollow",&"wind"],"exterior region roster or cave isolation changed")
+	expect(n.stream.definitions.map(func(r): return r.id) == [&"oak",&"forest",&"willow",&"hollow",&"wind",&"central_west"],
+		"surface includes the approved western region and excludes the cave")
 	expect(Cave.contains_floor(Cave.ARRIVAL) and Cave.contains_floor(Cave.EXIT_POINT),"portal floor")
 	expect(not Cave.contains_floor(Cave.ORIGIN+Vector2(16,16)),"solid area classified as floor")
 	expect(not Routes.segment_clear(Vector2(2656,882),Vector2(2656,845)),"horse route crosses closed surface gate")
