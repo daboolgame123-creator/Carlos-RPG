@@ -1,0 +1,214 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world_authoring/houses/review.gd" id="review"]
+[ext_resource type="PackedScene" path="res://world/regions/central_west.tscn" id="region"]
+[ext_resource type="PackedScene" path="res://world_authoring/houses/slate.tscn" id="slate"]
+[ext_resource type="PackedScene" path="res://world_authoring/houses/gallery.tscn" id="gallery"]
+[ext_resource type="PackedScene" path="res://world_authoring/houses/reed.tscn" id="reed"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/tree.tscn" id="tree"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/glade_tree.tscn" id="glade_tree"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/rock.tscn" id="rock"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/fence.tscn" id="fence"]
+[ext_resource type="PackedScene" path="res://world_authoring/templates/meadow_tuft.tscn" id="meadow_tuft"]
+
+[node name="HouseReview" type="Node2D"]
+script = ExtResource("review")
+
+[node name="West" parent="." instance=ExtResource("region")]
+z_index = -10
+
+[node name="EastBoundary" type="StaticBody2D" parent="."]
+
+[node name="Limit" type="CollisionPolygon2D" parent="EastBoundary"]
+polygon = PackedVector2Array(952, 0, 960, 0, 960, 576, 952, 576)
+
+[node name="Light" type="CanvasModulate" parent="."]
+
+[node name="Start" type="Marker2D" parent="."]
+position = Vector2(474, 275)
+
+[node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Slate" parent="Props" instance=ExtResource("slate")]
+position = Vector2(252, 254)
+
+[node name="Gallery" parent="Props" instance=ExtResource("gallery")]
+position = Vector2(466, 239)
+
+[node name="Reed" parent="Props" instance=ExtResource("reed")]
+position = Vector2(700, 257)
+
+[node name="Tree" parent="Props" instance=ExtResource("tree")]
+position = Vector2(106, 203)
+
+[node name="Tree2" parent="Props" instance=ExtResource("tree")]
+position = Vector2(175, 237)
+
+[node name="Tree3" parent="Props" instance=ExtResource("tree")]
+position = Vector2(309, 124)
+
+[node name="Tree4" parent="Props" instance=ExtResource("tree")]
+position = Vector2(428, 92)
+
+[node name="Tree5" parent="Props" instance=ExtResource("tree")]
+position = Vector2(591, 126)
+
+[node name="Tree6" parent="Props" instance=ExtResource("tree")]
+position = Vector2(807, 230)
+
+[node name="Tree7" parent="Props" instance=ExtResource("tree")]
+position = Vector2(861, 179)
+
+[node name="Tree8" parent="Props" instance=ExtResource("tree")]
+position = Vector2(579, 394)
+
+[node name="Tree9" parent="Props" instance=ExtResource("tree")]
+position = Vector2(294, 390)
+
+[node name="Tree10" parent="Props" instance=ExtResource("tree")]
+position = Vector2(820, 402)
+
+[node name="Tree11" parent="Props" instance=ExtResource("tree")]
+position = Vector2(75, 361)
+
+[node name="Glade_tree" parent="Props" instance=ExtResource("glade_tree")]
+position = Vector2(358, 100)
+
+[node name="Glade_tree2" parent="Props" instance=ExtResource("glade_tree")]
+position = Vector2(756, 113)
+
+[node name="Glade_tree3" parent="Props" instance=ExtResource("glade_tree")]
+position = Vector2(143, 380)
+
+[node name="Glade_tree4" parent="Props" instance=ExtResource("glade_tree")]
+position = Vector2(835, 301)
+
+[node name="Glade_tree5" parent="Props" instance=ExtResource("glade_tree")]
+position = Vector2(646, 438)
+
+[node name="Rock" parent="Props" instance=ExtResource("rock")]
+position = Vector2(143, 263)
+
+[node name="Rock2" parent="Props" instance=ExtResource("rock")]
+position = Vector2(339, 383)
+
+[node name="Rock3" parent="Props" instance=ExtResource("rock")]
+position = Vector2(761, 365)
+
+[node name="Rock4" parent="Props" instance=ExtResource("rock")]
+position = Vector2(653, 115)
+
+[node name="Rock5" parent="Props" instance=ExtResource("rock")]
+position = Vector2(270, 119)
+
+[node name="Fence" parent="Props" instance=ExtResource("fence")]
+position = Vector2(381, 367)
+
+[node name="Fence2" parent="Props" instance=ExtResource("fence")]
+position = Vector2(338, 367)
+
+[node name="Fence3" parent="Props" instance=ExtResource("fence")]
+position = Vector2(629, 363)
+
+[node name="Fence4" parent="Props" instance=ExtResource("fence")]
+position = Vector2(672, 363)
+
+[node name="Fence5" parent="Props" instance=ExtResource("fence")]
+position = Vector2(715, 363)
+
+[node name="Fence6" parent="Props" instance=ExtResource("fence")]
+position = Vector2(842, 263)
+
+[node name="Meadow_tuft" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(192, 257)
+
+[node name="Meadow_tuft2" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(307, 259)
+
+[node name="Meadow_tuft3" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(315, 253)
+
+[node name="Meadow_tuft4" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(348, 242)
+
+[node name="Meadow_tuft5" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(578, 250)
+
+[node name="Meadow_tuft6" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(637, 261)
+
+[node name="Meadow_tuft7" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(759, 264)
+
+[node name="Meadow_tuft8" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(776, 259)
+
+[node name="Meadow_tuft9" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(153, 267)
+
+[node name="Meadow_tuft10" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(300, 370)
+
+[node name="Meadow_tuft11" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(396, 360)
+
+[node name="Meadow_tuft12" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(663, 355)
+
+[node name="Meadow_tuft13" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(749, 364)
+
+[node name="Meadow_tuft14" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(788, 386)
+
+[node name="Meadow_tuft15" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(226, 365)
+
+[node name="Meadow_tuft16" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(556, 364)
+
+[node name="Meadow_tuft17" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(618, 150)
+
+[node name="Meadow_tuft18" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(399, 136)
+
+[node name="Meadow_tuft19" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(535, 86)
+
+[node name="Meadow_tuft20" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(458, 137)
+
+[node name="Meadow_tuft21" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(326, 186)
+
+[node name="Meadow_tuft22" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(846, 245)
+
+[node name="Meadow_tuft23" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(169, 185)
+
+[node name="Meadow_tuft24" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(823, 357)
+
+[node name="Meadow_tuft25" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(695, 119)
+
+[node name="Meadow_tuft26" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(428, 375)
+
+[node name="Meadow_tuft27" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(296, 133)
+
+[node name="Meadow_tuft28" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(397, 130)
+
+[node name="Meadow_tuft29" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(719, 356)
+
+[node name="Meadow_tuft30" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(536, 356)
+
+[node name="Meadow_tuft31" parent="Props" instance=ExtResource("meadow_tuft")]
+position = Vector2(169, 267)
