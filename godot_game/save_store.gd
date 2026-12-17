@@ -4,6 +4,8 @@ const Codec = preload("res://save_codec.gd")
 const PRIMARY := "world.carlos"
 const BACKUP := "world.backup.carlos"
 
+const LEGACY_STAGE := "world.legacy.pending.carlos"
+
 var _validate: Callable
 var _directory := ""
 var _path_error := ""
@@ -38,7 +40,7 @@ func _safe_paths() -> bool:
 		if _linked(dir): return false
 		dir = dir.get_base_dir()
 	if dir != user_root: return false
-	for name in [PRIMARY, BACKUP, "world.pending.carlos", "world.backup.pending.carlos"]:
+	for name in [PRIMARY, BACKUP, "world.pending.carlos", "world.backup.pending.carlos", LEGACY_STAGE]:
 		if _linked(_file(name)): return false
 	return true
 
@@ -62,6 +64,7 @@ func read(prefer_backup := false) -> Dictionary:
 			loaded.source = name
 			loaded.recovered = name == BACKUP
 			return loaded
+		if loaded.error == "SAVE_VERSION_UNSUPPORTED": return loaded
 		errors.append("%s:%s" % [name, loaded.error])
 	return _failure("SAVE_UNAVAILABLE " + "; ".join(errors))
 
@@ -77,6 +80,14 @@ func write(state: Dictionary) -> Dictionary:
 	var error := DirAccess.make_dir_recursive_absolute(_directory)
 	if error != OK:
 		return _failure("SAVE_DIRECTORY_WRITE_FAILED:%d" % error)
+	var old := _read_file(_file(PRIMARY))
+	if old.error == "SAVE_VERSION_UNSUPPORTED": return old
+	if state.get("rules") == Codec.SOUL_RULES:
+		var source := old if old.ok else _read_file(_file(BACKUP))
+		if source.error == "SAVE_VERSION_UNSUPPORTED": return source
+		if source.ok and source.state.get("rules") == Codec.LEGACY_RULES:
+			var archived := _archive_legacy(source.bytes)
+			if not archived.ok: return archived
 	var temporary := _file("world.pending.carlos")
 	var backup_temporary := _file("world.backup.pending.carlos")
 	var staged := _write_file(temporary, encoded.bytes)
@@ -89,18 +100,13 @@ func write(state: Dictionary) -> Dictionary:
 		return _failure("SAVE_STAGE_VERIFY_FAILED:" + verified.error)
 	# Only a semantically verified old primary may replace the last good
 	# backup. A broken primary never destroys a usable recovery file.
-	if has_primary():
-		var old := _read_file(_file(PRIMARY))
-		if old.ok:
-			var copied := _write_file(backup_temporary, old.bytes)
-			if not copied.ok:
-				return copied
-			var backup_checked := _read_file(backup_temporary)
-			if not backup_checked.ok:
-				return _failure("SAVE_BACKUP_VERIFY_FAILED")
-			error = DirAccess.rename_absolute(backup_temporary, _file(BACKUP))
-			if error != OK:
-				return _failure("SAVE_BACKUP_PUBLISH_FAILED:%d" % error)
+	if old.ok:
+		var copied := _write_file(backup_temporary, old.bytes)
+		if not copied.ok: return copied
+		var backup_checked := _read_file(backup_temporary)
+		if not backup_checked.ok: return _failure("SAVE_BACKUP_VERIFY_FAILED")
+		error = DirAccess.rename_absolute(backup_temporary, _file(BACKUP))
+		if error != OK: return _failure("SAVE_BACKUP_PUBLISH_FAILED:%d" % error)
 	if test_fail_at == &"before_publish":
 		return _failure("SAVE_TEST_INTERRUPTED_BEFORE_PUBLISH")
 	# Same-directory replacement leaves either the old file or the complete,
@@ -109,6 +115,21 @@ func write(state: Dictionary) -> Dictionary:
 	if error != OK:
 		return _failure("SAVE_PUBLISH_FAILED:%d" % error)
 	return {"ok": true, "error": "", "path": _file(PRIMARY), "bytes": encoded.bytes.size()}
+
+func _archive_legacy(bytes: PackedByteArray) -> Dictionary:
+	var name := "world.legacy.%s.carlos" % Codec._digest(bytes).hex_encode()
+	var target := _file(name)
+	if _linked(target): return _failure("SAVE_LEGACY_ARCHIVE_REFUSED")
+	if FileAccess.file_exists(target):
+		var previous := _read_file(target)
+		return {"ok": true} if previous.ok and previous.bytes == bytes else _failure("SAVE_LEGACY_ARCHIVE_INVALID")
+	var stage := _file(LEGACY_STAGE)
+	var written := _write_file(stage, bytes)
+	if not written.ok: return written
+	var copy := _read_file(stage)
+	if not copy.ok or copy.bytes != bytes: return _failure("SAVE_LEGACY_ARCHIVE_INVALID")
+	var error := DirAccess.rename_absolute(stage, target)
+	return {"ok": true} if error == OK else _failure("SAVE_LEGACY_ARCHIVE_PUBLISH_FAILED:%d" % error)
 
 func _read_file(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)

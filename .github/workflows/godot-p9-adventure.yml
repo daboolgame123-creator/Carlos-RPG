@@ -1,0 +1,97 @@
+name: Carlos - P9 adventure progression (Windows)
+on:
+  push:
+    branches: [feature/godot-p9-adventure-01b]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-adventure:
+    runs-on: windows-latest
+    timeout-minutes: 22
+    env:
+      CARLOS_P9_ADVENTURE_TEST: '1'
+      CARLOS_P7A_TEST: '1'
+      CARLOS_P7R_TEST: '1'
+      CARLOS_P9_WEST_TEST: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Godot 4.7.2 and prepare the original save writer
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'godot-4.7.2.zip'
+          $bin = Join-Path $env:RUNNER_TEMP 'godot-4.7.2'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Godot download failed' }
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne '731980F9608D61333E5BAF54A2EF17210ACC7A538446C0CB9969F002ACA1E953') {
+            throw 'Unexpected Windows editor zip'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $bin
+          $editor = (Get-ChildItem -LiteralPath $bin -Filter '*console.exe').FullName
+          & $editor --version
+          if ($LASTEXITCODE -ne 0) { throw 'Godot did not start' }
+          "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
+          $baseline = Join-Path $env:RUNNER_TEMP 'carlos-01a'
+          $archive = Join-Path $env:RUNNER_TEMP 'carlos-01a.tar'
+          New-Item -ItemType Directory -Path $baseline, adventure-evidence, adventure-evidence/fixtures | Out-Null
+          git archive --format=tar --output=$archive 3d6cf6750d56bc176d0cf714888bb6b07761a857 godot_game
+          if ($LASTEXITCODE -ne 0) { throw '01A tree unavailable' }
+          tar.exe -xf $archive -C $baseline
+          if ($LASTEXITCODE -ne 0) { throw '01A extraction failed' }
+          "CARLOS_BASELINE=$baseline" >> $env:GITHUB_ENV
+          git rev-parse HEAD > adventure-evidence/commit.txt
+      - name: Legacy bytes, integrated progression, and Windows regressions
+        shell: pwsh
+        run: |
+          function Invoke-Gate($Name, $Project, $Arguments, $Expected) {
+            $env:APPDATA = Join-Path $env:RUNNER_TEMP "$Name-roaming"
+            $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "$Name-local"
+            $log = "adventure-evidence/$Name.log"
+            & $env:GODOT_EDITOR --headless --path $Project @Arguments *> $log
+            $exitCode = $LASTEXITCODE
+            $messages = Get-Content -LiteralPath $log
+            $messages | Select-Object -Last 10
+            $fatal = $messages | Where-Object { $_ -match '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' -and $_ -notmatch '^ERROR: Failed to read the root certificate store\.$' }
+            if ($exitCode -ne 0 -or $fatal -or ($Expected -and -not ($messages -match $Expected))) {
+              throw "$Name failed (exit $exitCode); inspect $log"
+            }
+          }
+          $old = Join-Path $env:CARLOS_BASELINE 'godot_game'
+          $fixtures = (Resolve-Path adventure-evidence/fixtures).Path
+          Invoke-Gate old-import $old @('--editor','--import') ''
+          Invoke-Gate original-writer $old @('--fixed-fps','60','--quit-after','960','--script',(Resolve-Path tools/carlos-lab/make_p9_legacy_soul_saves.gd).Path,'--',$fixtures) '^CARLOS_P9_LEGACY_FIXTURES PASS 2$'
+          foreach ($test in @('verify_p7a_profiles','verify_p7c_kit','verify_p7d_journey','verify_p7r_world','verify_p7f_adventure','verify_p8c_slice','verify_p8e_journey')) {
+            Copy-Item -LiteralPath "tools/carlos-lab/$test.gd" -Destination "godot_game/$test.gd"
+          }
+          Invoke-Gate import godot_game @('--editor','--import') ''
+          Invoke-Gate adventure godot_game @('--fixed-fps','60','--quit-after','1200','--script','res://verify_p9_adventure_souls.gd','--',$fixtures) '^CARLOS_P9_ADVENTURE .*"errors":\[\]'
+          Invoke-Gate playable-route godot_game @('--fixed-fps','60','--quit-after','30000','--script','res://verify_p8e_journey.gd') '^P8E_JOURNEY .*"errors":\[\]'
+          $gates = @(
+            @('res://verify_p7a_profiles.gd','^CARLOS_P7A_PROFILES .*"errors":\[\]'),
+            @('res://verify_p7c_kit.gd','^CARLOS_P7C_KIT .*"errors":\[\]'),
+            @('res://verify_p7d_journey.gd','^CARLOS_P7D_JOURNEY .*"errors":\[\]'),
+            @('res://verify_p7r_world.gd','^CARLOS_P7R_WORLD .*"errors":\[\]'),
+            @('res://verify_cave_playthrough.gd','^CARLOS_CAVE_PLAYTHROUGH .*"errors":\[\]'),
+            @('res://world_authoring/verify_west_life.gd','^CARLOS_P9_WEST_LIFE .*"errors":\[\]'),
+            @('res://verify_saves.gd','^CARLOS_SAVES PASS'),
+            @('res://verify_guild_saves.gd','^CARLOS_GUILD_SAVES PASS'),
+            @('res://verify_lifecycle.gd','^CARLOS_LIFECYCLE PASS'),
+            @('res://verify_progression.gd','^CARLOS_PROGRESSION PASS'),
+            @('res://verify_combat.gd','^CARLOS_COMBAT PASS'),
+            @('res://verify_player_dodge.gd','^CARLOS_PLAYER_DODGE .*"errors":\[\]')
+          )
+          $env:CARLOS_LEGACY_TIMER_TEST = '1'
+          foreach ($gate in $gates) {
+            Invoke-Gate ([IO.Path]::GetFileNameWithoutExtension($gate[0])) godot_game @('--fixed-fps','60','--quit-after','20000','--script',$gate[0]) $gate[1]
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: p9-adventure-01b-windows-evidence
+          path: adventure-evidence/
+          if-no-files-found: error

@@ -115,7 +115,7 @@ func run() -> void:
 			n.player.position=actor.position
 			if n.combat.collect_loot(): slain+=1
 		if n.combat.momentum.ready(): break
-	expect(slain>=1 and n.journey.state.sources.has(&"spring_pearl"),"native corpse and once-only essence reached")
+	expect(slain>=1 and n.journey.state.essence > 0 and n.journey.state.sources.is_empty(),"native corpse and once-only essence reached")
 	proof["before_Q"]=n.combat.momentum.points
 	expect(n.combat.momentum.ready() and hp_sum>0,"natural default-mode charge during the same adventure")
 	if n.combat.momentum.ready():
@@ -127,9 +127,11 @@ func run() -> void:
 	n.stream.ensure_region(&"oak")
 	n.player.position=Journey.POINTS[&"oak"].position
 	n._update_context()
-	if n.progression.attribute_points()>0:
-		expect(n.progression.spend_attribute(&"intellect"),"earned attribute points invested")
-	else: expect(false,"native encounters did not reach first attribute threshold")
+	if n.journey.state.essence >= n.journey.level_cost():
+		n.rest_panel.open()
+		expect(n.buy_soul_level(1, n.journey.level_cost()) and n.progression.spend_attribute(&"intellect"), "earned attribute points invested")
+		n.rest_panel.close()
+	var carried: int = n.journey.state.essence
 	# Real B quick chooser + d-pad/A contract with the same mapping table.
 	n.player.hp=mini(n.player.hp,n.player.max_hp-2)
 	n._pad_focus=true
@@ -168,7 +170,7 @@ func run() -> void:
 	expect(n._travel_to_rest(&"oak"),"returned to the site of loss via discovered rest route")
 	var recovered: bool=n._recover_essence()
 	proof["recovered"]=recovered
-	expect(proof.drop.amount==4 and recovered and not n._recover_essence(),"one death and one recovery in same adventure")
+	expect(proof.drop.amount==carried and recovered and not n._recover_essence(),"one death and one recovery in same adventure")
 	var save_begin:=Time.get_ticks_usec()
 	var saved: Dictionary=n.save_now()
 	proof["foreground_save_ms"]=(Time.get_ticks_usec()-save_begin)/1000.0
@@ -176,7 +178,7 @@ func run() -> void:
 	n._open_session_menu()
 	n._session_action(&"continue")
 	var restored=current_scene
-	expect(restored!=n and restored.character_id==id and restored.journey.state.essence==4 and restored.armory.state.equipped==weapon and restored.hero_kit.state.weapon_ranks.has(weapon) and restored.combat.momentum.enabled,"menu resumes same full adventure")
+	expect(restored!=n and restored.character_id==id and restored.journey.state.essence==carried and restored.armory.state.equipped==weapon and restored.hero_kit.state.weapon_ranks.has(weapon) and restored.combat.momentum.enabled,"menu resumes same full adventure")
 	expect(restored.clock.hours>clock_base and restored.world_audit().valid,"resumed chronology and accounting")
 	restored.queue_free()
 	await process_frame

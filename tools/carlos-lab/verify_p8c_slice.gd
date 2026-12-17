@@ -153,7 +153,7 @@ func cave(n: Node) -> bool:
 	if not await wait_safe(n): return false
 	if not await route(n,[Vector2(352,176),Vector2(248,176)]): return false
 	if not await fight(n,Cave.GUARDIAN_ID): return false
-	expect(n.journey.state.sources.has(&"guardian") and n.journey.state.essence==6,"profile awarded finite boss essence through corpse interaction")
+	expect(n.journey.state.kills[Cave.GUARDIAN_ID].amount > 0 and not n.journey.state.sources.has(&"guardian"), "guardian souls belong to the defeated life, not corpse interaction")
 	if not await route(n,[Vector2(208,184),Vector2(352,176),Vector2(352,400),Vector2(480,400),Vector2(480,644),Vector2(480,668)]): return false
 	await key_press(n,KEY_E)
 	return expect(not Cave.contains(n.player.position) and n.current_region==&"hollow","returned to the same surface through ordinary input")

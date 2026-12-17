@@ -155,6 +155,8 @@ var player: Actor
 var actors: Node2D
 var hud: CanvasLayer
 var on_defeat: Callable
+var on_soul_damage: Callable
+var on_life_started: Callable
 var inventory: Dictionary
 
 var _effect: WeaponEffect
@@ -1104,7 +1106,7 @@ func _spell_effect(event: Dictionary) -> void:
 			end=best.actor.global_position
 			var damage: Dictionary=rule.damage.duplicate()
 			if spell_power.is_valid(): damage[&"magic"] = int(damage.get(&"magic",0)) + int(spell_power.call())
-			if damage_threat(best,best.actor,damage,&"",origin):
+			if damage_threat(best,best.actor,damage,&"",origin,false,false,0,false,false,true):
 				_apply_burn(best)
 	_arcana_cue.flash(origin+AIM_OFFSET,end+AIM_OFFSET,rule.color)
 	hit_audio.trigger(event.id)
@@ -1124,7 +1126,7 @@ func _advance_burn(target: Dictionary,delta: float) -> void:
 	burning[target.id]=left
 	for i in Statuses.ticks(&"burn",old,left):
 		if actor.hp<=0: break
-		damage_threat(target,actor,{&"fire":1},&"",Vector2.INF,false,false,0,false,true)
+		damage_threat(target,actor,{&"fire":1},&"",Vector2.INF,false,false,0,false,true,true)
 	if left<=Statuses.EPS or actor.hp<=0: burning.erase(target.id)
 
 func _arcana_step(delta: float) -> void:
@@ -2635,7 +2637,7 @@ func _step_projectiles(delta: float) -> void:
 func _damage(threat: Dictionary, actor: MonsterActor, amount: int, weapon: StringName = &"sword", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0) -> void:
 	damage_threat(threat, actor, amount, weapon, source,pierce_guard,heavy,sword_move)
 
-func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0,bleed_on_hit:=false,periodic:=false) -> bool:
+func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, weapon: StringName = &"", source := Vector2.INF, pierce_guard := false, heavy := false,sword_move:=0,bleed_on_hit:=false,periodic:=false,player_magic:=false) -> bool:
 	var target: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 	if source.is_finite() and not same_space(source,target): return false
 	var before: int = actor.hp if is_instance_valid(actor) else threat.hp
@@ -2741,6 +2743,10 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 		progression.record_damage(threat, before, after, weapon)
 	if after == 0 and lifecycle != null:
 		lifecycle.on_death(threat, current_hour())
+	if after < before and lifecycle != null and on_soul_damage.is_valid():
+		var life: Dictionary = lifecycle.state.lives.get(threat.id, {})
+		on_soul_damage.call(threat, life.get("generation", -1), before - after,
+			player_magic or weapon in Weapons.IDS, target)
 	if after == 0 and is_instance_valid(actor):
 		actor.disable_collisions()
 		actor.velocity = Vector2.ZERO
@@ -2919,6 +2925,7 @@ func respawn_threat(threat: Dictionary, generation: int) -> void:
 	threat.clear()
 	threat.merge(fresh)
 	progression.restart_encounter(threat, generation)
+	if on_life_started.is_valid(): on_life_started.call(threat.id, generation)
 	if _active_regions.get(threat.region, false): _spawn(threat)
 
 # All directional enemy hits use one authoritative reduction path. The

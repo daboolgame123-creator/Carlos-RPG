@@ -85,7 +85,10 @@ func refresh() -> void:
 	if not _respec_armed: _respec.text="إعادة التوزيع · 2 نحاس"
 	if _tab == &"character":
 		var track: Dictionary = _model.character_track()
-		_summary.text = "%s · إنسان · مستوى %d · خبرة %d من %d · نقاط الخصائص %d" % [_model.state.name, track.level, track.xp, track.needed, _model.attribute_points()]
+		if _model.uses_souls():
+			_summary.text = "%s · مستوى %d · نقاط الخصائص %d · الترقية عند الشعلة" % [_model.state.name, track.level, _model.attribute_points()]
+		else:
+			_summary.text = "%s · إنسان · مستوى %d · خبرة %d من %d · نقاط الخصائص %d" % [_model.state.name, track.level, track.xp, track.needed, _model.attribute_points()]
 		var attributes: Array=_model.attribute_ids()
 		for index in attributes.size():
 			var id: StringName = attributes[index]

@@ -148,7 +148,7 @@ func refresh() -> void:
 			for id in HeroKit.GEAR:
 				var hero = get_parent().hero_kit
 				var owned: bool=hero.state.owned.has(id)
-				if not owned and (id==&"pendant" or not get_parent()._smith_ready()): continue
+				if not owned and not get_parent()._smith_ready(): continue
 				listed.append(id)
 				rendered[id]={"id":id,"label":HeroKit.GEAR[id].name,"count":1,"favorite":get_parent().adventure_bag.state.favorites.has(id)}
 			listed.sort_custom(func(a: StringName,b: StringName) -> bool:
@@ -185,7 +185,7 @@ func refresh() -> void:
 		_details.text="%s · %s · وزن %d%s" % [gear.name,gear.tier,gear.mass," · مطوَّر" if hero.state.gear_ranks.has(_selected) else ""]
 		_equip_button.text="انزع القطعة" if on else "جهّز القطعة المحددة"
 		Feedback.button(_equip_button,&"" if owned and get_parent()._safe_to_gear() else &"not_owned")
-		_buy_button.text="مقتنى جوهر" if _selected==&"pendant" else "اشترِ بـ %d نحاس" % gear.price
+		_buy_button.text="اشترِ بـ %d نحاس" % gear.price
 		Feedback.button(_buy_button,&"" if smith and not owned else &"stock")
 		_sell_button.hide()
 		_upgrade_button.visible=gear.has("resist") and owned

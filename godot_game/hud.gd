@@ -276,9 +276,13 @@ func _update_balance() -> void:
 func show_weapon(title: String) -> void:
 	_weapon.text = "%s · م%d" % [title, _level]
 
-func show_progression(character_name: String, track: Dictionary) -> void:
+func show_progression(character_name: String, track: Dictionary, souls := -1) -> void:
 	_level = track.level
 	_player_name.text = "%s · %d" % [character_name, track.level]
+	_experience.visible = souls < 0
+	if souls >= 0:
+		_player_name.tooltip_text = "%s · المستوى %d · الأرواح المحمولة %d" % [character_name, track.level, souls]
+		return
 	_player_name.tooltip_text = "%s · المستوى %d · الخبرة %d / %d · التطور %s" % [character_name, track.level, track.xp, track.needed,_pad_key(&"progression") if controller_mode else "C"]
 	_experience.max_value = track.needed
 	_experience.value = track.xp

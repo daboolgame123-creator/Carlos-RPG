@@ -63,7 +63,6 @@ func refresh() -> void:
 	var next: Array[Dictionary] = []
 	var state: Dictionary = _game.hero_kit.state
 	for id: StringName in HeroKit.GEAR:
-		if id == &"pendant": continue
 		var gear: Dictionary = HeroKit.GEAR[id]
 		if not state.owned.has(id):
 			next.append({"id": id, "label": gear.name, "price": gear.price, "buy": true})

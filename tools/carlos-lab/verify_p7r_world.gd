@@ -89,14 +89,14 @@ func run() -> void:
 	var sword := -1
 	for i in services._rows.size():
 		var row: Dictionary = services._rows[i]
-		expect(row.id != &"pendant", "essence equipment absent from copper service")
+		expect(row.id not in [&"ring", &"pendant"], "retired jewelry absent from copper service")
 		if row.buy:
 			buys += 1
 			if row.id == &"buckler": buckler = i
 		else:
 			upgrades += 1
 			if row.id == n.armory.state.equipped: sword = i
-	expect(buys == 6 and upgrades > 0 and buckler >= 0 and sword >= 0, "service lists sale stock and upgrades to owned weapons")
+	expect(buys == 5 and upgrades > 0 and buckler >= 0 and sword >= 0, "service lists sale stock and upgrades to owned weapons")
 	if rendered:
 		await RenderingServer.frame_post_draw
 		await save_image("p7r-smith.png")

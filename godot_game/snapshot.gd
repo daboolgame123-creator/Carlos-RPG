@@ -175,7 +175,7 @@ func capture(game: Node) -> Dictionary:
 		for name in modules:
 			if name in [&"guild", &"economic_recovery", &"village_livelihood"] and modules[name].has_method("capture_save"):
 				extensions[name] = modules[name].capture_save()
-	return {"format": 1, "rules": &"CARLOS_GODOT_05", "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
+	return {"format": 1, "rules": Codec.SOUL_RULES if game.hero_kit.enabled else Codec.LEGACY_RULES, "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
 		"player": _fields(game.player, POSE_FIELDS), "trade": _fields(game.trade, ["player", "used_gel", "villages", "sources"]),
 		"residents": residents, "economy": _fields(game.economy, ECONOMY_FIELDS), "caravans": caravans,
 		"combat": combat, "news": {"entries": game.news.entries.duplicate(true), "seen": game.news._seen.duplicate(true)},
@@ -187,8 +187,9 @@ func validate(state: Dictionary) -> Dictionary:
 	var plain := Codec.check_plain(state)
 	if not plain.ok:
 		return plain
-	if not _shape(state, ROOT_FIELDS) or state.format != 1 or state.rules != &"CARLOS_GODOT_05":
+	if not _shape(state, ROOT_FIELDS) or state.format != 1 or state.rules not in [Codec.LEGACY_RULES, Codec.SOUL_RULES]:
 		return _bad("SNAPSHOT_VERSION_OR_ROOT_INVALID")
+	var modern: bool = state.rules == Codec.SOUL_RULES
 	if not _shape(state.clock, ["hours", "economy_elapsed"]) or not _num(state.clock.hours, 7.7, 10000000.0) \
 		or not _num(state.clock.economy_elapsed, 0.0, 0.25):
 		return _bad("SNAPSHOT_CLOCK_INVALID")
@@ -203,7 +204,10 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_SPEAR_FINISH_INVALID")
 	if not state.extensions is Dictionary:
 		return _bad("SNAPSHOT_EXTENSION_INVALID")
-	if state.extensions.has(&"hero_kit") and not HeroKit.valid(state.extensions[&"hero_kit"]):
+	if modern and (not state.extensions.has(&"hero_kit") or not state.extensions.has(&"journey") \
+		or not state.extensions.has(&"progression") or not state.extensions.has(&"lifecycle")):
+		return _bad("SNAPSHOT_SOUL_EXTENSIONS_MISSING")
+	if state.extensions.has(&"hero_kit") and not HeroKit.valid(state.extensions[&"hero_kit"], not modern):
 		return _bad("SNAPSHOT_HERO_KIT_INVALID")
 	var hero: Dictionary = state.extensions.get(&"hero_kit",{})
 	if state.extensions.has(&"exploration"):
@@ -212,12 +216,12 @@ func validate(state: Dictionary) -> Dictionary:
 		if hero.is_empty() or not Exploration.valid(state.extensions[&"exploration"],hour,bounds): return _bad("SNAPSHOT_EXPLORATION_INVALID")
 	if state.extensions.has(&"journey"):
 		var itinerary: Variant = state.extensions[&"journey"]
-		if hero.is_empty() or not Journey.valid(itinerary) or (not itinerary.drop.is_empty() and not _player_area(itinerary.drop.point)):
+		if hero.is_empty() or not Journey.valid(itinerary, modern) or (not itinerary.drop.is_empty() and not _player_area(itinerary.drop.point)):
 			return _bad("SNAPSHOT_JOURNEY_INVALID")
 		if itinerary.sources.has(&"guardian") and not hero.merits.has(&"guardian"): return _bad("SNAPSHOT_ESSENCE_SOURCE_INVALID")
 		var bag: Variant=state.extensions.get(&"adventure_bag",{})
-		if itinerary.sources.has(&"spring_pearl") and (not bag is Dictionary or not AdventureBag.valid(bag) or not bag.finds.has(&"spring_pearl")): return _bad("SNAPSHOT_ESSENCE_SOURCE_INVALID")
-		if itinerary.spent>0 and not hero.owned.has(&"pendant"): return _bad("SNAPSHOT_ESSENCE_SPEND_INVALID")
+		if itinerary.sources.has(&"spring_pearl") and (not bag is Dictionary or not AdventureBag.valid(bag, not modern) or not bag.finds.has(&"spring_pearl")): return _bad("SNAPSHOT_ESSENCE_SOURCE_INVALID")
+		if not modern and itinerary.spent > 0 and not hero.owned.has(&"pendant"): return _bad("SNAPSHOT_ESSENCE_SPEND_INVALID")
 	var attrs: Variant = state.extensions.get(&"progression",{})
 	# Resources are validated before full progression; fail closed on
 	# malformed inputs without indexing an unvalidated Variant.
@@ -225,8 +229,10 @@ func validate(state: Dictionary) -> Dictionary:
 	var known_attrs := {}
 	if raw_attrs is Dictionary and raw_attrs.get(&"endurance",0) is int:
 		known_attrs[&"endurance"] = clampi(raw_attrs.get(&"endurance",0),0,5)
-	var caps := HeroKit.caps(hero,known_attrs) if not hero.is_empty() else Vector2(100,100)
-	if state.extensions.has(&"adventure_bag") and not AdventureBag.valid(state.extensions[&"adventure_bag"]):
+	var caps := Vector2(100, 100)
+	if not hero.is_empty():
+		caps = HeroKit.caps(hero, known_attrs) if modern else HeroKit.legacy_caps(hero, known_attrs)
+	if state.extensions.has(&"adventure_bag") and not AdventureBag.valid(state.extensions[&"adventure_bag"], not modern):
 		return _bad("SNAPSHOT_ADVENTURE_BAG_INVALID")
 	if state.extensions.has(&"recovery") and not Recovery.validate(state.extensions[&"recovery"]):
 		return _bad("SNAPSHOT_RECOVERY_INVALID")
@@ -314,8 +320,14 @@ func validate(state: Dictionary) -> Dictionary:
 		if guild_data is Dictionary and guild_data.get("enemy_ai",{}) is Dictionary:
 			for id in state.extensions[&"spear_bleeds"]:
 				if guild_data.get("enemy_ai",{}).has(id): return _bad("SNAPSHOT_SPEAR_BLEED_CLAIMED")
+	var soul_level := 0
+	if modern:
+		var journey: Dictionary = state.extensions[&"journey"]
+		if not _souls_match(journey, growth, lifecycle, all_threats, hero):
+			return _bad("SNAPSHOT_SOUL_LEDGER_INVALID")
+		soul_level = journey.start_level + journey.purchases
 	if state.extensions.has(&"progression") and (not state.combat is Dictionary or not state.combat.get("threats") is Array \
-		or not Progression.validate(growth, all_threats, HeroKit.reward_xp(hero), int(hero.get("intellect",0)))):
+		or not Progression.validate(growth, all_threats, HeroKit.reward_xp(hero), int(hero.get("intellect",0)), soul_level)):
 		return _bad("SNAPSHOT_PROGRESSION_INVALID")
 	if has_lifecycle:
 		if growth.get("version") != 3: return _bad("SNAPSHOT_LIFECYCLE_PROGRESSION_INVALID")
@@ -460,6 +472,63 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_CONSERVATION_INVALID")
 	return {"ok": true, "error": ""}
 
+static func _souls_match(journey: Dictionary, growth: Variant, lifecycle: Dictionary, threats: Array, hero: Dictionary) -> bool:
+	if not growth is Dictionary or not Progression._int(growth.get("total_xp"), 1000000000): return false
+	if journey.legacy_bonus > HeroKit.reward_xp(hero): return false
+	var origin := Progression.track(growth.total_xp + journey.legacy_bonus)
+	if origin.level != journey.start_level or origin.xp != journey.credit_xp or origin.needed != journey.credit_needed:
+		return false
+	var archived_limit := 0
+	var known := {}
+	for threat in threats:
+		var id: StringName = threat.id
+		var generation: int = lifecycle.lives[id].generation
+		known[id] = threat
+		archived_limit += maxi(0, generation) * Journey.SOULS[threat.kind]
+		if not journey.kills.has(id): continue
+		var entry: Dictionary = journey.kills[id]
+		var max_hp: int = Combat.SPECIES[threat.kind].hp
+		if entry.generation != generation or entry.damage > max_hp - threat.hp: return false
+		var expected := Journey.share(threat.kind, entry.damage, max_hp) if threat.hp == 0 else -1
+		if entry.amount != expected: return false
+	if journey.archived_souls > archived_limit: return false
+	for id in journey.kills:
+		if not known.has(id): return false
+	for source in journey.legacy_pending:
+		if not Journey.SOURCE_THREATS.has(source) or journey.sources.has(source): return false
+		var id: StringName = Journey.SOURCE_THREATS[source]
+		if not known.has(id) or not Journey._int(journey.legacy_pending[source], 0, lifecycle.lives[id].generation):
+			return false
+		if journey.legacy_pending[source] == lifecycle.lives[id].generation \
+			and (known[id].hp != 0 or not known[id].loot or journey.kills.has(id)): return false
+	return true
+
+static func _migrate_souls(source: Dictionary) -> Dictionary:
+	var state := source.duplicate(true)
+	state.rules = Codec.SOUL_RULES
+	var extensions: Dictionary = state.extensions
+	var hero: Dictionary = extensions.get(&"hero_kit", HeroKit.initial())
+	var bonus := HeroKit.reward_xp(hero)
+	var growth: Dictionary = extensions[&"progression"]
+	var track := Progression.track(growth.total_xp + bonus)
+	var threats: Array = state.combat.threats.duplicate()
+	threats.append_array(extensions.lifecycle.extra)
+	extensions[&"journey"] = Journey.migrate(extensions.get(&"journey", Journey.legacy_initial()),
+		track, bonus, growth, threats, extensions.lifecycle.lives)
+	HeroKit.strip_retired(hero)
+	extensions[&"hero_kit"] = hero
+	if extensions.has(&"adventure_bag"):
+		for id in HeroKit.RETIRED_SLOTS: extensions.adventure_bag.favorites.erase(id)
+		if extensions.adventure_bag.favorites.is_empty() and extensions.adventure_bag.finds.is_empty():
+			extensions.erase(&"adventure_bag")
+	if extensions.has(&"combat_resources"):
+		var resources := Resources.new()
+		resources.state = Resources.upgrade_save(extensions[&"combat_resources"])
+		resources.set_caps(HeroKit.caps(hero, growth.attributes))
+		if resources.full(): extensions.erase(&"combat_resources")
+		else: extensions[&"combat_resources"] = resources.state
+	return state
+
 func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	var checked := validate(state)
 	if not checked.ok:
@@ -488,6 +557,12 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if recovered.moves>0:
 		state=recovered.state
 		checked=validate(state)
+		if not checked.ok: return checked
+	if state.rules == Codec.LEGACY_RULES and (game.hero_kit.enabled or state.extensions.has(&"hero_kit")):
+		if not state.extensions.has(&"progression") or not state.extensions.has(&"lifecycle"):
+			return _bad("SNAPSHOT_SOUL_LEGACY_UNSUPPORTED")
+		state = _migrate_souls(state)
+		checked = validate(state)
 		if not checked.ok: return checked
 	var target_modules: Variant = game.get("persistence_modules")
 	if not target_modules is Dictionary:

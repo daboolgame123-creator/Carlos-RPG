@@ -65,7 +65,8 @@ func try_spark(n: Node) -> bool:
 	var ticks: int=after_ray-t.hp
 	metrics.spark.burn_damage=ticks
 	return expect(t.hp>0 and ticks==2 and not n.combat.burning.has(t.id) and n.combat.momentum.points==momentum,
-		"burn dealt two separate damage ticks, then expired without charging momentum")
+		"burn dealt two separate damage ticks, then expired without charging momentum") \
+		and expect(n.journey.state.kills[t.id].damage == hp - t.hp, "both the live cast and its burn count toward the soul share")
 
 func fight(n: Node, id: StringName, focus_first:=false, require_victory:=true) -> bool:
 	if id==Cave.GUARDIAN_ID:
@@ -82,7 +83,8 @@ func fight(n: Node, id: StringName, focus_first:=false, require_victory:=true) -
 
 func reclaim(n: Node) -> bool:
 	var pocket: int=n.journey.state.essence
-	expect(pocket==6 and n.journey.state.sources.has(&"guardian"),"earned boss essence is in the physical character's inventory")
+	expect(pocket >= Journey.SOULS.guardian and n.journey.state.kills[Cave.GUARDIAN_ID].amount == Journey.SOULS.guardian
+		and n.journey.state.sources.is_empty(), "boss award came from the encounter, not corpse loot")
 	if not await walk_surface(n,[Vector2(2660,886),Vector2(2734,937),Vector2(2818,969)]): return false
 	var slime := get_threat(n,&"slime_glade")
 	if not expect(is_instance_valid(slime.actor) and slime.hp>0,"native glade slime is the defeat fixture"): return false
@@ -133,12 +135,27 @@ func run() -> void:
 	var ok := await rest(n)
 	if ok: ok=await surface(n)
 	if ok: ok=await cave(n)
+	if ok: ok = await reclaim(n)
 	if ok:
-		var available: int=n.progression.attribute_points()
-		if expect(available>0 and n.progression.spend_attribute(&"intellect"),"earned experience funded a character upgrade"):
-			expect(n.progression.attribute_points()==available-1 and n.progression.attribute_rank(&"intellect")==1 and n.combat.resources.capacity.y==106.0,"one point affected the native mana cap")
-		metrics.progression={"xp":n.progression.state.total_xp,"level":n.progression.character_track().level}
-		ok=await reclaim(n)
+		var home: Array = RETURN_FROM_OAK.slice(0, -1)
+		home.reverse()
+		home.append(Journey.POINTS.oak.position)
+		ok = await walk_surface(n, home)
+	if ok:
+		await key_press(n, KEY_E)
+		var balance: int = n.journey.state.essence
+		var cost: int = n.journey.level_cost()
+		ok = expect(n.rest_panel.is_open() and not n.rest_panel._level_button.disabled, "natural adventure earned the first level price")
+		if ok:
+			n.rest_panel._level_button.pressed.emit()
+			n.rest_panel._level_button.pressed.emit()
+			n.rest_panel.close()
+			expect(n.journey.level() == 2 and n.journey.state.essence == balance - cost
+				and n.progression.attribute_points() == 2, "real campfire purchase debited souls and awarded two points")
+			expect(n.progression.spend_attribute(&"intellect") and n.progression.attribute_points() == 1
+				and n.combat.resources.capacity.y == 106.0, "one point affected the native mana cap")
+			metrics.progression = {"souls_before": balance, "cost": cost, "remaining": n.journey.state.essence,
+				"legacy_xp": n.progression.state.total_xp, "level": n.progression.character_track().level}
 	if ok:
 		expect(n._snapshot.validate(n._snapshot.capture(n)).ok and n.world_audit().valid,"adventure chronology, loot and copper remain valid")
 		var saved: Dictionary=n.save_now()
@@ -151,7 +168,7 @@ func run() -> void:
 			n=restored
 			pause_driver(n)
 			expect(n._snapshot.capture(n)==disk.get("state",{}) and n.world_audit().valid,"exact resume preserves quest, money, player, world, equipment, time and spell state")
-			expect(n.armory.state.equipped==Armory.CAVE_BLADE and n.adventure_bag.state.finds.get(&"river_votive",0)==1 and n.combat.arcana_enabled and n.journey.state.essence==6 and not n._recover_essence(),"restored custody, arcana and one recovered drop")
+			expect(n.armory.state.equipped==Armory.CAVE_BLADE and n.adventure_bag.state.finds.get(&"river_votive",0)==1 and n.combat.arcana_enabled and n.journey.state.essence == metrics.progression.remaining and n.journey.level() == 2 and not n._recover_essence(),"restored custody, arcana and one recovered drop")
 	expect(ok,"completed the full connected, same-character adventure")
 	release_controls()
 	n.queue_free()

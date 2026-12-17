@@ -6,7 +6,10 @@ var title: Label
 var _line: Label
 var _travel: Button
 var _pouch: Button
-var _craft: Button
+var _level_button: Button
+var _quoted_level := 0
+var _quoted_cost := 0
+var _confirm_level := false
 var _ready_buttons: Array[Button] = []
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ func _ready() -> void:
 	_ready_buttons.append(skin._button(panel,Rect2(12,115,153,25),"انتظر الصباح",func(): g._begin_rest_wait(7.0); refresh()))
 	_ready_buttons.append(skin._button(panel,Rect2(175,115,153,25),"انتظر المساء",func(): g._begin_rest_wait(19.0); refresh()))
 	_pouch=skin._button(panel,Rect2(12,146,153,25),"التجهيز والقدرات",func(): close(); g._toggle_equipment())
-	_craft=skin._button(panel,Rect2(175,146,153,25),"قلادة · 4 جوهر",func(): g._buy_essence_pendant(); refresh())
+	_level_button = skin._button(panel, Rect2(175,146,153,25), "", _request_level)
 	_travel=skin._button(panel,Rect2(12,177,316,25),"سفر فوري",func(): g._travel_to_rest(g._other_rest()); refresh())
 	skin._button(panel,Rect2(12,218,316,28),"رجوع",close)
 	overlay.hide()
@@ -36,6 +39,7 @@ func close() -> void:
 	overlay.hide()
 
 func open() -> void:
+	_confirm_level = false
 	overlay.show()
 	refresh()
 
@@ -45,10 +49,28 @@ func refresh() -> void:
 	var id: StringName=g._near_rest()
 	var wait: bool=g._rest_wait_until>0.0
 	title.text="يمر الوقت في العالم…" if wait else Journey.POINTS.get(id,{}).get("label","نقطة راحة")
-	_line.text="%s\nجوهر الأرواح %d" % [Journey.silver_gold(g.trade.player[&"copper"]),g.journey.state.essence]
+	var level: int = g.journey.level()
+	var cost: int = g.journey.level_cost()
+	if wait or level != _quoted_level or cost != _quoted_cost: _confirm_level = false
+	_quoted_level = level
+	_quoted_cost = cost
+	var discount: int = Journey.price(_quoted_level) - _quoted_cost
+	_line.text = "%s\nالأرواح %d · المستوى %d%s" % [Journey.silver_gold(g.trade.player[&"copper"]),
+		g.journey.state.essence, _quoted_level, (" · خصم %d" % discount) if discount > 0 else ""]
 	var other: StringName=g._other_rest()
 	_travel.text="سافر مجانًا إلى "+Journey.POINTS[other].label
 	_travel.disabled=wait or not g.journey.state.visited.has(other)
-	_craft.disabled=wait or g.journey.state.essence<Journey.ESSENCE_PENDANT or g.hero_kit.state.owned.has(&"pendant")
+	_level_button.text = ("أكد الإنفاق · %d" if _confirm_level else "رفع المستوى · %d") % _quoted_cost
+	_level_button.disabled = wait or _quoted_level >= Journey.MAX_LEVEL or g.journey.state.essence < _quoted_cost
+	_level_button.tooltip_text = "إنفاق %d أرواح وإضافة نقطتي تطوير" % _quoted_cost
 	_pouch.disabled=wait
 	for button in _ready_buttons: button.disabled=wait
+
+func _request_level() -> void:
+	if _level_button.disabled: return
+	if _confirm_level:
+		get_parent().buy_soul_level(_quoted_level, _quoted_cost)
+		_confirm_level = false
+	else:
+		_confirm_level = true
+	refresh()

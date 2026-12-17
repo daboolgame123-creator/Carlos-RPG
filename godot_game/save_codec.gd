@@ -2,8 +2,12 @@ extends RefCounted
 
 # Versioned plain-Variant data only. No object/resource deserializer is used.
 const FORMAT_VERSION := 1
-const RULES_VERSION := 5
-const MAGIC := "CARLOS05"
+const LEGACY_RULES := &"CARLOS_GODOT_05"
+const SOUL_RULES := &"CARLOS_GODOT_06"
+const LEGACY_VERSION := 5
+const RULES_VERSION := 6
+const LEGACY_MAGIC := "CARLOS05"
+const MAGIC := "CARLOS06"
 const HEADER_SIZE := 52
 const MAX_PAYLOAD := 2097152
 const MAX_ITEMS := 100000
@@ -16,12 +20,14 @@ static func encode(state: Dictionary) -> Dictionary:
 	var payload := var_to_bytes(state)
 	if payload.is_empty() or payload.size() > MAX_PAYLOAD:
 		return _failure("SAVE_SIZE_LIMIT")
+	var modern: bool = state.get("rules") == SOUL_RULES
+	var magic := MAGIC if modern else LEGACY_MAGIC
 	var result := PackedByteArray()
 	result.resize(HEADER_SIZE)
 	for index in 8:
-		result[index] = MAGIC.unicode_at(index)
+		result[index] = magic.unicode_at(index)
 	result.encode_u32(8, FORMAT_VERSION)
-	result.encode_u32(12, RULES_VERSION)
+	result.encode_u32(12, RULES_VERSION if modern else LEGACY_VERSION)
 	result.encode_u32(16, payload.size())
 	var digest := _digest(payload)
 	for index in 32:
@@ -32,9 +38,11 @@ static func encode(state: Dictionary) -> Dictionary:
 static func decode(bytes: PackedByteArray) -> Dictionary:
 	if bytes.size() < HEADER_SIZE or bytes.size() > HEADER_SIZE + MAX_PAYLOAD:
 		return _failure("SAVE_LENGTH_INVALID")
-	if bytes.slice(0, 8).get_string_from_ascii() != MAGIC:
-		return _failure("SAVE_MAGIC_INVALID")
-	if bytes.decode_u32(8) != FORMAT_VERSION or bytes.decode_u32(12) != RULES_VERSION:
+	var magic := bytes.slice(0, 8).get_string_from_ascii()
+	if magic not in [MAGIC, LEGACY_MAGIC]:
+		return _failure("SAVE_VERSION_UNSUPPORTED" if magic.begins_with("CARLOS") else "SAVE_MAGIC_INVALID")
+	var modern := magic == MAGIC
+	if bytes.decode_u32(8) != FORMAT_VERSION or bytes.decode_u32(12) != (RULES_VERSION if modern else LEGACY_VERSION):
 		return _failure("SAVE_VERSION_UNSUPPORTED")
 	var length := bytes.decode_u32(16)
 	if length <= 0 or length > MAX_PAYLOAD or bytes.size() != HEADER_SIZE + length:
@@ -47,6 +55,8 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	var decoded: Variant = bytes_to_var(payload)
 	if not decoded is Dictionary:
 		return _failure("SAVE_ROOT_INVALID")
+	if modern and decoded.get("rules") != SOUL_RULES or not modern and decoded.get("rules") == SOUL_RULES:
+		return _failure("SAVE_VERSION_UNSUPPORTED")
 	var checked := check_plain(decoded)
 	if not checked.ok:
 		return checked

@@ -21,6 +21,7 @@ func mastery_reason(id: StringName, upgrade: StringName) -> StringName:
 
 const HeroKit = preload("res://hero_kit.gd")
 var hero: RefCounted
+var journey: RefCounted
 const Weapons = preload("res://weapons.gd")
 const Combat = preload("res://combat.gd")
 const ATTRIBUTES := [&"strength", &"vitality", &"agility", &"endurance"]
@@ -90,7 +91,7 @@ static func _encounter(hp: int, generation: int) -> Dictionary:
 func restart_encounter(threat: Dictionary, generation: int) -> void:
 	var previous: Dictionary = state.encounters[threat.id]
 	assert(previous.settled and generation == previous.cycle + 1)
-	state.archived_xp += reward(threat, previous.player_damage)
+	if not uses_souls(): state.archived_xp += reward(threat, previous.player_damage)
 	for id in Weapons.IDS: state.archived_damage[id] += previous.weapons[id]
 	state.encounters[threat.id] = _encounter(threat.hp, generation)
 	changed.emit()
@@ -109,7 +110,7 @@ func record_damage(threat: Dictionary, before: int, after: int, weapon: StringNa
 		state.masteries[weapon].xp += actual * XP_PER_DAMAGE
 	if after == 0:
 		encounter.settled = true
-		state.total_xp += reward(threat, encounter.player_damage)
+		if not uses_souls(): state.total_xp += reward(threat, encounter.player_damage)
 	changed.emit()
 
 static func reward(threat: Dictionary, contribution: int) -> int:
@@ -133,7 +134,11 @@ static func track(total: int, mastery := false) -> Dictionary:
 	var needed := base + k * step
 	return {"level": k + 1, "xp": total - used, "needed": needed}
 
+func uses_souls() -> bool:
+	return adventure_enabled() and journey != null
+
 func character_track() -> Dictionary:
+	if uses_souls(): return {"level": journey.level()}
 	return track(state.total_xp + (HeroKit.reward_xp(hero.state) if adventure_enabled() else 0))
 
 func adventure_enabled() -> bool:
@@ -253,7 +258,7 @@ static func valid_name(value: Variant) -> bool:
 			return false
 	return true
 
-static func validate(data: Variant, threats: Array, bonus_xp := 0, intellect := 0) -> bool:
+static func validate(data: Variant, threats: Array, bonus_xp := 0, intellect := 0, soul_level := 0) -> bool:
 	if not data is Dictionary: return false
 	var recurrent: bool = data.get("version") == 3
 	if not _shape(data, ["version", "name", "total_xp", "attributes", "masteries", "encounters"] + (["archived_xp", "archived_damage"] if recurrent else [])) \
@@ -270,7 +275,7 @@ static func validate(data: Variant, threats: Array, bonus_xp := 0, intellect := 
 		weapon_damage[id] = 0
 	if recurrent:
 		if not _int(data.archived_xp, 1000000000) or not _ranks(data.archived_damage, Weapons.IDS, 100000000) \
-			or data.archived_xp != _sum(data.archived_damage) * 10: return false
+			or (soul_level == 0 and data.archived_xp != _sum(data.archived_damage) * 10): return false
 		earned = data.archived_xp
 		weapon_damage = data.archived_damage.duplicate()
 	for threat in threats:
@@ -285,12 +290,13 @@ static func validate(data: Variant, threats: Array, bonus_xp := 0, intellect := 
 			or encounter.settled != (threat.hp == 0):
 			return false
 		if recurrent and (typeof(encounter.cycle) != TYPE_INT or encounter.cycle < -1 or encounter.cycle > 100000): return false
-		if encounter.settled:
+		if encounter.settled and soul_level == 0:
 			earned += reward(threat, encounter.player_damage)
 		for id in families:
 			weapon_damage[id] += encounter.weapons[id]
-	if earned != data.total_xp or _sum(data.attributes) + intellect > (track(earned + bonus_xp).level - 1) * 2:
-		return false
+	if soul_level == 0 and earned != data.total_xp: return false
+	var level: int = soul_level if soul_level > 0 else track(earned + bonus_xp).level
+	if _sum(data.attributes) + intellect > (level - 1) * 2: return false
 	for id in families:
 		var mastery: Variant = data.masteries[id]
 		if not _shape(mastery, ["xp", "upgrades"]) or not _int(mastery.xp, 1000000000) \

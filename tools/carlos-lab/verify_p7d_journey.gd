@@ -33,9 +33,13 @@ func run() -> void:
 		g._step_rest_wait()
 	check(absf(g.clock.hour-19.0)<0.001 and g._rest_wait_until==0.0,"native world reaches evening in bounded slices")
 	check(g.economy.now>7.7 and g.world_audit().valid,"wait really advanced and preserved economy")
-	# Synthetic source record stands in for an already looted spring pearl.
-	g.adventure_bag.record_corpse(&"slime_spring",&"slime",&"forest",0)
-	check(g.journey.grant(&"spring_pearl") and not g.journey.grant(&"spring_pearl"),"unique essence source")
+	for threat in g.combat.threats:
+		if threat.id == &"slime_spring":
+			g.combat.damage_threat(threat, threat.actor, 100, &"sword")
+			check(not g.combat.damage_threat(threat, threat.actor, 100, &"sword"), "repeated death rejected")
+			break
+	var earned: int = g.journey.state.essence
+	check(earned == J.SOULS.slime, "slime funded the death fixture automatically")
 	var owned_before:Dictionary=g.armory.state.duplicate(true)
 	var xp_before:int=g.progression.state.total_xp
 	g.stream.ensure_region(Cave.REGION_ID)
@@ -45,7 +49,7 @@ func run() -> void:
 	g.combat.momentum.points=44
 	g.player.hp=0
 	g._return_to_village()
-	check(g.player.position==oak and g.journey.state.essence==0 and g.journey.state.drop.amount==4 and g.combat.momentum.points==0,"cave death drops only essence and resets momentum")
+	check(g.player.position==oak and g.journey.state.essence==0 and g.journey.state.drop.amount==earned and g.combat.momentum.points==0,"cave death drops only essence and resets momentum")
 	check(g.trade.player[&"copper"]==purse and g.armory.state==owned_before and g.progression.state.total_xp==xp_before,"death retains separate material custody and experience")
 	var drop:Vector2=g.journey.state.drop.point
 	check(Cave.contains_floor(drop),"valid cave drop stays in cave")
@@ -59,12 +63,12 @@ func run() -> void:
 	g.stream.ensure_region(Cave.REGION_ID)
 	g.player.position=drop
 	await physics_frame
-	check(g._recover_essence() and not g._recover_essence() and g.journey.state.essence==4,"recover exact amount once")
+	check(g._recover_essence() and not g._recover_essence() and g.journey.state.essence==earned,"recover exact amount once")
 	g.player.hp=0
 	g._return_to_village()
 	g.player.hp=0
 	g._return_to_village()
-	check(g.journey.state.drop.is_empty() and g.journey.state.lost==4,"second death retires old drop")
+	check(g.journey.state.drop.is_empty() and g.journey.state.lost==earned,"second death retires old drop")
 	check(not g._recover_essence() and J.valid(g.journey.state),"lost essence cannot be recovered")
 	var edge:Vector2=g._death_drop_point(Vector2(100000,100000),oak)
 	check(edge==oak,"outside/invalid terrain falls back to known rest marker")
@@ -72,8 +76,10 @@ func run() -> void:
 	f.extensions.journey.essence=1
 	check(not g._snapshot.validate(f).ok,"minted balance rejected")
 	var trial=J.new()
-	trial.grant(&"guardian")
-	check(trial.spend_pendant() and not trial.spend_pendant() and trial.state.essence==2 and J.valid(trial.state),"essence purchase debits exactly once")
+	trial.record_damage(&"guardian",&"guardian",0,18,18,true,true)
+	var cost: int = trial.level_cost()
+	check(trial.buy_level(1,cost) and not trial.buy_level(1,cost) and trial.state.essence == J.SOULS.guardian - cost
+		and J.valid(trial.state), "level purchase debits exactly once")
 	g.queue_free()
 	await process_frame
 	print("CARLOS_P7D_JOURNEY ",JSON.stringify({"checks":checks,"errors":errors}))

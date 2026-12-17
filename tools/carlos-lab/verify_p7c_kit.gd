@@ -2,6 +2,7 @@ extends SceneTree
 const Slot = preload("res://character_slots.gd")
 const Cave = preload("res://cave_interior.gd")
 const Wind = preload("res://world/wind_cache.gd")
+const Journey = preload("res://journey_state.gd")
 var checks := 0
 var failures: Array[String] = []
 func _initialize() -> void: call_deferred("run")
@@ -26,7 +27,14 @@ func run() -> void:
 	g.discovered.append(Wind.ID)
 	g.discovered.append(Cave.INSCRIPTION_ID)
 	check(g.hero_kit.claim(&"inscription") and g.hero_kit.claim(&"wind_cache") and not g.hero_kit.claim(&"wind_cache"),"finite discovery and quest merit")
-	check(g.progression.character_track().level==2 and g.progression.attribute_points()==2,"discovery earns bounded progression")
+	check(g.progression.character_track().level == 1 and g.progression.attribute_points() == 0, "merits do not pay character XP")
+	for threat in g.combat.threats:
+		if g.journey.state.essence >= g.journey.level_cost(): break
+		g.combat.damage_threat(threat, threat.actor, 100, &"sword")
+	g.player.position = Journey.POINTS.oak.position
+	g.rest_panel.open()
+	check(g.buy_soul_level(1, g.journey.level_cost()) and g.progression.attribute_points() == 2, "earned souls buy two points at camp")
+	g.rest_panel.close()
 	check(g.progression.spend_attribute(&"intellect") and g.progression.spend_attribute(&"endurance") and g.progression.attribute_points()==0,"spend fifth attribute and endurance once each")
 	check(g.combat.resources.capacity==Vector2(105,106),"resource capacity follows equipped hero")
 	check(g.combat.resources.state.stamina==100.0 and g.combat.resources.state.mana==100.0, "capacity rise does not refill")

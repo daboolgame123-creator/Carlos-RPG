@@ -61,6 +61,7 @@ var _quick_cast_heading:=Vector2.ZERO
 var _pending_cast_heading:=Vector2.ZERO
 var _pad_confirming:=false
 var _pad_session_pending:=false
+var _legacy_backup_prompt := ""
 var _special_pending := false
 var _spell_pending: StringName=&""
 var _enhancement_pending:=0
@@ -104,6 +105,7 @@ var lifecycle: RefCounted
 const Exploration = preload("res://exploration_ledger.gd")
 var exploration := Exploration.new()
 const Journey = preload("res://journey_state.gd")
+const SoulTrail = preload("res://soul_trail.gd")
 const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
 const WaterArt = preload("res://presentation/art01_water.gd")
@@ -241,6 +243,7 @@ func _ready() -> void:
 	progression.armory = armory
 	hero_kit.enabled = not character_id.is_empty()
 	progression.hero = hero_kit
+	progression.journey = journey
 	armory.armor_burden = _armor_load
 	combat.equipped_shield = func() -> bool: return hero_kit.enabled and hero_kit.state.slots.has(&"shield")
 	combat.protection = _gear_resistance
@@ -320,6 +323,8 @@ func _ready() -> void:
 	combat.actors = _actors
 	combat.hud = hud
 	combat.on_defeat = _return_to_village
+	combat.on_soul_damage = _record_soul_damage
+	combat.on_life_started = _begin_soul_life
 	combat.inventory = trade.player
 	combat.progression = progression
 	combat.world_hour = func() -> float: return clock.hours
@@ -1175,6 +1180,9 @@ func _developer_action(id: StringName) -> void:
 			_developer_travel(id)
 
 func _developer_revive() -> void:
+	if progression.uses_souls() and persistence_enabled:
+		developer_panel.refresh(developer_options, "إحياء التجربة متاح في جلسة اختبار دون حفظ.")
+		return
 	var region: Resource=stream.region_at(player.position)
 	for threat in combat.all_threats():
 		if threat.id!=CaveInterior.GUARDIAN_ID: continue
@@ -1524,15 +1532,36 @@ func _can_read_cave_inscription() -> bool:
 	return player.hp > 0 and CaveInterior.contains(player.position) and _near(CaveInterior.INSCRIPTION_POINT) \
 		and not combat._blocked(player.position,CaveInterior.INSCRIPTION_POINT)
 
+func _begin_soul_life(id: StringName, generation: int) -> void:
+	if progression.uses_souls(): journey.begin_life(id, generation)
+
+func _record_soul_damage(threat: Dictionary, generation: int, damage: int, from_player: bool, point: Vector2) -> void:
+	if not progression.uses_souls(): return
+	var defeated: bool = threat.hp == 0
+	var amount := journey.record_damage(threat.id, threat.kind, generation, Combat.SPECIES[threat.kind].hp,
+		damage, from_player, defeated)
+	if defeated: _save_milestone()
+	if amount > 0:
+		_update_inventory()
+		_show_soul_trail(point)
+
+func _show_soul_trail(point: Vector2) -> void:
+	if DisplayServer.get_name() == "headless" or not Combat.same_space(point, player.global_position):
+		return
+	if point.distance_squared_to(player.global_position) > 280.0 * 280.0: return
+	var trail := SoulTrail.new()
+	add_child(trail)
+	trail.launch(point, player)
+
 func _record_adventure_loot(id: StringName, kind: StringName, region: StringName, generation: int) -> void:
 	if not _uses_profiles(): return
 	if id == CaveInterior.GUARDIAN_ID and hero_kit.claim(&"guardian"):
-		journey.grant(&"guardian")
-		_progression_changed()
+		if journey.claim_legacy(&"guardian", generation): _update_inventory()
 	var found := adventure_bag.record_corpse(id, kind, region, generation)
 	if found != &"":
 		hud.notify("وجدت أيضًا: " + AdventureBag.FINDS[found][1])
-		if found==&"spring_pearl" and hero_kit.enabled: journey.grant(&"spring_pearl")
+		if found == &"spring_pearl" and hero_kit.enabled and journey.claim_legacy(&"spring_pearl", generation):
+			_update_inventory()
 	_save_milestone()
 
 func _read_cave_inscription() -> bool:
@@ -1757,7 +1786,7 @@ func _market_action(action: StringName) -> void:
 				hud.notify("أُلغي العرض وعادت المادة إلى حقيبتك.")
 
 func _update_inventory() -> void:
-	hud.show_progression(progression.state.name, progression.character_track())
+	hud.show_progression(progression.state.name, progression.character_track(), journey.state.essence if progression.uses_souls() else -1)
 	if is_instance_valid(equipment):
 		equipment.refresh()
 	hud.show_weapon(Weapons.DATA[combat.weapon_id].title if combat.weapon_id != &"" else "بلا سلاح")
@@ -2423,7 +2452,15 @@ func _session_action(action: StringName) -> void:
 			if not saved.ok:
 				session_menu.feedback(_save_error_text(saved.error))
 				return
-			var replacement := _replace_session(&"resume", saved.state, "كارلوس", id, 0, import_legacy)
+			var migration: bool = _uses_profiles() and saved.state.rules == SaveStore.Codec.LEGACY_RULES
+			if migration and saved.get("recovered", false):
+				var approval := id + ":" + SaveStore.Codec._digest(saved.bytes).hex_encode()
+				if approval != _legacy_backup_prompt:
+					_legacy_backup_prompt = approval
+					session_menu.feedback("تعذر فتح الحفظ الأساسي. أعد اختيار المتابعة لترحيل الاحتياطي من ساعة العالم %.2f." % saved.state.clock.hours)
+					return
+			_legacy_backup_prompt = ""
+			var replacement := _replace_session(&"resume", saved.state, "كارلوس", id, 0, import_legacy or migration)
 			if replacement != null and saved.get("recovered", false):
 				replacement.hud.notify("استُعيدت النسخة الاحتياطية للحفظ.")
 		&"quit":
@@ -2613,7 +2650,7 @@ func _pay_smith(price: int) -> bool:
 	return true
 
 func buy_gear(id: StringName) -> bool:
-	if id==&"pendant" or not HeroKit.GEAR.has(id) or hero_kit.state.owned.has(id) or not _pay_smith(HeroKit.GEAR[id].price): return false
+	if not HeroKit.GEAR.has(id) or hero_kit.state.owned.has(id) or not _pay_smith(HeroKit.GEAR[id].price): return false
 	hero_kit.state.owned[id]=true
 	_save_milestone()
 	return true
@@ -2878,11 +2915,13 @@ func _sync_essence_marker() -> void:
 	_essence_marker.visible=point.is_finite() and Combat.same_space(player.position,point)
 	if _essence_marker.visible: _essence_marker.position=point+Vector2(-5,-13)
 
-func _buy_essence_pendant() -> bool:
-	if _near_rest()==&"" or not _safe_to_gear() or _rest_wait_until>0.0 or hero_kit.state.owned.has(&"pendant") or not journey.spend_pendant(): return false
-	hero_kit.state.owned[&"pendant"]=true
-	_save_milestone()
-	hud.notify("اكتسبت قلادة الرحّال بالجوهر. جهّزها من الحقيبة.")
+func buy_soul_level(expected_level: int, expected_cost: int) -> bool:
+	if not progression.uses_souls() or not rest_panel.is_open() or _near_rest() == &"" \
+		or not _safe_to_gear() or _rest_wait_until > 0.0 or not economy.player_job.is_empty():
+		return false
+	if not journey.buy_level(expected_level, expected_cost): return false
+	_progression_changed()
+	hud.notify("بلغت المستوى %d وحصلت على نقطتي تطوير." % journey.level())
 	return true
 
 func _quiet_reachable() -> bool:

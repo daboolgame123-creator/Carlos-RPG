@@ -24,17 +24,17 @@ static func initial() -> Dictionary: return {"v": 1, "finds": {}, "favorites": {
 func content() -> bool: return not state.finds.is_empty() or not state.favorites.is_empty()
 func capture() -> Dictionary: return state.duplicate(true)
 
-static func valid(data: Variant) -> bool:
+static func valid(data: Variant, legacy := false) -> bool:
 	if not data is Dictionary or data.size() != 3 or data.get("v") != 1: return false
 	var finds: Variant = data.get("finds")
 	var favorites: Variant = data.get("favorites")
 	if not finds is Dictionary or not favorites is Dictionary: return false
-	if finds.size() > FINDS.size() or favorites.size() > FINDS.size() + TRADE.size() + Armory.GENESIS.size() + HeroKit.GEAR.size(): return false
+	if finds.size() > FINDS.size() or favorites.size() > FINDS.size() + TRADE.size() + Armory.GENESIS.size() + HeroKit.GEAR.size() + (HeroKit.RETIRED_SLOTS.size() if legacy else 0): return false
 	for id in finds:
 		var amount: Variant = finds[id]
 		if not FINDS.has(id) or not amount is int or amount < 1 or (id in UNIQUE and amount != 1): return false
 	for id in favorites:
-		if not known(id) or favorites[id] != true or not favorites[id] is bool: return false
+		if not (known(id) or (legacy and HeroKit.RETIRED_SLOTS.has(id))) or favorites[id] != true or not favorites[id] is bool: return false
 	return true
 
 static func known(id: Variant) -> bool:
