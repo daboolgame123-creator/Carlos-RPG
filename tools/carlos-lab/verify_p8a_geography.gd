@@ -191,7 +191,10 @@ func run() -> void:
 	if not out.is_empty(): DirAccess.make_dir_recursive_absolute(out)
 	var n := game()
 	expect(ProjectSettings.get_setting("display/window/size/viewport_width") == 640 and ProjectSettings.get_setting("display/window/size/viewport_height") == 360 and ProjectSettings.get_setting("physics/common/physics_ticks_per_second") == 60, "P5 reference viewport and physics rate")
-	expect(n.stream.definitions.size() == 5 and n.stream.atlas_regions().size() == 5, "keep surface geography and atlas footprint")
+	var ids := PackedStringArray()
+	for region in n.stream.atlas_regions(): ids.append(str(region.id))
+	expect(n.stream.definitions.size() == 6 and ids == PackedStringArray(["oak", "forest", "willow", "hollow", "wind", "central_west"]),
+		"keep all P8 surface regions and atlas order, and register the western extension")
 	expect(n._snapshot.validate(n._snapshot.capture(n)).ok, "fresh snapshot valid")
 	await keyboard(n,"native_walk",n.progression.walk_speed() * n.Weapons.ground_speed_factor(n.armory.equipped_load()))
 	n.player.position = VILLAGE
@@ -251,7 +254,8 @@ func run() -> void:
 	if not await traverse(n,interior_back,"foot-entrance-return",false): finish(); return
 	if not await traverse(n,[Cave.ARRIVAL, Cave.EXIT_POINT - Vector2(0,16)],"foot-exit-reach",false): finish(); return
 	await enter(n,false)
-	expect(n._camera.limit_left == 0 and n._camera.limit_right == 3072 and n.world_audit().valid, "surface camera and audit restored after cave")
+	expect(n._camera.limit_left == -960 and n._camera.limit_right == 3072 and n.world_audit().valid,
+		"surface camera and audit restored after cave, including the new western bound")
 	n.free()
 	await process_frame
 	n = game()

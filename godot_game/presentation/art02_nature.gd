@@ -22,8 +22,8 @@ const GROUND := {
 }
 const OAK_PERIMETER := [
 	[preload("res://assets/art03_terrain/oak_south.png"), Vector2(-48, 576)],
-	[preload("res://assets/art03_terrain/oak_west.png"), Vector2(-48, 0)],
 ]
+const OAK_WEST_JOIN := preload("res://assets/regions/oak_west_join.png")
 
 var covers: Array[Node2D] = []
 var grass: MultiMeshInstance2D
@@ -44,6 +44,12 @@ func configure(id: StringName, terrain: Node2D, actors: Node2D, authored_bounds 
 			margin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			terrain.add_child(margin)
 			terrain.move_child(margin, 0)
+		var west_join := Sprite2D.new()
+		west_join.name = "WestJoin"
+		west_join.texture = OAK_WEST_JOIN
+		west_join.centered = false
+		west_join.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		terrain.add_child(west_join)
 	_make_grass(Layout.GRASS[id], terrain)
 	var idle_materials := {}
 	for entry: Vector3i in Layout.TREES[id]:

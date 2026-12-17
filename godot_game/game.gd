@@ -113,6 +113,7 @@ const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
 const SliceAudio = preload("res://presentation/p8d_slice_audio.gd")
 const SliceAmbiance = preload("res://presentation/p8d_ambiance.gd")
 var _slice_quality := SliceQuality.FULL
+var slice_quality_path := SliceQuality.FILE
 var _slice_audio := SliceAudio.new()
 var _slice_ambiance := SliceAmbiance.new()
 const P8SliceLandmark = preload("res://world/p8c_slice_landmark.gd")
@@ -256,7 +257,7 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
-	_slice_quality = SliceQuality.read()
+	_slice_quality = SliceQuality.read(slice_quality_path)
 	player.add_child(_momentum_view)
 	add_child(_aim)
 	_cave_player_light = CaveInterior.make_light(Vector2(0,-8),Color("#f0c9a5"),0.55,1.2)
@@ -778,7 +779,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _modal_open():
 			var changed := (_slice_quality+1)%SliceQuality.NAMES.size()
 			_set_slice_quality(changed)
-			var status := SliceQuality.write(_slice_quality) if persistence_enabled and not authoring_start.is_finite() else OK
+			var can_write := persistence_enabled and (not authoring_start.is_finite() or slice_quality_path != SliceQuality.FILE)
+			var status := SliceQuality.write(_slice_quality, slice_quality_path) if can_write else OK
 			hud.notify("جودة الزينة: " + SliceQuality.NAMES[_slice_quality] + ("" if status==OK else " · لم تُحفظ" ))
 		return
 	if event.is_action_pressed(&"spell_spark") and not event.is_echo():
@@ -2434,6 +2436,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	replacement.starter_kit = kit
 	replacement.save_directory = save_directory if target_id.is_empty() or authoring_start.is_finite() else CharacterSlots.path_for(target_id)
 	replacement.controller_settings_path=controller_settings_path
+	replacement.slice_quality_path = slice_quality_path
 	replacement._pad.set_bindings(_pad.bindings)
 	get_parent().add_child(replacement)
 	if not replacement.load_result.ok:

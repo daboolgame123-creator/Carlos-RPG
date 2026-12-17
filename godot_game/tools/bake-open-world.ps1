@@ -20,6 +20,8 @@ try {
     if (Test-Path -LiteralPath $copy) { Remove-Item -LiteralPath $copy -Force }
     if (Test-Path -LiteralPath "$copy.uid") { Remove-Item -LiteralPath "$copy.uid" -Force }
 }
+& $GodotEditor --headless --path $project --script res://world/bake_central_west.gd -- --central-west
+if ($LASTEXITCODE -ne 0) { throw 'Western terrain bake failed.' }
 & $GodotEditor --headless --path $project --editor --import
 if ($LASTEXITCODE -ne 0) { throw 'Baked terrain import failed.' }
 Write-Host 'CARLOS_OPEN_WORLD_BAKE PASS: five regions, five joins'

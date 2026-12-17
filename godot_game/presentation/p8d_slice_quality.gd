@@ -12,12 +12,12 @@ static func normalize(value: Variant) -> int:
 	if value is int and value >= LOW and value <= FULL: return value
 	return FULL
 
-static func read() -> int:
+static func read(path := FILE) -> int:
 	var cfg := ConfigFile.new()
-	if cfg.load(FILE) != OK: return FULL
+	if cfg.load(path) != OK: return FULL
 	return normalize(cfg.get_value("presentation","detail",FULL))
 
-static func write(value: int) -> Error:
+static func write(value: int, path := FILE) -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("presentation","detail",normalize(value))
-	return cfg.save(FILE)
+	return cfg.save(path)

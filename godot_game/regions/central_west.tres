@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world/owner/central_west_meadows.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"central_west"
+title = "مروج السنديان الغربية"
+atlas_short_title = "مروج الغرب"
+bounds = Rect2(-960, 0, 960, 576)
+terrain_scene = "res://world/regions/central_west.tscn"
+authored_scene = ExtResource("2")
+roads = Array[PackedVector2Array]([PackedVector2Array(-900, 322, -794, 329, -660, 310, -520, 292, -368, 300, -210, 306, 0, 306), PackedVector2Array(-520, 292, -508, 344, -520, 378)])
+places = Array[Dictionary]([{"id": &"central_west_mill", "name": "ضفة الطاحونة", "position": Vector2(-520, 378), "description": "على ضفة الرافد جنوب الطريق التجاري."}])

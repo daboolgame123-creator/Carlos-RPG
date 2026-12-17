@@ -3,7 +3,7 @@ extends Node2D
 signal activated(id: StringName)
 signal deactivated(id: StringName)
 
-const REGION_PATHS := ["res://regions/oak.tres", "res://regions/forest.tres", "res://regions/willow.tres", "res://regions/hollow.tres", "res://regions/wind.tres"]
+const REGION_PATHS := ["res://regions/oak.tres", "res://regions/forest.tres", "res://regions/willow.tres", "res://regions/hollow.tres", "res://regions/wind.tres", "res://regions/central_west.tres"]
 const PREFETCH := Vector2(520, 230)
 const CaveInterior = preload("res://cave_interior.gd")
 const INTERIOR = preload("res://regions/cave_interior.tres")
@@ -104,7 +104,10 @@ func contains_loaded_point(point: Vector2) -> bool:
 func atlas_regions() -> Array:
 	var result: Array = []
 	for region in definitions:
-		result.append({"id": region.id, "name": region.title, "bounds": region.bounds, "roads": region.roads})
+		var entry := {"id": region.id, "name": region.title, "bounds": region.bounds, "roads": region.roads}
+		if not region.atlas_short_title.is_empty():
+			entry["short_name"] = region.atlas_short_title
+		result.append(entry)
 	return result
 
 func atlas_places() -> Array:

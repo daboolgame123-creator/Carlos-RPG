@@ -21,6 +21,7 @@ var _label_lines: Array[TextLine] = []
 var _compact_label_lines: Array[TextLine] = []
 var _unknown_line := TextLine.new()
 var _compact_unknown_line := TextLine.new()
+var _narrow_unknown_line := TextLine.new()
 var _grass: Array[PackedVector2Array] = []
 var _cells: Dictionary = {}
 var _progressive:=false
@@ -50,11 +51,12 @@ func configure(regions: Array, places: Array, font: Font) -> void:
 	_grass.clear()
 	_unknown_line = _line("غير مستكشف", font)
 	_compact_unknown_line = _line("غير مستكشف", font, 10)
+	_narrow_unknown_line = _line("مجهول", font, 10)
 	for region: Dictionary in _regions:
 		var bounds: Rect2 = region["bounds"]
 		_world = bounds if _label_lines.is_empty() else _world.merge(bounds)
 		_label_lines.append(_line(region["name"], font))
-		_compact_label_lines.append(_line(region["name"], font, 10))
+		_compact_label_lines.append(_line(region.get("short_name", region["name"]), font, 10))
 		var random := RandomNumberGenerator.new()
 		random.seed = 917 + _label_lines.size()
 		var dots := PackedVector2Array()
@@ -258,6 +260,9 @@ func _choose_region_label(index: int, reserved: Array[Rect2]) -> Dictionary:
 	if not box.has_area():
 		# Compact fallback keeps a complete name next to map/player markers.
 		line = _compact_label_lines[index] if known else _compact_unknown_line
+		box = _region_label_rect(region.bounds, line.get_size(), reserved, 6)
+	if not known and not box.has_area():
+		line = _narrow_unknown_line
 		box = _region_label_rect(region.bounds, line.get_size(), reserved, 6)
 	return {"line": line, "box": box}
 

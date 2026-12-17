@@ -1,0 +1,76 @@
+name: Carlos - P9 central west foundation
+on:
+  push:
+    branches: [feature/godot-p9-central-west-01a]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  west-and-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Set up Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot" p9-evidence
+          curl --fail --silent --show-error --location --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          printf '%s  %s\n' cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4 "$RUNNER_TEMP/godot.zip" | sha256sum --check --status
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT_EDITOR=$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+          git rev-parse HEAD > p9-evidence/commit.txt
+      - name: Repeat the west bake and guard generated terrain and owner scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/west-bake-data"
+          "$GODOT_EDITOR" --headless --path godot_game --script res://world/bake_central_west.gd -- --central-west 2>&1 | tee p9-evidence/bake.log
+          grep -F 'CARLOS_P9_WEST_BAKE PASS' p9-evidence/bake.log
+          git diff --exit-code -- godot_game/world/owner godot_game/world/regions godot_game/assets/regions
+          "$GODOT_EDITOR" --headless --path godot_game --editor --import 2>&1 | tee p9-evidence/import.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p9-evidence/import.log
+      - name: West geography and P8 regression contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_gate() {
+            local name="$1" script="$2" marker="$3" fps="$4"
+            shift 4
+            export XDG_DATA_HOME="$RUNNER_TEMP/$name-data"
+            mkdir -p "$XDG_DATA_HOME"
+            "$GODOT_EDITOR" --headless --fixed-fps "$fps" --quit-after 22000 --path godot_game --script "$script" -- "$@" 2>&1 | tee "p9-evidence/$name.log"
+            grep -F "$marker" "p9-evidence/$name.log"
+            ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' "p9-evidence/$name.log"
+          }
+          CARLOS_P9_WEST_TEST=1 run_gate west res://world_authoring/verify_central_west.gd CARLOS_P9_WEST 60 "--output=$PWD/p9-evidence/west"
+          CARLOS_P8A_TEST=1 run_gate geography "$PWD/tools/carlos-lab/verify_p8a_geography.gd" CARLOS_P8A_GEOGRAPHY 120 "--output=$PWD/p9-evidence/geography"
+          CARLOS_P7R_TEST=1 run_gate atlas "$PWD/tools/carlos-lab/verify_p7r_world.gd" CARLOS_P7R_WORLD 60
+          CARLOS_P7A_TEST=1 CARLOS_LEGACY_TIMER_TEST=1 run_gate saves res://verify_saves.gd 'CARLOS_SAVES PASS' 60
+          run_gate cave res://verify_cave_playthrough.gd CARLOS_CAVE_PLAYTHROUGH 60
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in ("west/result.json", "geography/geography.json"):
+              result = json.loads((Path("p9-evidence") / path).read_text())
+              assert result["checks"] > 0 and result["errors"] == [], result
+          PY
+      - name: Render the west seam in all three graphics tiers
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CARLOS_P9_WEST_TEST=1 XDG_DATA_HOME="$RUNNER_TEMP/west-render-data"
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_EDITOR" --windowed --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --path godot_game --script res://world_authoring/verify_central_west.gd -- --render "--output=$PWD/p9-evidence/render" 2>&1 | tee p9-evidence/render.log
+          grep -F CARLOS_P9_WEST p9-evidence/render.log
+          ! grep -E '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' p9-evidence/render.log
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: p9-central-west-evidence
+          path: p9-evidence/
+          if-no-files-found: error
