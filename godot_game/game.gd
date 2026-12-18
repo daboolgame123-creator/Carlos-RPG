@@ -111,6 +111,7 @@ const RestPanel = preload("res://rest_panel.gd")
 const P8BridgeArt = preload("res://presentation/p8_bridge_art.gd")
 const WaterArt = preload("res://presentation/art01_water.gd")
 const WestLife = preload("res://world/central_west_life.gd")
+const WestLayout = preload("res://world/central_west_layout.gd")
 const NatureArt = preload("res://presentation/art02_nature.gd")
 const AuthoredPatch = preload("res://world_authoring/authored_patch.gd")
 const SliceQuality = preload("res://presentation/p8d_slice_quality.gd")
@@ -160,6 +161,7 @@ var _p8_bridge_art: Node2D
 var _nature_art: Dictionary = {}
 var _authored_patches: Dictionary = {}
 var _west_life: WestLife
+var _west_tally := WestLayout.tally_place()
 var _breeze_time := 0.0
 var _hollow_water: Node2D
 var _light := CanvasModulate.new()
@@ -244,6 +246,7 @@ func _ready() -> void:
 	progression.armory = armory
 	hero_kit.enabled = not character_id.is_empty()
 	progression.hero = hero_kit
+	progression.attribute_site_reason = _attribute_site_reason
 	progression.journey = journey
 	armory.armor_burden = _armor_load
 	combat.equipped_shield = func() -> bool: return hero_kit.enabled and hero_kit.state.slots.has(&"shield")
@@ -365,6 +368,7 @@ func _ready() -> void:
 	var atlas_places: Array=stream.atlas_places()
 	if hero_kit.enabled:
 		atlas_places.append(Exploration.QUIET)
+		atlas_places.append(_west_tally)
 		atlas_places.append_array(P8SliceLandmark.BY_REGION.values())
 	atlas.configure(stream.atlas_regions(), atlas_places)
 
@@ -743,6 +747,8 @@ func _process(delta: float) -> void:
 		_slice_audio.suspend()
 		developer_panel.show_poise_readout(false,"")
 		return
+	hud.update_discovery(delta, not _modal_open() and not _player_in_combat()
+		and not dodge.active() and combat.can_switch_weapon())
 	_refresh_poise_readout()
 	_refresh_arcana_slots()
 	stream.update_position(player.position)
@@ -1578,11 +1584,17 @@ func _record_soul_damage(threat: Dictionary, generation: int, damage: int, from_
 		hud.show_soul_gain(amount)
 		_show_soul_trail(point)
 
+var _soul_trails: Array[Node2D] = []
+
 func _show_soul_trail(point: Vector2) -> void:
 	if DisplayServer.get_name() == "headless" or not Combat.same_space(point, player.global_position):
 		return
 	if point.distance_squared_to(player.global_position) > 280.0 * 280.0: return
+	for index in range(_soul_trails.size() - 1, -1, -1):
+		if not is_instance_valid(_soul_trails[index]): _soul_trails.remove_at(index)
+	if _soul_trails.size() >= 3: return
 	var trail := SoulTrail.new()
+	_soul_trails.append(trail)
 	add_child(trail)
 	trail.launch(point, player)
 
@@ -1608,7 +1620,7 @@ func _read_cave_inscription() -> bool:
 		_progression_changed()
 	if CaveInterior.INSCRIPTION_ID not in discovered:
 		discovered.append(CaveInterior.INSCRIPTION_ID)
-		hud.notify("اكتشفت نقش الرحّال. سُجّل في الأطلس.")
+		hud.notify_discovery("اكتشاف · نقش الرحّال")
 	else:
 		hud.notify(CaveInterior.INSCRIPTION_TEXT)
 	atlas.update_player(player.position, discovered)
@@ -1679,7 +1691,7 @@ func _reveal_secret() -> bool:
 	discovered.append(CaveInterior.SECRET_ID)
 	_sync_cave_chest()
 	atlas.update_player(player.position,discovered)
-	hud.notify("تحرك الحجر المتشقق... اكتشفت مخبأً قديمًا!")
+	hud.notify_discovery("اكتشاف · مخبأ الصخر")
 	_save_milestone()
 	return true
 
@@ -1724,7 +1736,7 @@ func _inspect_wind_cache() -> bool:
 		if hero_kit.claim(&"wind_cache"): _progression_changed()
 		_sync_wind_cache()
 		atlas.update_player(player.position,discovered)
-		hud.notify("تحت الحجارة المتآكلة صندوق صغير... اكتشفت مخبأ المراقب.")
+		hud.notify_discovery("اكتشاف · مخبأ المراقب")
 		return true
 	if not armory.claim_wind_spear():
 		hud.notify("مخبأ المراقب فارغ؛ أخذت ما بداخله سابقًا.")
@@ -1740,6 +1752,7 @@ func _interact(animated_crossing:=false) -> void:
 	if not _modal_open() and combat.collect_loot(): return
 	if hero_kit.enabled:
 		if _discover_quiet_place(): return
+		if _discover_west_tally(): return
 		if _inspect_slice_landmark(): return
 		if _near_rest() != &"" and _safe_to_gear() and economy.player_job.is_empty():
 			_close_pad_quick()
@@ -1867,7 +1880,7 @@ func _update_context(discover := true) -> void:
 		if place.id==WindCache.ID: continue
 		if discover and place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
 			discovered.append(place.id)
-			hud.notify("اكتشفت %s." % place.name)
+			hud.notify_discovery("اكتشاف · " + place.name)
 	var hint := ""
 	for village in MARKET_SPOTS:
 		if _near(MARKET_SPOTS[village]):
@@ -1884,6 +1897,7 @@ func _update_context(discover := true) -> void:
 		hint = "E · نزول    H · الحصان    انزل قبل القتال"
 	elif player.position.distance_to(mount.state.position) <= Mount.REACH:
 		hint = "E أو H · حصانك" if mount.state.owner == &"player" else "H · حصان سلمى للبيع قرب السوق"
+	if _west_tally_reachable(): hint = "E · تفحص الجرار عند النبع"
 	if CaveInterior.contains(player.position):
 		_sync_cave_chest()
 		if _near(CaveInterior.EXIT_POINT): hint = "E · الخروج من كهف الصخر"
@@ -2682,10 +2696,13 @@ func _smith_service_reason() -> StringName:
 
 func _pay_smith(price: int) -> bool:
 	if not _smith_ready() or trade.player[&"copper"] < price: return false
+	_credit_smith(price)
+	return true
+
+func _credit_smith(price: int) -> void:
 	trade.player[&"copper"] -= price
 	economy.sites[&"smith"].copper += price
 	economy._record(&"oak",&"hero_smith_payment",{"copper":price})
-	return true
 
 func buy_gear(id: StringName) -> bool:
 	if not HeroKit.GEAR.has(id) or hero_kit.state.owned.has(id) or not _pay_smith(HeroKit.GEAR[id].price): return false
@@ -2713,8 +2730,24 @@ func upgrade_gear(id: StringName) -> bool:
 	_save_milestone()
 	return true
 
+func _attribute_site_reason() -> StringName:
+	# Standalone legacy arenas have no journey or flame.
+	if not progression.adventure_enabled(): return &""
+	if _near_rest() == &"" or not _safe_to_gear() or _rest_wait_until > 0.0 or not economy.player_job.is_empty():
+		return &"at_flame"
+	return &""
+
+func respec_reason() -> StringName:
+	if not progression.adventure_enabled(): return &"invalid"
+	var location := _attribute_site_reason()
+	if location != &"": return location
+	if not combat._shots.is_empty(): return &"busy"
+	if progression.attribute_rank(&"intellect") + Progression._sum(progression.state.attributes) == 0: return &"no_ranks"
+	return &"funds" if trade.player[&"copper"] < 2 else &""
+
 func respec_attributes() -> bool:
-	if not combat._shots.is_empty() or progression.attribute_rank(&"intellect")+Progression._sum(progression.state.attributes)==0 or not _pay_smith(2): return false
+	if respec_reason() != &"": return false
+	_credit_smith(2)
 	for id in progression.state.attributes: progression.state.attributes[id]=0
 	hero_kit.state.intellect=0
 	player.hp=mini(player.hp,progression.max_health())
@@ -2971,6 +3004,21 @@ func buy_soul_level(expected_level: int, expected_cost: int) -> bool:
 	hud.notify("بلغت المستوى %d وحصلت على نقطتي تطوير." % journey.level(), true)
 	return true
 
+func _west_tally_reachable() -> bool:
+	if WestLayout.TALLY in discovered or not _authored_patches.has(WestLayout.REGION) or not _safe_to_gear() or _modal_open():
+		return false
+	var point: Vector2 = _west_tally.position
+	return player.position.distance_to(point) <= 23.0 and not combat._blocked(player.position, point)
+
+func _discover_west_tally() -> bool:
+	if not _west_tally_reachable() or not adventure_bag.record_west_tally(): return false
+	discovered.append(WestLayout.TALLY)
+	atlas.update_player(player.position, discovered)
+	hud.notify_discovery("اكتشاف · " + WestLayout.TALLY_NAME)
+	_update_inventory()
+	_save_milestone()
+	return true
+
 func _quiet_reachable() -> bool:
 	return hero_kit.enabled and player.hp>0 and not mount.state.mounted and not discovered.has(Exploration.QUIET_ID) \
 		and Exploration.weather(clock.hours)==&"mist" and player.position.distance_to(Exploration.QUIET_POINT)<=28.0 \
@@ -2980,7 +3028,7 @@ func _discover_quiet_place() -> bool:
 	if not _quiet_reachable(): return false
 	discovered.append(Exploration.QUIET_ID)
 	atlas.update_player(player.position,discovered)
-	hud.notify("خفّ الضباب فظهر المقعد الحجري. سُجّلت الفسحة في الدفتر.")
+	hud.notify_discovery("اكتشاف · المقعد الحجري")
 	_save_milestone()
 	return true
 
@@ -3010,9 +3058,9 @@ func _inspect_slice_landmark() -> bool:
 	if learned:
 		hud.notify("وجدت وشاح الرحّال وتعلّمت الشرارة والترميم وتعزيز اللهب. راجع تلميحات السحر.")
 	elif landmark.id == P8SliceLandmark.POOL_ID:
-		hud.notify("وجدت وشاح الرحّال عند الماء. حُفظ في مقتنياتك وفي الدفتر.")
+		hud.notify_discovery("اكتشاف · وشاح الرحّال")
 	else:
-		hud.notify(String(landmark.description))
+		hud.notify_discovery("اكتشاف · " + landmark.name)
 	return true
 
 func _journal_rows() -> Array:

@@ -31,8 +31,8 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	var life: Node = game._west_life
-	if life == null or life.buildings.size() != 2 or life.residents.size() != 3:
-		check(false, "expected two landmark templates and three reachable resident routes")
+	if life == null or life.buildings.size() < 2 or life.residents.size() != 3:
+		check(false, "expected mill, home and three reachable resident routes")
 		if life != null:
 			metrics["buildings"] = life.buildings.size()
 			metrics["residents"] = life.residents.size()
@@ -40,7 +40,7 @@ func run() -> void:
 		return
 	var mill: Node2D
 	for building in life.buildings:
-		check(not Routes.segment_clear(building.global_position, building.global_position, 0.0), "landmark footprint blocks offline navigation")
+		check(not Routes.segment_clear(building.get_node("Solid/Footprint").global_position, building.get_node("Solid/Footprint").global_position, 0.0), "landmark footprint blocks offline navigation")
 		if building.is_in_group("central_west_mill"):
 			mill = building
 	var wheel := mill.get_node("Wheel") as Sprite2D

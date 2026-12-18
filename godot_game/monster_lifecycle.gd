@@ -46,8 +46,9 @@ func advance(hour: float, player_position: Vector2) -> void:
 		# A guardian is a finite encounter: first life uses the ordinary
 		# accounted spawn, but death permanently retains its corpse/custody.
 		if threat.id == Cave.GUARDIAN_ID and life.generation >= 0: continue
+		var home: Vector2 = combat._west_wolf_home if threat.id == Combat.WestLayout.WOLF else threat.home
 		if hour < life.due or life.generation >= MAX_GENERATION \
-			or player_position.distance_to(threat.home) < PLAYER_CLEARANCE \
+			or player_position.distance_to(home) < PLAYER_CLEARANCE \
 			or player_position.distance_to(threat.position) < CORPSE_CLEARANCE \
 			or combat.road_claims.has(threat.id) or (can_respawn.is_valid() and not can_respawn.call(threat.id)):
 			continue

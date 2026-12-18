@@ -1,0 +1,143 @@
+{
+  "driver": "opengl3_angle",
+  "errors": [],
+  "graphics": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+  "movement": [
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 333.0,
+      "frames": 180,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.66,
+      "p95_ms": 19.321,
+      "peak_ms": 124.1,
+      "section": "oak-seam",
+      "tier": 0
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 221.45,
+      "frames": 120,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.749,
+      "p95_ms": 18.52,
+      "peak_ms": 20.511,
+      "section": "by-the-mill",
+      "tier": 0
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 324.0,
+      "frames": 180,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.592,
+      "p95_ms": 19.054,
+      "peak_ms": 34.681,
+      "section": "oak-seam",
+      "tier": 1
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 221.45,
+      "frames": 120,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.774,
+      "p95_ms": 17.883,
+      "peak_ms": 19.972,
+      "section": "by-the-mill",
+      "tier": 1
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 324.0,
+      "frames": 180,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.731,
+      "p95_ms": 18.503,
+      "peak_ms": 22.678,
+      "section": "oak-seam",
+      "tier": 2
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 221.45,
+      "frames": 120,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.638,
+      "p95_ms": 18.68,
+      "peak_ms": 20.878,
+      "section": "by-the-mill",
+      "tier": 2
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 329.4,
+      "frames": 180,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.714,
+      "p95_ms": 19.757,
+      "peak_ms": 72.715,
+      "section": "oak-seam-night",
+      "tier": 0
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 221.45,
+      "frames": 120,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.718,
+      "p95_ms": 19.391,
+      "peak_ms": 23.262,
+      "section": "by-the-mill-night",
+      "tier": 0
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 324.0,
+      "frames": 180,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.596,
+      "p95_ms": 19.034,
+      "peak_ms": 25.764,
+      "section": "oak-seam-night",
+      "tier": 1
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 221.45,
+      "frames": 120,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.714,
+      "p95_ms": 18.401,
+      "peak_ms": 20.553,
+      "section": "by-the-mill-night",
+      "tier": 1
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 324.0,
+      "frames": 180,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.685,
+      "p95_ms": 19.557,
+      "peak_ms": 23.317,
+      "section": "oak-seam-night",
+      "tier": 2
+    },
+    {
+      "activation_peak_ms_since_start": 31.506,
+      "distance_px": 221.45,
+      "frames": 120,
+      "loaded_regions_peak": 2,
+      "p50_ms": 16.761,
+      "p95_ms": 18.138,
+      "peak_ms": 22.042,
+      "section": "by-the-mill-night",
+      "tier": 2
+    }
+  ],
+  "viewport": [
+    1440,
+    810
+  ]
+}

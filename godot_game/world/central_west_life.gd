@@ -23,7 +23,7 @@ func configure(patch: Node2D, actors: Node2D) -> void:
 	var mill: Marker2D
 	var home: Marker2D
 	for prop in patch.get_node("Props").get_children():
-		if prop.is_in_group("central_west_mill") or prop.is_in_group("central_west_home"):
+		if prop.has_method("present") or prop.has_method("set_daylight"):
 			buildings.append(prop)
 		if mill == null and prop.is_in_group("central_west_mill"):
 			mill = prop.get_node("Door")
@@ -76,7 +76,10 @@ func present(observer: Vector2, daylight: Color, delta: float) -> void:
 	for water in waters:
 		water.advance(observer, daylight, delta)
 	for building in buildings:
-		building.present(observer, daylight, delta)
+		if building.has_method("present"):
+			building.present(observer, daylight, delta)
+		else:
+			building.set_daylight(daylight)
 
 func set_quality(tier: int) -> void:
 	for water in waters:

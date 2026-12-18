@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c]
   workflow_dispatch:
 
 permissions:
@@ -68,7 +68,17 @@ jobs:
           foreach ($test in @('verify_p7a_profiles','verify_p7c_kit','verify_p7d_journey','verify_p7r_world','verify_p7f_adventure','verify_p8c_slice','verify_p8e_journey')) {
             Copy-Item -LiteralPath "tools/carlos-lab/$test.gd" -Destination "godot_game/$test.gd"
           }
+          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-central-west-01c') {
+            Invoke-Gate west-bake godot_game @('--script','res://world/bake_central_west.gd','--','--central-west') '^CARLOS_P9_WEST_BAKE PASS'
+            git diff --exit-code -- godot_game/world/owner godot_game/world/regions godot_game/assets/regions
+            if ($LASTEXITCODE -ne 0) { throw 'West bake changed checked-in terrain or placements' }
+          }
           Invoke-Gate import godot_game @('--editor','--import') ''
+          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-central-west-01c') {
+            $westOutput = (Resolve-Path adventure-evidence).Path.Replace('\','/') + '/west'
+            Invoke-Gate west-connection godot_game @('--fixed-fps','60','--quit-after','18000','--script','res://world_authoring/verify_central_west.gd','--',"--output=$westOutput") '^CARLOS_P9_WEST .*"errors":\[\]'
+            Invoke-Gate west-exploration godot_game @('--fixed-fps','60','--quit-after','18000','--script','res://world_authoring/verify_west_exploration.gd') '^CARLOS_P9_WEST_EXPLORATION .*"errors":\[\]'
+          }
           if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-art-house-01', 'feature/godot-p9-art-character-01', 'feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
             Invoke-Gate houses godot_game @('--fixed-fps','60','--quit-after','300','--script','res://world_authoring/houses/verify.gd') '^P9_HOUSES .*"errors":\[\]'
           }
@@ -108,7 +118,7 @@ jobs:
             Invoke-Gate progression-experience godot_game @('--fixed-fps','60','--quit-after','9000','--script','res://verify_p9_progression_experience.gd') '^CARLOS_P9_PROGRESSION_EXPERIENCE .*"errors":\[\]'
           }
           $env:CARLOS_LEGACY_TIMER_TEST = '1'
-          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-art-combat-01') {
+          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-art-combat-01', 'feature/godot-p9-central-west-01c')) {
             $gates += ,@('res://verify_sword_combo_live.gd','^CARLOS_SWORD_COMBO_LIVE .*"errors":\[\]')
             $gates += ,@('res://verify_sword_sweep.gd','^CARLOS_SWORD_SWEEP .*"errors":\[\]')
             $gates += ,@('res://verify_roll_cancel.gd','^CARLOS_ROLL_CANCEL .*"errors":\[\]')

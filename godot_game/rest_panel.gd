@@ -34,7 +34,11 @@ func _ready() -> void:
 	_pouch=skin._button(panel,Rect2(12,178,153,25),"التجهيز والقدرات",func(): close(); g._toggle_equipment())
 	_level_button = skin._button(panel, Rect2(175,178,153,25), "", _request_level)
 	_travel=skin._button(panel,Rect2(12,209,316,25),"سفر فوري",func(): g._travel_to_rest(g._other_rest()); refresh())
-	skin._button(panel,Rect2(12,245,316,27),"رجوع",close)
+	_ready_buttons.append(skin._button(panel, Rect2(12, 239, 153, 27), "الخصائص", func() -> void:
+		close()
+		if not is_open(): g.progression_panel.toggle()
+	))
+	skin._button(panel, Rect2(175, 239, 153, 27), "رجوع", close)
 	overlay.hide()
 
 func is_open() -> bool: return is_instance_valid(overlay) and overlay.visible

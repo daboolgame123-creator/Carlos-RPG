@@ -117,6 +117,8 @@ func _make_terrain(edge: Array[Color], water_detail: Image) -> Terrain:
 	var road := PackedVector2Array(Layout.ROAD)
 	var mill := PackedVector2Array(Layout.MILL_PATH)
 	var glade := PackedVector2Array(Layout.GLADE_PATH)
+	var meadow_path := PackedVector2Array(Layout.MEADOW_PATH)
+	var field_path := PackedVector2Array(Layout.FIELD_PATH)
 	var yard := PackedVector2Array([Vector2(447, 354), Vector2(484, 365), Vector2(530, 383)])
 	for y in range(0, Layout.SIZE.y, 2):
 		for x in range(0, Layout.SIZE.x, 2):
@@ -133,6 +135,10 @@ func _make_terrain(edge: Array[Color], water_detail: Image) -> Terrain:
 				grass = grass.lerp(Color("#b3a675"), 0.19 + meadow * 0.26)
 			elif speckle > 90:
 				grass = grass.darkened(0.12)
+			var lowland := 1.0 - smoothstep(20.0, 103.0, _distance(point, stream))
+			var copse := 1.0 - smoothstep(44.0, 142.0, point.distance_to(Vector2(402, 96)))
+			grass = grass.lerp(Color("#677c57"), lowland * 0.32)
+			grass = grass.lerp(Color("#4d6144"), copse * 0.38)
 			var color := grass
 			var broad_road := _distance(point, road)
 			var path_width := lerpf(15.0, 34.0, smoothstep(45.0, 560.0, float(x)))
@@ -149,6 +155,10 @@ func _make_terrain(edge: Array[Color], water_detail: Image) -> Terrain:
 			var glade_depth := _distance(point, glade) - lerpf(3.0, 6.5, smoothstep(171.0, 300.0, float(y)))
 			color = color.lerp(earth, (1.0 - smoothstep(-3.0, 3.0, mill_depth + grain * 2.0)) * 0.80)
 			color = color.lerp(earth, (1.0 - smoothstep(-2.0, 3.0, glade_depth + grain * 2.0)) * 0.62)
+			var meadow_depth := _distance(point, meadow_path) - (5.0 + broad * 2.1)
+			var field_depth := _distance(point, field_path) - 7.0
+			color = color.lerp(earth, (1.0 - smoothstep(-2.0, 5.0, meadow_depth + grain * 4.0)) * 0.60)
+			color = color.lerp(earth, (1.0 - smoothstep(-3.0, 4.0, field_depth + grain * 3.0)) * 0.76)
 			for field: Rect2 in Layout.FIELDS:
 				if field.has_point(point):
 					var edge_distance := minf(minf(x - field.position.x, field.end.x - x),

@@ -3,6 +3,7 @@ extends SceneTree
 const Game := preload("res://game.tscn")
 var output := ""
 var bench_only := false
+var production := false
 var errors: Array[String] = []
 
 func _initialize() -> void:
@@ -14,6 +15,8 @@ func run() -> void:
 			output = arg.trim_prefix("--output=")
 		elif arg == "--bench-only":
 			bench_only = true
+		elif arg == "--production":
+			production = true
 	if not output.is_absolute_path() or DirAccess.make_dir_recursive_absolute(output) != OK:
 		quit(2)
 		return
@@ -34,6 +37,12 @@ func run() -> void:
 		game._set_slice_quality(tier)
 		results.append(await travel(game, tier, "oak-seam", Vector2(55, 306), 180))
 		results.append(await travel(game, tier, "by-the-mill", Vector2(-444, 365), 120))
+	if production:
+		game.clock.hours = 21.0
+		for tier in 3:
+			game._set_slice_quality(tier)
+			results.append(await travel(game, tier, "oak-seam-night", Vector2(55, 306), 180))
+			results.append(await travel(game, tier, "by-the-mill-night", Vector2(-444, 365), 120))
 	game.set_physics_process(false)
 	if not bench_only:
 		game._set_slice_quality(2)
@@ -49,6 +58,9 @@ func run() -> void:
 			await picture(game, "mill-" + lighting, Vector2(-505, 375), 1.60)
 			await picture(game, "glade-" + lighting, Vector2(-756, 139), 1.48)
 			await picture(game, "oak-seam-" + lighting, Vector2(0, 303), 1.24)
+			if production:
+				await picture(game, "field-house-" + lighting, Vector2(-167, 145), 1.36)
+				await picture(game, "meadow-path-" + lighting, Vector2(-580, 226), 1.38)
 	var resolution: Vector2 = root.get_texture().get_size()
 	var report := {"errors": errors, "movement": results, "graphics": RenderingServer.get_video_adapter_name(),
 		"driver": RenderingServer.get_current_rendering_driver_name(), "viewport": [int(resolution.x), int(resolution.y)]}

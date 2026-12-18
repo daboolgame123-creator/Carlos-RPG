@@ -102,7 +102,9 @@ const HeavyPursuit=preload("res://heavy_pursuit.gd")
 const ReturnNavigation=preload("res://return_navigation.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
+const WestLayout = preload("res://world/central_west_layout.gd")
 const TERRITORIES := {
+	WestLayout.REGION: Rect2(WestLayout.ORIGIN, Vector2(WestLayout.SIZE)),
 	&"forest": Rect2(1536, 0, 1536, 576),
 	&"hollow": Rect2(1536, 576, 1536, 576),
 	&"wind": Rect2(0, -576, 1536, 576),
@@ -111,7 +113,7 @@ const TERRITORIES := {
 # Villages have no native hostile roster but are real exterior terrain.
 # These two bounds complement the existing immutable home territories.
 const VILLAGE_TERRITORIES := {&"oak":Rect2(0,0,1536,576),&"willow":Rect2(1536,-576,1536,576)}
-const REGION_IDS: Array[StringName]=[&"oak",&"forest",&"willow",&"hollow",&"wind",Cave.REGION_ID]
+const REGION_IDS: Array[StringName]=[&"oak",&"forest",&"willow",&"hollow",&"wind",WestLayout.REGION,Cave.REGION_ID]
 const SPECIES := {
 	&"wolf": {"name": "ذئب", "loot": &"hide", "hp": 6, "radius": 8.0, "speed": 90.0,
 		"detect": 114.0, "leash": 150.0, "reach": 26.0, "cone": 0.47, "tell": 0.28,
@@ -206,7 +208,9 @@ var extra_threats: Array[Dictionary] = [
 	_dormant(&"forest_south_wolf", &"forest", &"wolf", Vector2(1700, 470)),
 	_dormant(&"forest_south_goblin", &"forest", &"goblin", Vector2(1770, 480)),
 ]
+var _west_wolf_home := WestLayout.authored_point(^"./Encounters/MeadowWolf")
 var _active_regions := {}
+
 var enemy_shots: Array[Dictionary] = []
 var _enemy_view: Node2D
 
@@ -239,6 +243,8 @@ func item_attack_preview(item: StringName) -> Dictionary:
 	return profile
 
 func _init() -> void:
+	assert(TERRITORIES[WestLayout.REGION].has_point(_west_wolf_home), "MeadowWolf marker must be inside Central West")
+	extra_threats.append(_dormant(WestLayout.WOLF, WestLayout.REGION, &"wolf", _west_wolf_home))
 	add_child(hit_audio)
 
 func _ready() -> void:
@@ -3005,7 +3011,8 @@ func respawn_threat(threat: Dictionary, generation: int) -> void:
 	if is_instance_valid(old):
 		actors.remove_child(old)
 		old.queue_free()
-	var fresh := _threat(threat.id, threat.region, threat.kind, threat.home)
+	var home: Vector2 = _west_wolf_home if threat.id == WestLayout.WOLF else threat.home
+	var fresh := _threat(threat.id, threat.region, threat.kind, home)
 	threat.clear()
 	threat.merge(fresh)
 	progression.restart_encounter(threat, generation)

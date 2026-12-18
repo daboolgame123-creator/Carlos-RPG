@@ -54,7 +54,7 @@ func _ready() -> void:
 		_respec_armed=false
 		var accepted: bool=get_parent().respec_attributes()
 		refresh()
-		_preview.text="أُعيدت النقاط دون مساس بالخبرة أو الإتقان." if accepted else "تحتاج الحداد قربك ورصيدًا كافيًا."
+		_preview.text="أُعيدت النقاط دون مساس بالخبرة أو الإتقان." if accepted else Feedback.message(get_parent().respec_reason())
 	)
 	_overlay.hide()
 
@@ -81,7 +81,8 @@ func refresh() -> void:
 		child.queue_free()
 	for id in _buttons:
 		Feedback.button(_buttons[id], &"selected" if id == _tab else &"")
-	_respec.visible=_model.adventure_enabled() and _tab==&"character"
+	_respec.visible = _model.adventure_enabled() and _tab == &"character"
+	if _respec.visible: Feedback.button(_respec, get_parent().respec_reason())
 	if not _respec_armed: _respec.text="إعادة التوزيع · 2 نحاس"
 	if _tab == &"character":
 		var track: Dictionary = _model.character_track()
@@ -109,11 +110,12 @@ func refresh() -> void:
 		var points: int = _model.attribute_points() if _tab == &"character" else _model.mastery_points(_tab)
 		var rank: int = _model.attribute_rank(_selection) if _tab == &"character" else _model.state.masteries[_tab].upgrades[_selection]
 		var limit: int = Progression.ATTRIBUTE_LIMIT if _tab == &"character" else Progression.UPGRADE_LIMIT
-		Feedback.button(_confirm, _model.attribute_reason(_selection) if _tab == &"character" else _model.mastery_reason(_tab, _selection))
+		var reason: StringName = _model.attribute_reason(_selection) if _tab == &"character" else _model.mastery_reason(_tab, _selection)
+		Feedback.button(_confirm, reason)
 		if rank >= limit:
 			_preview.text = "بلغت هذه الترقية الحد الحالي."
-		elif points <= 0:
-			_preview.text += "\n" + Feedback.message(&"points")
+		elif points <= 0 or reason == &"at_flame":
+			_preview.text += "\n" + Feedback.message(reason)
 	_preview.tooltip_text = _preview.text
 
 func _row(id: StringName, y: int, title: String) -> void:

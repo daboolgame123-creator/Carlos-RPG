@@ -1,6 +1,6 @@
 # P9-ART-COMBAT-01 — إثبات أنميشن السيف
 
-**عند بوابة المراجعة الإدارية.** الفرع `feature/godot-p9-art-combat-01` مبني على [a91e052e](https://github.com/daboolgame123-creator/Carlos-RPG/commit/a91e052e3af5cd2ba223297db2253821fb80d4c4) بعد [CI 50294453877](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/50294453877). اعتمد المالك حركة P9-ART-CHARACTER-02 تقنيًا، ورسومها مؤقتة. المرجع الفني هو C الأصلي. يحتفظ المشروع بـA وB وببيت الحصير C، ويستمر تأجيل الأبراج. [رأس الفرع](https://github.com/daboolgame123-creator/Carlos-RPG/commits/feature/godot-p9-art-combat-01) · [تاريخ تشغيل Windows وملف الالتزام](https://github.com/daboolgame123-creator/Carlos-RPG/actions/workflows/godot-p9-adventure.yml?query=branch%3Afeature%2Fgodot-p9-art-combat-01)
+**مغلق هندسيًا بقرار المالك ضمن نطاق المختبر.** رأس الإثبات `cc2160ea`، ونجح [فحص Windows على رأسه](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/50300572920). الفرع `feature/godot-p9-art-combat-01` مبني على [a91e052e](https://github.com/daboolgame123-creator/Carlos-RPG/commit/a91e052e3af5cd2ba223297db2253821fb80d4c4) بعد [CI 50294453877](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/50294453877). اعتمد المالك حركة P9-ART-CHARACTER-02 تقنيًا، ورسومها مؤقتة. المرجع الفني هو C الأصلي. يحتفظ المشروع بـA وB وببيت الحصير C، ويستمر تأجيل الأبراج. [رأس الفرع](https://github.com/daboolgame123-creator/Carlos-RPG/commits/feature/godot-p9-art-combat-01) · [تاريخ تشغيل Windows وملف الالتزام](https://github.com/daboolgame123-creator/Carlos-RPG/actions/workflows/godot-p9-adventure.yml?query=branch%3Afeature%2Fgodot-p9-art-combat-01)
 
 ## الأدلة والتشغيل
 
@@ -87,4 +87,4 @@ Intel HD Graphics 4000 عبر ANGLE دون VSync. نافذة 1280×720، شري�
 - عُثر على رسم هدف بقي مرتبطًا بعقدة أزالها العالم عند الرجوع إلى القرية. أُصلح الربط عند إعادة تحميل الغابة وأضيف فحص انحدار. كان شريط الإشعار يغطي رأس C عند التكبير. نُقل إلى أسفل مسرح القتال في المختبر، ويظل إشعار الاكتشاف القديم ظاهرًا أحيانًا عند البداية. أظهر تسجيل سابق تسرب مشغّل Ogg عند الإغلاق. يوقف الالتقاط النهائي أصواته قبل الإنهاء واختفى التحذير. بقي التحويل المحلي إلى ANGLE ورسالة مخزن الشهادات في التشغيل المعزول.
 - كان إعداد اختبار الصد القديم يحرر أفعالًا قبل تسجيلها في InputMap. صحح الفحص ترتيب التنظيف بشرط وجود الفعل، وأعاد تشغيل 900 تحقق من دون تشخيص الأفعال المفقودة. لم تُختبر يد تحكم فعلية على هذا الجهاز.
 
-تبقى جزيئات الأرواح، وحصر نقاط الخصائص عند الشعلة، وإشعارات اكتشاف المعالم مؤجلة. يتوقف العمل عند قرار المالك قبل الدمج أو التعميم.
+استأنف المالك إنتاج العالم بعد هذه الدفعة. انتقلت تحسينات جزيئات الأرواح وحصر نقاط الخصائص عند الشعلة وإشعارات الاكتشاف إلى [P9-CENTRAL-WEST-01C](P9_CENTRAL_WEST_01C_AR.md).

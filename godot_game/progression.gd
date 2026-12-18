@@ -3,6 +3,7 @@ extends RefCounted
 signal changed
 signal rejected(code: StringName)
 var last_error: StringName = &""
+var attribute_site_reason: Callable
 
 func _deny(code: StringName) -> bool:
 	last_error = code
@@ -12,7 +13,8 @@ func _deny(code: StringName) -> bool:
 func attribute_reason(id: StringName) -> StringName:
 	if id not in attribute_ids(): return &"invalid"
 	if attribute_rank(id) >= ATTRIBUTE_LIMIT: return &"limit"
-	return &"points" if attribute_points() <= 0 else &""
+	if attribute_points() <= 0: return &"points"
+	return attribute_site_reason.call() if attribute_site_reason.is_valid() else &""
 
 func mastery_reason(id: StringName, upgrade: StringName) -> StringName:
 	if id not in Weapons.IDS or upgrade not in UPGRADES: return &"invalid"

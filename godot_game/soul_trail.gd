@@ -1,8 +1,10 @@
 extends Node2D
 ## A short cosmetic trail. Settlement is already complete when this node starts.
 
-const DURATION := 0.48
-const PARTICLES := 6
+const FLIGHT := 0.90
+const STAGGER := 0.055
+const PARTICLES := 4
+const DURATION := FLIGHT + (PARTICLES - 1) * STAGGER
 var _target: Node2D
 var _elapsed := 0.0
 
@@ -24,9 +26,9 @@ func _draw() -> void:
 	if not is_instance_valid(_target): return
 	var destination := to_local(_target.global_position + Vector2(0, -10))
 	for index in PARTICLES:
-		var progress := clampf((_elapsed - float(index) * 0.015) / 0.40, 0.0, 1.0)
+		var progress := clampf((_elapsed - float(index) * STAGGER) / FLIGHT, 0.0, 1.0)
 		if progress <= 0.0 or progress >= 1.0: continue
-		var spread := Vector2(float(index) - 2.5, -3.0 - float(index % 3)) * 5.0
-		var point := destination * progress + spread * sin(progress * PI)
+		var spread := Vector2((float(index) - 1.5) * 4.0, -12.0 - float(index % 2) * 4.0)
+		var point := destination * ease(progress, 1.45) + spread * sin(progress * PI)
 		var opacity := minf(progress * 7.0, (1.0 - progress) * 5.0)
 		draw_circle(point, 1.8 - progress * 0.6, Color(0.63, 0.91, 0.84, opacity))

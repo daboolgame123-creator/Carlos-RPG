@@ -90,6 +90,10 @@ var _copper := 0
 var _ore := 0
 var _hint_card: Panel
 var _hint: Label
+var _discovery_card: Panel
+var _discovery: Label
+var _discovery_time := 0.0
+var _pending_discovery := ""
 var _toast_card: Panel
 var _toast: Label
 var _toast_timer: Timer
@@ -328,6 +332,21 @@ func set_hint(message: String) -> void:
 	_hint_card.visible = not _market.visible and not message.is_empty()
 
 
+func notify_discovery(title: String) -> void:
+	_pending_discovery = title
+
+func update_discovery(delta: float, quiet: bool) -> void:
+	if not quiet or _market.visible or _help_card.visible or _toast_card.visible:
+		_discovery_card.hide()
+		_discovery_time = 0.0
+		return
+	_discovery_time = maxf(0.0, _discovery_time - delta)
+	if _discovery_time <= 0.0 and not _pending_discovery.is_empty():
+		_discovery.text = _pending_discovery
+		_pending_discovery = ""
+		_discovery_time = 2.1
+	_discovery_card.visible = _discovery_time > 0.0
+
 func notify(message: String, interrupt := false) -> void:
 	if _pickup_receipt and _toast_card.visible and not interrupt: return
 	_show_notice(message, false)
@@ -429,6 +448,11 @@ func _build_status() -> void:
 	_rect(location, Rect2(139, 6, 2, 25), BRASS)
 	_place = _label(location, Rect2(7, 3, 126, 17), "", 12, GOLD)
 	_clock = _label(location, Rect2(7, 20, 97, 14), "", 9, MUTED)
+	_discovery_card = _panel(_chrome, Rect2(8, 79, 176, 19), INK, EDGE, false)
+	_discovery_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_discovery = _label(_discovery_card, Rect2(5, 0, 166, 19), "", 10, MUTED)
+	_discovery.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_discovery_card.hide()
 	_speed_button = _button(location, Rect2(108, 20, 30, 14), "×1", func() -> void: speed_requested.emit())
 	_speed_button.add_theme_font_size_override("font_size", 9)
 	_speed_button.text_direction = Control.TEXT_DIRECTION_LTR

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(16, 7)
+
+[node name="BankPots" type="Node2D"]
+
+[node name="Shadow" type="Polygon2D" parent="."]
+z_index = -1
+polygon = PackedVector2Array(-13, 0, -8, -5, 10, -6, 17, -1, 13, 4, -8, 4)
+color = Color(0.11, 0.14, 0.10, 0.32)
+
+[node name="Jar" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-7, -15, -1, -15, -1, -12, 3, -8, 2, -2, 0, 0, -8, 0, -11, -4, -11, -9, -7, -12)
+color = Color(0.54, 0.33, 0.23, 1)
+
+[node name="Mouth" type="Polygon2D" parent="Jar"]
+polygon = PackedVector2Array(-8, -15, 0, -15, 0, -13, -8, -13)
+color = Color(0.69, 0.46, 0.30, 1)
+
+[node name="Shoulder" type="Polygon2D" parent="Jar"]
+polygon = PackedVector2Array(-10, -8, 2, -8, 2, -6, -10, -6)
+color = Color(0.76, 0.51, 0.32, 1)
+
+[node name="Sherds" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(3, -2, 3, -7, 6, -7, 8, -10, 11, -6, 13, -6, 11, 0, 6, 1)
+color = Color(0.65, 0.39, 0.26, 1)
+
+[node name="Tally" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(5, -1, 9, -3, 15, -2, 14, 1, 8, 2)
+color = Color(0.79, 0.65, 0.43, 1)
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+shape = SubResource("Footprint")

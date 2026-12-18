@@ -2,7 +2,9 @@
 param(
     [string] $Godot,
     [switch] $Import,
-    [switch] $Smoke
+    [switch] $Smoke,
+    [switch] $West,
+    [switch] $Continue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +18,8 @@ $importLog = Join-Path $reviewRoot 'editor-import.log'
 if (-not $Godot) {
     $bundled = Join-Path $reviewRoot 'bin/Godot_v4.7.2-stable_win64_console.exe'
     if (Test-Path -LiteralPath $bundled) { $Godot = $bundled }
+    elseif ($env:GODOT_EDITOR) { $Godot = $env:GODOT_EDITOR }
+    elseif (Get-Command godot -ErrorAction SilentlyContinue) { $Godot = (Get-Command godot).Source }
     else { throw 'Pass -Godot with the path to the Godot 4.7.2 Windows console executable.' }
 }
 $editor = (Resolve-Path -LiteralPath $Godot).Path
@@ -44,6 +48,10 @@ try {
     $launchArgs = @('--path', $godotProject, '--rendering-method', 'gl_compatibility')
     if ($Smoke) { $launchArgs += @('--headless', '--quit-after', '20') }
     else { $launchArgs += '--windowed' }
+    if ($West) {
+        $launchArgs += 'res://world_authoring/central_west_test.tscn'
+        if ($Continue) { $launchArgs += @('--', '--continue') }
+    }
     $ErrorActionPreference = 'Continue'
     & $editor @launchArgs
     if ($LASTEXITCODE -ne 0) { throw "Godot exited with $LASTEXITCODE" }

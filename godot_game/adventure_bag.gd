@@ -11,13 +11,15 @@ const TRADE := {
 	&"wood": [&"materials", "خشب"], &"hide": [&"materials", "جلد"],
 	&"tools": [&"equipment", "أدوات العمل"], &"seed": [&"materials", "بذور"], &"water": [&"materials", "ماء"]
 }
+const WestLayout = preload("res://world/central_west_layout.gd")
 const FINDS := {
+	WestLayout.TALLY: [&"collectibles", WestLayout.TALLY_NAME],
 	&"spring_pearl": [&"collectibles", "لؤلؤة نبع الغابة"],
 	&"river_votive": [&"collectibles", "وشاح الرحّال"],
 	&"traveler_rubbing": [&"quests", "نسخة نقش الرحّال"],
 	&"wolf_fang": [&"materials", "ناب ذئب"]
 }
-const UNIQUE := [&"spring_pearl", &"traveler_rubbing", &"river_votive"]
+const UNIQUE := [&"spring_pearl", &"traveler_rubbing", &"river_votive", WestLayout.TALLY]
 var state: Dictionary = initial()
 
 static func initial() -> Dictionary: return {"v": 1, "finds": {}, "favorites": {}}
@@ -56,6 +58,7 @@ func _award(id: StringName) -> bool:
 
 func record_inscription() -> bool: return _award(&"traveler_rubbing")
 func record_river_votive() -> bool: return _award(&"river_votive")
+func record_west_tally() -> bool: return _award(WestLayout.TALLY)
 
 # Both the view and the transfer read the same deterministic life and unique flag.
 func corpse_find(id: StringName, kind: StringName, region: StringName, generation: int) -> StringName:

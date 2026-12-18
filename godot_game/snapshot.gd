@@ -98,6 +98,7 @@ func _init() -> void:
 	_places.append(Exploration.QUIET_ID)
 	_places.append(P8SliceLandmark.RUINS_ID)
 	_places.append(P8SliceLandmark.POOL_ID)
+	_places.append(Combat.WestLayout.TALLY)
 
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
@@ -282,9 +283,9 @@ func validate(state: Dictionary) -> Dictionary:
 	if has_lifecycle:
 		if not lifecycle is Dictionary or not lifecycle.get("extra") is Array:
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
-		# Only known historical exact ordered rosters (2, 3, 4, 6, 9, 10 extras)
+		# Only known historical exact ordered rosters (2, 3, 4, 6, 9, 10, 12 extras)
 		# and the current roster are accepted. Validate before appending.
-		if lifecycle.extra.size() not in [2,3,4,6,9,10,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		if lifecycle.extra.size() not in [2,3,4,6,9,10,12,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour,cave_playtest):
@@ -424,6 +425,9 @@ func validate(state: Dictionary) -> Dictionary:
 		or (has_river_votive and (hero.is_empty() or not state.extensions.has(&"arcana"))) \
 		or (seen.has(P8SliceLandmark.RUINS_ID) and hero.is_empty()):
 		return _bad("SNAPSHOT_RIVER_DISCOVERY_INVALID")
+	var has_west_tally: bool = state.extensions.get(&"adventure_bag", {}).get("finds", {}).has(Combat.WestLayout.TALLY)
+	if has_west_tally != seen.has(Combat.WestLayout.TALLY) or (has_west_tally and hero.is_empty()):
+		return _bad("SNAPSHOT_WEST_DISCOVERY_INVALID")
 	if hero.get("merits",{}).has(&"inscription") and not seen.has(CaveInterior.INSCRIPTION_ID): return _bad("SNAPSHOT_HERO_MERIT_INVALID")
 	if hero.get("merits",{}).has(&"wind_cache") and not seen.has(&"wind_cache"): return _bad("SNAPSHOT_HERO_MERIT_INVALID")
 	if hero.get("merits",{}).has(&"guardian"):
@@ -1061,6 +1065,11 @@ func _combat_valid(data: Variant) -> bool:
 			return false
 	return _threats_valid(data.threats, _threat_templates)
 
+func _valid_threat_home(threat: Dictionary, template: Dictionary) -> bool:
+	if threat.id == Combat.WestLayout.WOLF:
+		return Combat.TERRITORIES[Combat.WestLayout.REGION].has_point(threat.home)
+	return threat.home == template.home
+
 func _threats_valid(threats: Variant, templates: Array) -> bool:
 	if not threats is Array or threats.size() != templates.size(): return false
 	for index in threats.size():
@@ -1071,7 +1080,8 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 			template = template.duplicate()
 			template.region = &"hollow"; template.home = CaveInterior.LEGACY_GOBLIN_HOME
 		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
-			or threat.kind != template.kind or threat.home != template.home or not threat.position is Vector2 \
+			or threat.kind != template.kind or not threat.home is Vector2 or not threat.position is Vector2 \
+			or not _valid_threat_home(threat, template) \
 			or not Combat.valid_threat_position(threat) \
 			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
 			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:

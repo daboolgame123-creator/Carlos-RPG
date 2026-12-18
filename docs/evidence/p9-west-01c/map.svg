@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -65 1008 705" width="1008" height="705" role="img" aria-labelledby="title">
+  <title id="title">مروج السنديان الغربية، طرق ومعالم نسخة المراجعة</title>
+  <style>
+    text{font-family:"Segoe UI",Tahoma,sans-serif; fill:#e9e9d4; font-size:18px}
+    .label{paint-order:stroke;stroke:#22302a;stroke-width:5px;stroke-linejoin:round}
+    .side{fill:none;stroke:#d5c58b;stroke-width:5px;stroke-linecap:round;stroke-linejoin:round}
+    .point{fill:#eadca9;stroke:#253023;stroke-width:2px}
+  </style>
+  <rect x="-24" y="-65" width="1008" height="705" fill="#21302a"/>
+  <text x="960" y="-20" text-anchor="end" font-size="24">مروج السنديان الغربية</text>
+  <text x="0" y="-20">↑ شمال</text>
+  <rect width="960" height="576" fill="#506447"/>
+  <path d="M0 428L92 408 218 424 337 455 440 430 518 448 595 518 667 576H0Z" fill="#465a41"/>
+  <path d="M0 428L92 408 218 424 337 455 440 430 518 448 595 518 667 576" fill="none" stroke="#547c72" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0 428L92 408 218 424 337 455 440 430 518 448 595 518 667 576" fill="none" stroke="#81aa9b" stroke-width="2"/>
+  <ellipse cx="185" cy="144" rx="18" ry="12" fill="#81aa9b"/>
+  <ellipse cx="412" cy="90" rx="95" ry="66" fill="#71644a" stroke="#b89868" stroke-width="2" stroke-dasharray="5 7"/>
+  <rect x="652" y="180" width="163" height="61" fill="#858053"/>
+  <rect x="737" y="387" width="127" height="63" fill="#858053"/>
+  <path d="M60 322L166 329 300 310 440 292 592 300 750 306 960 306" fill="none" stroke="#c3a881" stroke-width="17" stroke-linecap="round"/>
+  <path d="M440 292L452 344 440 378M300 310L269 246 222 211 232 172" class="side"/>
+  <path d="M269 246L338 260 401 242 465 222 521 219 574 235 622 301M866 306L890 263 885 221 866 199 842 167 791 146" class="side" stroke-dasharray="10 7"/>
+  <circle cx="209" cy="156" r="7" class="point"/>
+  <circle cx="416" cy="398" r="7" class="point"/>
+  <circle cx="815" cy="132" r="7" class="point"/>
+  <circle cx="794" cy="306" r="7" class="point"/>
+  <circle cx="412" cy="90" r="6" fill="#e8bb7a"/>
+  <text x="195" y="110" text-anchor="end" class="label">فسحة النبع ولوح السقيا</text>
+  <text x="412" y="59" text-anchor="middle" class="label">حرج الذئب</text>
+  <text x="815" y="108" text-anchor="middle" class="label">بيت الحصير</text>
+  <text x="735" y="221" text-anchor="middle" class="label">الحقول</text>
+  <text x="513" y="346" text-anchor="middle" class="label">الطريق التجاري</text>
+  <text x="793" y="343" text-anchor="middle" class="label">بداية المراجعة</text>
+  <text x="955" y="285" text-anchor="end" class="label">← عين السنديان</text>
+  <text x="407" y="382" text-anchor="end" class="label">الطاحونة</text>
+  <text x="205" y="473" text-anchor="middle" class="label">الرافد</text>
+  <path d="M910 607h50" stroke="#c3a881" stroke-width="10"/>
+  <text x="895" y="613" text-anchor="end">الطريق الرئيسي</text>
+  <path d="M650 607h50" class="side"/>
+  <text x="634" y="613" text-anchor="end">الدروب القائمة</text>
+  <path d="M380 607h50" class="side" stroke-dasharray="10 7"/>
+  <text x="364" y="613" text-anchor="end">الدروب الجديدة</text>
+  <path d="M0 607h100m-100 -5v10m100 -10v10" stroke="#e9e9d4" stroke-width="2"/>
+  <text x="115" y="613">100 وحدة</text>
+</svg>

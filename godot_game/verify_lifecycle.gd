@@ -52,9 +52,9 @@ func _cycles() -> void:
 	var game = _game()
 	var wolf: Dictionary = game.combat.threats[0]
 	game.lifecycle.advance(game.clock.hours, game.player.position)
-	_expect(game.combat.threats.size() == 8 and game.combat.extra_threats.size() == 12 and game.combat.extra_threats[0].hp == 6, "current authored roster and archer activation")
+	_expect(game.combat.threats.size() == 8 and game.combat.extra_threats.size() == 13 and game.combat.extra_threats[0].hp == 6, "current authored roster and archer activation")
 	var opening_hide: int = game.lifecycle.state.created[&"hide"]
-	_expect(game.world_audit().valid and game.lifecycle.state.created[&"iron_ore"] == 9 and opening_hide == 3,
+	_expect(game.world_audit().valid and game.lifecycle.state.created[&"iron_ore"] == 9 and opening_hide == 4,
 		"opening new monster sources not explained")
 	game.combat.damage_threat(wolf, wolf.actor, 32, &"sword")
 	var death: float = game.clock.hours
