@@ -2,6 +2,8 @@ extends Node
 
 signal inventory_changed
 signal player_attacked
+## Observation only. This event carries the disk sector used by the resolver.
+signal sword_contact_resolved(move: int, version: int, origin: Vector2, aim: Vector2, reach: float, cone: float)
 signal rejected(code: StringName)
 var last_error: StringName = &""
 
@@ -676,10 +678,12 @@ func _advance_sword_combo(delta: float) -> void:
 				player.strike(profile.range)
 				# The authoritative combo pose replaces the old independent swing animation.
 				player.swing=0.0
+				var contact_origin := player.global_position
 				if sweep:
 					_resolve_sword_sweep(event.aim,profile)
 				else:
 					_resolve_melee(&"sword",event.aim,profile,false,event.move>=3,event.move if event.move<SwordCombo.FOCUS else 0,event.move<SwordCombo.FOCUS)
+				sword_contact_resolved.emit(event.move,event.version,contact_origin,event.aim,profile.range,profile.cone)
 	_attack_cooldown=sword_combo.remaining()
 
 func can_roll_during_attack() -> bool:

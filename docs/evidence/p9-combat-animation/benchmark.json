@@ -1,0 +1,42 @@
+{
+  "engine": "4.7.2-stable (official)",
+  "gpu": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+  "runs": {
+    "0_c": {
+      "frames": 240,
+      "median_calls": 121,
+      "median_ms": 14.352,
+      "p95_ms": 17.248
+    },
+    "0_current": {
+      "frames": 240,
+      "median_calls": 117,
+      "median_ms": 14.239,
+      "p95_ms": 17.956
+    },
+    "1_c": {
+      "frames": 240,
+      "median_calls": 121,
+      "median_ms": 14.912,
+      "p95_ms": 18.482
+    },
+    "1_current": {
+      "frames": 240,
+      "median_calls": 117,
+      "median_ms": 14.517,
+      "p95_ms": 17.796
+    },
+    "2_c": {
+      "frames": 240,
+      "median_calls": 121,
+      "median_ms": 14.948,
+      "p95_ms": 27.955
+    },
+    "2_current": {
+      "frames": 240,
+      "median_calls": 117,
+      "median_ms": 14.13,
+      "p95_ms": 16.864
+    }
+  }
+}

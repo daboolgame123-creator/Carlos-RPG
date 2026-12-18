@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world_authoring/combat_animation/lab.gd" id="1"]
+[ext_resource type="Script" path="res://world_authoring/combat_animation/geometry.gd" id="2"]
+[ext_resource type="Script" path="res://world_authoring/combat_animation/defeat_badge.gd" id="3"]
+
+[node name="SwordAnimationLab" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Geometry" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 35
+
+[node name="Panel" type="ColorRect" parent="Overlay"]
+offset_top = 310.0
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.065, 0.10, 0.125, 0.95)
+mouse_filter = 2
+
+[node name="Phase" type="Label" parent="Overlay/Panel"]
+offset_top = 2.0
+offset_right = 640.0
+offset_bottom = 16.0
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.98, 0.79, 0.49, 1)
+
+[node name="Contact" type="Label" parent="Overlay/Panel"]
+offset_top = 17.0
+offset_right = 640.0
+offset_bottom = 32.0
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.72, 0.88, 0.82, 1)
+
+[node name="Keys" type="Label" parent="Overlay/Panel"]
+offset_top = 33.0
+offset_right = 640.0
+offset_bottom = 48.0
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 10
+text = "F2 النطاق   F4 الذئب   F6 المظهر   F7 الجودة   F9 إعادة   F10 بطيء   F12 الشريط   J القدرة   B تكبير"
+
+[node name="Defeat" type="Control" parent="Overlay"]
+offset_left = 232.0
+offset_top = 128.0
+offset_right = 408.0
+offset_bottom = 200.0
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("3")

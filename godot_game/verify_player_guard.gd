@@ -5,7 +5,7 @@ const SpearPose = preload("res://combat_pose.gd")
 
 func release_controls() -> void:
 	for action in [&"guard",&"move_left",&"move_right",&"move_up",&"move_down",&"run"]:
-		Input.action_release(action)
+		if InputMap.has_action(action): Input.action_release(action)
 
 func hold(n: Node, heading: Vector2) -> void:
 	n.player.facing=heading
