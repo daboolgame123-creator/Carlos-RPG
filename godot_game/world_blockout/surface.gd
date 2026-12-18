@@ -23,10 +23,12 @@ const REGION_NAMES := {
 @export_range(1.0, 20.0, 0.5) var developer_speed_4 := 20.0
 
 var towers: Array = []
+var preview_spawn := Vector2.INF
 var developer_mode := false
 var developer_speed_index := 0
 var _survey_origin := Vector2.ZERO
 var _landing := Vector2.INF
+var _preview_pending := false
 var distance := 0.0
 var initial_ms := 0.0
 var store: RefCounted
@@ -39,6 +41,9 @@ var _origin := Vector2.ZERO
 var _label: Label
 var _map: Control
 var _map_button: Button
+var _developer_button: Button
+var _toolbar: HBoxContainer
+var _hud: PanelContainer
 var _backdrop: Node2D
 var _next_overlay_refresh_ms := 0
 
@@ -49,7 +54,14 @@ func _ready() -> void:
 	var started := Time.get_ticks_usec()
 	store = Store.new(_validate_save, Store.SURFACE_BLOCKOUT_DIRECTORY)
 	player.position = stream.plan.site_position("oak")
-	_load_checkpoint()
+	if preview_spawn.is_finite():
+		player.position = _preview_position(preview_spawn)
+		_preview_pending = true
+		message = "معاينة التأليف"
+	else:
+		_load_checkpoint()
+	if not stream.plan.edit_issue.is_empty():
+		message = "عُرض المخطط الأساسي · " + stream.plan.edit_issue
 	_backdrop = Backdrop.new()
 	_backdrop.plan = stream.plan
 	_backdrop.gate_open = stream.plan.opens_gate(towers)
@@ -61,6 +73,16 @@ func _ready() -> void:
 	_refresh_ui()
 	initial_ms = (Time.get_ticks_usec() - started) / 1000.0
 	Input.joy_connection_changed.connect(_on_pad_connection)
+
+func _preview_position(requested: Vector2, check_physics := false) -> Vector2:
+	for radius in [0.0, 32.0, 80.0, 160.0, 320.0, 640.0, 1280.0]:
+		for side in 12:
+			var at := requested + Vector2.from_angle(TAU * side / 12.0) * float(radius)
+			if not stream.plan.bounds.grow(-8).has_point(at) or not stream.plan.is_clear(at, []):
+				continue
+			if not check_physics or (stream.motion_ready(at, at) and not _landing_is_blocked(at)):
+				return at
+	return stream.plan.site_position("oak")
 
 func _on_pad_connection(id: int, connected: bool) -> void:
 	if not connected:
@@ -86,6 +108,10 @@ func _input(event: InputEvent) -> void:
 		return
 	_pad.use_keyboard()
 	var key: int = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	if key == KEY_D and event.ctrl_pressed and event.alt_pressed:
+		set_developer_mode(not developer_mode)
+		get_viewport().set_input_as_handled()
+		return
 	if developer_mode and key in [KEY_1, KEY_2, KEY_3, KEY_4]:
 		developer_speed_index = key - KEY_1
 		get_viewport().set_input_as_handled()
@@ -99,11 +125,12 @@ func _input(event: InputEvent) -> void:
 			_origin = player.position
 			distance = 0.0
 		KEY_F5:
-			if developer_mode:
+			if preview_spawn.is_finite():
+				message = "معاينة التأليف تستخدم جلسة مؤقتة."
+			elif developer_mode:
 				message = "الحفظ متاح بعد إنهاء جولة التطوير."
 			else:
 				message = "حُفظ موضع النموذج." if save_checkpoint().ok else "تعذّر حفظ موضع النموذج."
-		KEY_F8: set_developer_mode(not developer_mode)
 		KEY_HOME: camera.reset_view()
 		KEY_M, KEY_TAB:
 			_show_map(not _map.visible)
@@ -124,7 +151,8 @@ func _physics_process(delta: float) -> void:
 	_refresh_ui()
 
 func _keyboard_direction() -> Vector2:
-	var east := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
+	var shortcut := Input.is_physical_key_pressed(KEY_CTRL) and Input.is_physical_key_pressed(KEY_ALT)
+	var east := (Input.is_physical_key_pressed(KEY_D) and not shortcut) or Input.is_physical_key_pressed(KEY_RIGHT)
 	var west := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
 	var north := Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
 	var south := Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
@@ -132,6 +160,12 @@ func _keyboard_direction() -> Vector2:
 
 func step(direction: Vector2, sprint: bool, delta: float) -> void:
 	var before: Vector2 = player.position
+	if _preview_pending:
+		stream.update_position(before)
+		if stream.motion_ready(before, before):
+			_preview_pending = false
+			_set_position(_preview_position(before, true))
+		return
 	var run_cost := Resources.SPRINT_PER_SECOND * delta
 	if not developer_mode:
 		if not sprint:
@@ -170,12 +204,13 @@ func set_developer_mode(enabled: bool) -> void:
 	_landing = Vector2.INF
 	if enabled:
 		_survey_origin = player.position
-		message = "وضع التطوير · يعود كارلوس إلى نقطة البدء عند الإنهاء."
+		message = "يعود كارلوس إلى نقطة بدء الجولة عند الإنهاء."
 	else:
 		_set_position(_survey_origin)
 		message = "انتهى وضع التطوير."
 	_map.developer_mode = enabled
 	_map.set_status("")
+	_developer_button.text = "إنهاء التطوير" if enabled else "وضع التطوير"
 
 func request_landing(point: Vector2) -> bool:
 	if not developer_mode:
@@ -193,18 +228,21 @@ func _resolve_landing() -> void:
 		return
 	var destination := _landing
 	_landing = Vector2.INF
+	if _landing_is_blocked(destination):
+		_map.set_status("نقطة الوصول ملاصقة لعائق. اختر موضعًا آخر.")
+		return
+	_set_position(destination)
+	_show_map(false)
+	message = "تم الانتقال داخل وضع التطوير."
+
+func _landing_is_blocked(destination: Vector2) -> bool:
 	var feet := CircleShape2D.new()
 	feet.radius = 7.05
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = feet
 	query.collision_mask = 1
 	query.transform = Transform2D(0.0, destination)
-	if not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
-		_map.set_status("نقطة الوصول ملاصقة لعائق. اختر موضعًا آخر.")
-		return
-	_set_position(destination)
-	_show_map(false)
-	message = "تم الانتقال داخل وضع التطوير."
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _set_position(point: Vector2) -> void:
 	player.position = point
@@ -234,7 +272,7 @@ func interact() -> bool:
 	return false
 
 func save_checkpoint() -> Dictionary:
-	if developer_mode:
+	if developer_mode or preview_spawn.is_finite():
 		return {"ok": false, "error": "BLOCKOUT_DEVELOPER_SESSION"}
 	var at: Vector2 = player.position
 	return store.write({"rules": Codec.SOUL_RULES, "kind": SAVE_KIND,
@@ -283,23 +321,40 @@ func _gate_status() -> String:
 func _setup_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	_hud = PanelContainer.new()
+	_hud.position = Vector2(9, 7)
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color(0.08, 0.13, 0.11, 0.86)
+	background.content_margin_left = 9
+	background.content_margin_right = 9
+	background.content_margin_top = 5
+	background.content_margin_bottom = 6
+	_hud.add_theme_stylebox_override("panel", background)
+	layer.add_child(_hud)
 	_label = Label.new()
-	_label.position = Vector2(12, 8)
-	_label.add_theme_font_size_override("font_size", 14)
-	_label.add_theme_color_override("font_shadow_color", Color("#172622"))
-	_label.add_theme_constant_override("shadow_offset_x", 1)
-	_label.add_theme_constant_override("shadow_offset_y", 2)
+	_label.add_theme_font_size_override("font_size", 13)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_label)
+	_hud.add_child(_label)
+	_toolbar = HBoxContainer.new()
+	layer.add_child(_toolbar)
+	_toolbar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_toolbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_toolbar.offset_top = 8
+	_toolbar.offset_right = -8
 	_map_button = Button.new()
 	_map_button.text = "الخريطة  M"
 	_map_button.focus_mode = Control.FOCUS_NONE
 	_map_button.pressed.connect(func() -> void: _show_map(true))
-	layer.add_child(_map_button)
-	_map_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_map_button.offset_left = -98
-	_map_button.offset_right = -8
-	_map_button.offset_top = 8
+	_toolbar.add_child(_map_button)
+	_developer_button = Button.new()
+	_developer_button.text = "وضع التطوير"
+	_developer_button.tooltip_text = "Ctrl + Alt + D"
+	_developer_button.focus_mode = Control.FOCUS_NONE
+	_developer_button.pressed.connect(func() -> void: set_developer_mode(not developer_mode))
+	_toolbar.add_child(_developer_button)
 	_map = Atlas.new()
 	_map.plan = stream.plan
 	_map.player = player
@@ -307,11 +362,21 @@ func _setup_ui() -> void:
 	_map.destination_requested.connect(request_landing)
 	_map.hide()
 	layer.add_child(_map)
+	get_viewport().size_changed.connect(_layout_hud)
+	_layout_hud()
+
+func _layout_hud() -> void:
+	var width := get_viewport_rect().size.x
+	# The camera follows Carlos at the viewport centre. Reserve that area
+	# even when the RTL diagnostics occupy several lines.
+	_label.custom_minimum_size.x = clampf(width * 0.43, 160.0, 325.0)
+	_hud.reset_size()
 
 func _show_map(open: bool) -> void:
 	_pad.suspend()
 	_map.visible = open
-	_map_button.visible = not open
+	_toolbar.visible = not open
+	_hud.visible = not open
 	if open:
 		_map.developer_mode = developer_mode
 		_map.gate_open = stream.plan.opens_gate(towers)
@@ -333,14 +398,20 @@ func _refresh_ui() -> void:
 			if site.get("gate_role", "") in ["mandatory", "optional"] and site.id not in towers:
 				site_label += " · E لتسجيل زيارة البرج"
 			break
-	var text := "%s%s\nWASD / الأسهم · Shift · F8 تطوير · Home كاميرا · F5 حفظ\n%s" % [region, site_label, message]
+	var controls := "WASD / الأسهم · Shift للركض · Home للكاميرا"
+	if not preview_spawn.is_finite():
+		controls += " · F5 للحفظ"
+	var text := "%s%s\n%s\n%s" % [region, site_label, controls, message]
 	if developer_mode:
 		text += "\nوضع التطوير · ×%.1f · اختر السرعة بالمفاتيح 1–4" % developer_multiplier()
 	if _diagnostics:
-		text += "\nX %.0f  Y %.0f  ·  مسار %.0f / إزاحة %.0f وحدة" % [at.x, at.y, distance, at.distance_to(_origin)]
-		text += "\n%d FPS   %.2f ms  ·  الأجزاء %d/%d  ·  قيد التحميل %d" % [
-			Engine.get_frames_per_second(), stream.activation_max_ms,
-			stream.loaded.size(), stream.max_loaded, stream.pending_count]
-		text += "\n%s · F4 تصفير المسافة · كاميرا %.0f%%" % [_gate_status(), camera.zoom.x * 100.0]
+		var tile := Plan.tile_at(at)
+		text += "\nموضع  X %.0f  Y %.0f\nالجزء  X %02d  Y %02d" % [at.x, at.y, tile.x, tile.y]
+		text += "\nمسار %.0f · إزاحة %.0f وحدة" % [distance, at.distance_to(_origin)]
+		text += "\nالأجزاء %d/%d · انتظار %d" % [stream.loaded.size(), stream.max_loaded, stream.pending_count]
+		text += "\n%d FPS · %.2f ms · Zoom %.0f%%" % [
+			Engine.get_frames_per_second(), stream.activation_max_ms, camera.zoom.x * 100.0]
+		text += "\n%s\nF4 تصفير المسافة" % _gate_status()
 	if _label.text != text:
 		_label.text = text
+		_hud.reset_size()

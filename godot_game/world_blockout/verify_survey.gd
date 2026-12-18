@@ -76,6 +76,13 @@ func _run() -> void:
 	world._map.reset_view()
 	_check(world._map.map_zoom == 1.0 and world._map.plot_to_world(local).is_equal_approx(plan.bounds.get_center()), "map resets to world extent")
 	_key(KEY_ESCAPE, false)
+	world._diagnostics = true
+	world._next_overlay_refresh_ms = 0
+	world._refresh_ui()
+	await process_frame
+	_check(world._label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART
+		and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(world._hud.get_global_rect()),
+		"Arabic diagnostics wrap within the game viewport")
 	var wheel: Vector2 = Vector2(200, 180)
 	for i in 24:
 		_mouse(MOUSE_BUTTON_WHEEL_DOWN, wheel)
@@ -102,7 +109,11 @@ func _run() -> void:
 	editable.free()
 
 	_key(KEY_F8, false)
-	_check(world.developer_mode, "F8 enables survey")
+	_check(not world.developer_mode, "editor stop key is available to Godot")
+	await process_frame
+	var developer_button: Vector2 = world._developer_button.get_global_transform_with_canvas() * (world._developer_button.size * 0.5)
+	_mouse(MOUSE_BUTTON_LEFT, developer_button)
+	_check(world.developer_mode, "visible developer button enables survey")
 	for i in [0, 1, 2, 3]:
 		_key(KEY_1 + i, false)
 		_check(world.developer_multiplier() == [1.0, 5.0, 10.0, 20.0][i], "speed preset %d" % i)
@@ -166,7 +177,7 @@ func _run() -> void:
 	await _ram(Vector2.RIGHT)
 	_check(world.player.position.x < cliff.x - 625.0, "high-speed swept motion blocks cliff")
 
-	_key(KEY_F8, false)
+	_key(KEY_D, false, true)
 	_check(not world.developer_mode and world.player.position.is_equal_approx(checkpoint), "survey restores ordinary position")
 	_check(world.store.read().state == saved and world.towers.is_empty(), "survey leaves save and gate progress unchanged")
 	await _prepare_at(checkpoint)
@@ -187,8 +198,10 @@ func _run() -> void:
 	print("CARLOS_P9_SURVEY ", "PASS" if failures.is_empty() else "FAIL", " ", JSON.stringify(metrics))
 	quit(0 if failures.is_empty() else 1)
 
-func _key(code: int, logical: bool) -> void:
+func _key(code: int, logical: bool, developer_shortcut := false) -> void:
 	var event := InputEventKey.new()
+	event.ctrl_pressed = developer_shortcut
+	event.alt_pressed = developer_shortcut
 	if logical:
 		event.keycode = code
 	else:

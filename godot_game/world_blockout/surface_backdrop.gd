@@ -10,7 +10,7 @@ var gate_open := false
 var shape_count := 0
 
 func _ready() -> void:
-	z_index = -2
+	z_index = -4
 
 func _draw() -> void:
 	shape_count = 0

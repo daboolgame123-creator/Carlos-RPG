@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/p8_bridge/bridge_floor.png" id="1"]
+
+[node name="BridgeDeck" type="Node2D" groups=["surface_decoration"]]
+z_index = -1
+
+[node name="CastShadow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-66, -34, 68, -34, 78, 29, -57, 29)
+color = Color(0.16, 0.12, 0.08, 0.34)
+
+[node name="ExistingBoards" type="Sprite2D" parent="."]
+texture = ExtResource("1")
+texture_repeat = 2
+region_enabled = true
+region_rect = Rect2(0, 0, 132, 48)

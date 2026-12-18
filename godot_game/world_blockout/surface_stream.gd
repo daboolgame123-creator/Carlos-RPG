@@ -4,6 +4,7 @@ const Chunk = preload("res://world_blockout/surface_chunk.gd")
 const Definition = preload("res://regions/region_definition.gd")
 const Plan = preload("res://world_blockout/surface_plan.gd")
 const Oak = preload("res://world_blockout/authoring/oak_patch.tscn")
+const Catalog = preload("res://world_blockout/authoring/catalog.gd")
 const RADIUS := 1
 const LOOK_AHEAD_SECONDS := 0.75
 const MAX_LOOK_AHEAD := 2700.0
@@ -20,6 +21,9 @@ var _mounted_frames := {}
 var _oak_patch: Node2D
 var _oak_mounted_frame := -1
 var _oak_local_bounds := Rect2()
+var authored_tiles: Dictionary = {}
+var _authored_paths: Dictionary = {}
+var _rejected_scenes := {}
 
 func _init() -> void:
 	super(false)
@@ -30,7 +34,7 @@ func _init() -> void:
 			break
 
 func _ready() -> void:
-	pass
+	_authored_paths = Catalog.tile_paths()
 
 func set_gate(open: bool) -> void:
 	if open == _gate_open:
@@ -74,6 +78,11 @@ func update_approach(point: Vector2, velocity := Vector2.ZERO, landing := Vector
 		ids[_id(tile)] = true
 	for id in loaded.keys():
 		if not ids.has(id):
+			if authored_tiles.has(id):
+				var authored: Node2D = authored_tiles[id]
+				remove_child(authored)
+				authored.queue_free()
+				authored_tiles.erase(id)
 			_unmount(id)
 			_mounted_frames.erase(id)
 			evicted_count += 1
@@ -130,6 +139,9 @@ func _sync_oak(wanted: Array[Vector2i]) -> void:
 			break
 	if needed and not is_instance_valid(_oak_patch):
 		_oak_patch = Oak.instantiate()
+		if not _oak_patch.is_valid():
+			_reject_scene(Catalog.OAK)
+			_oak_patch.get_node("Props").free()
 		_oak_patch.position = plan.site_position("oak")
 		_oak_mounted_frame = Engine.get_physics_frames()
 		add_child(_oak_patch)
@@ -144,10 +156,41 @@ func _mount_tile(tile: Vector2i) -> void:
 	definition.id = _id(tile)
 	definition.bounds = plan.tile_bounds(tile)
 	var chunk := Chunk.new()
+	chunk.z_index = -3
 	chunk.configure(plan, tile, _gate_open)
 	_attach_region(definition, chunk, started)
+	_mount_authored(tile, definition.bounds, definition.id)
+	activation_max_ms = maxf(activation_max_ms, (Time.get_ticks_usec() - started) / 1000.0)
 	_mounted_frames[definition.id] = Engine.get_physics_frames()
 	mounted_count += 1
 
 func _id(tile: Vector2i) -> StringName:
 	return StringName("%d:%d" % [tile.x, tile.y])
+
+func _mount_authored(tile: Vector2i, bounds: Rect2, id: StringName) -> void:
+	if not _authored_paths.has(tile):
+		return
+	var path: String = _authored_paths[tile]
+	var packed := load(path) as PackedScene
+	if packed == null:
+		_reject_scene(path)
+		return
+	var instance := packed.instantiate()
+	var authored := instance as Node2D
+	if authored == null:
+		instance.free()
+		_reject_scene(path)
+		return
+	if not authored.has_method("is_valid") or authored.world_origin != bounds.position \
+			or authored.editable_bounds != Rect2(Vector2.ZERO, bounds.size) or not authored.is_valid():
+		authored.free()
+		_reject_scene(path)
+		return
+	authored.position = bounds.position
+	add_child(authored)
+	authored_tiles[id] = authored
+
+func _reject_scene(path: String) -> void:
+	if not _rejected_scenes.has(path):
+		push_warning("Invalid surface authoring scene: " + path)
+		_rejected_scenes[path] = true

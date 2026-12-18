@@ -3,6 +3,7 @@ extends Node2D
 ## The scene owns placement. Routes read the very same bodies before the region streams in.
 
 @export var editable_bounds: Rect2
+@export var allow_surface_decorations := false
 
 var _editor_time := 0.0
 var _shown_warnings := PackedStringArray()
@@ -76,6 +77,10 @@ func _inspect_geometry() -> Dictionary:
 			continue
 		var body := prop.get_node_or_null("Solid") as StaticBody2D
 		var collision := prop.get_node_or_null("Solid/Footprint") as CollisionShape2D
+		if allow_surface_decorations and body == null and prop.is_in_group("surface_decoration"):
+			if not editable_bounds.has_point(prop.position):
+				warnings.append("%s · ضع نقطة ارتكاز الزينة داخل حدود الجزء." % prop.name)
+			continue
 		if body == null or body.collision_layer != 1 or body.collision_mask != 0 \
 				or body.get_child_count() != 1 or collision == null or collision.disabled \
 				or not collision.shape is RectangleShape2D:

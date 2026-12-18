@@ -1,0 +1,202 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world_blockout/authoring/oak_guide.gd" id="1"]
+
+[node name="TerrainEdits" type="Node2D"]
+
+[node name="Reference" type="Node2D" parent="."]
+z_index = -4
+script = ExtResource("1")
+whole_surface = true
+
+[node name="Roads" type="Node2D" parent="."]
+
+[node name="west_east" type="Line2D" parent="Roads"]
+points = PackedVector2Array(10855, 40066, 24079, 37895, 33553, 36513, 45592, 31974, 60197, 25658)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="coast" type="Line2D" parent="Roads"]
+points = PackedVector2Array(10855, 40066, 10066, 26842)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="gate" type="Line2D" parent="Roads"]
+points = PackedVector2Array(33553, 36513, 28026, 23882, 36118, 18750)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="south" type="Line2D" parent="Roads"]
+points = PackedVector2Array(33553, 36513, 32171, 49145, 34539, 59211, 34539, 63553, 40066, 63553, 51316, 63158, 54868, 66118)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="meadows" type="Line2D" parent="Roads"]
+points = PackedVector2Array(32171, 49145, 23882, 56053)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="east" type="Line2D" parent="Roads"]
+points = PackedVector2Array(60197, 25658, 58421, 44408, 59211, 61184, 57237, 65132, 54868, 66118)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="north" type="Line2D" parent="Roads"]
+points = PackedVector2Array(36118, 18750, 39079, 6513, 60987, 14408)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="north_west" type="Line2D" parent="Roads"]
+points = PackedVector2Array(39079, 6513, 16776, 10658)
+width = 132.0
+default_color = Color(0.81, 0.64, 0.42, 0.96)
+
+[node name="Rivers" type="Node2D" parent="."]
+
+[node name="main" type="Line2D" parent="Rivers"]
+points = PackedVector2Array(67303, 28224, 58224, 27434, 53092, 33947, 42039, 38092, 31382, 41447, 18355, 43421, 4539, 46184)
+width = 220.0
+default_color = Color(0.2, 0.53, 0.68, 0.92)
+
+[node name="east" type="Line2D" parent="Rivers"]
+points = PackedVector2Array(56842, 21908, 53092, 33947)
+width = 128.0
+default_color = Color(0.2, 0.53, 0.68, 0.92)
+
+[node name="south" type="Line2D" parent="Rivers"]
+points = PackedVector2Array(42039, 38092, 45197, 46382, 39276, 51908, 39079, 60395)
+width = 128.0
+default_color = Color(0.2, 0.53, 0.68, 0.92)
+
+[node name="central" type="Line2D" parent="Rivers"]
+points = PackedVector2Array(24276, 31974, 31382, 41447)
+width = 114.0
+default_color = Color(0.2, 0.53, 0.68, 0.92)
+
+[node name="Lakes" type="Node2D" parent="."]
+
+[node name="lake_01" type="Polygon2D" parent="Lakes"]
+polygon = PackedVector2Array(45789, 38092, 45756.9182, 38401.3471, 45661.2218, 38705.4011, 45503.5482, 38998.9597, 45286.5953, 39277, 45014.075, 39534.7646, 44690.6504, 39767.8431, 44321.8554, 39972.2474, 43914, 40144.4802, 43474.0629, 40281.5945, 43009.5714, 40381.2442, 42528.4732, 40441.7243, 42039, 40462, 41549.5268, 40441.7243, 41068.4286, 40381.2442, 40603.9371, 40281.5945, 40164, 40144.4802, 39756.1446, 39972.2474, 39387.3496, 39767.8431, 39063.925, 39534.7646, 38791.4047, 39277, 38574.4518, 38998.9597, 38416.7782, 38705.4011, 38321.0818, 38401.3471, 38289, 38092, 38321.0818, 37782.6529, 38416.7782, 37478.5989, 38574.4518, 37185.0403, 38791.4047, 36907, 39063.925, 36649.2354, 39387.3496, 36416.1569, 39756.1446, 36211.7526, 40164, 36039.5198, 40603.9371, 35902.4055, 41068.4286, 35802.7558, 41549.5268, 35742.2757, 42039, 35722, 42528.4732, 35742.2757, 43009.5714, 35802.7558, 43474.0629, 35902.4055, 43914, 36039.5198, 44321.8554, 36211.7526, 44690.6504, 36416.1569, 45014.075, 36649.2354, 45286.5953, 36907, 45503.5482, 37185.0403, 45661.2218, 37478.5989, 45756.9182, 37782.6529)
+color = Color(0.22, 0.46, 0.61, 0.8)
+
+[node name="lake_02" type="Polygon2D" parent="Lakes"]
+polygon = PackedVector2Array(42039, 60395, 42013.6768, 60601.2314, 41938.1404, 60803.9341, 41813.6834, 60999.6398, 41642.4352, 61185, 41427.3259, 61356.8431, 41172.0361, 61512.2287, 40880.9338, 61648.4983, 40559, 61763.3201, 40211.743, 61854.7297, 39845.1044, 61921.1628, 39465.3575, 61961.4829, 39079, 61975, 38692.6425, 61961.4829, 38312.8956, 61921.1628, 37946.257, 61854.7297, 37599, 61763.3201, 37277.0662, 61648.4983, 36985.9639, 61512.2287, 36730.6741, 61356.8431, 36515.5648, 61185, 36344.3166, 60999.6398, 36219.8596, 60803.9341, 36144.3232, 60601.2314, 36119, 60395, 36144.3232, 60188.7686, 36219.8596, 59986.0659, 36344.3166, 59790.3602, 36515.5648, 59605, 36730.6741, 59433.1569, 36985.9639, 59277.7713, 37277.0662, 59141.5017, 37599, 59026.6799, 37946.257, 58935.2703, 38312.8956, 58868.8372, 38692.6425, 58828.5171, 39079, 58815, 39465.3575, 58828.5171, 39845.1044, 58868.8372, 40211.743, 58935.2703, 40559, 59026.6799, 40880.9338, 59141.5017, 41172.0361, 59277.7713, 41427.3259, 59433.1569, 41642.4352, 59605, 41813.6834, 59790.3602, 41938.1404, 59986.0659, 42013.6768, 60188.7686)
+color = Color(0.22, 0.46, 0.61, 0.8)
+
+[node name="lake_03" type="Polygon2D" parent="Lakes"]
+polygon = PackedVector2Array(56644, 68487, 56628.8061, 68615.8294, 56583.4843, 68742.4544, 56508.81, 68864.7085, 56406.0611, 68980.5, 56276.9955, 69087.8475, 56123.8216, 69184.9144, 55949.1603, 69270.0397, 55756, 69341.7671, 55547.6458, 69398.8691, 55327.6626, 69440.3688, 55099.8145, 69465.5561, 54868, 69474, 54636.1855, 69465.5561, 54408.3374, 69440.3688, 54188.3542, 69398.8691, 53980, 69341.7671, 53786.8397, 69270.0397, 53612.1784, 69184.9144, 53459.0045, 69087.8475, 53329.9389, 68980.5, 53227.19, 68864.7085, 53152.5157, 68742.4544, 53107.1939, 68615.8294, 53092, 68487, 53107.1939, 68358.1706, 53152.5157, 68231.5456, 53227.19, 68109.2915, 53329.9389, 67993.5, 53459.0045, 67886.1525, 53612.1784, 67789.0856, 53786.8397, 67703.9603, 53980, 67632.2329, 54188.3542, 67575.1309, 54408.3374, 67533.6312, 54636.1855, 67508.4439, 54868, 67500, 55099.8145, 67508.4439, 55327.6626, 67533.6312, 55547.6458, 67575.1309, 55756, 67632.2329, 55949.1603, 67703.9603, 56123.8216, 67789.0856, 56276.9955, 67886.1525, 56406.0611, 67993.5, 56508.81, 68109.2915, 56583.4843, 68231.5456, 56628.8061, 68358.1706)
+color = Color(0.22, 0.46, 0.61, 0.8)
+
+[node name="Slopes" type="Node2D" parent="."]
+
+[node name="slope_01" type="Marker2D" parent="Slopes"]
+position = Vector2(53289, 22303)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_01"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_02" type="Marker2D" parent="Slopes"]
+position = Vector2(67303, 24079)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_02"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_03" type="Marker2D" parent="Slopes"]
+position = Vector2(70066, 29408)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_03"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_04" type="Marker2D" parent="Slopes"]
+position = Vector2(59211, 31974)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_04"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_05" type="Marker2D" parent="Slopes"]
+position = Vector2(70066, 37500)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_05"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_06" type="Marker2D" parent="Slopes"]
+position = Vector2(67303, 45395)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_06"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_07" type="Marker2D" parent="Slopes"]
+position = Vector2(56250, 40658)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_07"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_08" type="Marker2D" parent="Slopes"]
+position = Vector2(61184, 50132)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_08"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_09" type="Marker2D" parent="Slopes"]
+position = Vector2(34934, 2368)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_09"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_10" type="Marker2D" parent="Slopes"]
+position = Vector2(50132, 5724)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_10"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_11" type="Marker2D" parent="Slopes"]
+position = Vector2(59605, 3158)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_11"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_12" type="Marker2D" parent="Slopes"]
+position = Vector2(69474, 10855)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_12"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_13" type="Marker2D" parent="Slopes"]
+position = Vector2(52500, 15000)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_13"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)
+
+[node name="slope_14" type="Marker2D" parent="Slopes"]
+position = Vector2(20132, 2171)
+
+[node name="Ramp" type="Line2D" parent="Slopes/slope_14"]
+points = PackedVector2Array(0, 180, 0, 740)
+width = 160.0
+default_color = Color(0.93, 0.77, 0.46, 1)

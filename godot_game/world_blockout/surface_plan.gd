@@ -1,6 +1,8 @@
+@tool
 extends RefCounted
 
 const PlanData = preload("res://world_blockout/plan_data.gd")
+const TerrainSource = preload("res://world_blockout/authoring/terrain_source.gd")
 const CHUNK := 2048
 const ROAD_WIDTH := 132.0
 const SECRET_WIDTH := 108.0
@@ -35,12 +37,35 @@ var gate_optional_count: int
 var wall: PackedVector2Array
 var features: Array[Dictionary] = []
 var _index: Dictionary = {}
+var _edits: RefCounted
+var edit_issue := ""
 
-func _init() -> void:
+func _init(override_scene: PackedScene = null, use_saved_scene := true) -> void:
 	var surface: Dictionary = source.surface_world
 	bounds = Rect2(0, 0, float(surface.width), float(surface.height))
-	wall = points(surface.wall)
-	var coast := points(surface.coast)
+	if override_scene == null and use_saved_scene and ResourceLoader.exists(TerrainSource.FILE):
+		override_scene = load(TerrainSource.FILE) as PackedScene
+	_edits = TerrainSource.new(source, bounds, override_scene)
+	edit_issue = _edits.issue
+	if not edit_issue.is_empty():
+		_edits = TerrainSource.new(source, bounds, null)
+	_build()
+	if _edits.has_changes():
+		if edit_issue.is_empty():
+			edit_issue = _verify_edit_clearance()
+		if not edit_issue.is_empty():
+			_edits = TerrainSource.new(source, bounds, null)
+			_build()
+
+func _build() -> void:
+	features.clear()
+	_index.clear()
+	bridges.clear()
+	slopes.clear()
+	sites.clear()
+	routes.clear()
+	wall = points(source.surface_world.wall)
+	var coast := points(source.surface_world.coast)
 	for region in source.regions.regions:
 		regions[region.id] = points(region.polygon)
 		_add(regions[region.id], REGION_COLORS[region.id])
@@ -48,7 +73,7 @@ func _init() -> void:
 		_add(points(forest), Color("#415e49"))
 	_add(points(source.terrain.desert_polygon), Color("#b29a65"))
 	for route in source.roads.routes:
-		routes[route.id] = points(route.points)
+		routes[route.id] = _edits.roads[route.id].points if _edits.roads.has(route.id) else points(route.points)
 	for route in source.crossings.secret_routes:
 		secret_routes[route.id] = points(route.points)
 	var gate_record: Dictionary = source.roads.gate
@@ -65,8 +90,8 @@ func _init() -> void:
 	north.set(0, gate)
 	routes.north = north
 	_build_mountains()
-	for route in routes.values():
-		_ribbon(route, ROAD_WIDTH, ROAD)
+	for id in routes:
+		_ribbon(routes[id], _road_width(id), ROAD)
 	for route in secret_routes.values():
 		_ribbon(route, SECRET_WIDTH, Color("#9d987d"))
 	_build_water()
@@ -79,6 +104,36 @@ func _init() -> void:
 	_add(rect_poly(Rect2(outer.position - Vector2(32, 32), Vector2(outer.size.x + 64, 34))), Color.TRANSPARENT, true)
 	_add(rect_poly(Rect2(Vector2(outer.position.x - 32, bounds.end.y - 1), Vector2(outer.size.x + 64, 34))), Color.TRANSPARENT, true)
 	_add(rect_poly(Rect2(Vector2(bounds.end.x - 1, 0), Vector2(34, bounds.size.y))), Color.TRANSPARENT, true)
+
+func _road_width(id: String) -> float:
+	return _edits.roads[id].width if _edits.roads.has(id) else ROAD_WIDTH
+
+func _verify_edit_clearance() -> String:
+	# Validate shared world geometry before it is clipped into terrain tiles.
+	for id in routes:
+		if not _clear_path(routes[id]):
+			return "blocked road " + id
+	for id in secret_routes:
+		if not _clear_path(secret_routes[id]):
+			return "blocked pass " + id
+	for i in slopes.size():
+		if not _clear_path(slopes[i]):
+			return "blocked slope %02d" % (i + 1)
+	for id in sites:
+		if not is_clear(sites[id].access_position, [gate_required, "tower_02", "tower_03"]):
+			return "blocked landmark " + id
+	return ""
+
+func _clear_path(path: PackedVector2Array) -> bool:
+	var gate_towers := [gate_required, "tower_02", "tower_03"]
+	for i in range(1, path.size()):
+		var count := maxi(1, ceili(path[i - 1].distance_to(path[i]) / 22.0))
+		for sample in count + 1:
+			var at := path[i - 1].lerp(path[i], float(sample) / count)
+			for offset in [Vector2.ZERO, Vector2.UP * 8, Vector2.DOWN * 8, Vector2.LEFT * 8, Vector2.RIGHT * 8]:
+				if not is_clear(at + offset, gate_towers):
+					return false
+	return true
 
 static func point(pair: Array) -> Vector2:
 	return Vector2(float(pair[0]), float(pair[1]))
@@ -180,37 +235,63 @@ func _cut(poly: PackedVector2Array, openings: Array[PackedVector2Array]) -> Arra
 
 func _build_water() -> void:
 	var cuts := {}
+	var rivers := {}
+	for river in source.waterways.rivers:
+		rivers[river.id] = _edits.rivers[river.id].points if _edits.rivers.has(river.id) else points(river.points)
+	var deck_widths := {}
 	for crossing in source.crossings.crossings:
 		var at := point(crossing.position)
 		var route: PackedVector2Array = routes[crossing.road]
-		var heading := _nearest_heading(at, route)
 		var half_length := 650.0
+		if _edits.roads.has(crossing.road) or _edits.rivers.has(crossing.river):
+			var river_path: PackedVector2Array = rivers[crossing.river]
+			var hits := TerrainSource.intersections(route, river_path)
+			if hits.size() != 1:
+				edit_issue = "bridge %s/%s needs one crossing" % [crossing.road, crossing.river]
+				continue
+			at = hits[0]
+			var sine := absf(_nearest_heading(at, route).cross(_nearest_heading(at, river_path)))
+			half_length = maxf(650.0, _river_width(crossing.river) / (2.0 * maxf(sine, 0.01)) + 120.0)
+			if half_length > 1400.0:
+				edit_issue = "bridge %s/%s approaches parallel to water" % [crossing.road, crossing.river]
+				continue
+		var heading := _nearest_heading(at, route)
 		var deck := PackedVector2Array([at - heading * half_length, at + heading * half_length])
-		bridges["%s/%s" % [crossing.road, crossing.river]] = deck
+		var id := "%s/%s" % [crossing.road, crossing.river]
+		var width := _road_width(crossing.road)
+		bridges[id] = deck
+		deck_widths[id] = width
 		if not cuts.has(crossing.river):
 			var empty: Array[PackedVector2Array] = []
 			cuts[crossing.river] = empty
-		cuts[crossing.river].append(capsule_segment(deck[0], deck[1], ROAD_WIDTH))
+		cuts[crossing.river].append(capsule_segment(deck[0], deck[1], width))
 	for river in source.waterways.rivers:
-		var path := points(river.points)
-		var width: float = WATER_WIDTHS[river.id]
+		var path: PackedVector2Array = rivers[river.id]
+		var width := _river_width(river.id)
 		var openings: Array[PackedVector2Array] = cuts.get(river.id, [] as Array[PackedVector2Array])
 		for i in range(1, path.size()):
 			_water_piece(capsule_segment(path[i - 1], path[i], width), openings)
 		for at in path:
 			_water_piece(ellipse(at, Vector2.ONE * width * 0.5, 16), openings)
-	for lake in source.waterways.lakes:
-		_add(ellipse(point(lake.center), point(lake.radius), 48), WATER, true)
-	for deck in bridges.values():
-		_add(capsule_segment(deck[0], deck[1], ROAD_WIDTH), DECK)
+	for i in source.waterways.lakes.size():
+		var lake: Dictionary = source.waterways.lakes[i]
+		var poly: PackedVector2Array = _edits.lakes.get(i, ellipse(point(lake.center), point(lake.radius), 48))
+		_add(poly, WATER, true)
+	for id in bridges:
+		var deck: PackedVector2Array = bridges[id]
+		var width: float = deck_widths[id]
+		_add(capsule_segment(deck[0], deck[1], width), DECK)
 		var heading: Vector2 = deck[0].direction_to(deck[1])
 		var normal := heading.orthogonal()
 		for length in range(24, roundi(deck[0].distance_to(deck[1])), 24):
 			var at: Vector2 = deck[0] + heading * length
-			_add(capsule_segment(at - normal * 62.0, at + normal * 62.0, 2.5), Color("#aa845a"))
+			_add(capsule_segment(at - normal * (width * 0.5 - 4.0), at + normal * (width * 0.5 - 4.0), 2.5), Color("#aa845a"))
 		for offset in [-1, 1]:
-			var side: Vector2 = (deck[1] - deck[0]).normalized().orthogonal() * (ROAD_WIDTH * 0.48 * offset)
+			var side: Vector2 = (deck[1] - deck[0]).normalized().orthogonal() * (width * 0.48 * offset)
 			_add(capsule_segment(deck[0] + side, deck[1] + side, 6), Color("#74654e"))
+
+func _river_width(id: String) -> float:
+	return _edits.rivers[id].width if _edits.rivers.has(id) else WATER_WIDTHS[id]
 
 func _water_piece(poly: PackedVector2Array, openings: Array[PackedVector2Array]) -> void:
 	for piece in _cut(poly, openings):
@@ -244,28 +325,43 @@ func _build_wall() -> void:
 		_add(ellipse(wall[i], Vector2.ONE * WALL_WIDTH * 0.5, 12), WALL, true)
 
 func _build_mountains() -> void:
-	for coords in source.terrain.mountain_centers:
-		var center := point(coords)
+	for index in source.terrain.mountain_centers.size():
+		var center := point(source.terrain.mountain_centers[index])
 		var clearance := 640.0
-		for route in routes.values():
+		for id in routes:
+			var route: PackedVector2Array = routes[id]
 			for i in range(1, route.size()):
 				var nearest := Geometry2D.get_closest_point_to_segment(center, route[i - 1], route[i])
-				clearance = minf(clearance, center.distance_to(nearest) - ROAD_WIDTH * 0.5 - 42.0)
+				clearance = minf(clearance, center.distance_to(nearest) - _road_width(id) * 0.5 - 42.0)
 		var size_factor := clampf(clearance / 640.0, 0.32, 1.0)
+		var setting: Dictionary = _edits.ramps.get(index, {})
+		var angle: float = setting.get("angle", 0.0)
+		var width: float = setting.get("width", 160.0)
 		var rim := ellipse(center, Vector2(640, 500) * size_factor, 20)
+		if absf(angle) > 0.001:
+			rim = Transform2D(angle, center) * (Transform2D(0.0, -center) * rim)
 		_add(rim, Color("#65676b"))
 		_add(ellipse(center + Vector2(0, -70) * size_factor, Vector2(440, 315) * size_factor, 20), Color("#777d81"))
+		var slope := PackedVector2Array([center + Vector2(0, 790 if not setting.is_empty() else 655).rotated(angle) * size_factor,
+			center + Vector2(0, 180 if not setting.is_empty() else 230).rotated(angle) * size_factor])
+		var openings: Array[PackedVector2Array] = [capsule_segment(slope[0], slope[1], width)]
 		for i in rim.size():
 			# The two south-facing edges are the only route between levels.
-			if i not in [4, 5]:
+			if not setting.is_empty():
+				for part in _cut(capsule_segment(rim[i], rim[(i + 1) % rim.size()], 38), openings):
+					_add(part, Color("#4b4e54"), true)
+				for part in _cut(ellipse(rim[i], Vector2.ONE * 19.0, 12), openings):
+					_add(part, Color("#4b4e54"), true)
+			elif i not in [4, 5]:
 				_add(capsule_segment(rim[i], rim[(i + 1) % rim.size()], 38), Color("#4b4e54"), true)
 				if i != 6:
 					_add(ellipse(rim[i], Vector2.ONE * 19.0, 12), Color("#4b4e54"), true)
-		var slope := PackedVector2Array([center + Vector2(0, 655) * size_factor, center + Vector2(0, 230) * size_factor])
 		slopes.append(slope)
-		_ribbon(slope, 160, Color("#a3967d"))
+		_ribbon(slope, width, Color("#a3967d"))
 		for y in [300, 365, 430, 495, 560]:
-			_add(capsule_segment(center + Vector2(-68, y * size_factor), center + Vector2(68, y * size_factor), 6), Color("#b8a98a"))
+			var half := width * 0.5 - 12.0
+			_add(capsule_segment(center + Vector2(-half, y * size_factor).rotated(angle),
+				center + Vector2(half, y * size_factor).rotated(angle), 6), Color("#b8a98a"))
 
 func _build_sites() -> void:
 	for site in source.settlements.sites + source.landmarks.sites:

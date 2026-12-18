@@ -19,6 +19,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/vsync/vsync_mode=0
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/carlos_world_authoring/plugin.cfg")
+
 [input_devices]
 joypads/ignore_joypad_on_unfocused_application=true
 
