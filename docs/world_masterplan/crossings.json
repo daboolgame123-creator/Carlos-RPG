@@ -1,0 +1,86 @@
+{
+  "status": "proposed_not_runtime_verified",
+  "units": "world",
+  "crossings": [
+    {
+      "road": "west_east",
+      "river": "east",
+      "position": [
+        54970,
+        27919
+      ],
+      "type": "bridge"
+    },
+    {
+      "road": "west_east",
+      "river": "central",
+      "position": [
+        28260,
+        37285
+      ],
+      "type": "bridge"
+    },
+    {
+      "road": "south",
+      "river": "main",
+      "position": [
+        33071,
+        40915
+      ],
+      "type": "bridge"
+    },
+    {
+      "road": "east",
+      "river": "main",
+      "position": [
+        60014,
+        27590
+      ],
+      "type": "bridge"
+    }
+  ],
+  "secret_routes": [
+    {
+      "id": "west_hidden_pass",
+      "points": [
+        [
+          17000,
+          23500
+        ],
+        [
+          18000,
+          18500
+        ],
+        [
+          19500,
+          14500
+        ]
+      ],
+      "gate_required": false,
+      "status": "candidate"
+    },
+    {
+      "id": "east_hidden_pass",
+      "points": [
+        [
+          66000,
+          24500
+        ],
+        [
+          66500,
+          18500
+        ],
+        [
+          65000,
+          14500
+        ]
+      ],
+      "gate_required": false,
+      "status": "candidate"
+    }
+  ],
+  "limitations": [
+    "River centerline intersections only; lake and river width clearance pending",
+    "Secret paths are candidates; terrain and collision clearance unverified"
+  ]
+}
