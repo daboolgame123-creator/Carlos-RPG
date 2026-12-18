@@ -1,0 +1,78 @@
+{
+  "status": "draft",
+  "coordinate_system": "world units",
+  "sites": [
+    {
+      "id": "commercial_city",
+      "type": "city",
+      "x": 10855,
+      "y": 40066
+    },
+    {
+      "id": "military_city",
+      "type": "city",
+      "x": 60197,
+      "y": 25658
+    },
+    {
+      "id": "southern_city",
+      "type": "optional_city",
+      "x": 40066,
+      "y": 63553
+    },
+    {
+      "id": "oak",
+      "type": "village",
+      "x": 33553,
+      "y": 36513
+    },
+    {
+      "id": "hills",
+      "type": "village",
+      "x": 28026,
+      "y": 23882
+    },
+    {
+      "id": "fishing",
+      "type": "village",
+      "x": 10066,
+      "y": 26842
+    },
+    {
+      "id": "mining",
+      "type": "village",
+      "x": 58421,
+      "y": 44408
+    },
+    {
+      "id": "meadows",
+      "type": "village",
+      "x": 23882,
+      "y": 56053
+    },
+    {
+      "id": "oasis",
+      "type": "village",
+      "x": 54868,
+      "y": 66118
+    },
+    {
+      "id": "north_1",
+      "type": "settlement",
+      "x": 16776,
+      "y": 10658
+    },
+    {
+      "id": "north_2",
+      "type": "settlement",
+      "x": 39079,
+      "y": 6513
+    },
+    {
+      "id": "north_3",
+      "type": "settlement",
+      "x": 60987,
+      "y": 14408
+    }
+  ]
+}
