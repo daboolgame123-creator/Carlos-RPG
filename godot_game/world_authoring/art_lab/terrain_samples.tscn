@@ -1,0 +1,36 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://assets/world/shared/terrain/diagnostic.tres" id="1_ih7it"]
+
+[node name="TerrainSamples" type="Node2D" unique_id=106802587]
+
+[node name="Ground" type="TileMapLayer" parent="." unique_id=1690699205]
+z_index = -2
+tile_map_data = PackedByteArray("AAAAAAAAAAAEAAAAAAABAAAAAAAMAAAAAAACAAAAAAAMAAAAAAADAAAAAAAIAAAAAAAAAAEAAAAGAAAAAAABAAEAAAAPAAAAAAACAAEAAAAPAAAAAAADAAEAAAAJAAAAAAAAAAIAAAACAAAAAAABAAIAAAADAAAAAAACAAIAAAADAAAAAAADAAIAAAABAAAAAAA=")
+tile_set = ExtResource("1_ih7it")
+collision_enabled = false
+navigation_enabled = false
+
+[node name="Road" type="TileMapLayer" parent="." unique_id=228674762]
+z_index = -2
+position = Vector2(160, 0)
+tile_map_data = PackedByteArray("AAAAAAAAAAAEAAEAAAABAAAAAAAMAAEAAAACAAAAAAAMAAEAAAADAAAAAAAMAAEAAAAAAAEAAAAGAAEAAAABAAEAAAAPAAEAAAACAAEAAAAPAAEAAAADAAEAAAAPAAEAAAAAAAIAAAACAAEAAAABAAIAAAADAAEAAAACAAIAAAADAAEAAAADAAIAAAADAAEAAAA=")
+tile_set = ExtResource("1_ih7it")
+collision_enabled = false
+navigation_enabled = false
+
+[node name="Water" type="TileMapLayer" parent="." unique_id=1195362575]
+z_index = -2
+position = Vector2(320, 0)
+tile_map_data = PackedByteArray("AAAAAAAAAAAEAAIAAAABAAAAAAAMAAIAAAACAAAAAAAMAAIAAAADAAAAAAAIAAIAAAAAAAEAAAAGAAIAAAABAAEAAAAPAAIAAAACAAEAAAAPAAIAAAADAAEAAAAJAAIAAAAAAAIAAAACAAIAAAABAAIAAAADAAIAAAACAAIAAAADAAIAAAADAAIAAAABAAIAAAA=")
+tile_set = ExtResource("1_ih7it")
+collision_enabled = false
+navigation_enabled = false
+
+[node name="Elevation" type="TileMapLayer" parent="." unique_id=1491239559]
+z_index = -2
+position = Vector2(480, 0)
+tile_map_data = PackedByteArray("AAAAAAAAAAAEAAMAAAABAAAAAAAMAAMAAAACAAAAAAAMAAMAAAADAAAAAAAIAAMAAAAAAAEAAAAGAAMAAAABAAEAAAAPAAMAAAACAAEAAAAPAAMAAAADAAEAAAAJAAMAAAAAAAIAAAACAAMAAAABAAIAAAADAAMAAAACAAIAAAADAAMAAAADAAIAAAABAAMAAAA=")
+tile_set = ExtResource("1_ih7it")
+collision_enabled = false
+navigation_enabled = false
