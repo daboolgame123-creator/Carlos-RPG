@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01]
   workflow_dispatch:
 
 permissions:
@@ -74,6 +74,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'West bake changed checked-in terrain or placements' }
           }
           Invoke-Gate import godot_game @('--editor','--import') ''
+          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-world-blockout-01') {
+            python tools/carlos-lab/build_surface_plan.py --check
+            if ($LASTEXITCODE -ne 0) { throw 'Surface plan needs regeneration' }
+            $env:CARLOS_BLOCKOUT_TEST = '1'
+            Invoke-Gate surface-blockout godot_game @('--fixed-fps','60','--quit-after','42000','--script','res://world_blockout/verify_surface.gd') '^CARLOS_P9_SURFACE PASS'
+          }
           if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-central-west-01c') {
             $westOutput = (Resolve-Path adventure-evidence).Path.Replace('\','/') + '/west'
             Invoke-Gate west-connection godot_game @('--fixed-fps','60','--quit-after','18000','--script','res://world_authoring/verify_central_west.gd','--',"--output=$westOutput") '^CARLOS_P9_WEST .*"errors":\[\]'

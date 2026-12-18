@@ -562,7 +562,8 @@
       "id": "natural_07",
       "type": "natural",
       "x": 46382,
-      "y": 36513
+      "y": 36513,
+      "blockout_access": [46690, 36750]
     },
     {
       "id": "natural_08",
@@ -802,7 +803,8 @@
       "id": "farm_15",
       "type": "farm",
       "x": 57237,
-      "y": 28618
+      "y": 28618,
+      "blockout_access": [57560, 28940]
     },
     {
       "id": "farm_16",

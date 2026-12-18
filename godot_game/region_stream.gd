@@ -20,7 +20,9 @@ var _gates: Dictionary = {}
 var _wanted: Array[StringName] = []
 var _borders: Array[Dictionary] = []
 
-func _init() -> void:
+func _init(initialize_authored := true) -> void:
+	if not initialize_authored:
+		return
 	for path in REGION_PATHS:
 		definitions.append(load(path))
 	_all_definitions.assign(definitions)

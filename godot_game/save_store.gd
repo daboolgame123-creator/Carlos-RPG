@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Codec = preload("res://save_codec.gd")
+const SURFACE_BLOCKOUT_DIRECTORY := "user://saves/surface-blockout"
 const PRIMARY := "world.carlos"
 const BACKUP := "world.backup.carlos"
 
@@ -16,7 +17,7 @@ var test_fail_at := &""
 func _init(validator: Callable = Callable(), directory := "user://saves") -> void:
 	_validate = validator
 	var simplified := directory.replace("\\", "/").simplify_path().trim_suffix("/")
-	if directory != simplified or not (simplified == "user://saves" or simplified.begins_with("user://saves/tests/") or _is_profile_path(simplified)):
+	if directory != simplified or not (simplified in ["user://saves", SURFACE_BLOCKOUT_DIRECTORY] or simplified.begins_with("user://saves/tests/") or _is_profile_path(simplified)):
 		_path_error = "SAVE_DIRECTORY_REFUSED"
 		return
 	_directory = ProjectSettings.globalize_path(simplified)
