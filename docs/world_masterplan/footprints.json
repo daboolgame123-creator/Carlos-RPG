@@ -1,0 +1,44 @@
+{
+  "status": "provisional_blockout_reservations",
+  "units": "world",
+  "shape": "circle",
+  "radius_by_type": {
+    "city": 1800,
+    "optional_city": 1500,
+    "village": 650,
+    "settlement": 500,
+    "dungeon": 180,
+    "tower": 250,
+    "ruin": 350,
+    "fort": 500,
+    "camp": 200,
+    "natural": 180,
+    "farm": 300
+  },
+  "limitations": "Lake clearance uses expanded ellipse approximation; not exact circle-ellipse clearance. No mountain or river width clearance claim.",
+  "moved": [
+    {
+      "id": "ruin_04",
+      "from": [
+        39474,
+        39474
+      ],
+      "to": [
+        39474,
+        40224
+      ]
+    },
+    {
+      "id": "farm_10",
+      "from": [
+        12829,
+        40461
+      ],
+      "to": [
+        13079,
+        40461
+      ]
+    }
+  ],
+  "unresolved": []
+}
