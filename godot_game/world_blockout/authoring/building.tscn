@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world_blockout/authoring/survey_prop.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="Shape"]
+size = Vector2(76, 48)
+
+[node name="Building" type="Node2D"]
+script = ExtResource("1")
+kind = 2
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+shape = SubResource("Shape")

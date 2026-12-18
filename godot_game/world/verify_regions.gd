@@ -4,7 +4,16 @@ const Game = preload("res://game.gd")
 const Stream = preload("res://region_stream.gd")
 const RegionDefinition = preload("res://regions/region_definition.gd")
 const ResidentDefinition = preload("res://residents/resident_definition.gd")
+const Nature = preload("res://presentation/art02_nature.gd")
 const CLEARANCE := 7.05
+const EXPECTED_BOUNDS := {
+	&"oak": Rect2(0, 0, 1536, 576),
+	&"forest": Rect2(1536, 0, 1536, 576),
+	&"willow": Rect2(1536, -576, 1536, 576),
+	&"hollow": Rect2(1536, 576, 1536, 576),
+	&"wind": Rect2(0, -576, 1536, 576),
+	&"central_west": Rect2(-960, 0, 960, 576),
+}
 
 var _world := Node2D.new()
 var _query := PhysicsShapeQueryParameters2D.new()
@@ -52,8 +61,8 @@ func _mount_regions() -> void:
 		if region.title.strip_edges().is_empty() or region.title in titles:
 			_errors.append("Missing or duplicate region name in %s" % path)
 		titles.append(region.title)
-		if region.bounds.size != Vector2(1536, 576):
-			_errors.append("Unexpected region size: %s" % region.id)
+		if not EXPECTED_BOUNDS.has(region.id) or region.bounds != EXPECTED_BOUNDS[region.id]:
+			_errors.append("Unexpected region bounds: %s %s" % [region.id, region.bounds])
 		for previous in _regions.values():
 			if region.bounds.intersects(previous.bounds):
 				_errors.append("Regions %s and %s overlap" % [region.id, previous.id])
@@ -71,7 +80,7 @@ func _mount_regions() -> void:
 			_errors.append("Missing or mis-sized terrain texture for %s" % region.id)
 			continue
 		_maps[region.id] = raster
-	for id in [&"oak", &"forest", &"willow", &"hollow", &"wind"]:
+	for id in EXPECTED_BOUNDS:
 		if id not in _regions:
 			_errors.append("Missing region %s" % id)
 
@@ -83,6 +92,9 @@ func _check_joins() -> void:
 			var b: Rect2 = second.bounds
 			var label := "%s to %s" % [first.id, second.id]
 			if a.end.x == b.position.x:
+				if first.id == &"central_west" and second.id == &"oak":
+					_check_west_overlay(_maps[first.id])
+					continue
 				for y in range(int(maxf(a.position.y, b.position.y)), int(minf(a.end.y, b.end.y))):
 					_compare_pixel(first.id, Vector2i(a.size.x - 1, y - a.position.y),
 						second.id, Vector2i(0, y - b.position.y), label)
@@ -90,6 +102,24 @@ func _check_joins() -> void:
 				for x in range(int(maxf(a.position.x, b.position.x)), int(minf(a.end.x, b.end.x))):
 					_compare_pixel(first.id, Vector2i(x - a.position.x, a.size.y - 1),
 						second.id, Vector2i(x - b.position.x, 0), label)
+
+func _check_west_overlay(west: Image) -> void:
+	# Nature.configure draws the west strip over Oak's first columns.
+	# Sample both joints in the same textures the player actually sees.
+	var strip: Image = Nature.OAK_WEST_JOIN.get_image()
+	var oak: Image = Nature.GROUND[&"oak"].get_image()
+	var width := strip.get_width()
+	if strip.get_height() != west.get_height() or oak.get_height() != west.get_height() \
+			or width <= 0 or width >= oak.get_width():
+		_errors.append("Invalid texture dimensions at Central West to Oak overlay")
+		return
+	for y in west.get_height():
+		if west.get_pixel(west.get_width() - 1, y) != strip.get_pixel(0, y):
+			_errors.append("Texture seam mismatch: Central West to Oak overlay at row %d" % y)
+			return
+		if strip.get_pixel(width - 1, y) != oak.get_pixel(width, y):
+			_errors.append("Texture seam mismatch: Oak overlay to Oak at row %d" % y)
+			return
 
 
 func _compare_pixel(first: StringName, first_pixel: Vector2i, second: StringName, second_pixel: Vector2i,
@@ -248,17 +278,17 @@ func _finish() -> void:
 # WORLD-02C1: verified five-seam contract. Legacy controls are explicit.
 func _check_open_boundaries(bounds: Rect2) -> void:
 	for x in range(int(bounds.position.x) + 12, int(bounds.end.x) - 12, 8):
-		for y in [bounds.position.y, bounds.end.y]:
-			var north: bool = y == 0 and absi(x - 2436) <= 18
-			var south: bool = y == 576 and absi(x - 2036) <= 18
-			var wind_south: bool = y == 0 and absi(x - 700) <= 18
-			var opened: bool = (y == 0 and x > 0 and x < 1536) or (x > 1536 and (y == 0 or y == 576))
-			if not opened and not north and not south and not wind_south:
-				_expect_blocked("horizontal boundary", Vector2(x, y))
+		_check_exterior_edge(Vector2(x, bounds.position.y), Vector2.UP)
+		_check_exterior_edge(Vector2(x, bounds.end.y), Vector2.DOWN)
 	for y in range(int(bounds.position.y) + 12, int(bounds.end.y) - 12, 8):
-		for x in [bounds.position.x, bounds.end.x]:
-			if not (x == 1536 and y > -576 and y < 576):
-				_expect_blocked("vertical boundary", Vector2(x, y))
+		_check_exterior_edge(Vector2(bounds.position.x, y), Vector2.LEFT)
+		_check_exterior_edge(Vector2(bounds.end.x, y), Vector2.RIGHT)
+
+func _check_exterior_edge(at: Vector2, outward: Vector2) -> void:
+	for other in _regions.values():
+		if other.bounds.has_point(at + outward):
+			return
+	_expect_blocked("exterior boundary", at)
 
 
 func _check_open_portals() -> void:
@@ -280,9 +310,13 @@ func _check_open_portals() -> void:
 
 
 func _check_open_obstacles() -> void:
-	# The world still has an outer western boundary at the new join.
-	for point: Vector2 in [Vector2(0,-12),Vector2(0,-4),Vector2(0,0),Vector2(0,4),Vector2(0,12)]:
-		_expect_blocked("continuous west exterior cap",point)
+	# West now joins Oak below the Wind corner. Keep the exterior cap
+	# probes on both sides of the new corner and require a through route.
+	for point: Vector2 in [Vector2(0,-12),Vector2(0,-4),Vector2(0,0),
+			Vector2(-12,0),Vector2(-12,576),Vector2(-960,12),Vector2(-960,564)]:
+		_expect_blocked("west exterior cap",point)
+	for y in [32, 150, 306, 470, 540]:
+		_clear("Central West to Oak at %s" % y, PackedVector2Array([Vector2(-26, y), Vector2(26, y)]))
 	_check_final_joins()
 	_expect_blocked("north river",Vector2(2236,12))
 	_expect_blocked("south river",Vector2(2336,565))
