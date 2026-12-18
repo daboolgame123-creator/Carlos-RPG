@@ -1,0 +1,839 @@
+{
+  "status": "draft",
+  "units": "world",
+  "sites": [
+    {
+      "id": "dungeon_01",
+      "type": "dungeon",
+      "x": 23684,
+      "y": 32368
+    },
+    {
+      "id": "dungeon_02",
+      "type": "dungeon",
+      "x": 37500,
+      "y": 28816
+    },
+    {
+      "id": "dungeon_03",
+      "type": "dungeon",
+      "x": 41053,
+      "y": 44803
+    },
+    {
+      "id": "dungeon_04",
+      "type": "dungeon",
+      "x": 28224,
+      "y": 46184
+    },
+    {
+      "id": "dungeon_05",
+      "type": "dungeon",
+      "x": 15395,
+      "y": 20921
+    },
+    {
+      "id": "dungeon_06",
+      "type": "dungeon",
+      "x": 18750,
+      "y": 28421
+    },
+    {
+      "id": "dungeon_07",
+      "type": "dungeon",
+      "x": 13618,
+      "y": 47171
+    },
+    {
+      "id": "dungeon_08",
+      "type": "dungeon",
+      "x": 21316,
+      "y": 41842
+    },
+    {
+      "id": "dungeon_09",
+      "type": "dungeon",
+      "x": 7303,
+      "y": 33750
+    },
+    {
+      "id": "dungeon_10",
+      "type": "dungeon",
+      "x": 51513,
+      "y": 21711
+    },
+    {
+      "id": "dungeon_11",
+      "type": "dungeon",
+      "x": 65921,
+      "y": 30987
+    },
+    {
+      "id": "dungeon_12",
+      "type": "dungeon",
+      "x": 50724,
+      "y": 39079
+    },
+    {
+      "id": "dungeon_13",
+      "type": "dungeon",
+      "x": 63553,
+      "y": 49737
+    },
+    {
+      "id": "dungeon_14",
+      "type": "dungeon",
+      "x": 55263,
+      "y": 34145
+    },
+    {
+      "id": "dungeon_15",
+      "type": "dungeon",
+      "x": 14408,
+      "y": 57039
+    },
+    {
+      "id": "dungeon_16",
+      "type": "dungeon",
+      "x": 30987,
+      "y": 61776
+    },
+    {
+      "id": "dungeon_17",
+      "type": "dungeon",
+      "x": 46776,
+      "y": 54868
+    },
+    {
+      "id": "dungeon_18",
+      "type": "dungeon",
+      "x": 62171,
+      "y": 60987
+    },
+    {
+      "id": "dungeon_19",
+      "type": "dungeon",
+      "x": 35724,
+      "y": 70263
+    },
+    {
+      "id": "dungeon_20",
+      "type": "dungeon",
+      "x": 10066,
+      "y": 5724
+    },
+    {
+      "id": "dungeon_21",
+      "type": "dungeon",
+      "x": 23684,
+      "y": 3947
+    },
+    {
+      "id": "dungeon_22",
+      "type": "dungeon",
+      "x": 31184,
+      "y": 13026
+    },
+    {
+      "id": "dungeon_23",
+      "type": "dungeon",
+      "x": 46579,
+      "y": 10658
+    },
+    {
+      "id": "dungeon_24",
+      "type": "dungeon",
+      "x": 54276,
+      "y": 3553
+    },
+    {
+      "id": "dungeon_25",
+      "type": "dungeon",
+      "x": 67697,
+      "y": 7697
+    },
+    {
+      "id": "tower_01",
+      "type": "tower",
+      "x": 36118,
+      "y": 21118,
+      "gate_role": "mandatory"
+    },
+    {
+      "id": "tower_02",
+      "type": "tower",
+      "x": 17566,
+      "y": 35921,
+      "gate_role": "optional"
+    },
+    {
+      "id": "tower_03",
+      "type": "tower",
+      "x": 20526,
+      "y": 50921,
+      "gate_role": "optional"
+    },
+    {
+      "id": "tower_04",
+      "type": "tower",
+      "x": 53882,
+      "y": 27829,
+      "gate_role": "optional"
+    },
+    {
+      "id": "tower_05",
+      "type": "tower",
+      "x": 65132,
+      "y": 39671,
+      "gate_role": "optional"
+    },
+    {
+      "id": "tower_06",
+      "type": "tower",
+      "x": 30197,
+      "y": 66908,
+      "gate_role": "optional"
+    },
+    {
+      "id": "tower_07",
+      "type": "tower",
+      "x": 59408,
+      "y": 55658,
+      "gate_role": "optional"
+    },
+    {
+      "id": "tower_08",
+      "type": "tower",
+      "x": 21513,
+      "y": 15197,
+      "gate_role": "north"
+    },
+    {
+      "id": "tower_09",
+      "type": "tower",
+      "x": 45000,
+      "y": 2961,
+      "gate_role": "north"
+    },
+    {
+      "id": "tower_10",
+      "type": "tower",
+      "x": 66118,
+      "y": 16776,
+      "gate_role": "north"
+    },
+    {
+      "id": "ruin_01",
+      "type": "ruin",
+      "x": 15987,
+      "y": 16974
+    },
+    {
+      "id": "ruin_02",
+      "type": "ruin",
+      "x": 26053,
+      "y": 19539
+    },
+    {
+      "id": "ruin_03",
+      "type": "ruin",
+      "x": 42237,
+      "y": 25461
+    },
+    {
+      "id": "ruin_04",
+      "type": "ruin",
+      "x": 39474,
+      "y": 39474
+    },
+    {
+      "id": "ruin_05",
+      "type": "ruin",
+      "x": 12632,
+      "y": 43816
+    },
+    {
+      "id": "ruin_06",
+      "type": "ruin",
+      "x": 21711,
+      "y": 38882
+    },
+    {
+      "id": "ruin_07",
+      "type": "ruin",
+      "x": 47566,
+      "y": 33553
+    },
+    {
+      "id": "ruin_08",
+      "type": "ruin",
+      "x": 53092,
+      "y": 48750
+    },
+    {
+      "id": "ruin_09",
+      "type": "ruin",
+      "x": 64145,
+      "y": 20724
+    },
+    {
+      "id": "ruin_10",
+      "type": "ruin",
+      "x": 66316,
+      "y": 53289
+    },
+    {
+      "id": "ruin_11",
+      "type": "ruin",
+      "x": 10855,
+      "y": 63158
+    },
+    {
+      "id": "ruin_12",
+      "type": "ruin",
+      "x": 20724,
+      "y": 67895
+    },
+    {
+      "id": "ruin_13",
+      "type": "ruin",
+      "x": 42434,
+      "y": 58224
+    },
+    {
+      "id": "ruin_14",
+      "type": "ruin",
+      "x": 51316,
+      "y": 71053
+    },
+    {
+      "id": "ruin_15",
+      "type": "ruin",
+      "x": 58421,
+      "y": 68487
+    },
+    {
+      "id": "ruin_16",
+      "type": "ruin",
+      "x": 11645,
+      "y": 12829
+    },
+    {
+      "id": "ruin_17",
+      "type": "ruin",
+      "x": 28618,
+      "y": 7697
+    },
+    {
+      "id": "ruin_18",
+      "type": "ruin",
+      "x": 40066,
+      "y": 14803
+    },
+    {
+      "id": "ruin_19",
+      "type": "ruin",
+      "x": 55263,
+      "y": 9276
+    },
+    {
+      "id": "ruin_20",
+      "type": "ruin",
+      "x": 64145,
+      "y": 1776
+    },
+    {
+      "id": "fort_01",
+      "type": "fort",
+      "x": 27632,
+      "y": 20526
+    },
+    {
+      "id": "fort_02",
+      "type": "fort",
+      "x": 50329,
+      "y": 27632
+    },
+    {
+      "id": "fort_03",
+      "type": "fort",
+      "x": 64342,
+      "y": 48158
+    },
+    {
+      "id": "fort_04",
+      "type": "fort",
+      "x": 46382,
+      "y": 57829
+    },
+    {
+      "id": "fort_05",
+      "type": "fort",
+      "x": 52895,
+      "y": 12632
+    },
+    {
+      "id": "camp_01",
+      "type": "camp",
+      "x": 15789,
+      "y": 32566
+    },
+    {
+      "id": "camp_02",
+      "type": "camp",
+      "x": 20132,
+      "y": 25658
+    },
+    {
+      "id": "camp_03",
+      "type": "camp",
+      "x": 26645,
+      "y": 38487
+    },
+    {
+      "id": "camp_04",
+      "type": "camp",
+      "x": 37500,
+      "y": 44408
+    },
+    {
+      "id": "camp_05",
+      "type": "camp",
+      "x": 31382,
+      "y": 27829
+    },
+    {
+      "id": "camp_06",
+      "type": "camp",
+      "x": 12434,
+      "y": 50329
+    },
+    {
+      "id": "camp_07",
+      "type": "camp",
+      "x": 17566,
+      "y": 54474
+    },
+    {
+      "id": "camp_08",
+      "type": "camp",
+      "x": 43421,
+      "y": 49539
+    },
+    {
+      "id": "camp_09",
+      "type": "camp",
+      "x": 48355,
+      "y": 54671
+    },
+    {
+      "id": "camp_10",
+      "type": "camp",
+      "x": 60000,
+      "y": 58224
+    },
+    {
+      "id": "camp_11",
+      "type": "camp",
+      "x": 66118,
+      "y": 63355
+    },
+    {
+      "id": "camp_12",
+      "type": "camp",
+      "x": 58224,
+      "y": 71053
+    },
+    {
+      "id": "camp_13",
+      "type": "camp",
+      "x": 27829,
+      "y": 69671
+    },
+    {
+      "id": "camp_14",
+      "type": "camp",
+      "x": 16184,
+      "y": 65921
+    },
+    {
+      "id": "camp_15",
+      "type": "camp",
+      "x": 50526,
+      "y": 40461
+    },
+    {
+      "id": "camp_16",
+      "type": "camp",
+      "x": 61579,
+      "y": 35526
+    },
+    {
+      "id": "camp_17",
+      "type": "camp",
+      "x": 68487,
+      "y": 42434
+    },
+    {
+      "id": "camp_18",
+      "type": "camp",
+      "x": 53092,
+      "y": 24079
+    },
+    {
+      "id": "camp_19",
+      "type": "camp",
+      "x": 45987,
+      "y": 29211
+    },
+    {
+      "id": "camp_20",
+      "type": "camp",
+      "x": 67697,
+      "y": 20724
+    },
+    {
+      "id": "camp_21",
+      "type": "camp",
+      "x": 13421,
+      "y": 13816
+    },
+    {
+      "id": "camp_22",
+      "type": "camp",
+      "x": 25658,
+      "y": 8882
+    },
+    {
+      "id": "camp_23",
+      "type": "camp",
+      "x": 42632,
+      "y": 13026
+    },
+    {
+      "id": "camp_24",
+      "type": "camp",
+      "x": 57632,
+      "y": 6908
+    },
+    {
+      "id": "camp_25",
+      "type": "camp",
+      "x": 70461,
+      "y": 13618
+    },
+    {
+      "id": "natural_01",
+      "type": "natural",
+      "x": 25658,
+      "y": 26645
+    },
+    {
+      "id": "natural_02",
+      "type": "natural",
+      "x": 33158,
+      "y": 28618
+    },
+    {
+      "id": "natural_03",
+      "type": "natural",
+      "x": 37500,
+      "y": 33553
+    },
+    {
+      "id": "natural_04",
+      "type": "natural",
+      "x": 27237,
+      "y": 43421
+    },
+    {
+      "id": "natural_05",
+      "type": "natural",
+      "x": 35526,
+      "y": 47368
+    },
+    {
+      "id": "natural_06",
+      "type": "natural",
+      "x": 43421,
+      "y": 41447
+    },
+    {
+      "id": "natural_07",
+      "type": "natural",
+      "x": 46382,
+      "y": 36513
+    },
+    {
+      "id": "natural_08",
+      "type": "natural",
+      "x": 10855,
+      "y": 22697
+    },
+    {
+      "id": "natural_09",
+      "type": "natural",
+      "x": 13816,
+      "y": 29605
+    },
+    {
+      "id": "natural_10",
+      "type": "natural",
+      "x": 9868,
+      "y": 45395
+    },
+    {
+      "id": "natural_11",
+      "type": "natural",
+      "x": 16776,
+      "y": 47368
+    },
+    {
+      "id": "natural_12",
+      "type": "natural",
+      "x": 19737,
+      "y": 33553
+    },
+    {
+      "id": "natural_13",
+      "type": "natural",
+      "x": 12829,
+      "y": 37500
+    },
+    {
+      "id": "natural_14",
+      "type": "natural",
+      "x": 54276,
+      "y": 22697
+    },
+    {
+      "id": "natural_15",
+      "type": "natural",
+      "x": 63158,
+      "y": 28618
+    },
+    {
+      "id": "natural_16",
+      "type": "natural",
+      "x": 67105,
+      "y": 33553
+    },
+    {
+      "id": "natural_17",
+      "type": "natural",
+      "x": 57237,
+      "y": 38487
+    },
+    {
+      "id": "natural_18",
+      "type": "natural",
+      "x": 70066,
+      "y": 47368
+    },
+    {
+      "id": "natural_19",
+      "type": "natural",
+      "x": 62171,
+      "y": 46382
+    },
+    {
+      "id": "natural_20",
+      "type": "natural",
+      "x": 53289,
+      "y": 43421
+    },
+    {
+      "id": "natural_21",
+      "type": "natural",
+      "x": 13816,
+      "y": 60197
+    },
+    {
+      "id": "natural_22",
+      "type": "natural",
+      "x": 25658,
+      "y": 61184
+    },
+    {
+      "id": "natural_23",
+      "type": "natural",
+      "x": 33553,
+      "y": 57237
+    },
+    {
+      "id": "natural_24",
+      "type": "natural",
+      "x": 44408,
+      "y": 67105
+    },
+    {
+      "id": "natural_25",
+      "type": "natural",
+      "x": 59211,
+      "y": 65132
+    },
+    {
+      "id": "natural_26",
+      "type": "natural",
+      "x": 67105,
+      "y": 70066
+    },
+    {
+      "id": "natural_27",
+      "type": "natural",
+      "x": 12829,
+      "y": 4934
+    },
+    {
+      "id": "natural_28",
+      "type": "natural",
+      "x": 21711,
+      "y": 10855
+    },
+    {
+      "id": "natural_29",
+      "type": "natural",
+      "x": 34539,
+      "y": 8882
+    },
+    {
+      "id": "natural_30",
+      "type": "natural",
+      "x": 47368,
+      "y": 6908
+    },
+    {
+      "id": "natural_31",
+      "type": "natural",
+      "x": 59211,
+      "y": 10855
+    },
+    {
+      "id": "natural_32",
+      "type": "natural",
+      "x": 69079,
+      "y": 4934
+    },
+    {
+      "id": "farm_01",
+      "type": "farm",
+      "x": 29605,
+      "y": 33553
+    },
+    {
+      "id": "farm_02",
+      "type": "farm",
+      "x": 31579,
+      "y": 34539
+    },
+    {
+      "id": "farm_03",
+      "type": "farm",
+      "x": 35526,
+      "y": 34539
+    },
+    {
+      "id": "farm_04",
+      "type": "farm",
+      "x": 36513,
+      "y": 38487
+    },
+    {
+      "id": "farm_05",
+      "type": "farm",
+      "x": 29605,
+      "y": 39474
+    },
+    {
+      "id": "farm_06",
+      "type": "farm",
+      "x": 32566,
+      "y": 45395
+    },
+    {
+      "id": "farm_07",
+      "type": "farm",
+      "x": 38487,
+      "y": 46382
+    },
+    {
+      "id": "farm_08",
+      "type": "farm",
+      "x": 28618,
+      "y": 28618
+    },
+    {
+      "id": "farm_09",
+      "type": "farm",
+      "x": 40461,
+      "y": 29605
+    },
+    {
+      "id": "farm_10",
+      "type": "farm",
+      "x": 12829,
+      "y": 40461
+    },
+    {
+      "id": "farm_11",
+      "type": "farm",
+      "x": 15789,
+      "y": 41447
+    },
+    {
+      "id": "farm_12",
+      "type": "farm",
+      "x": 18750,
+      "y": 36513
+    },
+    {
+      "id": "farm_13",
+      "type": "farm",
+      "x": 11842,
+      "y": 28618
+    },
+    {
+      "id": "farm_14",
+      "type": "farm",
+      "x": 55263,
+      "y": 26645
+    },
+    {
+      "id": "farm_15",
+      "type": "farm",
+      "x": 57237,
+      "y": 28618
+    },
+    {
+      "id": "farm_16",
+      "type": "farm",
+      "x": 59211,
+      "y": 42434
+    },
+    {
+      "id": "farm_17",
+      "type": "farm",
+      "x": 22697,
+      "y": 58224
+    },
+    {
+      "id": "farm_18",
+      "type": "farm",
+      "x": 26645,
+      "y": 55263
+    },
+    {
+      "id": "farm_19",
+      "type": "farm",
+      "x": 41447,
+      "y": 62171
+    },
+    {
+      "id": "farm_20",
+      "type": "farm",
+      "x": 53289,
+      "y": 64145
+    }
+  ],
+  "note": "Natural and farm locations are new proposals. Region membership, terrain clearance and accessibility pending validation."
+}
