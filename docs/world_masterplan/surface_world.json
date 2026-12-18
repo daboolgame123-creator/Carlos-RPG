@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "status": "draft",
+  "width": 75000,
+  "height": 75000,
+  "origin": "northwest",
+  "axes": "x east, y south",
+  "units": "Godot world units",
+  "source_viewbox": [
+    10,
+    10,
+    380,
+    380
+  ],
+  "underground": "deferred",
+  "coast": [
+    [
+      54,
+      10
+    ],
+    [
+      53,
+      49
+    ],
+    [
+      37,
+      82
+    ],
+    [
+      48,
+      120
+    ],
+    [
+      26,
+      157
+    ],
+    [
+      49,
+      187
+    ],
+    [
+      37,
+      224
+    ],
+    [
+      49,
+      260
+    ],
+    [
+      28,
+      297
+    ],
+    [
+      43,
+      329
+    ],
+    [
+      29,
+      365
+    ],
+    [
+      42,
+      390
+    ]
+  ],
+  "note": "Coast vertices in V2 diagram coordinates; transform (v-10)*75000/380."
+}
