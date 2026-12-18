@@ -83,7 +83,7 @@ func _run() -> void:
 	_check(world._label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART
 		and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(world._hud.get_global_rect()),
 		"Arabic diagnostics wrap within the game viewport")
-	var wheel: Vector2 = Vector2(200, 180)
+	var wheel := Vector2(root.size) * Vector2(0.74, 0.65)
 	for i in 24:
 		_mouse(MOUSE_BUTTON_WHEEL_DOWN, wheel)
 	_check(is_equal_approx(world.camera.target_zoom, 0.15), "camera reaches 15 percent")

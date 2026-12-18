@@ -9,6 +9,7 @@ const Resources = preload("res://combat_resources.gd")
 const Store = preload("res://save_store.gd")
 const Codec = preload("res://save_codec.gd")
 const SAVE_KIND := "surface-blockout-01"
+const HUD_INSET := 8.0
 const REGION_NAMES := {
 	"north": "الشمال", "west": "الغرب الساحلي", "central": "السهول الوسطى",
 	"east": "الشرق الجبلي", "south": "الجنوب"
@@ -42,8 +43,10 @@ var _label: Label
 var _map: Control
 var _map_button: Button
 var _developer_button: Button
-var _toolbar: HBoxContainer
+var _toolbar: HFlowContainer
+var _hud_root: Control
 var _hud: PanelContainer
+var _hud_scroll: ScrollContainer
 var _backdrop: Node2D
 var _next_overlay_refresh_ms := 0
 
@@ -98,12 +101,6 @@ func _input(event: InputEvent) -> void:
 		elif _map.visible and action in [&"back", &"dismiss"]:
 			_show_map(false)
 		return
-	if event is InputEventMouseButton and event.pressed and not _map.visible:
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var steps := maxf(event.factor, 1.0)
-			camera.adjust_zoom(steps if event.button_index == MOUSE_BUTTON_WHEEL_UP else -steps)
-			get_viewport().set_input_as_handled()
-		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	_pad.use_keyboard()
@@ -140,6 +137,14 @@ func _input(event: InputEvent) -> void:
 				_show_map(false)
 			else:
 				get_tree().quit()
+
+func _unhandled_input(event: InputEvent) -> void:
+	# GUI scrolling takes precedence over world zoom.
+	if event is InputEventMouseButton and event.pressed and not _map.visible:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var steps := maxf(event.factor, 1.0)
+			camera.adjust_zoom(steps if event.button_index == MOUSE_BUTTON_WHEEL_UP else -steps)
+			get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
@@ -211,6 +216,7 @@ func set_developer_mode(enabled: bool) -> void:
 	_map.developer_mode = enabled
 	_map.set_status("")
 	_developer_button.text = "إنهاء التطوير" if enabled else "وضع التطوير"
+	_fit_hud_height()
 
 func request_landing(point: Vector2) -> bool:
 	if not developer_mode:
@@ -320,10 +326,16 @@ func _gate_status() -> String:
 
 func _setup_ui() -> void:
 	var layer := CanvasLayer.new()
+	layer.follow_viewport_enabled = false
 	add_child(layer)
+	_hud_root = Control.new()
+	_hud_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_hud_root)
+	_hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hud = PanelContainer.new()
-	_hud.position = Vector2(9, 7)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	var background := StyleBoxFlat.new()
 	background.bg_color = Color(0.08, 0.13, 0.11, 0.86)
 	background.content_margin_left = 9
@@ -331,19 +343,26 @@ func _setup_ui() -> void:
 	background.content_margin_top = 5
 	background.content_margin_bottom = 6
 	_hud.add_theme_stylebox_override("panel", background)
-	layer.add_child(_hud)
+	_hud_root.add_child(_hud)
+	_hud_scroll = ScrollContainer.new()
+	_hud_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hud_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_hud_scroll.mouse_force_pass_scroll_events = false
+	_hud.add_child(_hud_scroll)
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 13)
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# Godot mirrors alignment in the RTL container, so this is its leading edge.
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_label.text_direction = Control.TEXT_DIRECTION_AUTO
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(_label)
-	_toolbar = HBoxContainer.new()
-	layer.add_child(_toolbar)
-	_toolbar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_toolbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_toolbar.offset_top = 8
-	_toolbar.offset_right = -8
+	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hud_scroll.add_child(_label)
+	_label.minimum_size_changed.connect(_fit_hud_height)
+	_toolbar = HFlowContainer.new()
+	_toolbar.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	_toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(_toolbar)
 	_map_button = Button.new()
 	_map_button.text = "الخريطة  M"
 	_map_button.focus_mode = Control.FOCUS_NONE
@@ -355,6 +374,7 @@ func _setup_ui() -> void:
 	_developer_button.focus_mode = Control.FOCUS_NONE
 	_developer_button.pressed.connect(func() -> void: set_developer_mode(not developer_mode))
 	_toolbar.add_child(_developer_button)
+	_toolbar.move_child(_developer_button, 0)
 	_map = Atlas.new()
 	_map.plan = stream.plan
 	_map.player = player
@@ -362,21 +382,36 @@ func _setup_ui() -> void:
 	_map.destination_requested.connect(request_landing)
 	_map.hide()
 	layer.add_child(_map)
-	get_viewport().size_changed.connect(_layout_hud)
+	_hud_root.resized.connect(_layout_hud)
+	_toolbar.resized.connect(_fit_hud_height)
 	_layout_hud()
 
 func _layout_hud() -> void:
-	var width := get_viewport_rect().size.x
-	# The camera follows Carlos at the viewport centre. Reserve that area
-	# even when the RTL diagnostics occupy several lines.
-	_label.custom_minimum_size.x = clampf(width * 0.43, 160.0, 325.0)
-	_hud.reset_size()
+	var width := _hud_root.size.x
+	var available := maxf(1.0, width - HUD_INSET * 2.0)
+	_toolbar.position = Vector2.ONE * HUD_INSET
+	_toolbar.size = Vector2(available, 0.0)
+	_hud.size.x = minf(available, clampf(width * 0.46, 190.0, 325.0))
+	_fit_hud_height()
+
+func _fit_hud_height() -> void:
+	if not is_instance_valid(_developer_button):
+		return
+	var toolbar_width := _map_button.get_minimum_size().x + _developer_button.get_minimum_size().x \
+		+ _toolbar.get_theme_constant("h_separation")
+	var narrow := _hud.size.x + toolbar_width + HUD_INSET * 3.0 > _hud_root.size.x
+	var top := HUD_INSET
+	if narrow:
+		top += _toolbar.get_combined_minimum_size().y + HUD_INSET
+	_hud.position = Vector2(HUD_INSET, top)
+	var available_height := maxf(0.0, _hud_root.size.y - top - HUD_INSET)
+	var content_height := _label.get_combined_minimum_size().y + _hud.get_theme_stylebox("panel").get_minimum_size().y
+	_hud.size.y = minf(available_height, content_height)
 
 func _show_map(open: bool) -> void:
 	_pad.suspend()
 	_map.visible = open
-	_toolbar.visible = not open
-	_hud.visible = not open
+	_hud_root.visible = not open
 	if open:
 		_map.developer_mode = developer_mode
 		_map.gate_open = stream.plan.opens_gate(towers)
@@ -414,4 +449,4 @@ func _refresh_ui() -> void:
 		text += "\n%s\nF4 تصفير المسافة" % _gate_status()
 	if _label.text != text:
 		_label.text = text
-		_hud.reset_size()
+		_fit_hud_height()
