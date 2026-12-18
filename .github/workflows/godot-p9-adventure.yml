@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid]
   workflow_dispatch:
 
 permissions:
@@ -74,20 +74,20 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'West bake changed checked-in terrain or placements' }
           }
           Invoke-Gate import godot_game @('--editor','--import') ''
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-blockout-01', 'feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a')) {
+          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-blockout-01', 'feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid')) {
             python tools/carlos-lab/build_surface_plan.py --check
             if ($LASTEXITCODE -ne 0) { throw 'Surface plan needs regeneration' }
             $env:CARLOS_BLOCKOUT_TEST = '1'
             Invoke-Gate surface-blockout godot_game @('--fixed-fps','60','--quit-after','42000','--script','res://world_blockout/verify_surface.gd') '^CARLOS_P9_SURFACE PASS'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a')) {
+          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid')) {
             Invoke-Gate surface-survey godot_game @('--fixed-fps','60','--quit-after','14000','--script','res://world_blockout/verify_survey.gd') '^CARLOS_P9_SURVEY PASS'
             Invoke-Gate original-regions godot_game @('--fixed-fps','60','--quit-after','2000','--script','res://world/verify_regions.gd') '^Region geometry: .* 0 failures\.$'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a')) {
+          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid')) {
             Invoke-Gate surface-hud godot_game @('--fixed-fps','60','--quit-after','3000','--script','res://world_blockout/verify_surface_hud.gd') '^CARLOS_SURFACE_HUD PASS'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a')) {
+          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid')) {
             $staged = Join-Path $env:RUNNER_TEMP 'carlos-authoring-fixture'
             New-Item -ItemType Directory -Path $staged | Out-Null
             Copy-Item -LiteralPath godot_game -Destination $staged -Recurse
@@ -98,6 +98,9 @@ jobs:
               Invoke-Gate world-art-lab $fixtureProject @('--fixed-fps','60','--quit-after','3000','--script','res://world_authoring/art_lab/verify.gd') '^CARLOS_P9_ART_LAB PASS'
               # The art verifier writes the same two disposable authoring paths.
               Remove-Item -LiteralPath (Join-Path $fixtureProject 'world_blockout/authoring/chunks/chunk_17_18.tscn'), (Join-Path $fixtureProject 'world_blockout/authoring/chunks/chunk_18_18.tscn')
+            }
+            if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-world-assets-01b-hybrid') {
+              Invoke-Gate hybrid-terrain $fixtureProject @('--fixed-fps','60','--quit-after','3000','--script','res://world_authoring/hybrid_lab/verify.gd') '^CARLOS_P9_HYBRID PASS'
             }
             Invoke-Gate surface-authoring $fixtureProject @('--fixed-fps','60','--quit-after','9000','--script','res://world_blockout/verify_authoring.gd') '^CARLOS_P9_AUTHORING PASS'
           }
