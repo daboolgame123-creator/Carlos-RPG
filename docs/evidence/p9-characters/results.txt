@@ -1,0 +1,21 @@
+Godot 4.7.2 / Windows / 2026-12-18
+Initial image_gen references (SHA256)
+a B3C0AE8AE0629853D9E28E7C03CF97336025BF62FFB64D60200312992C5F9454
+b 5082A682A1E5DDE9C7B63BAADE79ED7D79F109B7FE6BF4F3D7969AA7D73D0FF0
+c CDB4FDAAE824DA564051EF6F81A0E991E013617B234F41AD5684D8E064E4F0F2
+Final PNGs (SHA256, identical before and after rebuild)
+a 2AE5CC86E227B2C41AC5B7D7E1C047E020EE700F7646EBD1F47EBBB8C410E5CA
+b 1ADCD6CC27F9D159A6E7C025855F61E3610CA5E08B33977ECF87D15C350BFF6C
+c 16C76F6FCA3464900617246E9714C0903F5FA1A64DB18B700E56E82948799DDC
+Headless runs / exit 0 each / common local diagnostic: Failed to read the root certificate store.
+A palette 16 bounds [P: (1, 0), S: (15, 32)]
+B palette 28 bounds [P: (2, 0), S: (27, 64)]
+C palette 29 bounds [P: (2, 0), S: (26, 64)]
+P9_CHARACTERS {"checks":126,"errors":[]}
+P9_HOUSES {"checks":130,"errors":[]}
+CARLOS_COMBAT PASS: 8 clear spawns, four behaviors, tells, village leash, aimed melee, axe timing, chest arrows, walls, one-winner loot and unload persistence
+CARLOS_DODGE_RATE {"distance":67.999755859375,"hidden_gap_after_motion":0.08,"rate":1}
+CARLOS_DODGE_RATE {"distance":67.999755859375,"hidden_gap_after_motion":0.08,"rate":2}
+CARLOS_DODGE_RATE {"distance":67.999755859375,"hidden_gap_after_motion":0.08,"rate":4}
+CARLOS_PLAYER_DODGE {"checks":91,"errors":[],"godot":"4.7.2-stable (official)","method":"real mouse/key event, ordinary physics, save store, physical sweep comparison"}
+Windowed / ANGLE fallback / Intel HD Graphics 4000
