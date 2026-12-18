@@ -73,7 +73,12 @@ func run() -> void:
 	var forgery: Dictionary=save.duplicate(true)
 	forgery.extensions.hero_kit.intellect=5
 	check(not g._snapshot.validate(forgery).ok,"invalid expenditure rejected")
-	check(g.respec_attributes() and g.progression.attribute_points()==2 and g.combat.resources.capacity==Vector2(100,100),"paid respec restores points and clamps capacity")
+	var before_reset: int = g.trade.player[&"copper"]
+	check(not g.respec_attributes() and g.trade.player[&"copper"] == before_reset
+		and g.progression.attribute_points() == 0, "smith visit no longer spends money or resets ranks")
+	g.player.position = Journey.POINTS.oak.position
+	check(g.respec_attributes() and g.progression.attribute_points()==2 and g.combat.resources.capacity==Vector2(100,100),
+		"paid respec at flame restores points and clamps capacity")
 	check(g.trade.player[&"copper"]==price_start-14 and g.world_audit().valid,"upgrade and respec transfer, not mint/burn")
 	check(g._snapshot.validate(starting).ok,"fresh save remains readable")
 	g.queue_free()
