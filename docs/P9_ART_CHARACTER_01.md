@@ -1,6 +1,6 @@
 # P9-ART-CHARACTER-01 — اختيار مظهر المغامر
 
-18 ديسمبر 2026 · **بانتظار اختيار المالك** · `feature/godot-p9-art-character-01`
+18 ديسمبر 2026 · **اعتمد المالك النموذج C** عند `81c0bcf8a91f9f14c949864ae6240de226f5c8c0`، وأبقى A وB. انتقل العمل إلى [نموذج الحركة](P9_ART_CHARACTER_02.md) · `feature/godot-p9-art-character-01`
 
 أُغلقت [مراجعة المنازل](P9_ART_HOUSE_01.md) فنيًا بقرار المالك عند [82150946](https://github.com/daboolgame123-creator/Carlos-RPG/commit/8215094699d1fe398f5c6f00bfdec92aa3cb09ea) بعد [CI 50166474526](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/50166474526). المنزل C مرجع العمارة الأساسي مع الاحتفاظ بـA وB. الأبراج مؤجلة. اختيار المنزل مستقل عن اختيار الشخصية.
 
@@ -71,4 +71,4 @@ godot --path godot_game --windowed --resolution 1280x720 --script ../tools/carlo
 
 كشف التشغيل الأول عن تسريب كاميرا وساعة عند استبدال سكربت مشهد موروث. أزيل باستخدام مشهد المنازل كعقدة مستقلة، واختفى من التشغيل الأخير. لم تظهر التسميات حتى حُددت مساحة الدليل. افترض الاختبار الأول نعلًا واحدًا في الصف الأخير لجميع النماذج. صُحح ليفحص نعلين في A ونعلًا في B وC مع فحص النعلين في الصف السابق. يستمر خطأ قراءة مخزن الشهادات في التشغيل المحلي المعزول. لم يمنع إكمال الفحوص.
 
-[مسار Windows للفرع](https://github.com/daboolgame123-creator/Carlos-RPG/actions/workflows/godot-p9-adventure.yml?query=branch%3Afeature%2Fgodot-p9-art-character-01) يحفظ SHA في commit.txt وسجلات الفحوص في أثر التشغيل. قرار اتجاه الشخصيات للمالك. لم تُستبدل الشخصية الحالية أو تتغير الحركة أو التصادم أو القتال ولم يحدث دمج.
+[مسار Windows للفرع](https://github.com/daboolgame123-creator/Carlos-RPG/actions/workflows/godot-p9-adventure.yml?query=branch%3Afeature%2Fgodot-p9-art-character-01) يحفظ SHA في commit.txt وسجلات الفحوص في أثر التشغيل. اعتمد المالك C مع الاحتفاظ بـA وB. لم تُستبدل الشخصية الحالية أو تتغير الحركة أو التصادم أو القتال ولم يحدث دمج.
