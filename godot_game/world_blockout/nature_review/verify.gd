@@ -75,6 +75,10 @@ func _run() -> void:
 		await create_timer(0.12).timeout
 		check(water.profile==quality,"native water quality "+str(quality))
 	check(water.material_water.get_shader_parameter("flow_time")>first,"native water phase advances")
+	world.clock.hours = 6.25
+	check(world.current_light() != world.clock.daylight(),"original dawn mist modulates light")
+	world.clock.hours = 11.0
+	check(world.current_light() == world.clock.daylight(),"clear daytime uses world clock")
 	if visual:
 		await capture(middle,"day")
 		world.clock.hours = 22.0
