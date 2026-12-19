@@ -9,10 +9,12 @@ uniform sampler2D legacy_river : filter_nearest, repeat_disable;
 uniform float flow_time = 0.0;
 uniform int quality = 2;
 uniform bool river = true;
+uniform bool authored_reflections = false;
 uniform bool legacy_edges = false;
 uniform bool overlay_only = false;
 uniform float lantern = 0.0;
 uniform float dusk = 0.0;
+uniform float point_scale = 1.0;
 uniform vec2 ripple_origin = vec2(0.0);
 varying vec4 tint;
 
@@ -55,7 +57,7 @@ vec4 water(vec4 field, vec2 point, vec2 uv, vec2 texel) {
 		if (quality > 0) {
 			crest += advect((point + vec2(73.0, 29.0)) / vec2(222.0, 164.0),
 				drift / vec2(222.0, 164.0), t * 0.25 + 0.19, true) * 0.64;
-			if (legacy_edges) {
+			if (legacy_edges || authored_reflections) {
 				vec2 ripple = vec2(sin(point.y * 0.34 - t * 4.4) * 1.4, 0.0);
 				mirror = texture(reflections, uv + ripple * texel);
 				if (quality > 1) {
@@ -91,7 +93,7 @@ void fragment() {
 	vec4 field = texture(flow_map, UV);
 	vec2 point = floor(UV / TEXTURE_PIXEL_SIZE);
 	if (field.a > 0.005) {
-		vec4 surface = water(field, point, UV, TEXTURE_PIXEL_SIZE);
+		vec4 surface = water(field, point * point_scale, UV, TEXTURE_PIXEL_SIZE);
 		float alpha = surface.a + bed.a * (1.0 - surface.a);
 		bed.rgb = (surface.rgb * surface.a + bed.rgb * bed.a * (1.0 - surface.a)) / max(alpha, 0.001);
 		bed.a = alpha;
@@ -115,3 +117,4 @@ void fragment() {
 	}
 	COLOR = tint * bed;
 }
+

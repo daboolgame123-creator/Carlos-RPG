@@ -1,0 +1,95 @@
+{
+  "adapter": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+  "rows": [
+    {
+      "fps": 60.0858827550846,
+      "mean_ms": 16.6428444444444,
+      "nearby_assets": 23,
+      "p95_ms": 18.559,
+      "peak_engine_bytes": 49843342,
+      "quality": 0,
+      "world_units_traveled": 93.232421875,
+      "x": 27990.0
+    },
+    {
+      "fps": 56.6121051777431,
+      "mean_ms": 17.6640666666667,
+      "nearby_assets": 72,
+      "p95_ms": 20.22,
+      "peak_engine_bytes": 49851118,
+      "quality": 0,
+      "world_units_traveled": 92.98828125,
+      "x": 28580.0
+    },
+    {
+      "fps": 57.3141080587457,
+      "mean_ms": 17.4477111111111,
+      "nearby_assets": 72,
+      "p95_ms": 19.677,
+      "peak_engine_bytes": 49973906,
+      "quality": 0,
+      "world_units_traveled": 93.33984375,
+      "x": 29020.0
+    },
+    {
+      "fps": 60.0595390230182,
+      "mean_ms": 16.6501444444444,
+      "nearby_assets": 23,
+      "p95_ms": 17.654,
+      "peak_engine_bytes": 49856378,
+      "quality": 1,
+      "world_units_traveled": 93.60546875,
+      "x": 27990.0
+    },
+    {
+      "fps": 57.0374736201685,
+      "mean_ms": 17.5323333333333,
+      "nearby_assets": 72,
+      "p95_ms": 20.721,
+      "peak_engine_bytes": 49857342,
+      "quality": 1,
+      "world_units_traveled": 93.73046875,
+      "x": 28580.0
+    },
+    {
+      "fps": 56.7866695186194,
+      "mean_ms": 17.6097666666667,
+      "nearby_assets": 72,
+      "p95_ms": 19.755,
+      "peak_engine_bytes": 49976810,
+      "quality": 1,
+      "world_units_traveled": 93.404296875,
+      "x": 29020.0
+    },
+    {
+      "fps": 50.8752521857987,
+      "mean_ms": 19.6559222222222,
+      "nearby_assets": 23,
+      "p95_ms": 26.629,
+      "peak_engine_bytes": 49859246,
+      "quality": 2,
+      "world_units_traveled": 93.447265625,
+      "x": 27990.0
+    },
+    {
+      "fps": 39.1611337061183,
+      "mean_ms": 25.5355222222222,
+      "nearby_assets": 72,
+      "p95_ms": 32.948,
+      "peak_engine_bytes": 49860162,
+      "quality": 2,
+      "world_units_traveled": 92.265625,
+      "x": 28580.0
+    },
+    {
+      "fps": 52.9265438378801,
+      "mean_ms": 18.8941111111111,
+      "nearby_assets": 71,
+      "p95_ms": 23.8,
+      "peak_engine_bytes": 49979630,
+      "quality": 2,
+      "world_units_traveled": 92.630859375,
+      "x": 29020.0
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+[ext_resource type="Texture2D" path="res://assets/p9_nature/bridges/footbridge_base.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/p9_nature/bridges/footbridge_top.png" id="2"]
+[node name="footbridge" type="Node2D" groups=["surface_decoration", "p9_nature"]]
+texture_filter = 1
+y_sort_enabled = true
+[node name="Base" type="Sprite2D" parent="."]
+centered = false
+offset = Vector2(-64, -48)
+texture = ExtResource("1")
+z_index = -1
+[node name="FrontRail" type="Sprite2D" parent="."]
+centered = false
+offset = Vector2(-64, -63)
+texture = ExtResource("2")
+position = Vector2(0, 15)

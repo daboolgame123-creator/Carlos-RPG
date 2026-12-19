@@ -1,0 +1,1107 @@
+[
+  {
+    "pack": "03A",
+    "footprint": [
+      18,
+      10
+    ],
+    "name": "oak_mature",
+    "pivot": [
+      64,
+      113
+    ],
+    "size": [
+      128,
+      120
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/oak_mature.png",
+    "pxo": "assets/p9_nature/trees/oak_mature.pxo",
+    "pxo_sha256": "b47f8a2e236bdfd49fe34074ea42ac997828bd119c43a749a1d5d470feb8900a",
+    "png_sha256": "c74f129c66892bae194d8d9b7abd88e5a51805fd2861db7820efeef683f974b7",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/oak_mature.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      8,
+      7
+    ],
+    "name": "oak_sapling",
+    "pivot": [
+      32,
+      76
+    ],
+    "size": [
+      62,
+      83
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/oak_sapling.png",
+    "pxo": "assets/p9_nature/trees/oak_sapling.pxo",
+    "pxo_sha256": "7fa47681789eeed329aba5a5d849e67beba5046849f3bd678e47b7d2cadbded6",
+    "png_sha256": "fdd16782fbc9aee610f158cbaa5f9f818be5e4fa8687633b0b027d4bea4754dc",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/oak_sapling.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      23,
+      12
+    ],
+    "name": "oak_spreading",
+    "pivot": [
+      72,
+      107
+    ],
+    "size": [
+      146,
+      114
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/oak_spreading.png",
+    "pxo": "assets/p9_nature/trees/oak_spreading.pxo",
+    "pxo_sha256": "bcdb81ce78e5c06b2be86f082f8158acea2008e271fa99fb502d081045dd8628",
+    "png_sha256": "e9947929edd86e2789951425ebb59ff9261feb955d080b13f43d5088545c4dba",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/oak_spreading.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      22,
+      12
+    ],
+    "name": "oak_hollow",
+    "pivot": [
+      51,
+      125
+    ],
+    "size": [
+      108,
+      132
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/oak_hollow.png",
+    "pxo": "assets/p9_nature/trees/oak_hollow.pxo",
+    "pxo_sha256": "3e46211221b363fbf91e3469238f12f4d0b0133704d7ffd8d7b02f3e03db7d4d",
+    "png_sha256": "b0c8e5c18fefb24f62cd4e4076da49b102915b489f39ca896397db6e3a2679d8",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/oak_hollow.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      10,
+      7
+    ],
+    "name": "birch",
+    "pivot": [
+      35,
+      119
+    ],
+    "size": [
+      77,
+      126
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/birch.png",
+    "pxo": "assets/p9_nature/trees/birch.pxo",
+    "pxo_sha256": "63d7e5bfb0edd55ba4fe38cdf008793fbd22f7d7cc7228166c5008602b989aaa",
+    "png_sha256": "da8ccd4dc5a377e3af4bc86c8271a50524128635feb9c83454e96474dd4dd366",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/birch.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      19,
+      10
+    ],
+    "name": "willow",
+    "pivot": [
+      62,
+      109
+    ],
+    "size": [
+      136,
+      117
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/willow.png",
+    "pxo": "assets/p9_nature/trees/willow.pxo",
+    "pxo_sha256": "4d59a4978f62939051effcc67375102b42827c13d9f2e6c9e1515c9cee34e51b",
+    "png_sha256": "9dc1f229d1f387c8bf4c04115176750909cecdf69e08e56cc0aba7c4b8e5e1c2",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/willow.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      10,
+      8
+    ],
+    "name": "wild_pear",
+    "pivot": [
+      37,
+      79
+    ],
+    "size": [
+      76,
+      86
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/trees/wild_pear.png",
+    "pxo": "assets/p9_nature/trees/wild_pear.pxo",
+    "pxo_sha256": "f064766e1f595ed813ced728704baf5ac750e354add996055b20854b5096434c",
+    "png_sha256": "cf42f7809d50a2b94d856f1844e55f818fcefbdca5f0c8f64771d06f3d754bc2",
+    "category": "trees",
+    "scene": "world_blockout/authoring/library/nature/trees/wild_pear.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "hawthorn",
+    "pivot": [
+      27,
+      32
+    ],
+    "size": [
+      55,
+      37
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/shrubs/hawthorn.png",
+    "pxo": "assets/p9_nature/shrubs/hawthorn.pxo",
+    "pxo_sha256": "a46160aff9d526857010949f805b80014dfed421d05226fbbe852846ab38f0ff",
+    "png_sha256": "f0b3dfca520465ba0fa04637dafac2f0c5837e70b1b74ea90b43d4165b67ebc9",
+    "category": "shrubs",
+    "scene": "world_blockout/authoring/library/nature/shrubs/hawthorn.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "blackthorn",
+    "pivot": [
+      31,
+      36
+    ],
+    "size": [
+      64,
+      42
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/shrubs/blackthorn.png",
+    "pxo": "assets/p9_nature/shrubs/blackthorn.pxo",
+    "pxo_sha256": "00b7bd859fb0011bc395a4b10d8ff4458f1d880475255adc810d8b665f4f0f8c",
+    "png_sha256": "a9d3c3c58b684726a76ed31447ead9112c5f35655050b25b540f56d7419bfae2",
+    "category": "shrubs",
+    "scene": "world_blockout/authoring/library/nature/shrubs/blackthorn.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "dog_rose",
+    "pivot": [
+      27,
+      30
+    ],
+    "size": [
+      57,
+      36
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/shrubs/dog_rose.png",
+    "pxo": "assets/p9_nature/shrubs/dog_rose.pxo",
+    "pxo_sha256": "dde666c6c09a27c95bc46c3d27ac491e47df9aa675275225ec7f672cf1e45631",
+    "png_sha256": "0e80a3ce8b3783786bde7fde23923d00fd46b6bda96cda24b70706e091aad527",
+    "category": "shrubs",
+    "scene": "world_blockout/authoring/library/nature/shrubs/dog_rose.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "juniper",
+    "pivot": [
+      28,
+      40
+    ],
+    "size": [
+      58,
+      46
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/shrubs/juniper.png",
+    "pxo": "assets/p9_nature/shrubs/juniper.pxo",
+    "pxo_sha256": "c3c6b4bdf48a7cc0e514d8d96cb23dfcab1d2786ebde3e4c8e9b79cfc539e96d",
+    "png_sha256": "eec88d8bb1d30e999cb3be33d671f71fb22b452f42455dc9fea001eea39947bf",
+    "category": "shrubs",
+    "scene": "world_blockout/authoring/library/nature/shrubs/juniper.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "broom",
+    "pivot": [
+      22,
+      40
+    ],
+    "size": [
+      48,
+      46
+    ],
+    "wind": true,
+    "png": "assets/p9_nature/shrubs/broom.png",
+    "pxo": "assets/p9_nature/shrubs/broom.pxo",
+    "pxo_sha256": "c6122bb2619d5c5bc734044c91c4f526626f85a1c3875141f2a79911ab744606",
+    "png_sha256": "e4877e5c3f1e54de3e9c8fb3e4bd8b72c0ecb754af781d40ed55eba1da3d1d89",
+    "category": "shrubs",
+    "scene": "world_blockout/authoring/library/nature/shrubs/broom.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      28,
+      14
+    ],
+    "name": "moss_boulder",
+    "pivot": [
+      26,
+      29
+    ],
+    "size": [
+      51,
+      37
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/rocks/moss_boulder.png",
+    "pxo": "assets/p9_nature/rocks/moss_boulder.pxo",
+    "pxo_sha256": "d3a6f91d741fa50f41926f6e6c15afc6b59642199e92b3a675493975a7634755",
+    "png_sha256": "a25dab17ca116a1f1741e446747ee86a06feda6d5206e508c9ea3fc53d3a68b1",
+    "category": "rocks",
+    "scene": "world_blockout/authoring/library/nature/rocks/moss_boulder.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      41,
+      17
+    ],
+    "name": "split_boulder",
+    "pivot": [
+      34,
+      35
+    ],
+    "size": [
+      67,
+      43
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/rocks/split_boulder.png",
+    "pxo": "assets/p9_nature/rocks/split_boulder.pxo",
+    "pxo_sha256": "578449f0758b0209a20f68615fd13f597ad5a96ef597fb8a83396dc6070a3565",
+    "png_sha256": "d0aa2eae9d4a932e1a4d474a2eff561e3b5481ca34e5123df858524bc96978c6",
+    "category": "rocks",
+    "scene": "world_blockout/authoring/library/nature/rocks/split_boulder.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "flat_slate",
+    "pivot": [
+      27,
+      22
+    ],
+    "size": [
+      56,
+      28
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/rocks/flat_slate.png",
+    "pxo": "assets/p9_nature/rocks/flat_slate.pxo",
+    "pxo_sha256": "805b4a93aabd41fa1f774d3bf3f0fa4921344918f146a07cf748825bf452a819",
+    "png_sha256": "48bb84f74ca3d2e9d66a534c16d30f0da743171242420db30f4e06e78d228800",
+    "category": "rocks",
+    "scene": "world_blockout/authoring/library/nature/rocks/flat_slate.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      30,
+      15
+    ],
+    "name": "pale_ledge",
+    "pivot": [
+      25,
+      34
+    ],
+    "size": [
+      53,
+      42
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/rocks/pale_ledge.png",
+    "pxo": "assets/p9_nature/rocks/pale_ledge.pxo",
+    "pxo_sha256": "6912f6399ab9118fa95f1307198fdc19af0bc1a00f185303c0b32565efc87b3b",
+    "png_sha256": "adb4232922b3987083fd175b61614170f5e042853f40f81212aecffefc70169b",
+    "category": "rocks",
+    "scene": "world_blockout/authoring/library/nature/rocks/pale_ledge.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "river_stones",
+    "pivot": [
+      21,
+      22
+    ],
+    "size": [
+      43,
+      28
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/rocks/river_stones.png",
+    "pxo": "assets/p9_nature/rocks/river_stones.pxo",
+    "pxo_sha256": "658afd3b974ee0a963120fc25757aae1557f760544e71081e500020184971f5a",
+    "png_sha256": "728cecab8559ea8c2ce98377406da22185a8cd98e9f9667202aff6f09e09d8af",
+    "category": "rocks",
+    "scene": "world_blockout/authoring/library/nature/rocks/river_stones.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      51,
+      13
+    ],
+    "name": "hollow_log",
+    "pivot": [
+      37,
+      30
+    ],
+    "size": [
+      75,
+      38
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/wood/hollow_log.png",
+    "pxo": "assets/p9_nature/wood/hollow_log.pxo",
+    "pxo_sha256": "2004428df9d9cb3d3e6908b19d1c51469ae37cbef8e77cbc1f8de7d2d4cc7558",
+    "png_sha256": "d064c6925fedd69b89bb724eb10b7a27f4e5ee91958f1aa7f61e1444db4853bb",
+    "category": "wood",
+    "scene": "world_blockout/authoring/library/nature/wood/hollow_log.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      0,
+      0
+    ],
+    "name": "broken_limb",
+    "pivot": [
+      34,
+      27
+    ],
+    "size": [
+      69,
+      34
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/wood/broken_limb.png",
+    "pxo": "assets/p9_nature/wood/broken_limb.pxo",
+    "pxo_sha256": "b288db2b05230d78ab0ee4d9ef6814a68a173b89246077fd265e49fa7c88f2cd",
+    "png_sha256": "85bed297f22f8d9e588d5cd90734072e4950788f09c3cc2ebb4ea20ea3a07d46",
+    "category": "wood",
+    "scene": "world_blockout/authoring/library/nature/wood/broken_limb.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      22,
+      13
+    ],
+    "name": "oak_stump",
+    "pivot": [
+      20,
+      32
+    ],
+    "size": [
+      41,
+      40
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/wood/oak_stump.png",
+    "pxo": "assets/p9_nature/wood/oak_stump.pxo",
+    "pxo_sha256": "5e88d0c368e12e3659a532cb94a72642eee583a2d0a24acb03f66e5ec54765c0",
+    "png_sha256": "edd1522ba04ad79e02f104ccf2d4f997245901a3ca9da5c0fe578fc595110f25",
+    "category": "wood",
+    "scene": "world_blockout/authoring/library/nature/wood/oak_stump.tscn"
+  },
+  {
+    "pack": "03A",
+    "footprint": [
+      53,
+      13
+    ],
+    "name": "forked_deadfall",
+    "pivot": [
+      42,
+      38
+    ],
+    "size": [
+      84,
+      48
+    ],
+    "wind": false,
+    "png": "assets/p9_nature/wood/forked_deadfall.png",
+    "pxo": "assets/p9_nature/wood/forked_deadfall.pxo",
+    "pxo_sha256": "7cb3f06e6007882a372288e2f2ded65ac50541f9c436c8d7cda5fe2fd9830278",
+    "png_sha256": "4c4e65265456e7ff6698c80a73ac8a41e7da855e3cd70a83fdd83e5968303452",
+    "category": "wood",
+    "scene": "world_blockout/authoring/library/nature/wood/forked_deadfall.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "meadow_fescue",
+    "pivot": [
+      25,
+      35
+    ],
+    "size": [
+      50,
+      40
+    ],
+    "png": "assets/p9_nature/grassland/meadow_fescue.png",
+    "pxo": "assets/p9_nature/grassland/meadow_fescue.pxo",
+    "pxo_sha256": "86e3b90e2ef6c4ccc4ca30090a4d10ea7cde97b36753c88a5679f9eb165cfaba",
+    "png_sha256": "d2a3352d77be85c49f7d9cf489a930e1bf22c952988a6c688558c2de024160c7",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/meadow_fescue.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "creeping_bent",
+    "pivot": [
+      25,
+      35
+    ],
+    "size": [
+      50,
+      40
+    ],
+    "png": "assets/p9_nature/grassland/creeping_bent.png",
+    "pxo": "assets/p9_nature/grassland/creeping_bent.pxo",
+    "pxo_sha256": "162529c5e158073a69d1361e208e5d7cb8d5c542a91d188212114a8191cf0354",
+    "png_sha256": "36e6b64f2ebef623b40da34bd8a9ce7f3225928507d06d161c11c6e432b557ea",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/creeping_bent.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "sheep_fescue",
+    "pivot": [
+      25,
+      35
+    ],
+    "size": [
+      50,
+      40
+    ],
+    "png": "assets/p9_nature/grassland/sheep_fescue.png",
+    "pxo": "assets/p9_nature/grassland/sheep_fescue.pxo",
+    "pxo_sha256": "e149a645a0e949727f437bca05ac9065f3a89073b6ec9e5d2f758ad6d76845c3",
+    "png_sha256": "51bd286650befcc71fa2f7e3169c510ff97947302d2d36b6e68543d61d4f7014",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/sheep_fescue.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "young_sedge",
+    "pivot": [
+      25,
+      35
+    ],
+    "size": [
+      50,
+      40
+    ],
+    "png": "assets/p9_nature/grassland/young_sedge.png",
+    "pxo": "assets/p9_nature/grassland/young_sedge.pxo",
+    "pxo_sha256": "8ea0879c6bfdbb906373652b6b83ce695d0ec53a2cc09a1e8d6e9a6f3e8c8aaf",
+    "png_sha256": "d85483348976c30fcb886ced386486b75c34b831567b754caf221194221b8ace",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/young_sedge.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "meadow_rye",
+    "pivot": [
+      25,
+      35
+    ],
+    "size": [
+      50,
+      40
+    ],
+    "png": "assets/p9_nature/grassland/meadow_rye.png",
+    "pxo": "assets/p9_nature/grassland/meadow_rye.pxo",
+    "pxo_sha256": "080e72d7b16f1acd57105a13e84f7eee1218799648ef36a54562c944c9a614e5",
+    "png_sha256": "40d01b2fc837cb669a7f52d24f64e3bd2efcad554bf3dc20d35034dcd8f42ef6",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/meadow_rye.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "dry_bunchgrass",
+    "pivot": [
+      25,
+      35
+    ],
+    "size": [
+      50,
+      40
+    ],
+    "png": "assets/p9_nature/grassland/dry_bunchgrass.png",
+    "pxo": "assets/p9_nature/grassland/dry_bunchgrass.pxo",
+    "pxo_sha256": "836b15b8839a9c74ab5c491110ff1ee706d09d7a62d9fc4078f76866b4b0a3f8",
+    "png_sha256": "31f4efe6563e07d0a67fa8e81c1b41f5b91ffaacc4136aab2f183d8804b6349f",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/dry_bunchgrass.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "reed_canary",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/reed_canary.png",
+    "pxo": "assets/p9_nature/grassland/reed_canary.pxo",
+    "pxo_sha256": "84c091483886757179e284285ab7d566c8d59057673eb6070a710a554a42502c",
+    "png_sha256": "6940693274cca985ef9c7c039a418491d7b77a00945e02e0056319df39b973b3",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/reed_canary.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "tall_fescue",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/tall_fescue.png",
+    "pxo": "assets/p9_nature/grassland/tall_fescue.pxo",
+    "pxo_sha256": "098d9ed158844b1400d3b28de24203292a58487ce233a36b72ab7feeaf008b86",
+    "png_sha256": "a01c32961c22ec2e28db1b57285437b47aa92c9a4d4c1c4a2df22a343683e6ee",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/tall_fescue.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "foxtail",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/foxtail.png",
+    "pxo": "assets/p9_nature/grassland/foxtail.pxo",
+    "pxo_sha256": "53c17d7adcc764f16208c5c0e371ccd73770e5b99155dcec6141bfbb451dd230",
+    "png_sha256": "7653005eab8de0f29e3f912c219fe9b1bb2d951ca879e7e45386337b5b2db7e2",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/foxtail.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "wild_barley",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/wild_barley.png",
+    "pxo": "assets/p9_nature/grassland/wild_barley.pxo",
+    "pxo_sha256": "a09c3639b6240c7d253125057d8b0c459a1c6619838ac5c8a158eff3edbbe207",
+    "png_sha256": "b45928f987d6982570bd7372ca94cfea7521cda93d10159882631b790a61c6c3",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/wild_barley.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "wiry_sedge",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/wiry_sedge.png",
+    "pxo": "assets/p9_nature/grassland/wiry_sedge.pxo",
+    "pxo_sha256": "00e4a5e85542d3db17e93c3cbe443cca04a832c491bd0c63fe4d1b37e4f88524",
+    "png_sha256": "7d1cc9c5b97d4e2daaaf42a7a1c920ef2c2f8b51ba481ace14f39844bb7eb3d6",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/wiry_sedge.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "silver_panicle",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/silver_panicle.png",
+    "pxo": "assets/p9_nature/grassland/silver_panicle.pxo",
+    "pxo_sha256": "3656802ce59aedd732060eb4067acfd6fa66ddc1bcdc005ecdcb7b2e185d6469",
+    "png_sha256": "4f318f1485ba9fc001cb102917d233502a4b196329f68f2de6753000726df026",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/silver_panicle.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "wild_daisy",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/wild_daisy.png",
+    "pxo": "assets/p9_nature/grassland/wild_daisy.pxo",
+    "pxo_sha256": "1593f24126477fa31e00352ad95917315f4d47fdac59c6ed657557cbff2c814d",
+    "png_sha256": "31fcfe81e483fbd09d3a786f3db027388a7c9fef6093c1d47e5fb93f321f0764",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/wild_daisy.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "red_clover",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/red_clover.png",
+    "pxo": "assets/p9_nature/grassland/red_clover.pxo",
+    "pxo_sha256": "5ac260554f21d2e35120fa9c2f0776e05c8ea101bdb0038fafde12f950653593",
+    "png_sha256": "2ea606624d445aaf19b38f75663f858533d0615f5c1288a2db96b7530492baee",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/red_clover.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "field_poppy",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/field_poppy.png",
+    "pxo": "assets/p9_nature/grassland/field_poppy.pxo",
+    "pxo_sha256": "03b37eaf0255a113e8df4fe295e3598c2e2d2834900d83b2fd98608a3ab269a1",
+    "png_sha256": "ca90237eb694f690e8998e51f3d7387ce7bd72f279215b57a2cbe8188ecdcaba",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/field_poppy.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "blue_chicory",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/blue_chicory.png",
+    "pxo": "assets/p9_nature/grassland/blue_chicory.pxo",
+    "pxo_sha256": "f6619f60bf2b716a9b8ee8a4714401851d84e211d7173e8cdf377cb556990e28",
+    "png_sha256": "16cf303439cf22cb4f081648a4cecf738588bf0fec0b4613a806379c5729b261",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/blue_chicory.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "plant",
+    "name": "yellow_bedstraw",
+    "pivot": [
+      31,
+      55
+    ],
+    "size": [
+      62,
+      60
+    ],
+    "png": "assets/p9_nature/grassland/yellow_bedstraw.png",
+    "pxo": "assets/p9_nature/grassland/yellow_bedstraw.pxo",
+    "pxo_sha256": "bb310ad8198a2e4f9ccecb229dc897daefef128bf2f86d48834fa95bc11fdc0a",
+    "png_sha256": "45f000f3390ce9962f3e9b97c1ef30691a08b4974d310c7a07f875d55c9b4ba3",
+    "category": "grassland",
+    "scene": "world_blockout/authoring/library/nature/grassland/yellow_bedstraw.tscn"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "terrain",
+    "name": "natural_meadow",
+    "pivot": [
+      128,
+      251
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/natural_meadow.png",
+    "pxo": "assets/p9_nature/terrain/natural_meadow.pxo",
+    "pxo_sha256": "1b72660ca0ffe7d8dfceb866a3495272973964f13f101b5b501cfbacc8f39672",
+    "png_sha256": "303202111a717574b38a6bc2c01db4b85c07e55c2d65368475fe96ef0bc9f474",
+    "category": "terrain"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "terrain",
+    "name": "dense_sward",
+    "pivot": [
+      128,
+      251
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/dense_sward.png",
+    "pxo": "assets/p9_nature/terrain/dense_sward.pxo",
+    "pxo_sha256": "ac43c3e525910337510d3e6fea189605c75e55595a96de99bcd741cc491b64e2",
+    "png_sha256": "abd455f4b294e623525b400f3fe3950a4025614f43bd198a639c090636a73a0c",
+    "category": "terrain"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "terrain",
+    "name": "forest_floor",
+    "pivot": [
+      128,
+      251
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/forest_floor.png",
+    "pxo": "assets/p9_nature/terrain/forest_floor.pxo",
+    "pxo_sha256": "0ecb3fdc00d9079f7682092587e23217dd9160ccfde0605fea60780328dd10f6",
+    "png_sha256": "010b781dde735c19b61936598da1c207b44e5b3a91a4269ad86357a3818a8d8b",
+    "category": "terrain"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "terrain",
+    "name": "dry_grassland",
+    "pivot": [
+      128,
+      251
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/dry_grassland.png",
+    "pxo": "assets/p9_nature/terrain/dry_grassland.pxo",
+    "pxo_sha256": "0c107525eb1e2885d472725abe97673a6a2db9fe069964702793d6e824f0ba17",
+    "png_sha256": "47378c7e46d6e72696333c9b24787d4fe688777329e04f9d550d5dd279d19081",
+    "category": "terrain"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "terrain",
+    "name": "used_dirt_road",
+    "pivot": [
+      128,
+      251
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/used_dirt_road.png",
+    "pxo": "assets/p9_nature/terrain/used_dirt_road.pxo",
+    "pxo_sha256": "6a59db6d75e4152a62d4d3fce7e5f207d58cceefde408f072b458f39893b51e5",
+    "png_sha256": "bf462c338ba61b4ba8b534728fd03cb92125c9cdb1741f222fe2df4e85296566",
+    "category": "terrain"
+  },
+  {
+    "pack": "03B",
+    "collision": false,
+    "kind": "terrain",
+    "name": "weathered_lane",
+    "pivot": [
+      128,
+      251
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/weathered_lane.png",
+    "pxo": "assets/p9_nature/terrain/weathered_lane.pxo",
+    "pxo_sha256": "c17981f6456d8578acbed18934ac4af31d10b879f6b2917c6035747beeaf68ff",
+    "png_sha256": "ffaf555a1d6c7f880a9422817aa0f8e24fd30139fafa7b9d87aea6965e4745aa",
+    "category": "terrain"
+  },
+  {
+    "pack": "03C",
+    "name": "reed",
+    "pivot": [
+      32,
+      57
+    ],
+    "size": [
+      64,
+      64
+    ],
+    "png": "assets/p9_nature/riparian/reed.png",
+    "pxo": "assets/p9_nature/riparian/reed.pxo",
+    "pxo_sha256": "964ed32579bcf2d484a7c1b866b2545fffb01fc2d66b7df49dd74729a55e5e0f",
+    "png_sha256": "10dc7140c3028f0b05da56f011c0a5de902e828c6fc254db9fe7622b7021818b",
+    "category": "riparian",
+    "scene": "world_blockout/authoring/library/nature/riparian/reed.tscn"
+  },
+  {
+    "pack": "03C",
+    "name": "papyrus",
+    "pivot": [
+      32,
+      57
+    ],
+    "size": [
+      64,
+      64
+    ],
+    "png": "assets/p9_nature/riparian/papyrus.png",
+    "pxo": "assets/p9_nature/riparian/papyrus.pxo",
+    "pxo_sha256": "8657f783e1f3e7cd8c5ed8af8e8d583556e9177b9637a941433965a0210ad8fb",
+    "png_sha256": "483cb97f73e296b1a4b33770e8547af3af72c9834cab207560c3553540ac6382",
+    "category": "riparian",
+    "scene": "world_blockout/authoring/library/nature/riparian/papyrus.tscn"
+  },
+  {
+    "pack": "03C",
+    "name": "lily_pads",
+    "pivot": [
+      32,
+      39
+    ],
+    "size": [
+      64,
+      64
+    ],
+    "png": "assets/p9_nature/riparian/lily_pads.png",
+    "pxo": "assets/p9_nature/riparian/lily_pads.pxo",
+    "pxo_sha256": "b0da1deb7eb0e97b40e0e7c5a12d7e4af30b7aa17484933790432adb485ad913",
+    "png_sha256": "91ba48c22ce60941deed38124275d05f0a0772035d27c6fe01d6564a6dd20e62",
+    "category": "riparian",
+    "scene": "world_blockout/authoring/library/nature/riparian/lily_pads.tscn"
+  },
+  {
+    "pack": "03C",
+    "name": "bank_sedge",
+    "pivot": [
+      32,
+      57
+    ],
+    "size": [
+      64,
+      64
+    ],
+    "png": "assets/p9_nature/riparian/bank_sedge.png",
+    "pxo": "assets/p9_nature/riparian/bank_sedge.pxo",
+    "pxo_sha256": "9453cc6d07db89dc05b90ed7be350b1e738437b3af8fa3e239abf0ded70840a9",
+    "png_sha256": "1e9b2709ceb54a8a4a78851668ae693e28b7796012c6c008ed14a48d6e0f4c98",
+    "category": "riparian",
+    "scene": "world_blockout/authoring/library/nature/riparian/bank_sedge.tscn"
+  },
+  {
+    "pack": "03C",
+    "name": "water_iris",
+    "pivot": [
+      32,
+      57
+    ],
+    "size": [
+      64,
+      64
+    ],
+    "png": "assets/p9_nature/riparian/water_iris.png",
+    "pxo": "assets/p9_nature/riparian/water_iris.pxo",
+    "pxo_sha256": "27693c9415e7cc405376008e2e0940a5598a6b5ae06b2c96053b2fc39e13a798",
+    "png_sha256": "349f843a7b8c5a03271cfe8dc367b626a6dd9d2225cbc811adaae79617f6df6a",
+    "category": "riparian",
+    "scene": "world_blockout/authoring/library/nature/riparian/water_iris.tscn"
+  },
+  {
+    "pack": "03C",
+    "name": "deep_water",
+    "pivot": null,
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/deep_water.png",
+    "pxo": "assets/p9_nature/terrain/deep_water.pxo",
+    "pxo_sha256": "f31471c04ccc59847f9a64f4c04b4383b5718a097f285bfc5554ec9c7560ae0f",
+    "png_sha256": "80c55fafa1f3b2c7160c921c32fd794bb3d7e1285ab02564cd0ebd30b7a81446",
+    "category": "terrain"
+  },
+  {
+    "pack": "03C",
+    "name": "shallow_water",
+    "pivot": null,
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/shallow_water.png",
+    "pxo": "assets/p9_nature/terrain/shallow_water.pxo",
+    "pxo_sha256": "97834beab27e933ef24393f8f6100f6d21b5244c554cb9f51dab752ba4b55d95",
+    "png_sha256": "d925ff5794d977c061c36542e84a2638dbe1f41492722bc385640208b1c004b8",
+    "category": "terrain"
+  },
+  {
+    "pack": "03C",
+    "name": "wet_bank",
+    "pivot": null,
+    "size": [
+      256,
+      256
+    ],
+    "png": "assets/p9_nature/terrain/wet_bank.png",
+    "pxo": "assets/p9_nature/terrain/wet_bank.pxo",
+    "pxo_sha256": "a62b6c1501fbe9db849e2dd7261b3203971c29814c7d7e5203fce715e97b28c9",
+    "png_sha256": "7f34a4e9eb5ac22f8aac4d86f756050ebcc83e571f1866d9696b016f62d54ae0",
+    "category": "terrain"
+  },
+  {
+    "pack": "03C",
+    "name": "mill_bridge",
+    "pivot": [
+      76,
+      48
+    ],
+    "size": [
+      152,
+      88
+    ],
+    "png": "assets/p9_nature/bridges/mill_bridge.png",
+    "pxo": "assets/p9_nature/bridges/mill_bridge.pxo",
+    "pxo_sha256": "cb303eb97805116eff7f6e6384a338d35839be20ca5ecb00a1a89667597e8a39",
+    "png_sha256": "fe26f547cb6e3fd5b05fec16eb54046e9c6d75a4fdbdb40827f6fcfa819b918a",
+    "category": "bridges",
+    "scene": "world_blockout/authoring/library/nature/bridges/mill_bridge.tscn"
+  },
+  {
+    "pack": "03C",
+    "name": "footbridge",
+    "pivot": [
+      64,
+      48
+    ],
+    "size": [
+      128,
+      88
+    ],
+    "png": "assets/p9_nature/bridges/footbridge.png",
+    "pxo": "assets/p9_nature/bridges/footbridge.pxo",
+    "pxo_sha256": "6fac9abcf334298adbe1da193afedf52e84482f0b3f69c93b6cd9956cdf8a9b3",
+    "png_sha256": "36da1205b2b61b3375ebf7f81a572c86ead9a7cb555f204bb6ce0437c9dcae7d",
+    "category": "bridges",
+    "scene": "world_blockout/authoring/library/nature/bridges/footbridge.tscn"
+  }
+]

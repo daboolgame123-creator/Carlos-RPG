@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world_blockout/surface.tscn" id="base"]
+[ext_resource type="Script" path="res://world_blockout/nature_review/review.gd" id="review"]
+[ext_resource type="Script" path="res://world_blockout/nature_review/review_stream.gd" id="stream"]
+
+[node name="NatureReview" instance=ExtResource("base")]
+script = ExtResource("review")
+
+[node name="Stream" parent="." index="0"]
+script = ExtResource("stream")
