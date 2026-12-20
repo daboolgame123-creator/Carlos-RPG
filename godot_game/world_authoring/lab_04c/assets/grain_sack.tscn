@@ -1,0 +1,10 @@
+[gd_scene format=3]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/grain_sack_body.png" id="body"]
+[node name="grain_sack" type="Node2D" groups=["surface_decoration"]]
+texture_filter = 1
+[node name="Body" type="Sprite2D" parent="."]
+z_index = 0
+texture_filter = 1
+centered = false
+offset = Vector2(-26, -48)
+texture = ExtResource("body")

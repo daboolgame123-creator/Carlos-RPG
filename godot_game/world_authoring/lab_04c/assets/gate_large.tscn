@@ -1,0 +1,69 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://world_authoring/lab_04c/gate.gd" id="logic"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/gate_large_shadow.png" id="shadow"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/gate_large_body.png" id="body"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/gate_large_left.png" id="left"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/gate_large_right.png" id="right"]
+[sub_resource type="RectangleShape2D" id="Solid"]
+size = Vector2(7, 6)
+[sub_resource type="RectangleShape2D" id="Solid1"]
+size = Vector2(7, 6)
+[sub_resource type="RectangleShape2D" id="Barrier"]
+size = Vector2(82, 6)
+[node name="gate_large" type="Node2D" groups=["lab04c_gate"]]
+metadata/authoring_solids = PackedStringArray("Solid", "Solid1")
+texture_filter = 1
+script = ExtResource("logic")
+passage_half_width = 41
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+centered = false
+offset = Vector2(-58, -65)
+texture = ExtResource("shadow")
+[node name="Body" type="Sprite2D" parent="."]
+z_index = 0
+texture_filter = 1
+centered = false
+offset = Vector2(-58, -65)
+texture = ExtResource("body")
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(-43.5, 0.0)
+shape = SubResource("Solid")
+[node name="Solid1" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid1"]
+position = Vector2(43.5, 0.0)
+shape = SubResource("Solid1")
+[node name="Left" type="Node2D" parent="."]
+position = Vector2(-40, 0)
+[node name="Left" type="Sprite2D" parent="Left"]
+z_index = 0
+texture_filter = 1
+centered = false
+offset = Vector2(-18, -65)
+texture = ExtResource("left")
+[node name="Right" type="Node2D" parent="."]
+position = Vector2(40, 0)
+[node name="Right" type="Sprite2D" parent="Right"]
+z_index = 0
+texture_filter = 1
+centered = false
+offset = Vector2(-98, -65)
+texture = ExtResource("right")
+[node name="Barrier" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Barrier"]
+position = Vector2(0.0, 0.0)
+shape = SubResource("Barrier")
+
+[node name="Socket0" type="Marker2D" parent="."]
+position = Vector2(-41, 0)
+
+[node name="Socket1" type="Marker2D" parent="."]
+position = Vector2(41, 0)

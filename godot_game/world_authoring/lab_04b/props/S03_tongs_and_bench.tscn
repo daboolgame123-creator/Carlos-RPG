@@ -1,0 +1,8 @@
+[gd_scene format=3]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/props/S03_tongs_and_bench.png" id="art"]
+[node name="tongs_and_bench" type="Node2D"]
+[node name="Art" type="Sprite2D" parent="."]
+texture_filter = 1
+centered = false
+offset = Vector2(-23, -30)
+texture = ExtResource("art")

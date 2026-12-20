@@ -75,31 +75,32 @@ func _inspect_geometry() -> Dictionary:
 		if prop == null or not prop.scale.is_equal_approx(Vector2.ONE):
 			warnings.append("%s · استخدم قالبًا بمقياس (1، 1)." % child.name)
 			continue
-		var body := prop.get_node_or_null("Solid") as StaticBody2D
-		var collision := prop.get_node_or_null("Solid/Footprint") as CollisionShape2D
-		if allow_surface_decorations and body == null and prop.is_in_group("surface_decoration"):
+		var paths: PackedStringArray = prop.get_meta("authoring_solids", PackedStringArray(["Solid"]))
+		if allow_surface_decorations and not prop.has_node("Solid") and prop.is_in_group("surface_decoration"):
 			if not editable_bounds.has_point(prop.position):
 				warnings.append("%s · ضع نقطة ارتكاز الزينة داخل حدود الجزء." % prop.name)
 			continue
-		if body == null or body.collision_layer != 1 or body.collision_mask != 0 \
-				or body.get_child_count() != 1 or collision == null or collision.disabled \
-				or not collision.shape is RectangleShape2D:
-			warnings.append("%s · يحتاج هذا القالب مصادمًا مستطيلًا واحدًا على طبقة الأرض." % prop.name)
-			continue
-		var half: Vector2 = collision.shape.size * 0.5
-		var placement := prop.transform * body.transform * collision.transform
-		var polygon := PackedVector2Array()
-		var within_bounds := true
-		for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
-				Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
-			var point := placement * corner
-			within_bounds = within_bounds and editable_bounds.has_point(point)
-			polygon.append(point)
-		if within_bounds:
-			valid.append(polygon)
-		else:
-			outside.append(polygon)
-			warnings.append("%s · المصادم خارج حدود الرقعة. ضع كامل البصمة داخل الإطار السماوي." % prop.name)
+		for path in paths:
+			var body := prop.get_node_or_null(path) as StaticBody2D
+			var collision := prop.get_node_or_null(path + "/Footprint") as CollisionShape2D
+			if body == null or body.collision_layer != 1 or body.collision_mask != 0 \
+					or body.get_child_count() != 1 or collision == null or collision.disabled 					or not collision.shape is RectangleShape2D:
+				warnings.append("%s · تحقق من المصادم المستطيل في %s." % [prop.name,path])
+				continue
+			var half: Vector2 = collision.shape.size * 0.5
+			var placement := prop.transform * body.transform * collision.transform
+			var polygon := PackedVector2Array()
+			var within_bounds := true
+			for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
+					Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
+				var point := placement * corner
+				within_bounds = within_bounds and editable_bounds.has_point(point)
+				polygon.append(point)
+			if within_bounds:
+				valid.append(polygon)
+			else:
+				outside.append(polygon)
+				warnings.append("%s · المصادم خارج حدود الرقعة. ضع كامل البصمة داخل الإطار السماوي." % prop.name)
 	result.warnings = warnings
 	return result
 

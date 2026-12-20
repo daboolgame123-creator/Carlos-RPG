@@ -1,0 +1,45 @@
+[gd_scene format=3]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04a/houses/H02_body.png" id="body"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04a/houses/H02_cast.png" id="cast"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04a/houses/H02_contact.png" id="contact"]
+[sub_resource type="RectangleShape2D" id="Foot0"]
+size = Vector2(104, 44)
+[sub_resource type="RectangleShape2D" id="Foot1"]
+size = Vector2(55, 53)
+
+[node name="H02" type="Node2D"]
+metadata/authoring_solids = PackedStringArray("Solid", "Solid1")
+texture_filter = 1
+
+[node name="Cast" type="Sprite2D" parent="."]
+z_index = -2
+centered = false
+offset = Vector2(-102, -173)
+texture = ExtResource("cast")
+
+[node name="Contact" type="Sprite2D" parent="."]
+z_index = -1
+centered = false
+offset = Vector2(-102, -173)
+texture = ExtResource("contact")
+
+[node name="Body" type="Sprite2D" parent="."]
+z_index = 0
+centered = false
+offset = Vector2(-102, -173)
+texture = ExtResource("body")
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(-22.0, -22.0)
+shape = SubResource("Foot0")
+[node name="Solid1" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid1"]
+position = Vector2(57.5, -26.5)
+shape = SubResource("Foot1")
+[node name="Door" type="Marker2D" parent="."]
+position = Vector2(-15, 14)

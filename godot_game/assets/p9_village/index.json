@@ -1,0 +1,1903 @@
+[
+  {
+    "id": "oak_mature",
+    "name": "Oak Mature",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/oak_mature.tscn",
+    "png": "res://assets/p9_nature/trees/oak_mature.png",
+    "pxo": "res://assets/p9_nature/trees/oak_mature.pxo",
+    "pivot": [
+      64,
+      113
+    ],
+    "sha256": "c74f129c66892bae194d8d9b7abd88e5a51805fd2861db7820efeef683f974b7",
+    "pxo_sha256": "b47f8a2e236bdfd49fe34074ea42ac997828bd119c43a749a1d5d470feb8900a"
+  },
+  {
+    "id": "oak_sapling",
+    "name": "Oak Sapling",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/oak_sapling.tscn",
+    "png": "res://assets/p9_nature/trees/oak_sapling.png",
+    "pxo": "res://assets/p9_nature/trees/oak_sapling.pxo",
+    "pivot": [
+      32,
+      76
+    ],
+    "sha256": "fdd16782fbc9aee610f158cbaa5f9f818be5e4fa8687633b0b027d4bea4754dc",
+    "pxo_sha256": "7fa47681789eeed329aba5a5d849e67beba5046849f3bd678e47b7d2cadbded6"
+  },
+  {
+    "id": "oak_spreading",
+    "name": "Oak Spreading",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/oak_spreading.tscn",
+    "png": "res://assets/p9_nature/trees/oak_spreading.png",
+    "pxo": "res://assets/p9_nature/trees/oak_spreading.pxo",
+    "pivot": [
+      72,
+      107
+    ],
+    "sha256": "e9947929edd86e2789951425ebb59ff9261feb955d080b13f43d5088545c4dba",
+    "pxo_sha256": "bcdb81ce78e5c06b2be86f082f8158acea2008e271fa99fb502d081045dd8628"
+  },
+  {
+    "id": "oak_hollow",
+    "name": "Oak Hollow",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/oak_hollow.tscn",
+    "png": "res://assets/p9_nature/trees/oak_hollow.png",
+    "pxo": "res://assets/p9_nature/trees/oak_hollow.pxo",
+    "pivot": [
+      51,
+      125
+    ],
+    "sha256": "b0c8e5c18fefb24f62cd4e4076da49b102915b489f39ca896397db6e3a2679d8",
+    "pxo_sha256": "3e46211221b363fbf91e3469238f12f4d0b0133704d7ffd8d7b02f3e03db7d4d"
+  },
+  {
+    "id": "birch",
+    "name": "Birch",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/birch.tscn",
+    "png": "res://assets/p9_nature/trees/birch.png",
+    "pxo": "res://assets/p9_nature/trees/birch.pxo",
+    "pivot": [
+      35,
+      119
+    ],
+    "sha256": "da8ccd4dc5a377e3af4bc86c8271a50524128635feb9c83454e96474dd4dd366",
+    "pxo_sha256": "63d7e5bfb0edd55ba4fe38cdf008793fbd22f7d7cc7228166c5008602b989aaa"
+  },
+  {
+    "id": "willow",
+    "name": "Willow",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/willow.tscn",
+    "png": "res://assets/p9_nature/trees/willow.png",
+    "pxo": "res://assets/p9_nature/trees/willow.pxo",
+    "pivot": [
+      62,
+      109
+    ],
+    "sha256": "9dc1f229d1f387c8bf4c04115176750909cecdf69e08e56cc0aba7c4b8e5e1c2",
+    "pxo_sha256": "4d59a4978f62939051effcc67375102b42827c13d9f2e6c9e1515c9cee34e51b"
+  },
+  {
+    "id": "wild_pear",
+    "name": "Wild Pear",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/trees/wild_pear.tscn",
+    "png": "res://assets/p9_nature/trees/wild_pear.png",
+    "pxo": "res://assets/p9_nature/trees/wild_pear.pxo",
+    "pivot": [
+      37,
+      79
+    ],
+    "sha256": "cf42f7809d50a2b94d856f1844e55f818fcefbdca5f0c8f64771d06f3d754bc2",
+    "pxo_sha256": "f064766e1f595ed813ced728704baf5ac750e354add996055b20854b5096434c"
+  },
+  {
+    "id": "hawthorn",
+    "name": "Hawthorn",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/shrubs/hawthorn.tscn",
+    "png": "res://assets/p9_nature/shrubs/hawthorn.png",
+    "pxo": "res://assets/p9_nature/shrubs/hawthorn.pxo",
+    "pivot": [
+      27,
+      32
+    ],
+    "sha256": "f0b3dfca520465ba0fa04637dafac2f0c5837e70b1b74ea90b43d4165b67ebc9",
+    "pxo_sha256": "a46160aff9d526857010949f805b80014dfed421d05226fbbe852846ab38f0ff"
+  },
+  {
+    "id": "blackthorn",
+    "name": "Blackthorn",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/shrubs/blackthorn.tscn",
+    "png": "res://assets/p9_nature/shrubs/blackthorn.png",
+    "pxo": "res://assets/p9_nature/shrubs/blackthorn.pxo",
+    "pivot": [
+      31,
+      36
+    ],
+    "sha256": "a9d3c3c58b684726a76ed31447ead9112c5f35655050b25b540f56d7419bfae2",
+    "pxo_sha256": "00b7bd859fb0011bc395a4b10d8ff4458f1d880475255adc810d8b665f4f0f8c"
+  },
+  {
+    "id": "dog_rose",
+    "name": "Dog Rose",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/shrubs/dog_rose.tscn",
+    "png": "res://assets/p9_nature/shrubs/dog_rose.png",
+    "pxo": "res://assets/p9_nature/shrubs/dog_rose.pxo",
+    "pivot": [
+      27,
+      30
+    ],
+    "sha256": "0e80a3ce8b3783786bde7fde23923d00fd46b6bda96cda24b70706e091aad527",
+    "pxo_sha256": "dde666c6c09a27c95bc46c3d27ac491e47df9aa675275225ec7f672cf1e45631"
+  },
+  {
+    "id": "juniper",
+    "name": "Juniper",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/shrubs/juniper.tscn",
+    "png": "res://assets/p9_nature/shrubs/juniper.png",
+    "pxo": "res://assets/p9_nature/shrubs/juniper.pxo",
+    "pivot": [
+      28,
+      40
+    ],
+    "sha256": "eec88d8bb1d30e999cb3be33d671f71fb22b452f42455dc9fea001eea39947bf",
+    "pxo_sha256": "c3c6b4bdf48a7cc0e514d8d96cb23dfcab1d2786ebde3e4c8e9b79cfc539e96d"
+  },
+  {
+    "id": "broom",
+    "name": "Broom",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/shrubs/broom.tscn",
+    "png": "res://assets/p9_nature/shrubs/broom.png",
+    "pxo": "res://assets/p9_nature/shrubs/broom.pxo",
+    "pivot": [
+      22,
+      40
+    ],
+    "sha256": "e4877e5c3f1e54de3e9c8fb3e4bd8b72c0ecb754af781d40ed55eba1da3d1d89",
+    "pxo_sha256": "c6122bb2619d5c5bc734044c91c4f526626f85a1c3875141f2a79911ab744606"
+  },
+  {
+    "id": "moss_boulder",
+    "name": "Moss Boulder",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/rocks/moss_boulder.tscn",
+    "png": "res://assets/p9_nature/rocks/moss_boulder.png",
+    "pxo": "res://assets/p9_nature/rocks/moss_boulder.pxo",
+    "pivot": [
+      26,
+      29
+    ],
+    "sha256": "a25dab17ca116a1f1741e446747ee86a06feda6d5206e508c9ea3fc53d3a68b1",
+    "pxo_sha256": "d3a6f91d741fa50f41926f6e6c15afc6b59642199e92b3a675493975a7634755"
+  },
+  {
+    "id": "split_boulder",
+    "name": "Split Boulder",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/rocks/split_boulder.tscn",
+    "png": "res://assets/p9_nature/rocks/split_boulder.png",
+    "pxo": "res://assets/p9_nature/rocks/split_boulder.pxo",
+    "pivot": [
+      34,
+      35
+    ],
+    "sha256": "d0aa2eae9d4a932e1a4d474a2eff561e3b5481ca34e5123df858524bc96978c6",
+    "pxo_sha256": "578449f0758b0209a20f68615fd13f597ad5a96ef597fb8a83396dc6070a3565"
+  },
+  {
+    "id": "flat_slate",
+    "name": "Flat Slate",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/rocks/flat_slate.tscn",
+    "png": "res://assets/p9_nature/rocks/flat_slate.png",
+    "pxo": "res://assets/p9_nature/rocks/flat_slate.pxo",
+    "pivot": [
+      27,
+      22
+    ],
+    "sha256": "48bb84f74ca3d2e9d66a534c16d30f0da743171242420db30f4e06e78d228800",
+    "pxo_sha256": "805b4a93aabd41fa1f774d3bf3f0fa4921344918f146a07cf748825bf452a819"
+  },
+  {
+    "id": "pale_ledge",
+    "name": "Pale Ledge",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/rocks/pale_ledge.tscn",
+    "png": "res://assets/p9_nature/rocks/pale_ledge.png",
+    "pxo": "res://assets/p9_nature/rocks/pale_ledge.pxo",
+    "pivot": [
+      25,
+      34
+    ],
+    "sha256": "adb4232922b3987083fd175b61614170f5e042853f40f81212aecffefc70169b",
+    "pxo_sha256": "6912f6399ab9118fa95f1307198fdc19af0bc1a00f185303c0b32565efc87b3b"
+  },
+  {
+    "id": "river_stones",
+    "name": "River Stones",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/rocks/river_stones.tscn",
+    "png": "res://assets/p9_nature/rocks/river_stones.png",
+    "pxo": "res://assets/p9_nature/rocks/river_stones.pxo",
+    "pivot": [
+      21,
+      22
+    ],
+    "sha256": "728cecab8559ea8c2ce98377406da22185a8cd98e9f9667202aff6f09e09d8af",
+    "pxo_sha256": "658afd3b974ee0a963120fc25757aae1557f760544e71081e500020184971f5a"
+  },
+  {
+    "id": "hollow_log",
+    "name": "Hollow Log",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/wood/hollow_log.tscn",
+    "png": "res://assets/p9_nature/wood/hollow_log.png",
+    "pxo": "res://assets/p9_nature/wood/hollow_log.pxo",
+    "pivot": [
+      37,
+      30
+    ],
+    "sha256": "d064c6925fedd69b89bb724eb10b7a27f4e5ee91958f1aa7f61e1444db4853bb",
+    "pxo_sha256": "2004428df9d9cb3d3e6908b19d1c51469ae37cbef8e77cbc1f8de7d2d4cc7558"
+  },
+  {
+    "id": "broken_limb",
+    "name": "Broken Limb",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/wood/broken_limb.tscn",
+    "png": "res://assets/p9_nature/wood/broken_limb.png",
+    "pxo": "res://assets/p9_nature/wood/broken_limb.pxo",
+    "pivot": [
+      34,
+      27
+    ],
+    "sha256": "85bed297f22f8d9e588d5cd90734072e4950788f09c3cc2ebb4ea20ea3a07d46",
+    "pxo_sha256": "b288db2b05230d78ab0ee4d9ef6814a68a173b89246077fd265e49fa7c88f2cd"
+  },
+  {
+    "id": "oak_stump",
+    "name": "Oak Stump",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/wood/oak_stump.tscn",
+    "png": "res://assets/p9_nature/wood/oak_stump.png",
+    "pxo": "res://assets/p9_nature/wood/oak_stump.pxo",
+    "pivot": [
+      20,
+      32
+    ],
+    "sha256": "edd1522ba04ad79e02f104ccf2d4f997245901a3ca9da5c0fe578fc595110f25",
+    "pxo_sha256": "5e88d0c368e12e3659a532cb94a72642eee583a2d0a24acb03f66e5ec54765c0"
+  },
+  {
+    "id": "forked_deadfall",
+    "name": "Forked Deadfall",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/wood/forked_deadfall.tscn",
+    "png": "res://assets/p9_nature/wood/forked_deadfall.png",
+    "pxo": "res://assets/p9_nature/wood/forked_deadfall.pxo",
+    "pivot": [
+      42,
+      38
+    ],
+    "sha256": "4c4e65265456e7ff6698c80a73ac8a41e7da855e3cd70a83fdd83e5968303452",
+    "pxo_sha256": "7cb3f06e6007882a372288e2f2ded65ac50541f9c436c8d7cda5fe2fd9830278"
+  },
+  {
+    "id": "meadow_fescue",
+    "name": "Meadow Fescue",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/meadow_fescue.tscn",
+    "png": "res://assets/p9_nature/grassland/meadow_fescue.png",
+    "pxo": "res://assets/p9_nature/grassland/meadow_fescue.pxo",
+    "pivot": [
+      25,
+      35
+    ],
+    "sha256": "d2a3352d77be85c49f7d9cf489a930e1bf22c952988a6c688558c2de024160c7",
+    "pxo_sha256": "86e3b90e2ef6c4ccc4ca30090a4d10ea7cde97b36753c88a5679f9eb165cfaba"
+  },
+  {
+    "id": "creeping_bent",
+    "name": "Creeping Bent",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/creeping_bent.tscn",
+    "png": "res://assets/p9_nature/grassland/creeping_bent.png",
+    "pxo": "res://assets/p9_nature/grassland/creeping_bent.pxo",
+    "pivot": [
+      25,
+      35
+    ],
+    "sha256": "36e6b64f2ebef623b40da34bd8a9ce7f3225928507d06d161c11c6e432b557ea",
+    "pxo_sha256": "162529c5e158073a69d1361e208e5d7cb8d5c542a91d188212114a8191cf0354"
+  },
+  {
+    "id": "sheep_fescue",
+    "name": "Sheep Fescue",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/sheep_fescue.tscn",
+    "png": "res://assets/p9_nature/grassland/sheep_fescue.png",
+    "pxo": "res://assets/p9_nature/grassland/sheep_fescue.pxo",
+    "pivot": [
+      25,
+      35
+    ],
+    "sha256": "51bd286650befcc71fa2f7e3169c510ff97947302d2d36b6e68543d61d4f7014",
+    "pxo_sha256": "e149a645a0e949727f437bca05ac9065f3a89073b6ec9e5d2f758ad6d76845c3"
+  },
+  {
+    "id": "young_sedge",
+    "name": "Young Sedge",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/young_sedge.tscn",
+    "png": "res://assets/p9_nature/grassland/young_sedge.png",
+    "pxo": "res://assets/p9_nature/grassland/young_sedge.pxo",
+    "pivot": [
+      25,
+      35
+    ],
+    "sha256": "d85483348976c30fcb886ced386486b75c34b831567b754caf221194221b8ace",
+    "pxo_sha256": "8ea0879c6bfdbb906373652b6b83ce695d0ec53a2cc09a1e8d6e9a6f3e8c8aaf"
+  },
+  {
+    "id": "meadow_rye",
+    "name": "Meadow Rye",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/meadow_rye.tscn",
+    "png": "res://assets/p9_nature/grassland/meadow_rye.png",
+    "pxo": "res://assets/p9_nature/grassland/meadow_rye.pxo",
+    "pivot": [
+      25,
+      35
+    ],
+    "sha256": "40d01b2fc837cb669a7f52d24f64e3bd2efcad554bf3dc20d35034dcd8f42ef6",
+    "pxo_sha256": "080e72d7b16f1acd57105a13e84f7eee1218799648ef36a54562c944c9a614e5"
+  },
+  {
+    "id": "dry_bunchgrass",
+    "name": "Dry Bunchgrass",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/dry_bunchgrass.tscn",
+    "png": "res://assets/p9_nature/grassland/dry_bunchgrass.png",
+    "pxo": "res://assets/p9_nature/grassland/dry_bunchgrass.pxo",
+    "pivot": [
+      25,
+      35
+    ],
+    "sha256": "31f4efe6563e07d0a67fa8e81c1b41f5b91ffaacc4136aab2f183d8804b6349f",
+    "pxo_sha256": "836b15b8839a9c74ab5c491110ff1ee706d09d7a62d9fc4078f76866b4b0a3f8"
+  },
+  {
+    "id": "reed_canary",
+    "name": "Reed Canary",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/reed_canary.tscn",
+    "png": "res://assets/p9_nature/grassland/reed_canary.png",
+    "pxo": "res://assets/p9_nature/grassland/reed_canary.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "6940693274cca985ef9c7c039a418491d7b77a00945e02e0056319df39b973b3",
+    "pxo_sha256": "84c091483886757179e284285ab7d566c8d59057673eb6070a710a554a42502c"
+  },
+  {
+    "id": "tall_fescue",
+    "name": "Tall Fescue",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/tall_fescue.tscn",
+    "png": "res://assets/p9_nature/grassland/tall_fescue.png",
+    "pxo": "res://assets/p9_nature/grassland/tall_fescue.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "a01c32961c22ec2e28db1b57285437b47aa92c9a4d4c1c4a2df22a343683e6ee",
+    "pxo_sha256": "098d9ed158844b1400d3b28de24203292a58487ce233a36b72ab7feeaf008b86"
+  },
+  {
+    "id": "foxtail",
+    "name": "Foxtail",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/foxtail.tscn",
+    "png": "res://assets/p9_nature/grassland/foxtail.png",
+    "pxo": "res://assets/p9_nature/grassland/foxtail.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "7653005eab8de0f29e3f912c219fe9b1bb2d951ca879e7e45386337b5b2db7e2",
+    "pxo_sha256": "53c17d7adcc764f16208c5c0e371ccd73770e5b99155dcec6141bfbb451dd230"
+  },
+  {
+    "id": "wild_barley",
+    "name": "Wild Barley",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/wild_barley.tscn",
+    "png": "res://assets/p9_nature/grassland/wild_barley.png",
+    "pxo": "res://assets/p9_nature/grassland/wild_barley.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "b45928f987d6982570bd7372ca94cfea7521cda93d10159882631b790a61c6c3",
+    "pxo_sha256": "a09c3639b6240c7d253125057d8b0c459a1c6619838ac5c8a158eff3edbbe207"
+  },
+  {
+    "id": "wiry_sedge",
+    "name": "Wiry Sedge",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/wiry_sedge.tscn",
+    "png": "res://assets/p9_nature/grassland/wiry_sedge.png",
+    "pxo": "res://assets/p9_nature/grassland/wiry_sedge.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "7d1cc9c5b97d4e2daaaf42a7a1c920ef2c2f8b51ba481ace14f39844bb7eb3d6",
+    "pxo_sha256": "00e4a5e85542d3db17e93c3cbe443cca04a832c491bd0c63fe4d1b37e4f88524"
+  },
+  {
+    "id": "silver_panicle",
+    "name": "Silver Panicle",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/silver_panicle.tscn",
+    "png": "res://assets/p9_nature/grassland/silver_panicle.png",
+    "pxo": "res://assets/p9_nature/grassland/silver_panicle.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "4f318f1485ba9fc001cb102917d233502a4b196329f68f2de6753000726df026",
+    "pxo_sha256": "3656802ce59aedd732060eb4067acfd6fa66ddc1bcdc005ecdcb7b2e185d6469"
+  },
+  {
+    "id": "wild_daisy",
+    "name": "Wild Daisy",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/wild_daisy.tscn",
+    "png": "res://assets/p9_nature/grassland/wild_daisy.png",
+    "pxo": "res://assets/p9_nature/grassland/wild_daisy.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "31fcfe81e483fbd09d3a786f3db027388a7c9fef6093c1d47e5fb93f321f0764",
+    "pxo_sha256": "1593f24126477fa31e00352ad95917315f4d47fdac59c6ed657557cbff2c814d"
+  },
+  {
+    "id": "red_clover",
+    "name": "Red Clover",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/red_clover.tscn",
+    "png": "res://assets/p9_nature/grassland/red_clover.png",
+    "pxo": "res://assets/p9_nature/grassland/red_clover.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "2ea606624d445aaf19b38f75663f858533d0615f5c1288a2db96b7530492baee",
+    "pxo_sha256": "5ac260554f21d2e35120fa9c2f0776e05c8ea101bdb0038fafde12f950653593"
+  },
+  {
+    "id": "field_poppy",
+    "name": "Field Poppy",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/field_poppy.tscn",
+    "png": "res://assets/p9_nature/grassland/field_poppy.png",
+    "pxo": "res://assets/p9_nature/grassland/field_poppy.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "ca90237eb694f690e8998e51f3d7387ce7bd72f279215b57a2cbe8188ecdcaba",
+    "pxo_sha256": "03b37eaf0255a113e8df4fe295e3598c2e2d2834900d83b2fd98608a3ab269a1"
+  },
+  {
+    "id": "blue_chicory",
+    "name": "Blue Chicory",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/blue_chicory.tscn",
+    "png": "res://assets/p9_nature/grassland/blue_chicory.png",
+    "pxo": "res://assets/p9_nature/grassland/blue_chicory.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "16cf303439cf22cb4f081648a4cecf738588bf0fec0b4613a806379c5729b261",
+    "pxo_sha256": "f6619f60bf2b716a9b8ee8a4714401851d84e211d7173e8cdf377cb556990e28"
+  },
+  {
+    "id": "yellow_bedstraw",
+    "name": "Yellow Bedstraw",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/grassland/yellow_bedstraw.tscn",
+    "png": "res://assets/p9_nature/grassland/yellow_bedstraw.png",
+    "pxo": "res://assets/p9_nature/grassland/yellow_bedstraw.pxo",
+    "pivot": [
+      31,
+      55
+    ],
+    "sha256": "45f000f3390ce9962f3e9b97c1ef30691a08b4974d310c7a07f875d55c9b4ba3",
+    "pxo_sha256": "bb310ad8198a2e4f9ccecb229dc897daefef128bf2f86d48834fa95bc11fdc0a"
+  },
+  {
+    "id": "natural_meadow",
+    "name": "Natural Meadow",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/natural_meadow.png",
+    "pxo": "res://assets/p9_nature/terrain/natural_meadow.pxo",
+    "pivot": [
+      128,
+      251
+    ],
+    "sha256": "303202111a717574b38a6bc2c01db4b85c07e55c2d65368475fe96ef0bc9f474",
+    "pxo_sha256": "1b72660ca0ffe7d8dfceb866a3495272973964f13f101b5b501cfbacc8f39672"
+  },
+  {
+    "id": "dense_sward",
+    "name": "Dense Sward",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/dense_sward.png",
+    "pxo": "res://assets/p9_nature/terrain/dense_sward.pxo",
+    "pivot": [
+      128,
+      251
+    ],
+    "sha256": "abd455f4b294e623525b400f3fe3950a4025614f43bd198a639c090636a73a0c",
+    "pxo_sha256": "ac43c3e525910337510d3e6fea189605c75e55595a96de99bcd741cc491b64e2"
+  },
+  {
+    "id": "forest_floor",
+    "name": "Forest Floor",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/forest_floor.png",
+    "pxo": "res://assets/p9_nature/terrain/forest_floor.pxo",
+    "pivot": [
+      128,
+      251
+    ],
+    "sha256": "010b781dde735c19b61936598da1c207b44e5b3a91a4269ad86357a3818a8d8b",
+    "pxo_sha256": "0ecb3fdc00d9079f7682092587e23217dd9160ccfde0605fea60780328dd10f6"
+  },
+  {
+    "id": "dry_grassland",
+    "name": "Dry Grassland",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/dry_grassland.png",
+    "pxo": "res://assets/p9_nature/terrain/dry_grassland.pxo",
+    "pivot": [
+      128,
+      251
+    ],
+    "sha256": "47378c7e46d6e72696333c9b24787d4fe688777329e04f9d550d5dd279d19081",
+    "pxo_sha256": "0c107525eb1e2885d472725abe97673a6a2db9fe069964702793d6e824f0ba17"
+  },
+  {
+    "id": "used_dirt_road",
+    "name": "Used Dirt Road",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/used_dirt_road.png",
+    "pxo": "res://assets/p9_nature/terrain/used_dirt_road.pxo",
+    "pivot": [
+      128,
+      251
+    ],
+    "sha256": "bf462c338ba61b4ba8b534728fd03cb92125c9cdb1741f222fe2df4e85296566",
+    "pxo_sha256": "6a59db6d75e4152a62d4d3fce7e5f207d58cceefde408f072b458f39893b51e5"
+  },
+  {
+    "id": "weathered_lane",
+    "name": "Weathered Lane",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/weathered_lane.png",
+    "pxo": "res://assets/p9_nature/terrain/weathered_lane.pxo",
+    "pivot": [
+      128,
+      251
+    ],
+    "sha256": "ffaf555a1d6c7f880a9422817aa0f8e24fd30139fafa7b9d87aea6965e4745aa",
+    "pxo_sha256": "c17981f6456d8578acbed18934ac4af31d10b879f6b2917c6035747beeaf68ff"
+  },
+  {
+    "id": "reed",
+    "name": "Reed",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/riparian/reed.tscn",
+    "png": "res://assets/p9_nature/riparian/reed.png",
+    "pxo": "res://assets/p9_nature/riparian/reed.pxo",
+    "pivot": [
+      32,
+      57
+    ],
+    "sha256": "10dc7140c3028f0b05da56f011c0a5de902e828c6fc254db9fe7622b7021818b",
+    "pxo_sha256": "964ed32579bcf2d484a7c1b866b2545fffb01fc2d66b7df49dd74729a55e5e0f"
+  },
+  {
+    "id": "papyrus",
+    "name": "Papyrus",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/riparian/papyrus.tscn",
+    "png": "res://assets/p9_nature/riparian/papyrus.png",
+    "pxo": "res://assets/p9_nature/riparian/papyrus.pxo",
+    "pivot": [
+      32,
+      57
+    ],
+    "sha256": "483cb97f73e296b1a4b33770e8547af3af72c9834cab207560c3553540ac6382",
+    "pxo_sha256": "8657f783e1f3e7cd8c5ed8af8e8d583556e9177b9637a941433965a0210ad8fb"
+  },
+  {
+    "id": "lily_pads",
+    "name": "Lily Pads",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/riparian/lily_pads.tscn",
+    "png": "res://assets/p9_nature/riparian/lily_pads.png",
+    "pxo": "res://assets/p9_nature/riparian/lily_pads.pxo",
+    "pivot": [
+      32,
+      39
+    ],
+    "sha256": "91ba48c22ce60941deed38124275d05f0a0772035d27c6fe01d6564a6dd20e62",
+    "pxo_sha256": "b0da1deb7eb0e97b40e0e7c5a12d7e4af30b7aa17484933790432adb485ad913"
+  },
+  {
+    "id": "bank_sedge",
+    "name": "Bank Sedge",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/riparian/bank_sedge.tscn",
+    "png": "res://assets/p9_nature/riparian/bank_sedge.png",
+    "pxo": "res://assets/p9_nature/riparian/bank_sedge.pxo",
+    "pivot": [
+      32,
+      57
+    ],
+    "sha256": "1e9b2709ceb54a8a4a78851668ae693e28b7796012c6c008ed14a48d6e0f4c98",
+    "pxo_sha256": "9453cc6d07db89dc05b90ed7be350b1e738437b3af8fa3e239abf0ded70840a9"
+  },
+  {
+    "id": "water_iris",
+    "name": "Water Iris",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/riparian/water_iris.tscn",
+    "png": "res://assets/p9_nature/riparian/water_iris.png",
+    "pxo": "res://assets/p9_nature/riparian/water_iris.pxo",
+    "pivot": [
+      32,
+      57
+    ],
+    "sha256": "349f843a7b8c5a03271cfe8dc367b626a6dd9d2225cbc811adaae79617f6df6a",
+    "pxo_sha256": "27693c9415e7cc405376008e2e0940a5598a6b5ae06b2c96053b2fc39e13a798"
+  },
+  {
+    "id": "deep_water",
+    "name": "Deep Water",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/deep_water.png",
+    "pxo": "res://assets/p9_nature/terrain/deep_water.pxo",
+    "pivot": null,
+    "sha256": "80c55fafa1f3b2c7160c921c32fd794bb3d7e1285ab02564cd0ebd30b7a81446",
+    "pxo_sha256": "f31471c04ccc59847f9a64f4c04b4383b5718a097f285bfc5554ec9c7560ae0f"
+  },
+  {
+    "id": "shallow_water",
+    "name": "Shallow Water",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/shallow_water.png",
+    "pxo": "res://assets/p9_nature/terrain/shallow_water.pxo",
+    "pivot": null,
+    "sha256": "d925ff5794d977c061c36542e84a2638dbe1f41492722bc385640208b1c004b8",
+    "pxo_sha256": "97834beab27e933ef24393f8f6100f6d21b5244c554cb9f51dab752ba4b55d95"
+  },
+  {
+    "id": "wet_bank",
+    "name": "Wet Bank",
+    "category": "nature",
+    "scene": "",
+    "png": "res://assets/p9_nature/terrain/wet_bank.png",
+    "pxo": "res://assets/p9_nature/terrain/wet_bank.pxo",
+    "pivot": null,
+    "sha256": "7f34a4e9eb5ac22f8aac4d86f756050ebcc83e571f1866d9696b016f62d54ae0",
+    "pxo_sha256": "a62b6c1501fbe9db849e2dd7261b3203971c29814c7d7e5203fce715e97b28c9"
+  },
+  {
+    "id": "mill_bridge",
+    "name": "Mill Bridge",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/bridges/mill_bridge.tscn",
+    "png": "res://assets/p9_nature/bridges/mill_bridge.png",
+    "pxo": "res://assets/p9_nature/bridges/mill_bridge.pxo",
+    "pivot": [
+      76,
+      48
+    ],
+    "sha256": "fe26f547cb6e3fd5b05fec16eb54046e9c6d75a4fdbdb40827f6fcfa819b918a",
+    "pxo_sha256": "cb303eb97805116eff7f6e6384a338d35839be20ca5ecb00a1a89667597e8a39"
+  },
+  {
+    "id": "footbridge",
+    "name": "Footbridge",
+    "category": "nature",
+    "scene": "res://world_blockout/authoring/library/nature/bridges/footbridge.tscn",
+    "png": "res://assets/p9_nature/bridges/footbridge.png",
+    "pxo": "res://assets/p9_nature/bridges/footbridge.pxo",
+    "pivot": [
+      64,
+      48
+    ],
+    "sha256": "36da1205b2b61b3375ebf7f81a572c86ead9a7cb555f204bb6ce0437c9dcae7d",
+    "pxo_sha256": "6fac9abcf334298adbe1da193afedf52e84482f0b3f69c93b6cd9956cdf8a9b3"
+  },
+  {
+    "id": "H01",
+    "name": "Small Farmhouse",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H01.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H01_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H01.pxo",
+    "pivot": [
+      74,
+      139
+    ],
+    "size": [
+      184,
+      164
+    ],
+    "sockets": [],
+    "sha256": "0fd16783af9205f2822102f6e6fc61618837760958be85af39e9529b2601b16b",
+    "pxo_sha256": "98cff0f64bd2ba8c21c5158568188446ccc2f6b08cab7d768e2f3437541a640b"
+  },
+  {
+    "id": "H02",
+    "name": "Family Court",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H02.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H02_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H02.pxo",
+    "pivot": [
+      102,
+      173
+    ],
+    "size": [
+      246,
+      207
+    ],
+    "sockets": [],
+    "sha256": "525203fed56036a0daacca11d09a100bed7edc833ff1e99e9fbd258463f95226",
+    "pxo_sha256": "0333e922c5ef23b750de73a8393787d68afecac396287eebc89f630670882464"
+  },
+  {
+    "id": "H03",
+    "name": "Stone Cottage",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H03.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H03_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H03.pxo",
+    "pivot": [
+      75,
+      148
+    ],
+    "size": [
+      189,
+      177
+    ],
+    "sockets": [],
+    "sha256": "ad8ef0695256a765dadc1d8ae0f99e51b0af048edbcc6d5113d11970e65348b7",
+    "pxo_sha256": "1d0310348fab20c3062b70d83bf186ee82bac00450658f22490246ab5ee58899"
+  },
+  {
+    "id": "H04",
+    "name": "Woodcutter",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H04.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H04_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H04.pxo",
+    "pivot": [
+      103,
+      152
+    ],
+    "size": [
+      235,
+      180
+    ],
+    "sockets": [],
+    "sha256": "cde962dedc3c5c4394a1289a554724dd6f5d6819bc2e8ba6e6ad3e798f0322ae",
+    "pxo_sha256": "4dace0ef56777b419fde0de5dd1867c9d8d66d789a50baea654229330fc96854"
+  },
+  {
+    "id": "H05",
+    "name": "Upper Farm",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H05.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H05_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H05.pxo",
+    "pivot": [
+      111,
+      181
+    ],
+    "size": [
+      268,
+      216
+    ],
+    "sockets": [],
+    "sha256": "4b98e48014728ae3b75c2729aa0c7d4b9b0ce1971b230d677727f11469e76603",
+    "pxo_sha256": "5e7a659b3482c7381c86018f2948dcd12ede974693d9e6ad0cd7943f5505f3e8"
+  },
+  {
+    "id": "H06",
+    "name": "Fishing Porch",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H06.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H06_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H06.pxo",
+    "pivot": [
+      87,
+      154
+    ],
+    "size": [
+      224,
+      192
+    ],
+    "sockets": [],
+    "sha256": "6d586442ae1abd15bd0f17d9a5c47c3fabc19909caccb4a58cc060319514f8fe",
+    "pxo_sha256": "4c97edcc4c059bb6d2b03420611e733f676713560db49a955fdc7ad368ec3e99"
+  },
+  {
+    "id": "H07",
+    "name": "Abandoned House",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H07.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H07_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H07.pxo",
+    "pivot": [
+      87,
+      150
+    ],
+    "size": [
+      220,
+      182
+    ],
+    "sockets": [],
+    "sha256": "f8e691d44dd6cbfc00f429e64d5ce13da9265cbcf9fbba7cb6e2187c752330d5",
+    "pxo_sha256": "16b06922223ce12de60e41edf2c4370889c33c0ddabf9ea2a237b6420e9ee49a"
+  },
+  {
+    "id": "H08",
+    "name": "Terrace House",
+    "pack": "04A",
+    "category": "houses",
+    "scene": "res://world_authoring/lab_04a/houses/H08.tscn",
+    "png": "res://world_authoring/lab_04a/houses/H08_body.png",
+    "pxo": "res://assets/p9_village/pxo/04A/H08.pxo",
+    "pivot": [
+      102,
+      192
+    ],
+    "size": [
+      257,
+      227
+    ],
+    "sockets": [],
+    "sha256": "46ce65be7da156c4d6d595bb7a3ec9481a2c0cca7d7b0c1c230d111d6ef35f3c",
+    "pxo_sha256": "0a764224042776c85bbd56e8dc83a86d31fff1f4133b22f4a6364dc98f48b7ce"
+  },
+  {
+    "id": "S01",
+    "name": "Watermill",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S01.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S01_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S01.pxo",
+    "pivot": [
+      75,
+      149
+    ],
+    "size": [
+      220,
+      190
+    ],
+    "sockets": [],
+    "sha256": "6cc18cad8dea49b5ac4593d1f9a3c46c3de15c0b1b0bcbccc6f352fe0a9dd155",
+    "pxo_sha256": "ea9e78d9737a4d4c9fff37aea666ffd377f49994624a55914f3cb44278fee13a"
+  },
+  {
+    "id": "S02",
+    "name": "Windmill",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S02.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S02_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S02.pxo",
+    "pivot": [
+      94,
+      171
+    ],
+    "size": [
+      200,
+      208
+    ],
+    "sockets": [],
+    "sha256": "058cecc966090d7b2349dbf8102e94688c62bbc38bc623b170e7f76f295d6977",
+    "pxo_sha256": "fac2434a24ce91f7f27eb1aa5f89c525ed7471d00addba64c44efbb619cdb023"
+  },
+  {
+    "id": "S03",
+    "name": "Smithy",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S03.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S03_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S03.pxo",
+    "pivot": [
+      98,
+      150
+    ],
+    "size": [
+      239,
+      190
+    ],
+    "sockets": [],
+    "sha256": "b79cd0796f72ce99a7b746337acdd93d5a66c74ea18f3ae0e26251a4abca965b",
+    "pxo_sha256": "f9acfc90883ad480f6285d59c143ea88c48623d6632816fdef47153c00211017"
+  },
+  {
+    "id": "S04",
+    "name": "Carpentry",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S04.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S04_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S04.pxo",
+    "pivot": [
+      124,
+      155
+    ],
+    "size": [
+      251,
+      192
+    ],
+    "sockets": [],
+    "sha256": "17f438537ab702edaec4483b24382c54f107e0bd8353f3ce9904079e2d2a5df2",
+    "pxo_sha256": "3394c225f1bfe2125b04ef45d1eedae95334b5f9580b0d16fb3fba7961408d81"
+  },
+  {
+    "id": "S05",
+    "name": "Granary",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S05.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S05_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S05.pxo",
+    "pivot": [
+      80,
+      153
+    ],
+    "size": [
+      194,
+      185
+    ],
+    "sockets": [],
+    "sha256": "6735a51270c45b307596be8a086f0516beaa75f9d72f4b95a9601bda9e751506",
+    "pxo_sha256": "4c63faf493344f606afd4ab9e7bcfa3daab663e3f357357b56e884fd64d938b0"
+  },
+  {
+    "id": "S06",
+    "name": "Livestock Barn",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S06.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S06_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S06.pxo",
+    "pivot": [
+      108,
+      168
+    ],
+    "size": [
+      243,
+      202
+    ],
+    "sockets": [],
+    "sha256": "6be08f7e597d634b53e6f1b256e54eb7e378af82cb841150785b0538fbeb3f2c",
+    "pxo_sha256": "d0babab647841da7aeb2983df2c19630467881fab45fad0e74c3155c50ab07a1"
+  },
+  {
+    "id": "S07",
+    "name": "Horse Stable",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S07.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S07_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S07.pxo",
+    "pivot": [
+      114,
+      151
+    ],
+    "size": [
+      261,
+      187
+    ],
+    "sockets": [],
+    "sha256": "0247c530a10581823421861f790eb2b0cb214bb4a6b8d4b5e68d8c3dfa3c05dc",
+    "pxo_sha256": "1dec674fef70fd81c53006e7db3cba7ddd1c6ba91c8bad835178b6d2a5086a1c"
+  },
+  {
+    "id": "S08",
+    "name": "Bakery",
+    "pack": "04B",
+    "category": "services",
+    "scene": "res://world_authoring/lab_04b/buildings/S08.tscn",
+    "png": "res://world_authoring/lab_04b/buildings/S08_body.png",
+    "pxo": "res://assets/p9_village/pxo/04B/S08.pxo",
+    "pivot": [
+      95,
+      174
+    ],
+    "size": [
+      248,
+      205
+    ],
+    "sockets": [],
+    "sha256": "744ceed35a02ba81253fa26257f6b37b88370fcbb9225ab4d1c2d3599feed24a",
+    "pxo_sha256": "6f729e29dcfbd16c5b3fb7eb2c506bc896bd0162941a2f12d5dc6b9e97a4ac94"
+  },
+  {
+    "id": "wood_straight",
+    "name": "Wood Straight",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/wood_straight.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wood_straight_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wood_straight.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        -32,
+        0
+      ],
+      [
+        32,
+        0
+      ]
+    ],
+    "sha256": "5495f52abbc10e767aa2ecf30bfd3aef6bf36c28fe04067f571616c08af4d006",
+    "pxo_sha256": "0174ee6fb59e3525cd398e1fef820ce03e9b1758b14859715623fbfd71116983"
+  },
+  {
+    "id": "wood_return",
+    "name": "Wood Return",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/wood_return.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wood_return_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wood_return.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        0,
+        -20
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "sha256": "b61e296203109fe51b2628251e8cd6c1e4487949923fa9913a80245bc6b02bbe",
+    "pxo_sha256": "f7e5cc322c0e6f4a2319598e9637bc021298b63a6d5132a1591098f17497f030"
+  },
+  {
+    "id": "wood_corner",
+    "name": "Wood Corner",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/wood_corner.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wood_corner_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wood_corner.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        -32,
+        0
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "sha256": "46f01d32bec422945bea9b51e38eda827ae5574e71850a84adcf3cfdacc345db",
+    "pxo_sha256": "73c07201fdb873637cdeb0a2858507a5af9d710b85e748512a7bf345bcc56e4e"
+  },
+  {
+    "id": "wood_end",
+    "name": "Wood End",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/wood_end.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wood_end_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wood_end.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        0,
+        0
+      ]
+    ],
+    "sha256": "1d40fb021ffa23ab3c71976f095d5b52c6f2059f1e7af8c39d821dae98e4e509",
+    "pxo_sha256": "73cfd01f0d556815331c66cc0b37327e07d0e2858df7b61b22233c6918c4e9c0"
+  },
+  {
+    "id": "stone_straight",
+    "name": "Stone Straight",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/stone_straight.tscn",
+    "png": "res://world_authoring/lab_04c/assets/stone_straight_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/stone_straight.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        -32,
+        0
+      ],
+      [
+        32,
+        0
+      ]
+    ],
+    "sha256": "bf0bc6cdd44b248e5ff0f129f8d693a6059eb7045829434922b30c0027cd4aab",
+    "pxo_sha256": "751999e7ffd5aecc11afb0c1020dbbd62024369e656591a20d4badffe39cbe93"
+  },
+  {
+    "id": "stone_return",
+    "name": "Stone Return",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/stone_return.tscn",
+    "png": "res://world_authoring/lab_04c/assets/stone_return_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/stone_return.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        0,
+        -20
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "sha256": "e91632bf4342cb5e91760a9e49ae78bc754dbf882ee59a5949753aa3e9235c07",
+    "pxo_sha256": "4f6b33098ff844ea7761f0d66c249016b7a350fa5c8c345eacbfd18ac50f83b7"
+  },
+  {
+    "id": "stone_corner",
+    "name": "Stone Corner",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/stone_corner.tscn",
+    "png": "res://world_authoring/lab_04c/assets/stone_corner_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/stone_corner.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        -32,
+        0
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "sha256": "5c6e79fb27d66bae3f6171144c6f18f14bf53d70f166df1ca054e2b2d1532bb1",
+    "pxo_sha256": "df34a1eb99f8ed41e6c7321338ac8b746a03b6da172c2c9cd2f56406f7f38da7"
+  },
+  {
+    "id": "stone_end",
+    "name": "Stone End",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/stone_end.tscn",
+    "png": "res://world_authoring/lab_04c/assets/stone_end_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/stone_end.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        0,
+        0
+      ]
+    ],
+    "sha256": "0a52b40b757c6e3a9f5bbec6baabdb0320ed5ba9082f4f1cf55d9c0d2fdbf5ee",
+    "pxo_sha256": "d756dc1d358edad083fe23d93219e22d3df6a0e3aed64d342d246b2f7ef4748d"
+  },
+  {
+    "id": "clay_straight",
+    "name": "Clay Straight",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/clay_straight.tscn",
+    "png": "res://world_authoring/lab_04c/assets/clay_straight_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/clay_straight.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        -32,
+        0
+      ],
+      [
+        32,
+        0
+      ]
+    ],
+    "sha256": "2a9cc8e1a7e79b96887ca71b49174a22d704daa68e24a1aeb11d8409483bfb9f",
+    "pxo_sha256": "a993bf866cf60dc6cd32945063b286a8e248717f2918ba00b5ffeecc0c791763"
+  },
+  {
+    "id": "clay_return",
+    "name": "Clay Return",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/clay_return.tscn",
+    "png": "res://world_authoring/lab_04c/assets/clay_return_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/clay_return.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        0,
+        -20
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "sha256": "130a4ba618b21dba929c8d34c7ec5bb4d061750c519559dd340ac49f9ffbf495",
+    "pxo_sha256": "7d7be55756bc4c20f743b8ddd42766fa4494d92080d80e33c4d0ce488a0bdf82"
+  },
+  {
+    "id": "clay_corner",
+    "name": "Clay Corner",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/clay_corner.tscn",
+    "png": "res://world_authoring/lab_04c/assets/clay_corner_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/clay_corner.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        -32,
+        0
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "sha256": "427b3c8b0ad4d46868c9dc677762ba06c8b876efa7ba384d4547abc0267f44cf",
+    "pxo_sha256": "e8e169029d8838d7f7117bdad44590d69c7ebe40fb39c7c66810a37af0b381b9"
+  },
+  {
+    "id": "clay_end",
+    "name": "Clay End",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/clay_end.tscn",
+    "png": "res://world_authoring/lab_04c/assets/clay_end_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/clay_end.pxo",
+    "pivot": [
+      44,
+      46
+    ],
+    "size": [
+      88,
+      82
+    ],
+    "sockets": [
+      [
+        0,
+        0
+      ]
+    ],
+    "sha256": "9fd1d499408ac5e1320cfa9d1b61dcb6c601aaf7a287f67ebd909ad28f68a8e9",
+    "pxo_sha256": "7237d9201b7ae638676e0e2072db2922f5b86ab3b695feb1be4508288361a661"
+  },
+  {
+    "id": "gate_small",
+    "name": "Gate Small",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/gate_small.tscn",
+    "png": "res://world_authoring/lab_04c/assets/gate_small_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/gate_small.pxo",
+    "pivot": [
+      58,
+      65
+    ],
+    "size": [
+      116,
+      87
+    ],
+    "sockets": [
+      [
+        -24,
+        0
+      ],
+      [
+        24,
+        0
+      ]
+    ],
+    "sha256": "f920dbbd2f1bda41fc07b417de2a06221a118ae89802cd6c981afe29dbf1838a",
+    "pxo_sha256": "63b2790ff63eda01572f457b3f34dab4044d15d60a399844865228f84c6ce924"
+  },
+  {
+    "id": "gate_large",
+    "name": "Gate Large",
+    "pack": "04C",
+    "category": "fences",
+    "scene": "res://world_authoring/lab_04c/assets/gate_large.tscn",
+    "png": "res://world_authoring/lab_04c/assets/gate_large_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/gate_large.pxo",
+    "pivot": [
+      58,
+      65
+    ],
+    "size": [
+      116,
+      87
+    ],
+    "sockets": [
+      [
+        -41,
+        0
+      ],
+      [
+        41,
+        0
+      ]
+    ],
+    "sha256": "de1a3f609597da5bb01c47cc36cc4e619e3ca37da8021a16d2993752dc2eddc2",
+    "pxo_sha256": "dc95b320598dcee9e74acf4f42da6e0ffb16f3aafed08dc61daa9caf5d61b6f2"
+  },
+  {
+    "id": "well",
+    "name": "Well",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/well.tscn",
+    "png": "res://world_authoring/lab_04c/assets/well_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/well.pxo",
+    "pivot": [
+      46,
+      88
+    ],
+    "size": [
+      98,
+      107
+    ],
+    "sockets": [],
+    "sha256": "1d10396ea67591aa6947d7f319d2f2b856ba0de2ae2c667e5ff9731b67a17f75",
+    "pxo_sha256": "f3c7a0267a19c299a17ec74d7790922e774cb89ab0a0a9e911117bcd934054ef"
+  },
+  {
+    "id": "bucket",
+    "name": "Bucket",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/bucket.tscn",
+    "png": "res://world_authoring/lab_04c/assets/bucket_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/bucket.pxo",
+    "pivot": [
+      17,
+      36
+    ],
+    "size": [
+      35,
+      45
+    ],
+    "sockets": [],
+    "sha256": "9c0f651f7e135ebd22f67d95d38dd6d7984b16d7d0ca8a76951c2fc7be2f833f",
+    "pxo_sha256": "fa320dd9b8e37eccaca22f2ba2db3458784d3e7267a8f31588e8c3d52f2133fc"
+  },
+  {
+    "id": "rope_coil",
+    "name": "Rope Coil",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/rope_coil.tscn",
+    "png": "res://world_authoring/lab_04c/assets/rope_coil_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/rope_coil.pxo",
+    "pivot": [
+      21,
+      20
+    ],
+    "size": [
+      43,
+      27
+    ],
+    "sockets": [],
+    "sha256": "732acc468c10cdf5231cfcde0b302f33784c2f2cf96f44b2de5c7de43eba8003",
+    "pxo_sha256": "b0f7aa3be259f11cc210447514fa305e703e25261895d08abd80bc27784242dc"
+  },
+  {
+    "id": "hand_cart",
+    "name": "Hand Cart",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/hand_cart.tscn",
+    "png": "res://world_authoring/lab_04c/assets/hand_cart_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/hand_cart.pxo",
+    "pivot": [
+      46,
+      63
+    ],
+    "size": [
+      93,
+      74
+    ],
+    "sockets": [],
+    "sha256": "3ee057d8a2a0138a8d01428aa4ee64b39a27b72c62b376d03de1f8a452e7bcca",
+    "pxo_sha256": "c54481d2ad891002dbebfb757cee3b4ac16ec47eed651a940771944457d5f20e"
+  },
+  {
+    "id": "farm_wagon",
+    "name": "Farm Wagon",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/farm_wagon.tscn",
+    "png": "res://world_authoring/lab_04c/assets/farm_wagon_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/farm_wagon.pxo",
+    "pivot": [
+      72,
+      63
+    ],
+    "size": [
+      145,
+      74
+    ],
+    "sockets": [],
+    "sha256": "bd0abf2298d03897cae23c3709af3e38242f814085456393418275e4e64c6baf",
+    "pxo_sha256": "3cc8c097b07bb96fc8c94604f03c4394e5cb6ae97d5cefbe08d21749787d38ae"
+  },
+  {
+    "id": "barrel",
+    "name": "Barrel",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/barrel.tscn",
+    "png": "res://world_authoring/lab_04c/assets/barrel_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/barrel.pxo",
+    "pivot": [
+      26,
+      48
+    ],
+    "size": [
+      52,
+      59
+    ],
+    "sockets": [],
+    "sha256": "c295644f361f81ba8eccadba969ba81e24587124ac7c26f1f2a41f2bec5c9185",
+    "pxo_sha256": "48cd2fd11a99ea8133017f4618bda1b695db2181a34e1e628c0269c10fcd7075"
+  },
+  {
+    "id": "crated_goods",
+    "name": "Crated Goods",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/crated_goods.tscn",
+    "png": "res://world_authoring/lab_04c/assets/crated_goods_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/crated_goods.pxo",
+    "pivot": [
+      26,
+      48
+    ],
+    "size": [
+      52,
+      59
+    ],
+    "sockets": [],
+    "sha256": "57fccede55cfcf66cb76b6d3d363549bbc03463d985db485a9e87095e755a4bb",
+    "pxo_sha256": "6357fb2cc6deb11fcc5e5dcca4f4c4208152f3111723d1144837c411caa7da0f"
+  },
+  {
+    "id": "slat_crate",
+    "name": "Slat Crate",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/slat_crate.tscn",
+    "png": "res://world_authoring/lab_04c/assets/slat_crate_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/slat_crate.pxo",
+    "pivot": [
+      26,
+      48
+    ],
+    "size": [
+      52,
+      59
+    ],
+    "sockets": [],
+    "sha256": "65a6b7d33a73a5af136ed6b5c77b697c677ee515d7be71e780c534d0102c477b",
+    "pxo_sha256": "1587582a5d5e4d37d9e341197eeaaca01efe9ae6fbf3692619b1a3c091253e28"
+  },
+  {
+    "id": "grain_sack",
+    "name": "Grain Sack",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/grain_sack.tscn",
+    "png": "res://world_authoring/lab_04c/assets/grain_sack_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/grain_sack.pxo",
+    "pivot": [
+      26,
+      48
+    ],
+    "size": [
+      52,
+      59
+    ],
+    "sockets": [],
+    "sha256": "cfc3ec9f7b5e5eb38640f67594050a370fbddcd065f43bc5daa1f69defdc4fdb",
+    "pxo_sha256": "674f74ef1b5e4a3f91f6ec884d6510758938647e5d6376c687b05eddd34f6518"
+  },
+  {
+    "id": "clay_jar",
+    "name": "Clay Jar",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/clay_jar.tscn",
+    "png": "res://world_authoring/lab_04c/assets/clay_jar_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/clay_jar.pxo",
+    "pivot": [
+      26,
+      48
+    ],
+    "size": [
+      52,
+      59
+    ],
+    "sockets": [],
+    "sha256": "a3d3ea6c3a975f8ce0163536486ff953ab68e7bb6c5fccfbd34a6680147b6e47",
+    "pxo_sha256": "4bd0acd3db6bfb8deb0cd35c5df393c15592ea0673600a8e61f3f71120eec74d"
+  },
+  {
+    "id": "hay_bale",
+    "name": "Hay Bale",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/hay_bale.tscn",
+    "png": "res://world_authoring/lab_04c/assets/hay_bale_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/hay_bale.pxo",
+    "pivot": [
+      34,
+      50
+    ],
+    "size": [
+      69,
+      60
+    ],
+    "sockets": [],
+    "sha256": "cf8e5026ca051f752a071c2bb8fddd8b9a8aad2b9e7dc3ae00f69e7465186bdd",
+    "pxo_sha256": "e3ad34ee0bb4b4963147af9466b2d52d805221000080e24bd30f335dba89b27e"
+  },
+  {
+    "id": "hay_mound",
+    "name": "Hay Mound",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/hay_mound.tscn",
+    "png": "res://world_authoring/lab_04c/assets/hay_mound_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/hay_mound.pxo",
+    "pivot": [
+      34,
+      50
+    ],
+    "size": [
+      69,
+      60
+    ],
+    "sockets": [],
+    "sha256": "1c751a35ed800fb574eaa82834d7f8d667b0b69830cbfc40adbe6195f771f3d4",
+    "pxo_sha256": "4903f9c52b54c612b5c37dc73f90343aa74ccf413f475bed40891e7a4f6e59be"
+  },
+  {
+    "id": "split_logs",
+    "name": "Split Logs",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/split_logs.tscn",
+    "png": "res://world_authoring/lab_04c/assets/split_logs_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/split_logs.pxo",
+    "pivot": [
+      34,
+      50
+    ],
+    "size": [
+      69,
+      60
+    ],
+    "sockets": [],
+    "sha256": "4cb2968581ad2130ead9a3a82496fb9f5a2f765891596a741c8d27def8745740",
+    "pxo_sha256": "3132a6ae512d5448be022aa655d4907cbb06d66b33b79da8c103b98f00c74f2d"
+  },
+  {
+    "id": "wicker_basket",
+    "name": "Wicker Basket",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/wicker_basket.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wicker_basket_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wicker_basket.pxo",
+    "pivot": [
+      34,
+      50
+    ],
+    "size": [
+      69,
+      60
+    ],
+    "sockets": [],
+    "sha256": "56ae6bb57a18ec3057c629ae3e86a671574c25d2c52f2cf1544bba45e9eba16a",
+    "pxo_sha256": "295de1b8d845b8e2614227a62bd261b36f08c26c8f821702143f70bd79630152"
+  },
+  {
+    "id": "ground_lantern",
+    "name": "Ground Lantern",
+    "pack": "04C",
+    "category": "lighting",
+    "scene": "res://world_authoring/lab_04c/assets/ground_lantern.tscn",
+    "png": "res://world_authoring/lab_04c/assets/ground_lantern_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/ground_lantern.pxo",
+    "pivot": [
+      19,
+      35
+    ],
+    "size": [
+      37,
+      45
+    ],
+    "sockets": [],
+    "sha256": "7d284c2f0cb8fca9deb23e7296a6eda0f2d7c4181a5022bb6809792516737b19",
+    "pxo_sha256": "cd062a186ca16cdd22356013fead06ece4b70a910477a3a0eef77043003059bc"
+  },
+  {
+    "id": "wall_lantern",
+    "name": "Wall Lantern",
+    "pack": "04C",
+    "category": "lighting",
+    "scene": "res://world_authoring/lab_04c/assets/wall_lantern.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wall_lantern_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wall_lantern.pxo",
+    "pivot": [
+      19,
+      44
+    ],
+    "size": [
+      48,
+      54
+    ],
+    "sockets": [],
+    "sha256": "e8d91429cae932a728e2076f573341f839ed0fa9b250c8042b63c8c3b48af26d",
+    "pxo_sha256": "e990732928917d87e2a969da22b5e53079c70150753c1a8a2de8da35092c056c"
+  },
+  {
+    "id": "lantern_post",
+    "name": "Lantern Post",
+    "pack": "04C",
+    "category": "lighting",
+    "scene": "res://world_authoring/lab_04c/assets/lantern_post.tscn",
+    "png": "res://world_authoring/lab_04c/assets/lantern_post_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/lantern_post.pxo",
+    "pivot": [
+      19,
+      85
+    ],
+    "size": [
+      71,
+      95
+    ],
+    "sockets": [],
+    "sha256": "0979f32f084711431470e7b9e4198edadc7d07f40d5800808f2ebbc0179eb592",
+    "pxo_sha256": "09a611f01f3b706fb66c3d89c091de2a8c35fee06ecc2cdc2961e35119b96bee"
+  },
+  {
+    "id": "market_stall",
+    "name": "Market Stall",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/market_stall.tscn",
+    "png": "res://world_authoring/lab_04c/assets/market_stall_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/market_stall.pxo",
+    "pivot": [
+      53,
+      86
+    ],
+    "size": [
+      112,
+      101
+    ],
+    "sockets": [],
+    "sha256": "3dede64b4c4e3564f7d2b7f8ce5e369ca0da9befaa48dbdcac398003a2038588",
+    "pxo_sha256": "b76923f6443ca06a6767c51751b1c576d43b2926a6d7149830182795fbeeb706"
+  },
+  {
+    "id": "cloth_canopy",
+    "name": "Cloth Canopy",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/cloth_canopy.tscn",
+    "png": "res://world_authoring/lab_04c/assets/cloth_canopy_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/cloth_canopy.pxo",
+    "pivot": [
+      53,
+      86
+    ],
+    "size": [
+      112,
+      101
+    ],
+    "sockets": [],
+    "sha256": "8585dad178a5d6bb7e616795d3e4292241d1b9aabe03e9e35b8fde80c45c8b8b",
+    "pxo_sha256": "a76af576b24e38ac973eead4141563d816a69fb6533acd2f5472a01f8b96fac8"
+  },
+  {
+    "id": "display_table",
+    "name": "Display Table",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/display_table.tscn",
+    "png": "res://world_authoring/lab_04c/assets/display_table_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/display_table.pxo",
+    "pivot": [
+      53,
+      86
+    ],
+    "size": [
+      112,
+      101
+    ],
+    "sockets": [],
+    "sha256": "2f366a4ecd4d48bc2c7b106d7b011398903d113eb8da31c2ffc8e29b1453d247",
+    "pxo_sha256": "9760eacae78c0dc3af009c41cc281adfffa84d0c6173de74a02483630197c75a"
+  },
+  {
+    "id": "stone_basin",
+    "name": "Stone Basin",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/stone_basin.tscn",
+    "png": "res://world_authoring/lab_04c/assets/stone_basin_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/stone_basin.pxo",
+    "pivot": [
+      52,
+      48
+    ],
+    "size": [
+      106,
+      62
+    ],
+    "sockets": [],
+    "sha256": "7b948a2907d5d09d5e45f7056a89dd4aecbc5f101452f1a289ff79a2c72ca94c",
+    "pxo_sha256": "050bd66b112c45928be455783f88566eb4a8c591d67fc8b4655200845f4b58b7"
+  },
+  {
+    "id": "wooden_manger",
+    "name": "Wooden Manger",
+    "pack": "04C",
+    "category": "props",
+    "scene": "res://world_authoring/lab_04c/assets/wooden_manger.tscn",
+    "png": "res://world_authoring/lab_04c/assets/wooden_manger_body.png",
+    "pxo": "res://assets/p9_village/pxo/04C/wooden_manger.pxo",
+    "pivot": [
+      52,
+      48
+    ],
+    "size": [
+      106,
+      62
+    ],
+    "sockets": [],
+    "sha256": "1fcf4a468e81bf2ba954f3a3adeacf4aeb8d0425e14c463600407be9cef0f64b",
+    "pxo_sha256": "e407805f64b8ec9e8675adf62e758ad40d7b0c9dd0ac10e1a2ef789407e2279e"
+  }
+]

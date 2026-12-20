@@ -12,10 +12,17 @@ var landscape: Node2D
 var quality := Quality.BALANCED
 var breeze_time := 0.0
 
+func _review_spawn() -> Vector2:
+	return Vector2(28130,37212)
+
+func _review_save_path() -> String:
+	return REVIEW_SAVE
+
 func _ready() -> void:
-	preview_spawn = Vector2(28130, 37212)
+	if not preview_spawn.is_finite():
+		preview_spawn = _review_spawn()
 	super()
-	store = Store.new(_validate_save, REVIEW_SAVE)
+	store = Store.new(_validate_save, _review_save_path())
 	preview_spawn = Vector2.INF
 	_load_checkpoint()
 	clock.hours = 11.0
@@ -50,5 +57,3 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	super(event)
-
-

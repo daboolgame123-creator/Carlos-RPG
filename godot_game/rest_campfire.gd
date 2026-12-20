@@ -9,7 +9,7 @@ const TOP: Array[Vector2] = [Vector2(-3, -14), Vector2(-1, -17), Vector2(3, -15)
 static var _glow: GradientTexture2D
 var frame := 0
 var _age := 0.0
-var _light := PointLight2D.new()
+@onready var _light := PointLight2D.new()
 
 func _ready() -> void:
 	if _glow == null:

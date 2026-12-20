@@ -10,6 +10,8 @@ const LOOK_AHEAD_SECONDS := 0.75
 const MAX_LOOK_AHEAD := 2700.0
 const FOOT_CLEARANCE := 8.0
 
+@export var oak_scene: PackedScene = Oak
+
 var plan := Plan.new()
 var mounted_count := 0
 var evicted_count := 0
@@ -138,7 +140,7 @@ func _sync_oak(wanted: Array[Vector2i]) -> void:
 			needed = true
 			break
 	if needed and not is_instance_valid(_oak_patch):
-		_oak_patch = Oak.instantiate()
+		_oak_patch = oak_scene.instantiate()
 		if not _oak_patch.is_valid():
 			_reject_scene(Catalog.OAK)
 			_oak_patch.get_node("Props").free()

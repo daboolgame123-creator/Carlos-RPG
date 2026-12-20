@@ -1,0 +1,45 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://world_authoring/lab_04c/lamp.gd" id="logic"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/lantern_glow.tres" id="glow"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/lantern_post_shadow.png" id="shadow"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/lantern_post_body.png" id="body"]
+[sub_resource type="CanvasItemMaterial" id="Ember"]
+light_mode = 1
+[sub_resource type="RectangleShape2D" id="Solid"]
+size = Vector2(9, 7)
+[node name="lantern_post" type="Node2D" groups=["lab04c_lamp"]]
+metadata/authoring_solids = PackedStringArray("Solid")
+texture_filter = 1
+script = ExtResource("logic")
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+centered = false
+offset = Vector2(-19, -85)
+texture = ExtResource("shadow")
+[node name="Body" type="Sprite2D" parent="."]
+z_index = 0
+texture_filter = 1
+centered = false
+offset = Vector2(-19, -85)
+texture = ExtResource("body")
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(0.5, 1.5)
+shape = SubResource("Solid")
+[node name="Window" type="Polygon2D" parent="."]
+visible = false
+z_index = 1
+color = Color(1,0.69,0.32,1)
+material = SubResource("Ember")
+polygon = PackedVector2Array(22,-45,24,-46,25,-42,22,-41)
+[node name="Glow" type="PointLight2D" parent="."]
+position = Vector2(23, -43)
+enabled = false
+texture = ExtResource("glow")
+color = Color(1,0.68,0.39,1)
+texture_scale = 1.15
+energy = 0.35
+shadow_enabled = false

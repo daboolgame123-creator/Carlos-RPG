@@ -1,0 +1,55 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://world_authoring/lab_04b/props/S02_grain_basket.tscn" id="prop_grain_basket"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S02_rotor.png" id="rotor"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S02_body.png" id="body"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S02_contact.png" id="contact"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S02_cast.png" id="cast"]
+[ext_resource type="Script" path="res://world_authoring/templates/west_building.gd" id="driver"]
+[sub_resource type="CanvasItemMaterial" id="Glow"]
+light_mode = 1
+[sub_resource type="RectangleShape2D" id="Foot0"]
+size = Vector2(98, 41)
+[node name="S02" type="Node2D" groups=["p9_village_drive"]]
+metadata/authoring_solids = PackedStringArray("Solid")
+texture_filter = 1
+script = ExtResource("driver")
+[node name="Window" type="Polygon2D" parent="."]
+visible = false
+material = SubResource("Glow")
+z_index = 1
+color = Color(1,0.61,0.26,1)
+polygon = PackedVector2Array()
+[node name="Cast" type="Sprite2D" parent="."]
+texture_filter = 1
+z_index = -2
+centered = false
+offset = Vector2(-94, -171)
+texture = ExtResource("cast")
+[node name="Contact" type="Sprite2D" parent="."]
+texture_filter = 1
+z_index = -1
+centered = false
+offset = Vector2(-94, -171)
+texture = ExtResource("contact")
+[node name="Body" type="Sprite2D" parent="."]
+texture_filter = 1
+z_index = 0
+centered = false
+offset = Vector2(-94, -171)
+texture = ExtResource("body")
+[node name="Wheel" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(1, -92)
+texture = ExtResource("rotor")
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+visible = true
+position = Vector2(0.0, -20.5)
+shape = SubResource("Foot0")
+[node name="Door" type="Marker2D" parent="."]
+position = Vector2(0, 13)
+[node name="Props" type="Node2D" parent="."]
+[node name="grain_basket" parent="Props" instance=ExtResource("prop_grain_basket")]
+position = Vector2(35, 5)

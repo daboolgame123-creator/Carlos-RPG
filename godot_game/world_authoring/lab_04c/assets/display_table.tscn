@@ -1,0 +1,26 @@
+[gd_scene format=3]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/display_table_shadow.png" id="shadow"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/display_table_body.png" id="body"]
+[sub_resource type="RectangleShape2D" id="Solid"]
+size = Vector2(66, 15)
+[node name="display_table" type="Node2D"]
+metadata/authoring_solids = PackedStringArray("Solid")
+texture_filter = 1
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+centered = false
+offset = Vector2(-53, -86)
+texture = ExtResource("shadow")
+[node name="Body" type="Sprite2D" parent="."]
+z_index = 0
+texture_filter = 1
+centered = false
+offset = Vector2(-53, -86)
+texture = ExtResource("body")
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(-1.0, -5.5)
+shape = SubResource("Solid")

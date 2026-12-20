@@ -1,0 +1,1039 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+Loading resource: res://world_blockout/village_review/verify.gd remapped: res://world_blockout/village_review/verify.gd
+Loading resource: res://world_blockout/village_review/review.tscn remapped: res://world_blockout/village_review/review.tscn
+Loading resource: res://world_blockout/nature_review/review.tscn remapped: res://world_blockout/nature_review/review.tscn
+Loading resource: res://world_blockout/surface.tscn remapped: res://world_blockout/surface.tscn
+Loading resource: res://world_blockout/surface.gd remapped: res://world_blockout/surface.gd
+Loading resource: res://assets/p8b3_actors/ranger-sequence.png remapped: res://assets/p8b3_actors/ranger-sequence.png
+Loading resource: res://.godot/imported/ranger-sequence.png-3221a9f5d5ea8264dbcb7485c4002ee4.ctex remapped: res://.godot/imported/ranger-sequence.png-3221a9f5d5ea8264dbcb7485c4002ee4.ctex
+Completed load for: 'res://assets/p8b3_actors/ranger-sequence.png' remapped 'res://assets/p8b3_actors/ranger-sequence.png' at thread -1
+Loading resource: res://assets/p8b3_actors/wolf-sequence.png remapped: res://assets/p8b3_actors/wolf-sequence.png
+Loading resource: res://.godot/imported/wolf-sequence.png-dc424c1a615830670949306c2cbcbada.ctex remapped: res://.godot/imported/wolf-sequence.png-dc424c1a615830670949306c2cbcbada.ctex
+Completed load for: 'res://assets/p8b3_actors/wolf-sequence.png' remapped 'res://assets/p8b3_actors/wolf-sequence.png' at thread -1
+Loading resource: res://assets/hud/gel.png remapped: res://assets/hud/gel.png
+Loading resource: res://.godot/imported/gel.png-b06ff4a492cc7732caff419ee9783f5e.ctex remapped: res://.godot/imported/gel.png-b06ff4a492cc7732caff419ee9783f5e.ctex
+Completed load for: 'res://assets/hud/gel.png' remapped 'res://assets/hud/gel.png' at thread -1
+Loading resource: res://assets/hud/hide.png remapped: res://assets/hud/hide.png
+Loading resource: res://.godot/imported/hide.png-99835e06a40b0a354ef189bbaf3903a9.ctex remapped: res://.godot/imported/hide.png-99835e06a40b0a354ef189bbaf3903a9.ctex
+Completed load for: 'res://assets/hud/hide.png' remapped 'res://assets/hud/hide.png' at thread -1
+Loading resource: res://assets/hud/iron.png remapped: res://assets/hud/iron.png
+Loading resource: res://.godot/imported/iron.png-89361a7f624b8bda959087b168df133a.ctex remapped: res://.godot/imported/iron.png-89361a7f624b8bda959087b168df133a.ctex
+Completed load for: 'res://assets/hud/iron.png' remapped 'res://assets/hud/iron.png' at thread -1
+Loading resource: res://assets/equipment/sword.png remapped: res://assets/equipment/sword.png
+Loading resource: res://.godot/imported/sword.png-5355aa0dba1accfd9ed35eef774acd45.ctex remapped: res://.godot/imported/sword.png-5355aa0dba1accfd9ed35eef774acd45.ctex
+Completed load for: 'res://assets/equipment/sword.png' remapped 'res://assets/equipment/sword.png' at thread -1
+Loading resource: res://assets/p8b3_slime/spring-gel.png remapped: res://assets/p8b3_slime/spring-gel.png
+Loading resource: res://.godot/imported/spring-gel.png-b06b2c9f4c6e1b23341dcc4d72fe10c3.ctex remapped: res://.godot/imported/spring-gel.png-b06b2c9f4c6e1b23341dcc4d72fe10c3.ctex
+Completed load for: 'res://assets/p8b3_slime/spring-gel.png' remapped 'res://assets/p8b3_slime/spring-gel.png' at thread -1
+Completed load for: 'res://world_blockout/surface.gd' remapped 'res://world_blockout/surface.gd' at thread -1
+Loading resource: res://world_blockout/surface_stream.gd remapped: res://world_blockout/surface_stream.gd
+Loading resource: res://regions/cave_interior.tres remapped: res://regions/cave_interior.tres
+Loading resource: res://regions/region_definition.gd remapped: res://regions/region_definition.gd
+Completed load for: 'res://regions/region_definition.gd' remapped 'res://regions/region_definition.gd' at thread -1
+Completed load for: 'res://regions/cave_interior.tres' remapped 'res://regions/cave_interior.tres' at thread -1
+Loading resource: res://world_blockout/authoring/oak_patch.tscn remapped: res://world_blockout/authoring/oak_patch.tscn
+Loading resource: res://world_blockout/authoring/oak_guide.gd remapped: res://world_blockout/authoring/oak_guide.gd
+Completed load for: 'res://world_blockout/authoring/oak_guide.gd' remapped 'res://world_blockout/authoring/oak_guide.gd' at thread -1
+Loading resource: res://world_blockout/authoring/library/tree.tscn remapped: res://world_blockout/authoring/library/tree.tscn
+Loading resource: res://world_authoring/templates/tree.tscn remapped: res://world_authoring/templates/tree.tscn
+Loading resource: res://world_authoring/templates/tree.gd remapped: res://world_authoring/templates/tree.gd
+Loading resource: res://presentation/depth_cover.gdshader remapped: res://presentation/depth_cover.gdshader
+Completed load for: 'res://presentation/depth_cover.gdshader' remapped 'res://presentation/depth_cover.gdshader' at thread -1
+Loading resource: res://presentation/p8_bridge_foliage.gdshader remapped: res://presentation/p8_bridge_foliage.gdshader
+Loading resource: res://presentation/art02_wind.gdshaderinc remapped: res://presentation/art02_wind.gdshaderinc
+Completed load for: 'res://presentation/art02_wind.gdshaderinc' remapped 'res://presentation/art02_wind.gdshaderinc' at thread -1
+Completed load for: 'res://presentation/p8_bridge_foliage.gdshader' remapped 'res://presentation/p8_bridge_foliage.gdshader' at thread -1
+Completed load for: 'res://world_authoring/templates/tree.gd' remapped 'res://world_authoring/templates/tree.gd' at thread -1
+Loading resource: res://assets/art02_nature/birch.png remapped: res://assets/art02_nature/birch.png
+Loading resource: res://.godot/imported/birch.png-3804c58e78e1ab46e3a78c7c7090a4fe.ctex remapped: res://.godot/imported/birch.png-3804c58e78e1ab46e3a78c7c7090a4fe.ctex
+Completed load for: 'res://assets/art02_nature/birch.png' remapped 'res://assets/art02_nature/birch.png' at thread -1
+Completed load for: 'res://world_authoring/templates/tree.tscn' remapped 'res://world_authoring/templates/tree.tscn' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/tree.tscn' remapped 'res://world_blockout/authoring/library/tree.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/rock.tscn remapped: res://world_blockout/authoring/library/rock.tscn
+Loading resource: res://world_authoring/templates/rock.tscn remapped: res://world_authoring/templates/rock.tscn
+Loading resource: res://assets/p8_bridge/stone.png remapped: res://assets/p8_bridge/stone.png
+Loading resource: res://.godot/imported/stone.png-9e8f744346240e666da11052b53691be.ctex remapped: res://.godot/imported/stone.png-9e8f744346240e666da11052b53691be.ctex
+Completed load for: 'res://assets/p8_bridge/stone.png' remapped 'res://assets/p8_bridge/stone.png' at thread -1
+Completed load for: 'res://world_authoring/templates/rock.tscn' remapped 'res://world_authoring/templates/rock.tscn' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/rock.tscn' remapped 'res://world_blockout/authoring/library/rock.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/house.tscn remapped: res://world_blockout/authoring/library/house.tscn
+Loading resource: res://world_authoring/houses/reed.tscn remapped: res://world_authoring/houses/reed.tscn
+Loading resource: res://world_authoring/houses/house.gd remapped: res://world_authoring/houses/house.gd
+Completed load for: 'res://world_authoring/houses/house.gd' remapped 'res://world_authoring/houses/house.gd' at thread -1
+Loading resource: res://world_authoring/houses/reed.png remapped: res://world_authoring/houses/reed.png
+Loading resource: res://.godot/imported/reed.png-562c624c90153e854a25069fbac39b09.ctex remapped: res://.godot/imported/reed.png-562c624c90153e854a25069fbac39b09.ctex
+Completed load for: 'res://world_authoring/houses/reed.png' remapped 'res://world_authoring/houses/reed.png' at thread -1
+Loading resource: res://world_authoring/houses/reed_light.png remapped: res://world_authoring/houses/reed_light.png
+Loading resource: res://.godot/imported/reed_light.png-5ed965b6367dcf202abb3c1ffe7d64f7.ctex remapped: res://.godot/imported/reed_light.png-5ed965b6367dcf202abb3c1ffe7d64f7.ctex
+Completed load for: 'res://world_authoring/houses/reed_light.png' remapped 'res://world_authoring/houses/reed_light.png' at thread -1
+Completed load for: 'res://world_authoring/houses/reed.tscn' remapped 'res://world_authoring/houses/reed.tscn' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/house.tscn' remapped 'res://world_blockout/authoring/library/house.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/author_scene.gd remapped: res://world_blockout/authoring/author_scene.gd
+Completed load for: 'res://world_blockout/authoring/author_scene.gd' remapped 'res://world_blockout/authoring/author_scene.gd' at thread -1
+Loading resource: res://world_blockout/authoring/library/grass.tscn remapped: res://world_blockout/authoring/library/grass.tscn
+Loading resource: res://world_authoring/templates/meadow_tuft.tscn remapped: res://world_authoring/templates/meadow_tuft.tscn
+Loading resource: res://assets/art02_nature/grass.png remapped: res://assets/art02_nature/grass.png
+Loading resource: res://.godot/imported/grass.png-63540fee1ce02172063ced3317abf58b.ctex remapped: res://.godot/imported/grass.png-63540fee1ce02172063ced3317abf58b.ctex
+Completed load for: 'res://assets/art02_nature/grass.png' remapped 'res://assets/art02_nature/grass.png' at thread -1
+Loading resource: res://presentation/art02_grass.gdshader remapped: res://presentation/art02_grass.gdshader
+Completed load for: 'res://presentation/art02_grass.gdshader' remapped 'res://presentation/art02_grass.gdshader' at thread -1
+Completed load for: 'res://world_authoring/templates/meadow_tuft.tscn' remapped 'res://world_authoring/templates/meadow_tuft.tscn' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/grass.tscn' remapped 'res://world_blockout/authoring/library/grass.tscn' at thread -1
+Completed load for: 'res://world_blockout/authoring/oak_patch.tscn' remapped 'res://world_blockout/authoring/oak_patch.tscn' at thread -1
+Completed load for: 'res://world_blockout/surface_stream.gd' remapped 'res://world_blockout/surface_stream.gd' at thread -1
+Loading resource: res://actor.tscn remapped: res://actor.tscn
+Completed load for: 'res://actor.tscn' remapped 'res://actor.tscn' at thread -1
+Loading resource: res://world_blockout/surface_camera.gd remapped: res://world_blockout/surface_camera.gd
+Completed load for: 'res://world_blockout/surface_camera.gd' remapped 'res://world_blockout/surface_camera.gd' at thread -1
+Completed load for: 'res://world_blockout/surface.tscn' remapped 'res://world_blockout/surface.tscn' at thread -1
+Loading resource: res://world_blockout/nature_review/review.gd remapped: res://world_blockout/nature_review/review.gd
+Loading resource: res://assets/p9_nature/terrain/natural_meadow.png remapped: res://assets/p9_nature/terrain/natural_meadow.png
+Loading resource: res://.godot/imported/natural_meadow.png-23d91a40311c880800c40f0395e8d856.ctex remapped: res://.godot/imported/natural_meadow.png-23d91a40311c880800c40f0395e8d856.ctex
+Completed load for: 'res://assets/p9_nature/terrain/natural_meadow.png' remapped 'res://assets/p9_nature/terrain/natural_meadow.png' at thread -1
+Loading resource: res://assets/p9_nature/terrain/dense_sward.png remapped: res://assets/p9_nature/terrain/dense_sward.png
+Loading resource: res://.godot/imported/dense_sward.png-90d6d856905f3598dec915a3cd845d13.ctex remapped: res://.godot/imported/dense_sward.png-90d6d856905f3598dec915a3cd845d13.ctex
+Completed load for: 'res://assets/p9_nature/terrain/dense_sward.png' remapped 'res://assets/p9_nature/terrain/dense_sward.png' at thread -1
+Loading resource: res://assets/p9_nature/terrain/forest_floor.png remapped: res://assets/p9_nature/terrain/forest_floor.png
+Loading resource: res://.godot/imported/forest_floor.png-bc28d02e241056f679d6ef3535a3a5d0.ctex remapped: res://.godot/imported/forest_floor.png-bc28d02e241056f679d6ef3535a3a5d0.ctex
+Completed load for: 'res://assets/p9_nature/terrain/forest_floor.png' remapped 'res://assets/p9_nature/terrain/forest_floor.png' at thread -1
+Loading resource: res://assets/p9_nature/terrain/used_dirt_road.png remapped: res://assets/p9_nature/terrain/used_dirt_road.png
+Loading resource: res://.godot/imported/used_dirt_road.png-bc7e4926248e56defa3c34cc65aff88c.ctex remapped: res://.godot/imported/used_dirt_road.png-bc7e4926248e56defa3c34cc65aff88c.ctex
+Completed load for: 'res://assets/p9_nature/terrain/used_dirt_road.png' remapped 'res://assets/p9_nature/terrain/used_dirt_road.png' at thread -1
+Loading resource: res://assets/p9_nature/terrain/wet_bank.png remapped: res://assets/p9_nature/terrain/wet_bank.png
+Loading resource: res://.godot/imported/wet_bank.png-03f2ad31dcbaff64abb5c65eb1aeccaf.ctex remapped: res://.godot/imported/wet_bank.png-03f2ad31dcbaff64abb5c65eb1aeccaf.ctex
+Completed load for: 'res://assets/p9_nature/terrain/wet_bank.png' remapped 'res://assets/p9_nature/terrain/wet_bank.png' at thread -1
+Loading resource: res://assets/p9_nature/terrain/shallow_water.png remapped: res://assets/p9_nature/terrain/shallow_water.png
+Loading resource: res://.godot/imported/shallow_water.png-eeb5a648fea9f3bfeaf822234240bf0e.ctex remapped: res://.godot/imported/shallow_water.png-eeb5a648fea9f3bfeaf822234240bf0e.ctex
+Completed load for: 'res://assets/p9_nature/terrain/shallow_water.png' remapped 'res://assets/p9_nature/terrain/shallow_water.png' at thread -1
+Loading resource: res://assets/p9_nature/terrain/deep_water.png remapped: res://assets/p9_nature/terrain/deep_water.png
+Loading resource: res://.godot/imported/deep_water.png-7194f10cd23275033d81efa296656853.ctex remapped: res://.godot/imported/deep_water.png-7194f10cd23275033d81efa296656853.ctex
+Completed load for: 'res://assets/p9_nature/terrain/deep_water.png' remapped 'res://assets/p9_nature/terrain/deep_water.png' at thread -1
+Loading resource: res://assets/p9_nature/bridges/mill_bridge.png remapped: res://assets/p9_nature/bridges/mill_bridge.png
+Loading resource: res://.godot/imported/mill_bridge.png-32bcd0bc3ecc6c875db984a6862c74e0.ctex remapped: res://.godot/imported/mill_bridge.png-32bcd0bc3ecc6c875db984a6862c74e0.ctex
+Completed load for: 'res://assets/p9_nature/bridges/mill_bridge.png' remapped 'res://assets/p9_nature/bridges/mill_bridge.png' at thread -1
+Loading resource: res://world_blockout/nature_review/terrain.gdshader remapped: res://world_blockout/nature_review/terrain.gdshader
+Completed load for: 'res://world_blockout/nature_review/terrain.gdshader' remapped 'res://world_blockout/nature_review/terrain.gdshader' at thread -1
+Loading resource: res://presentation/art01_water_surface.gdshader remapped: res://presentation/art01_water_surface.gdshader
+Completed load for: 'res://presentation/art01_water_surface.gdshader' remapped 'res://presentation/art01_water_surface.gdshader' at thread -1
+Loading resource: res://assets/art01_water/ripples.png remapped: res://assets/art01_water/ripples.png
+Loading resource: res://.godot/imported/ripples.png-154b609c80681eab28b87d7cb6e1ac9b.ctex remapped: res://.godot/imported/ripples.png-154b609c80681eab28b87d7cb6e1ac9b.ctex
+Completed load for: 'res://assets/art01_water/ripples.png' remapped 'res://assets/art01_water/ripples.png' at thread -1
+Loading resource: res://assets/art01_water/river_bed.png remapped: res://assets/art01_water/river_bed.png
+Loading resource: res://.godot/imported/river_bed.png-d21f05ccf933ba1dba7cbb653f481de4.ctex remapped: res://.godot/imported/river_bed.png-d21f05ccf933ba1dba7cbb653f481de4.ctex
+Completed load for: 'res://assets/art01_water/river_bed.png' remapped 'res://assets/art01_water/river_bed.png' at thread -1
+Loading resource: res://assets/art01_water/river_flow.png remapped: res://assets/art01_water/river_flow.png
+Loading resource: res://.godot/imported/river_flow.png-4b95ea1f2485c056103354e8b394621b.ctex remapped: res://.godot/imported/river_flow.png-4b95ea1f2485c056103354e8b394621b.ctex
+Completed load for: 'res://assets/art01_water/river_flow.png' remapped 'res://assets/art01_water/river_flow.png' at thread -1
+Loading resource: res://assets/art01_water/spring_bed.png remapped: res://assets/art01_water/spring_bed.png
+Loading resource: res://.godot/imported/spring_bed.png-bb1f9ca1bbf0a676fff0d60b463d4a45.ctex remapped: res://.godot/imported/spring_bed.png-bb1f9ca1bbf0a676fff0d60b463d4a45.ctex
+Completed load for: 'res://assets/art01_water/spring_bed.png' remapped 'res://assets/art01_water/spring_bed.png' at thread -1
+Loading resource: res://assets/art01_water/spring_flow.png remapped: res://assets/art01_water/spring_flow.png
+Loading resource: res://.godot/imported/spring_flow.png-c97b4afa2a5a427be1856d6667a64949.ctex remapped: res://.godot/imported/spring_flow.png-c97b4afa2a5a427be1856d6667a64949.ctex
+Completed load for: 'res://assets/art01_water/spring_flow.png' remapped 'res://assets/art01_water/spring_flow.png' at thread -1
+Loading resource: res://assets/art01_water/hollow_bed.png remapped: res://assets/art01_water/hollow_bed.png
+Loading resource: res://.godot/imported/hollow_bed.png-e2e85f4500a2f580fd7d1052ea08d505.ctex remapped: res://.godot/imported/hollow_bed.png-e2e85f4500a2f580fd7d1052ea08d505.ctex
+Completed load for: 'res://assets/art01_water/hollow_bed.png' remapped 'res://assets/art01_water/hollow_bed.png' at thread -1
+Loading resource: res://assets/art01_water/hollow_flow.png remapped: res://assets/art01_water/hollow_flow.png
+Loading resource: res://.godot/imported/hollow_flow.png-5e701d4965c6b657add981c4acb8bf1a.ctex remapped: res://.godot/imported/hollow_flow.png-5e701d4965c6b657add981c4acb8bf1a.ctex
+Completed load for: 'res://assets/art01_water/hollow_flow.png' remapped 'res://assets/art01_water/hollow_flow.png' at thread -1
+Loading resource: res://assets/art01_water/river_effects.png remapped: res://assets/art01_water/river_effects.png
+Loading resource: res://.godot/imported/river_effects.png-dafcfd22b93333d79b02f0b4f66e551d.ctex remapped: res://.godot/imported/river_effects.png-dafcfd22b93333d79b02f0b4f66e551d.ctex
+Completed load for: 'res://assets/art01_water/river_effects.png' remapped 'res://assets/art01_water/river_effects.png' at thread -1
+Loading resource: res://assets/art03_terrain/forest.png remapped: res://assets/art03_terrain/forest.png
+Loading resource: res://.godot/imported/forest.png-1e91e979c6179ad5c1af6a83490e6997.ctex remapped: res://.godot/imported/forest.png-1e91e979c6179ad5c1af6a83490e6997.ctex
+Completed load for: 'res://assets/art03_terrain/forest.png' remapped 'res://assets/art03_terrain/forest.png' at thread -1
+Loading resource: res://assets/art03_terrain/pool_stones.png remapped: res://assets/art03_terrain/pool_stones.png
+Loading resource: res://.godot/imported/pool_stones.png-d34a0bea044c14d8b53e3b61f9474e8e.ctex remapped: res://.godot/imported/pool_stones.png-d34a0bea044c14d8b53e3b61f9474e8e.ctex
+Completed load for: 'res://assets/art03_terrain/pool_stones.png' remapped 'res://assets/art03_terrain/pool_stones.png' at thread -1
+Completed load for: 'res://world_blockout/nature_review/review.gd' remapped 'res://world_blockout/nature_review/review.gd' at thread -1
+Loading resource: res://world_blockout/nature_review/review_stream.gd remapped: res://world_blockout/nature_review/review_stream.gd
+Completed load for: 'res://world_blockout/nature_review/review_stream.gd' remapped 'res://world_blockout/nature_review/review_stream.gd' at thread -1
+Completed load for: 'res://world_blockout/nature_review/review.tscn' remapped 'res://world_blockout/nature_review/review.tscn' at thread -1
+Loading resource: res://world_blockout/village_review/review.gd remapped: res://world_blockout/village_review/review.gd
+Completed load for: 'res://world_blockout/village_review/review.gd' remapped 'res://world_blockout/village_review/review.gd' at thread -1
+Loading resource: res://world_blockout/village_review/oak_sample.tscn remapped: res://world_blockout/village_review/oak_sample.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H01.tscn remapped: res://world_authoring/lab_04a/houses/H01.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H01_body.png remapped: res://world_authoring/lab_04a/houses/H01_body.png
+Loading resource: res://.godot/imported/H01_body.png-3c4e0f767d77b6cceeffccae2c656946.ctex remapped: res://.godot/imported/H01_body.png-3c4e0f767d77b6cceeffccae2c656946.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H01_body.png' remapped 'res://world_authoring/lab_04a/houses/H01_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H01_cast.png remapped: res://world_authoring/lab_04a/houses/H01_cast.png
+Loading resource: res://.godot/imported/H01_cast.png-8f07093467093f862ebb9c6fe3cab5c3.ctex remapped: res://.godot/imported/H01_cast.png-8f07093467093f862ebb9c6fe3cab5c3.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H01_cast.png' remapped 'res://world_authoring/lab_04a/houses/H01_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H01_contact.png remapped: res://world_authoring/lab_04a/houses/H01_contact.png
+Loading resource: res://.godot/imported/H01_contact.png-b3dbbfb35cb5c5710ebb0b3c7814f0d8.ctex remapped: res://.godot/imported/H01_contact.png-b3dbbfb35cb5c5710ebb0b3c7814f0d8.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H01_contact.png' remapped 'res://world_authoring/lab_04a/houses/H01_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H01.tscn' remapped 'res://world_authoring/lab_04a/houses/H01.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S03.tscn remapped: res://world_authoring/lab_04b/buildings/S03.tscn
+Loading resource: res://world_authoring/lab_04b/props/S03_tongs_and_bench.tscn remapped: res://world_authoring/lab_04b/props/S03_tongs_and_bench.tscn
+Loading resource: res://world_authoring/lab_04b/props/S03_tongs_and_bench.png remapped: res://world_authoring/lab_04b/props/S03_tongs_and_bench.png
+Loading resource: res://.godot/imported/S03_tongs_and_bench.png-69272b8a9dcfb3dad3593286348fe3bc.ctex remapped: res://.godot/imported/S03_tongs_and_bench.png-69272b8a9dcfb3dad3593286348fe3bc.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S03_tongs_and_bench.png' remapped 'res://world_authoring/lab_04b/props/S03_tongs_and_bench.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S03_tongs_and_bench.tscn' remapped 'res://world_authoring/lab_04b/props/S03_tongs_and_bench.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/props/S03_anvil_block.tscn remapped: res://world_authoring/lab_04b/props/S03_anvil_block.tscn
+Loading resource: res://world_authoring/lab_04b/props/S03_anvil_block.png remapped: res://world_authoring/lab_04b/props/S03_anvil_block.png
+Loading resource: res://.godot/imported/S03_anvil_block.png-6bfb1a1f45a3f165f194bb13c11e006e.ctex remapped: res://.godot/imported/S03_anvil_block.png-6bfb1a1f45a3f165f194bb13c11e006e.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S03_anvil_block.png' remapped 'res://world_authoring/lab_04b/props/S03_anvil_block.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S03_anvil_block.tscn' remapped 'res://world_authoring/lab_04b/props/S03_anvil_block.tscn' at thread -1
+Loading resource: res://rest_campfire.gd remapped: res://rest_campfire.gd
+Completed load for: 'res://rest_campfire.gd' remapped 'res://rest_campfire.gd' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S03_body.png remapped: res://world_authoring/lab_04b/buildings/S03_body.png
+Loading resource: res://.godot/imported/S03_body.png-ff94fbd82354eb99292be6d3a8e9ca39.ctex remapped: res://.godot/imported/S03_body.png-ff94fbd82354eb99292be6d3a8e9ca39.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S03_body.png' remapped 'res://world_authoring/lab_04b/buildings/S03_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S03_contact.png remapped: res://world_authoring/lab_04b/buildings/S03_contact.png
+Loading resource: res://.godot/imported/S03_contact.png-3d7dc4c03eedc89c32e85061d937232e.ctex remapped: res://.godot/imported/S03_contact.png-3d7dc4c03eedc89c32e85061d937232e.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S03_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S03_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S03_cast.png remapped: res://world_authoring/lab_04b/buildings/S03_cast.png
+Loading resource: res://.godot/imported/S03_cast.png-420bb23aa010d2ec22a45f646b8c5142.ctex remapped: res://.godot/imported/S03_cast.png-420bb23aa010d2ec22a45f646b8c5142.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S03_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S03_cast.png' at thread -1
+Loading resource: res://world_authoring/templates/west_building.gd remapped: res://world_authoring/templates/west_building.gd
+Completed load for: 'res://world_authoring/templates/west_building.gd' remapped 'res://world_authoring/templates/west_building.gd' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S03.tscn' remapped 'res://world_authoring/lab_04b/buildings/S03.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S02.tscn remapped: res://world_authoring/lab_04b/buildings/S02.tscn
+Loading resource: res://world_authoring/lab_04b/props/S02_grain_basket.tscn remapped: res://world_authoring/lab_04b/props/S02_grain_basket.tscn
+Loading resource: res://world_authoring/lab_04b/props/S02_grain_basket.png remapped: res://world_authoring/lab_04b/props/S02_grain_basket.png
+Loading resource: res://.godot/imported/S02_grain_basket.png-8c4fd7091bb6a78e10517096c4d5c749.ctex remapped: res://.godot/imported/S02_grain_basket.png-8c4fd7091bb6a78e10517096c4d5c749.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S02_grain_basket.png' remapped 'res://world_authoring/lab_04b/props/S02_grain_basket.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S02_grain_basket.tscn' remapped 'res://world_authoring/lab_04b/props/S02_grain_basket.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S02_rotor.png remapped: res://world_authoring/lab_04b/buildings/S02_rotor.png
+Loading resource: res://.godot/imported/S02_rotor.png-44c85b2f1c806ac682dec5cc32bb509a.ctex remapped: res://.godot/imported/S02_rotor.png-44c85b2f1c806ac682dec5cc32bb509a.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S02_rotor.png' remapped 'res://world_authoring/lab_04b/buildings/S02_rotor.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S02_body.png remapped: res://world_authoring/lab_04b/buildings/S02_body.png
+Loading resource: res://.godot/imported/S02_body.png-803da784f1947b87d095d68a5048fc78.ctex remapped: res://.godot/imported/S02_body.png-803da784f1947b87d095d68a5048fc78.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S02_body.png' remapped 'res://world_authoring/lab_04b/buildings/S02_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S02_contact.png remapped: res://world_authoring/lab_04b/buildings/S02_contact.png
+Loading resource: res://.godot/imported/S02_contact.png-9a39182e373c129c1565a68396bfb90e.ctex remapped: res://.godot/imported/S02_contact.png-9a39182e373c129c1565a68396bfb90e.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S02_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S02_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S02_cast.png remapped: res://world_authoring/lab_04b/buildings/S02_cast.png
+Loading resource: res://.godot/imported/S02_cast.png-aa902ab2afb54342ed449b0825aa498a.ctex remapped: res://.godot/imported/S02_cast.png-aa902ab2afb54342ed449b0825aa498a.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S02_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S02_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S02.tscn' remapped 'res://world_authoring/lab_04b/buildings/S02.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/trees/oak_spreading.tscn remapped: res://world_blockout/authoring/library/nature/trees/oak_spreading.tscn
+Loading resource: res://assets/p9_nature/trees/oak_spreading_static.png remapped: res://assets/p9_nature/trees/oak_spreading_static.png
+Loading resource: res://.godot/imported/oak_spreading_static.png-2d3144a4e61b88958bffa8909652393c.ctex remapped: res://.godot/imported/oak_spreading_static.png-2d3144a4e61b88958bffa8909652393c.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_spreading_static.png' remapped 'res://assets/p9_nature/trees/oak_spreading_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/oak_spreading_foliage.png remapped: res://assets/p9_nature/trees/oak_spreading_foliage.png
+Loading resource: res://.godot/imported/oak_spreading_foliage.png-88c0be078671036caefe7e9cf5a84bb2.ctex remapped: res://.godot/imported/oak_spreading_foliage.png-88c0be078671036caefe7e9cf5a84bb2.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_spreading_foliage.png' remapped 'res://assets/p9_nature/trees/oak_spreading_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/oak_spreading.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/oak_spreading.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/trees/willow.tscn remapped: res://world_blockout/authoring/library/nature/trees/willow.tscn
+Loading resource: res://assets/p9_nature/trees/willow_static.png remapped: res://assets/p9_nature/trees/willow_static.png
+Loading resource: res://.godot/imported/willow_static.png-976918e62e29f482dc55667cb2eda701.ctex remapped: res://.godot/imported/willow_static.png-976918e62e29f482dc55667cb2eda701.ctex
+Completed load for: 'res://assets/p9_nature/trees/willow_static.png' remapped 'res://assets/p9_nature/trees/willow_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/willow_foliage.png remapped: res://assets/p9_nature/trees/willow_foliage.png
+Loading resource: res://.godot/imported/willow_foliage.png-ff418b4cef58228e969574509c4bd462.ctex remapped: res://.godot/imported/willow_foliage.png-ff418b4cef58228e969574509c4bd462.ctex
+Completed load for: 'res://assets/p9_nature/trees/willow_foliage.png' remapped 'res://assets/p9_nature/trees/willow_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/willow.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/willow.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/creeping_bent.tscn remapped: res://world_blockout/authoring/library/nature/grassland/creeping_bent.tscn
+Loading resource: res://assets/p9_nature/grassland/creeping_bent_root.png remapped: res://assets/p9_nature/grassland/creeping_bent_root.png
+Loading resource: res://.godot/imported/creeping_bent_root.png-0138dfe70e0d36c6696047ed44fec87a.ctex remapped: res://.godot/imported/creeping_bent_root.png-0138dfe70e0d36c6696047ed44fec87a.ctex
+Completed load for: 'res://assets/p9_nature/grassland/creeping_bent_root.png' remapped 'res://assets/p9_nature/grassland/creeping_bent_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/creeping_bent_foliage.png remapped: res://assets/p9_nature/grassland/creeping_bent_foliage.png
+Loading resource: res://.godot/imported/creeping_bent_foliage.png-b5d9915e03eba7a996d58c869a109b04.ctex remapped: res://.godot/imported/creeping_bent_foliage.png-b5d9915e03eba7a996d58c869a109b04.ctex
+Completed load for: 'res://assets/p9_nature/grassland/creeping_bent_foliage.png' remapped 'res://assets/p9_nature/grassland/creeping_bent_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/creeping_bent.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/creeping_bent.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_straight.tscn remapped: res://world_authoring/lab_04c/assets/wood_straight.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wood_straight_shadow.png remapped: res://world_authoring/lab_04c/assets/wood_straight_shadow.png
+Loading resource: res://.godot/imported/wood_straight_shadow.png-711a93d152ff26c0b8f9d4b5ec0a1f5f.ctex remapped: res://.godot/imported/wood_straight_shadow.png-711a93d152ff26c0b8f9d4b5ec0a1f5f.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_straight_shadow.png' remapped 'res://world_authoring/lab_04c/assets/wood_straight_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_straight_body.png remapped: res://world_authoring/lab_04c/assets/wood_straight_body.png
+Loading resource: res://.godot/imported/wood_straight_body.png-3f7558e40862696ae32b4b9624ad1db8.ctex remapped: res://.godot/imported/wood_straight_body.png-3f7558e40862696ae32b4b9624ad1db8.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_straight_body.png' remapped 'res://world_authoring/lab_04c/assets/wood_straight_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_straight.tscn' remapped 'res://world_authoring/lab_04c/assets/wood_straight.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_small.tscn remapped: res://world_authoring/lab_04c/assets/gate_small.tscn
+Loading resource: res://world_authoring/lab_04c/gate.gd remapped: res://world_authoring/lab_04c/gate.gd
+Completed load for: 'res://world_authoring/lab_04c/gate.gd' remapped 'res://world_authoring/lab_04c/gate.gd' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_small_shadow.png remapped: res://world_authoring/lab_04c/assets/gate_small_shadow.png
+Loading resource: res://.godot/imported/gate_small_shadow.png-ad837b50bc972e8b8f5b8f402fe0d227.ctex remapped: res://.godot/imported/gate_small_shadow.png-ad837b50bc972e8b8f5b8f402fe0d227.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_small_shadow.png' remapped 'res://world_authoring/lab_04c/assets/gate_small_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_small_body.png remapped: res://world_authoring/lab_04c/assets/gate_small_body.png
+Loading resource: res://.godot/imported/gate_small_body.png-23168e1d0a353cb353088fd3f8e9bed6.ctex remapped: res://.godot/imported/gate_small_body.png-23168e1d0a353cb353088fd3f8e9bed6.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_small_body.png' remapped 'res://world_authoring/lab_04c/assets/gate_small_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_small_left.png remapped: res://world_authoring/lab_04c/assets/gate_small_left.png
+Loading resource: res://.godot/imported/gate_small_left.png-5eb0180e6c6ef4aa154e8e47a22ec02e.ctex remapped: res://.godot/imported/gate_small_left.png-5eb0180e6c6ef4aa154e8e47a22ec02e.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_small_left.png' remapped 'res://world_authoring/lab_04c/assets/gate_small_left.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_small_right.png remapped: res://world_authoring/lab_04c/assets/gate_small_right.png
+Loading resource: res://.godot/imported/gate_small_right.png-14022235dd5b8235ceeb23944a9713c4.ctex remapped: res://.godot/imported/gate_small_right.png-14022235dd5b8235ceeb23944a9713c4.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_small_right.png' remapped 'res://world_authoring/lab_04c/assets/gate_small_right.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_small.tscn' remapped 'res://world_authoring/lab_04c/assets/gate_small.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_corner.tscn remapped: res://world_authoring/lab_04c/assets/wood_corner.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wood_corner_shadow.png remapped: res://world_authoring/lab_04c/assets/wood_corner_shadow.png
+Loading resource: res://.godot/imported/wood_corner_shadow.png-c036871aca400e173a4102390e225971.ctex remapped: res://.godot/imported/wood_corner_shadow.png-c036871aca400e173a4102390e225971.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_corner_shadow.png' remapped 'res://world_authoring/lab_04c/assets/wood_corner_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_corner_body.png remapped: res://world_authoring/lab_04c/assets/wood_corner_body.png
+Loading resource: res://.godot/imported/wood_corner_body.png-4003b801743a8f3824ad47e6089ea760.ctex remapped: res://.godot/imported/wood_corner_body.png-4003b801743a8f3824ad47e6089ea760.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_corner_body.png' remapped 'res://world_authoring/lab_04c/assets/wood_corner_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_corner.tscn' remapped 'res://world_authoring/lab_04c/assets/wood_corner.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_return.tscn remapped: res://world_authoring/lab_04c/assets/wood_return.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wood_return_shadow.png remapped: res://world_authoring/lab_04c/assets/wood_return_shadow.png
+Loading resource: res://.godot/imported/wood_return_shadow.png-f5267d50dd759946870aac139cf59a99.ctex remapped: res://.godot/imported/wood_return_shadow.png-f5267d50dd759946870aac139cf59a99.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_return_shadow.png' remapped 'res://world_authoring/lab_04c/assets/wood_return_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_return_body.png remapped: res://world_authoring/lab_04c/assets/wood_return_body.png
+Loading resource: res://.godot/imported/wood_return_body.png-9ed43c4468f1920788e0275b8ab72f1a.ctex remapped: res://.godot/imported/wood_return_body.png-9ed43c4468f1920788e0275b8ab72f1a.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_return_body.png' remapped 'res://world_authoring/lab_04c/assets/wood_return_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_return.tscn' remapped 'res://world_authoring/lab_04c/assets/wood_return.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/lantern_post.tscn remapped: res://world_authoring/lab_04c/assets/lantern_post.tscn
+Loading resource: res://world_authoring/lab_04c/lamp.gd remapped: res://world_authoring/lab_04c/lamp.gd
+Completed load for: 'res://world_authoring/lab_04c/lamp.gd' remapped 'res://world_authoring/lab_04c/lamp.gd' at thread -1
+Loading resource: res://world_authoring/lab_04c/lantern_glow.tres remapped: res://world_authoring/lab_04c/lantern_glow.tres
+Completed load for: 'res://world_authoring/lab_04c/lantern_glow.tres' remapped 'res://world_authoring/lab_04c/lantern_glow.tres' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/lantern_post_shadow.png remapped: res://world_authoring/lab_04c/assets/lantern_post_shadow.png
+Loading resource: res://.godot/imported/lantern_post_shadow.png-e9761cc1393a603e03526844cd6a1404.ctex remapped: res://.godot/imported/lantern_post_shadow.png-e9761cc1393a603e03526844cd6a1404.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/lantern_post_shadow.png' remapped 'res://world_authoring/lab_04c/assets/lantern_post_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/lantern_post_body.png remapped: res://world_authoring/lab_04c/assets/lantern_post_body.png
+Loading resource: res://.godot/imported/lantern_post_body.png-72d1a966f10550403c91bf961a363ea0.ctex remapped: res://.godot/imported/lantern_post_body.png-72d1a966f10550403c91bf961a363ea0.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/lantern_post_body.png' remapped 'res://world_authoring/lab_04c/assets/lantern_post_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/lantern_post.tscn' remapped 'res://world_authoring/lab_04c/assets/lantern_post.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wall_lantern.tscn remapped: res://world_authoring/lab_04c/assets/wall_lantern.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wall_lantern_body.png remapped: res://world_authoring/lab_04c/assets/wall_lantern_body.png
+Loading resource: res://.godot/imported/wall_lantern_body.png-2c96be6997c278fde4cdf1a96c4bba6f.ctex remapped: res://.godot/imported/wall_lantern_body.png-2c96be6997c278fde4cdf1a96c4bba6f.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wall_lantern_body.png' remapped 'res://world_authoring/lab_04c/assets/wall_lantern_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wall_lantern.tscn' remapped 'res://world_authoring/lab_04c/assets/wall_lantern.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/well.tscn remapped: res://world_authoring/lab_04c/assets/well.tscn
+Loading resource: res://world_authoring/lab_04c/assets/well_shadow.png remapped: res://world_authoring/lab_04c/assets/well_shadow.png
+Loading resource: res://.godot/imported/well_shadow.png-a95063f289e048f7e7a83a5157c1d85e.ctex remapped: res://.godot/imported/well_shadow.png-a95063f289e048f7e7a83a5157c1d85e.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/well_shadow.png' remapped 'res://world_authoring/lab_04c/assets/well_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/well_body.png remapped: res://world_authoring/lab_04c/assets/well_body.png
+Loading resource: res://.godot/imported/well_body.png-3e9bb0ebbf25404a0c02c0ccf74e07cd.ctex remapped: res://.godot/imported/well_body.png-3e9bb0ebbf25404a0c02c0ccf74e07cd.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/well_body.png' remapped 'res://world_authoring/lab_04c/assets/well_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/well.tscn' remapped 'res://world_authoring/lab_04c/assets/well.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/bucket.tscn remapped: res://world_authoring/lab_04c/assets/bucket.tscn
+Loading resource: res://world_authoring/lab_04c/assets/bucket_shadow.png remapped: res://world_authoring/lab_04c/assets/bucket_shadow.png
+Loading resource: res://.godot/imported/bucket_shadow.png-2c0973ca918bfeed0890f839e7b5d705.ctex remapped: res://.godot/imported/bucket_shadow.png-2c0973ca918bfeed0890f839e7b5d705.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/bucket_shadow.png' remapped 'res://world_authoring/lab_04c/assets/bucket_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/bucket_body.png remapped: res://world_authoring/lab_04c/assets/bucket_body.png
+Loading resource: res://.godot/imported/bucket_body.png-2a4f571ebf1f474c7e44a14d1e3568d1.ctex remapped: res://.godot/imported/bucket_body.png-2a4f571ebf1f474c7e44a14d1e3568d1.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/bucket_body.png' remapped 'res://world_authoring/lab_04c/assets/bucket_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/bucket.tscn' remapped 'res://world_authoring/lab_04c/assets/bucket.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/rope_coil.tscn remapped: res://world_authoring/lab_04c/assets/rope_coil.tscn
+Loading resource: res://world_authoring/lab_04c/assets/rope_coil_body.png remapped: res://world_authoring/lab_04c/assets/rope_coil_body.png
+Loading resource: res://.godot/imported/rope_coil_body.png-de2eb10c2550d48cd31df9061d91ead6.ctex remapped: res://.godot/imported/rope_coil_body.png-de2eb10c2550d48cd31df9061d91ead6.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/rope_coil_body.png' remapped 'res://world_authoring/lab_04c/assets/rope_coil_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/rope_coil.tscn' remapped 'res://world_authoring/lab_04c/assets/rope_coil.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/barrel.tscn remapped: res://world_authoring/lab_04c/assets/barrel.tscn
+Loading resource: res://world_authoring/lab_04c/assets/barrel_shadow.png remapped: res://world_authoring/lab_04c/assets/barrel_shadow.png
+Loading resource: res://.godot/imported/barrel_shadow.png-c0de709c4212632883251a9294341c1d.ctex remapped: res://.godot/imported/barrel_shadow.png-c0de709c4212632883251a9294341c1d.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/barrel_shadow.png' remapped 'res://world_authoring/lab_04c/assets/barrel_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/barrel_body.png remapped: res://world_authoring/lab_04c/assets/barrel_body.png
+Loading resource: res://.godot/imported/barrel_body.png-2cec3eb9720525602da63b39224f223c.ctex remapped: res://.godot/imported/barrel_body.png-2cec3eb9720525602da63b39224f223c.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/barrel_body.png' remapped 'res://world_authoring/lab_04c/assets/barrel_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/barrel.tscn' remapped 'res://world_authoring/lab_04c/assets/barrel.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/crated_goods.tscn remapped: res://world_authoring/lab_04c/assets/crated_goods.tscn
+Loading resource: res://world_authoring/lab_04c/assets/crated_goods_shadow.png remapped: res://world_authoring/lab_04c/assets/crated_goods_shadow.png
+Loading resource: res://.godot/imported/crated_goods_shadow.png-64b67e771405036fd7ad8119ddf5f742.ctex remapped: res://.godot/imported/crated_goods_shadow.png-64b67e771405036fd7ad8119ddf5f742.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/crated_goods_shadow.png' remapped 'res://world_authoring/lab_04c/assets/crated_goods_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/crated_goods_body.png remapped: res://world_authoring/lab_04c/assets/crated_goods_body.png
+Loading resource: res://.godot/imported/crated_goods_body.png-17d833c218f42fde8853e652db900eb6.ctex remapped: res://.godot/imported/crated_goods_body.png-17d833c218f42fde8853e652db900eb6.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/crated_goods_body.png' remapped 'res://world_authoring/lab_04c/assets/crated_goods_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/crated_goods.tscn' remapped 'res://world_authoring/lab_04c/assets/crated_goods.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wicker_basket.tscn remapped: res://world_authoring/lab_04c/assets/wicker_basket.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wicker_basket_body.png remapped: res://world_authoring/lab_04c/assets/wicker_basket_body.png
+Loading resource: res://.godot/imported/wicker_basket_body.png-b7ad634aef1e3ccf5051dfa44b7cf37b.ctex remapped: res://.godot/imported/wicker_basket_body.png-b7ad634aef1e3ccf5051dfa44b7cf37b.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wicker_basket_body.png' remapped 'res://world_authoring/lab_04c/assets/wicker_basket_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wicker_basket.tscn' remapped 'res://world_authoring/lab_04c/assets/wicker_basket.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/grain_sack.tscn remapped: res://world_authoring/lab_04c/assets/grain_sack.tscn
+Loading resource: res://world_authoring/lab_04c/assets/grain_sack_body.png remapped: res://world_authoring/lab_04c/assets/grain_sack_body.png
+Loading resource: res://.godot/imported/grain_sack_body.png-f51c9eb09ed4e6ab0e33a2eba499a420.ctex remapped: res://.godot/imported/grain_sack_body.png-f51c9eb09ed4e6ab0e33a2eba499a420.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/grain_sack_body.png' remapped 'res://world_authoring/lab_04c/assets/grain_sack_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/grain_sack.tscn' remapped 'res://world_authoring/lab_04c/assets/grain_sack.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/market_stall.tscn remapped: res://world_authoring/lab_04c/assets/market_stall.tscn
+Loading resource: res://world_authoring/lab_04c/assets/market_stall_shadow.png remapped: res://world_authoring/lab_04c/assets/market_stall_shadow.png
+Loading resource: res://.godot/imported/market_stall_shadow.png-2f84ad7371be84e84a6c823a369fbfd1.ctex remapped: res://.godot/imported/market_stall_shadow.png-2f84ad7371be84e84a6c823a369fbfd1.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/market_stall_shadow.png' remapped 'res://world_authoring/lab_04c/assets/market_stall_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/market_stall_body.png remapped: res://world_authoring/lab_04c/assets/market_stall_body.png
+Loading resource: res://.godot/imported/market_stall_body.png-f27f5146e3e66adb75a4e9d575502025.ctex remapped: res://.godot/imported/market_stall_body.png-f27f5146e3e66adb75a4e9d575502025.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/market_stall_body.png' remapped 'res://world_authoring/lab_04c/assets/market_stall_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/market_stall.tscn' remapped 'res://world_authoring/lab_04c/assets/market_stall.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/display_table.tscn remapped: res://world_authoring/lab_04c/assets/display_table.tscn
+Loading resource: res://world_authoring/lab_04c/assets/display_table_shadow.png remapped: res://world_authoring/lab_04c/assets/display_table_shadow.png
+Loading resource: res://.godot/imported/display_table_shadow.png-494d84a068c07e49b864de93dd7ba389.ctex remapped: res://.godot/imported/display_table_shadow.png-494d84a068c07e49b864de93dd7ba389.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/display_table_shadow.png' remapped 'res://world_authoring/lab_04c/assets/display_table_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/display_table_body.png remapped: res://world_authoring/lab_04c/assets/display_table_body.png
+Loading resource: res://.godot/imported/display_table_body.png-673d4468607304b1a67d67d7f45c12d3.ctex remapped: res://.godot/imported/display_table_body.png-673d4468607304b1a67d67d7f45c12d3.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/display_table_body.png' remapped 'res://world_authoring/lab_04c/assets/display_table_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/display_table.tscn' remapped 'res://world_authoring/lab_04c/assets/display_table.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/hay_bale.tscn remapped: res://world_authoring/lab_04c/assets/hay_bale.tscn
+Loading resource: res://world_authoring/lab_04c/assets/hay_bale_body.png remapped: res://world_authoring/lab_04c/assets/hay_bale_body.png
+Loading resource: res://.godot/imported/hay_bale_body.png-983274d9ec42ca6d308806d3aeafb804.ctex remapped: res://.godot/imported/hay_bale_body.png-983274d9ec42ca6d308806d3aeafb804.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/hay_bale_body.png' remapped 'res://world_authoring/lab_04c/assets/hay_bale_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/hay_bale.tscn' remapped 'res://world_authoring/lab_04c/assets/hay_bale.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_jar.tscn remapped: res://world_authoring/lab_04c/assets/clay_jar.tscn
+Loading resource: res://world_authoring/lab_04c/assets/clay_jar_shadow.png remapped: res://world_authoring/lab_04c/assets/clay_jar_shadow.png
+Loading resource: res://.godot/imported/clay_jar_shadow.png-7109ec39ef18684a5155d5421fa29140.ctex remapped: res://.godot/imported/clay_jar_shadow.png-7109ec39ef18684a5155d5421fa29140.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_jar_shadow.png' remapped 'res://world_authoring/lab_04c/assets/clay_jar_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_jar_body.png remapped: res://world_authoring/lab_04c/assets/clay_jar_body.png
+Loading resource: res://.godot/imported/clay_jar_body.png-5a09b0f9e83c8fbed449d0748f3b5d1a.ctex remapped: res://.godot/imported/clay_jar_body.png-5a09b0f9e83c8fbed449d0748f3b5d1a.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_jar_body.png' remapped 'res://world_authoring/lab_04c/assets/clay_jar_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_jar.tscn' remapped 'res://world_authoring/lab_04c/assets/clay_jar.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/hay_mound.tscn remapped: res://world_authoring/lab_04c/assets/hay_mound.tscn
+Loading resource: res://world_authoring/lab_04c/assets/hay_mound_body.png remapped: res://world_authoring/lab_04c/assets/hay_mound_body.png
+Loading resource: res://.godot/imported/hay_mound_body.png-b5bd41ecaaca90fc905c949cf190b8dc.ctex remapped: res://.godot/imported/hay_mound_body.png-b5bd41ecaaca90fc905c949cf190b8dc.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/hay_mound_body.png' remapped 'res://world_authoring/lab_04c/assets/hay_mound_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/hay_mound.tscn' remapped 'res://world_authoring/lab_04c/assets/hay_mound.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/sheep_fescue.tscn remapped: res://world_blockout/authoring/library/nature/grassland/sheep_fescue.tscn
+Loading resource: res://assets/p9_nature/grassland/sheep_fescue_root.png remapped: res://assets/p9_nature/grassland/sheep_fescue_root.png
+Loading resource: res://.godot/imported/sheep_fescue_root.png-d36bfa7510d481ffe2e60abd8082a90b.ctex remapped: res://.godot/imported/sheep_fescue_root.png-d36bfa7510d481ffe2e60abd8082a90b.ctex
+Completed load for: 'res://assets/p9_nature/grassland/sheep_fescue_root.png' remapped 'res://assets/p9_nature/grassland/sheep_fescue_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/sheep_fescue_foliage.png remapped: res://assets/p9_nature/grassland/sheep_fescue_foliage.png
+Loading resource: res://.godot/imported/sheep_fescue_foliage.png-2526066e5f2ef48697178b39166042b9.ctex remapped: res://.godot/imported/sheep_fescue_foliage.png-2526066e5f2ef48697178b39166042b9.ctex
+Completed load for: 'res://assets/p9_nature/grassland/sheep_fescue_foliage.png' remapped 'res://assets/p9_nature/grassland/sheep_fescue_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/sheep_fescue.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/sheep_fescue.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/field_poppy.tscn remapped: res://world_blockout/authoring/library/nature/grassland/field_poppy.tscn
+Loading resource: res://assets/p9_nature/grassland/field_poppy_root.png remapped: res://assets/p9_nature/grassland/field_poppy_root.png
+Loading resource: res://.godot/imported/field_poppy_root.png-5640f9cd3e561b7e9f7bb976204ba21b.ctex remapped: res://.godot/imported/field_poppy_root.png-5640f9cd3e561b7e9f7bb976204ba21b.ctex
+Completed load for: 'res://assets/p9_nature/grassland/field_poppy_root.png' remapped 'res://assets/p9_nature/grassland/field_poppy_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/field_poppy_foliage.png remapped: res://assets/p9_nature/grassland/field_poppy_foliage.png
+Loading resource: res://.godot/imported/field_poppy_foliage.png-f86b3e9c7013d59dd89f7521dbca810f.ctex remapped: res://.godot/imported/field_poppy_foliage.png-f86b3e9c7013d59dd89f7521dbca810f.ctex
+Completed load for: 'res://assets/p9_nature/grassland/field_poppy_foliage.png' remapped 'res://assets/p9_nature/grassland/field_poppy_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/field_poppy.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/field_poppy.tscn' at thread -1
+Completed load for: 'res://world_blockout/village_review/oak_sample.tscn' remapped 'res://world_blockout/village_review/oak_sample.tscn' at thread -1
+Completed load for: 'res://world_blockout/village_review/review.tscn' remapped 'res://world_blockout/village_review/review.tscn' at thread -1
+Completed load for: 'res://world_blockout/village_review/verify.gd' remapped 'res://world_blockout/village_review/verify.gd' at thread -1
+SceneTreeFTI: traversal method DEFAULT
+Loaded system CA certificates
+Loading resource: res://world_blockout/authoring/library/nature/trees/oak_mature.tscn remapped: res://world_blockout/authoring/library/nature/trees/oak_mature.tscn
+Loading resource: res://assets/p9_nature/trees/oak_mature_static.png remapped: res://assets/p9_nature/trees/oak_mature_static.png
+Loading resource: res://.godot/imported/oak_mature_static.png-d6eadd1b15ec8c2c47a826b11eeebf45.ctex remapped: res://.godot/imported/oak_mature_static.png-d6eadd1b15ec8c2c47a826b11eeebf45.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_mature_static.png' remapped 'res://assets/p9_nature/trees/oak_mature_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/oak_mature_foliage.png remapped: res://assets/p9_nature/trees/oak_mature_foliage.png
+Loading resource: res://.godot/imported/oak_mature_foliage.png-17722550a9070644d22242bde88e23a4.ctex remapped: res://.godot/imported/oak_mature_foliage.png-17722550a9070644d22242bde88e23a4.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_mature_foliage.png' remapped 'res://assets/p9_nature/trees/oak_mature_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/oak_mature.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/oak_mature.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/trees/oak_sapling.tscn remapped: res://world_blockout/authoring/library/nature/trees/oak_sapling.tscn
+Loading resource: res://assets/p9_nature/trees/oak_sapling_static.png remapped: res://assets/p9_nature/trees/oak_sapling_static.png
+Loading resource: res://.godot/imported/oak_sapling_static.png-25f7ca19b6f6cf2f889e41cf483c6c5f.ctex remapped: res://.godot/imported/oak_sapling_static.png-25f7ca19b6f6cf2f889e41cf483c6c5f.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_sapling_static.png' remapped 'res://assets/p9_nature/trees/oak_sapling_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/oak_sapling_foliage.png remapped: res://assets/p9_nature/trees/oak_sapling_foliage.png
+Loading resource: res://.godot/imported/oak_sapling_foliage.png-b3b8926a8039bad6d4aa189b3eb6fc78.ctex remapped: res://.godot/imported/oak_sapling_foliage.png-b3b8926a8039bad6d4aa189b3eb6fc78.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_sapling_foliage.png' remapped 'res://assets/p9_nature/trees/oak_sapling_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/oak_sapling.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/oak_sapling.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/trees/oak_hollow.tscn remapped: res://world_blockout/authoring/library/nature/trees/oak_hollow.tscn
+Loading resource: res://assets/p9_nature/trees/oak_hollow_static.png remapped: res://assets/p9_nature/trees/oak_hollow_static.png
+Loading resource: res://.godot/imported/oak_hollow_static.png-5a28cc80e29bf954e4f9ac8de5371679.ctex remapped: res://.godot/imported/oak_hollow_static.png-5a28cc80e29bf954e4f9ac8de5371679.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_hollow_static.png' remapped 'res://assets/p9_nature/trees/oak_hollow_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/oak_hollow_foliage.png remapped: res://assets/p9_nature/trees/oak_hollow_foliage.png
+Loading resource: res://.godot/imported/oak_hollow_foliage.png-c7dd537d0fd0b9e1083e2cd76b66dc5b.ctex remapped: res://.godot/imported/oak_hollow_foliage.png-c7dd537d0fd0b9e1083e2cd76b66dc5b.ctex
+Completed load for: 'res://assets/p9_nature/trees/oak_hollow_foliage.png' remapped 'res://assets/p9_nature/trees/oak_hollow_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/oak_hollow.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/oak_hollow.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/trees/birch.tscn remapped: res://world_blockout/authoring/library/nature/trees/birch.tscn
+Loading resource: res://assets/p9_nature/trees/birch_static.png remapped: res://assets/p9_nature/trees/birch_static.png
+Loading resource: res://.godot/imported/birch_static.png-adfbd6333062ffe8c42e3f358f9f315b.ctex remapped: res://.godot/imported/birch_static.png-adfbd6333062ffe8c42e3f358f9f315b.ctex
+Completed load for: 'res://assets/p9_nature/trees/birch_static.png' remapped 'res://assets/p9_nature/trees/birch_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/birch_foliage.png remapped: res://assets/p9_nature/trees/birch_foliage.png
+Loading resource: res://.godot/imported/birch_foliage.png-243cdbfbaf747a7a8ba0a527029a8dad.ctex remapped: res://.godot/imported/birch_foliage.png-243cdbfbaf747a7a8ba0a527029a8dad.ctex
+Completed load for: 'res://assets/p9_nature/trees/birch_foliage.png' remapped 'res://assets/p9_nature/trees/birch_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/birch.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/birch.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/trees/wild_pear.tscn remapped: res://world_blockout/authoring/library/nature/trees/wild_pear.tscn
+Loading resource: res://assets/p9_nature/trees/wild_pear_static.png remapped: res://assets/p9_nature/trees/wild_pear_static.png
+Loading resource: res://.godot/imported/wild_pear_static.png-93ae2147c8d573ee56a066bd79b377dd.ctex remapped: res://.godot/imported/wild_pear_static.png-93ae2147c8d573ee56a066bd79b377dd.ctex
+Completed load for: 'res://assets/p9_nature/trees/wild_pear_static.png' remapped 'res://assets/p9_nature/trees/wild_pear_static.png' at thread -1
+Loading resource: res://assets/p9_nature/trees/wild_pear_foliage.png remapped: res://assets/p9_nature/trees/wild_pear_foliage.png
+Loading resource: res://.godot/imported/wild_pear_foliage.png-70d3cb68b862e6a87c90f3dc9c42149e.ctex remapped: res://.godot/imported/wild_pear_foliage.png-70d3cb68b862e6a87c90f3dc9c42149e.ctex
+Completed load for: 'res://assets/p9_nature/trees/wild_pear_foliage.png' remapped 'res://assets/p9_nature/trees/wild_pear_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/trees/wild_pear.tscn' remapped 'res://world_blockout/authoring/library/nature/trees/wild_pear.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/shrubs/hawthorn.tscn remapped: res://world_blockout/authoring/library/nature/shrubs/hawthorn.tscn
+Loading resource: res://assets/p9_nature/shrubs/hawthorn_static.png remapped: res://assets/p9_nature/shrubs/hawthorn_static.png
+Loading resource: res://.godot/imported/hawthorn_static.png-9b8208bbdad6fa3852052d5d6d9d4634.ctex remapped: res://.godot/imported/hawthorn_static.png-9b8208bbdad6fa3852052d5d6d9d4634.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/hawthorn_static.png' remapped 'res://assets/p9_nature/shrubs/hawthorn_static.png' at thread -1
+Loading resource: res://assets/p9_nature/shrubs/hawthorn_foliage.png remapped: res://assets/p9_nature/shrubs/hawthorn_foliage.png
+Loading resource: res://.godot/imported/hawthorn_foliage.png-23e8be0d277b27263024dc18eb7bd938.ctex remapped: res://.godot/imported/hawthorn_foliage.png-23e8be0d277b27263024dc18eb7bd938.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/hawthorn_foliage.png' remapped 'res://assets/p9_nature/shrubs/hawthorn_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/shrubs/hawthorn.tscn' remapped 'res://world_blockout/authoring/library/nature/shrubs/hawthorn.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/shrubs/blackthorn.tscn remapped: res://world_blockout/authoring/library/nature/shrubs/blackthorn.tscn
+Loading resource: res://assets/p9_nature/shrubs/blackthorn_static.png remapped: res://assets/p9_nature/shrubs/blackthorn_static.png
+Loading resource: res://.godot/imported/blackthorn_static.png-1290a4d10057f858bb4e51894dadcc74.ctex remapped: res://.godot/imported/blackthorn_static.png-1290a4d10057f858bb4e51894dadcc74.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/blackthorn_static.png' remapped 'res://assets/p9_nature/shrubs/blackthorn_static.png' at thread -1
+Loading resource: res://assets/p9_nature/shrubs/blackthorn_foliage.png remapped: res://assets/p9_nature/shrubs/blackthorn_foliage.png
+Loading resource: res://.godot/imported/blackthorn_foliage.png-13331ac962bb5e9bc92583c04aa54b4e.ctex remapped: res://.godot/imported/blackthorn_foliage.png-13331ac962bb5e9bc92583c04aa54b4e.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/blackthorn_foliage.png' remapped 'res://assets/p9_nature/shrubs/blackthorn_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/shrubs/blackthorn.tscn' remapped 'res://world_blockout/authoring/library/nature/shrubs/blackthorn.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/shrubs/dog_rose.tscn remapped: res://world_blockout/authoring/library/nature/shrubs/dog_rose.tscn
+Loading resource: res://assets/p9_nature/shrubs/dog_rose_static.png remapped: res://assets/p9_nature/shrubs/dog_rose_static.png
+Loading resource: res://.godot/imported/dog_rose_static.png-c21a753819aa0d1e89b5bcb95d905835.ctex remapped: res://.godot/imported/dog_rose_static.png-c21a753819aa0d1e89b5bcb95d905835.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/dog_rose_static.png' remapped 'res://assets/p9_nature/shrubs/dog_rose_static.png' at thread -1
+Loading resource: res://assets/p9_nature/shrubs/dog_rose_foliage.png remapped: res://assets/p9_nature/shrubs/dog_rose_foliage.png
+Loading resource: res://.godot/imported/dog_rose_foliage.png-ecef39647456e5b9f1844800e9ab23b9.ctex remapped: res://.godot/imported/dog_rose_foliage.png-ecef39647456e5b9f1844800e9ab23b9.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/dog_rose_foliage.png' remapped 'res://assets/p9_nature/shrubs/dog_rose_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/shrubs/dog_rose.tscn' remapped 'res://world_blockout/authoring/library/nature/shrubs/dog_rose.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/shrubs/juniper.tscn remapped: res://world_blockout/authoring/library/nature/shrubs/juniper.tscn
+Loading resource: res://assets/p9_nature/shrubs/juniper_static.png remapped: res://assets/p9_nature/shrubs/juniper_static.png
+Loading resource: res://.godot/imported/juniper_static.png-46ddaf9d99d9cb0a19e09531b7e6470e.ctex remapped: res://.godot/imported/juniper_static.png-46ddaf9d99d9cb0a19e09531b7e6470e.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/juniper_static.png' remapped 'res://assets/p9_nature/shrubs/juniper_static.png' at thread -1
+Loading resource: res://assets/p9_nature/shrubs/juniper_foliage.png remapped: res://assets/p9_nature/shrubs/juniper_foliage.png
+Loading resource: res://.godot/imported/juniper_foliage.png-fef28815b29a9134374cdf23dff28ed6.ctex remapped: res://.godot/imported/juniper_foliage.png-fef28815b29a9134374cdf23dff28ed6.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/juniper_foliage.png' remapped 'res://assets/p9_nature/shrubs/juniper_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/shrubs/juniper.tscn' remapped 'res://world_blockout/authoring/library/nature/shrubs/juniper.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/shrubs/broom.tscn remapped: res://world_blockout/authoring/library/nature/shrubs/broom.tscn
+Loading resource: res://assets/p9_nature/shrubs/broom_static.png remapped: res://assets/p9_nature/shrubs/broom_static.png
+Loading resource: res://.godot/imported/broom_static.png-fd00f62696a9d3436aca9004f69d793b.ctex remapped: res://.godot/imported/broom_static.png-fd00f62696a9d3436aca9004f69d793b.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/broom_static.png' remapped 'res://assets/p9_nature/shrubs/broom_static.png' at thread -1
+Loading resource: res://assets/p9_nature/shrubs/broom_foliage.png remapped: res://assets/p9_nature/shrubs/broom_foliage.png
+Loading resource: res://.godot/imported/broom_foliage.png-4d553fc5d937457d1a14ef1d186dfa04.ctex remapped: res://.godot/imported/broom_foliage.png-4d553fc5d937457d1a14ef1d186dfa04.ctex
+Completed load for: 'res://assets/p9_nature/shrubs/broom_foliage.png' remapped 'res://assets/p9_nature/shrubs/broom_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/shrubs/broom.tscn' remapped 'res://world_blockout/authoring/library/nature/shrubs/broom.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/rocks/moss_boulder.tscn remapped: res://world_blockout/authoring/library/nature/rocks/moss_boulder.tscn
+Loading resource: res://assets/p9_nature/rocks/moss_boulder_static.png remapped: res://assets/p9_nature/rocks/moss_boulder_static.png
+Loading resource: res://.godot/imported/moss_boulder_static.png-4d433997b6f9be9e9c915fbfd42ab9f6.ctex remapped: res://.godot/imported/moss_boulder_static.png-4d433997b6f9be9e9c915fbfd42ab9f6.ctex
+Completed load for: 'res://assets/p9_nature/rocks/moss_boulder_static.png' remapped 'res://assets/p9_nature/rocks/moss_boulder_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/rocks/moss_boulder.tscn' remapped 'res://world_blockout/authoring/library/nature/rocks/moss_boulder.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/rocks/split_boulder.tscn remapped: res://world_blockout/authoring/library/nature/rocks/split_boulder.tscn
+Loading resource: res://assets/p9_nature/rocks/split_boulder_static.png remapped: res://assets/p9_nature/rocks/split_boulder_static.png
+Loading resource: res://.godot/imported/split_boulder_static.png-c72c9865ddd7a77d95be718e42853751.ctex remapped: res://.godot/imported/split_boulder_static.png-c72c9865ddd7a77d95be718e42853751.ctex
+Completed load for: 'res://assets/p9_nature/rocks/split_boulder_static.png' remapped 'res://assets/p9_nature/rocks/split_boulder_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/rocks/split_boulder.tscn' remapped 'res://world_blockout/authoring/library/nature/rocks/split_boulder.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/rocks/flat_slate.tscn remapped: res://world_blockout/authoring/library/nature/rocks/flat_slate.tscn
+Loading resource: res://assets/p9_nature/rocks/flat_slate_static.png remapped: res://assets/p9_nature/rocks/flat_slate_static.png
+Loading resource: res://.godot/imported/flat_slate_static.png-4926b2053072fa8d24b15f1aa0b220ac.ctex remapped: res://.godot/imported/flat_slate_static.png-4926b2053072fa8d24b15f1aa0b220ac.ctex
+Completed load for: 'res://assets/p9_nature/rocks/flat_slate_static.png' remapped 'res://assets/p9_nature/rocks/flat_slate_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/rocks/flat_slate.tscn' remapped 'res://world_blockout/authoring/library/nature/rocks/flat_slate.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/rocks/pale_ledge.tscn remapped: res://world_blockout/authoring/library/nature/rocks/pale_ledge.tscn
+Loading resource: res://assets/p9_nature/rocks/pale_ledge_static.png remapped: res://assets/p9_nature/rocks/pale_ledge_static.png
+Loading resource: res://.godot/imported/pale_ledge_static.png-296fab40a37d1b8d24f16a58cb7c2030.ctex remapped: res://.godot/imported/pale_ledge_static.png-296fab40a37d1b8d24f16a58cb7c2030.ctex
+Completed load for: 'res://assets/p9_nature/rocks/pale_ledge_static.png' remapped 'res://assets/p9_nature/rocks/pale_ledge_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/rocks/pale_ledge.tscn' remapped 'res://world_blockout/authoring/library/nature/rocks/pale_ledge.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/rocks/river_stones.tscn remapped: res://world_blockout/authoring/library/nature/rocks/river_stones.tscn
+Loading resource: res://assets/p9_nature/rocks/river_stones_static.png remapped: res://assets/p9_nature/rocks/river_stones_static.png
+Loading resource: res://.godot/imported/river_stones_static.png-a2a59d47390d5b13527d764669841f34.ctex remapped: res://.godot/imported/river_stones_static.png-a2a59d47390d5b13527d764669841f34.ctex
+Completed load for: 'res://assets/p9_nature/rocks/river_stones_static.png' remapped 'res://assets/p9_nature/rocks/river_stones_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/rocks/river_stones.tscn' remapped 'res://world_blockout/authoring/library/nature/rocks/river_stones.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/wood/hollow_log.tscn remapped: res://world_blockout/authoring/library/nature/wood/hollow_log.tscn
+Loading resource: res://assets/p9_nature/wood/hollow_log_static.png remapped: res://assets/p9_nature/wood/hollow_log_static.png
+Loading resource: res://.godot/imported/hollow_log_static.png-02aec6ab3d75be1b89d9ef67da5a7f67.ctex remapped: res://.godot/imported/hollow_log_static.png-02aec6ab3d75be1b89d9ef67da5a7f67.ctex
+Completed load for: 'res://assets/p9_nature/wood/hollow_log_static.png' remapped 'res://assets/p9_nature/wood/hollow_log_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/wood/hollow_log.tscn' remapped 'res://world_blockout/authoring/library/nature/wood/hollow_log.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/wood/broken_limb.tscn remapped: res://world_blockout/authoring/library/nature/wood/broken_limb.tscn
+Loading resource: res://assets/p9_nature/wood/broken_limb_static.png remapped: res://assets/p9_nature/wood/broken_limb_static.png
+Loading resource: res://.godot/imported/broken_limb_static.png-03c6930bb50bdaf5afae318a5f1bb303.ctex remapped: res://.godot/imported/broken_limb_static.png-03c6930bb50bdaf5afae318a5f1bb303.ctex
+Completed load for: 'res://assets/p9_nature/wood/broken_limb_static.png' remapped 'res://assets/p9_nature/wood/broken_limb_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/wood/broken_limb.tscn' remapped 'res://world_blockout/authoring/library/nature/wood/broken_limb.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/wood/oak_stump.tscn remapped: res://world_blockout/authoring/library/nature/wood/oak_stump.tscn
+Loading resource: res://assets/p9_nature/wood/oak_stump_static.png remapped: res://assets/p9_nature/wood/oak_stump_static.png
+Loading resource: res://.godot/imported/oak_stump_static.png-88b7b044e02c866f8a1281c1706f2720.ctex remapped: res://.godot/imported/oak_stump_static.png-88b7b044e02c866f8a1281c1706f2720.ctex
+Completed load for: 'res://assets/p9_nature/wood/oak_stump_static.png' remapped 'res://assets/p9_nature/wood/oak_stump_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/wood/oak_stump.tscn' remapped 'res://world_blockout/authoring/library/nature/wood/oak_stump.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/wood/forked_deadfall.tscn remapped: res://world_blockout/authoring/library/nature/wood/forked_deadfall.tscn
+Loading resource: res://assets/p9_nature/wood/forked_deadfall_static.png remapped: res://assets/p9_nature/wood/forked_deadfall_static.png
+Loading resource: res://.godot/imported/forked_deadfall_static.png-5de61ef243a92785600ac3940fe9bf58.ctex remapped: res://.godot/imported/forked_deadfall_static.png-5de61ef243a92785600ac3940fe9bf58.ctex
+Completed load for: 'res://assets/p9_nature/wood/forked_deadfall_static.png' remapped 'res://assets/p9_nature/wood/forked_deadfall_static.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/wood/forked_deadfall.tscn' remapped 'res://world_blockout/authoring/library/nature/wood/forked_deadfall.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/meadow_fescue.tscn remapped: res://world_blockout/authoring/library/nature/grassland/meadow_fescue.tscn
+Loading resource: res://assets/p9_nature/grassland/meadow_fescue_root.png remapped: res://assets/p9_nature/grassland/meadow_fescue_root.png
+Loading resource: res://.godot/imported/meadow_fescue_root.png-66fcef437f21f46d914c1e9927b4fc49.ctex remapped: res://.godot/imported/meadow_fescue_root.png-66fcef437f21f46d914c1e9927b4fc49.ctex
+Completed load for: 'res://assets/p9_nature/grassland/meadow_fescue_root.png' remapped 'res://assets/p9_nature/grassland/meadow_fescue_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/meadow_fescue_foliage.png remapped: res://assets/p9_nature/grassland/meadow_fescue_foliage.png
+Loading resource: res://.godot/imported/meadow_fescue_foliage.png-be49fe8297a480f847e71dd870c9c00d.ctex remapped: res://.godot/imported/meadow_fescue_foliage.png-be49fe8297a480f847e71dd870c9c00d.ctex
+Completed load for: 'res://assets/p9_nature/grassland/meadow_fescue_foliage.png' remapped 'res://assets/p9_nature/grassland/meadow_fescue_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/meadow_fescue.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/meadow_fescue.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/young_sedge.tscn remapped: res://world_blockout/authoring/library/nature/grassland/young_sedge.tscn
+Loading resource: res://assets/p9_nature/grassland/young_sedge_root.png remapped: res://assets/p9_nature/grassland/young_sedge_root.png
+Loading resource: res://.godot/imported/young_sedge_root.png-7b046c646dfdba3a39ee7b48140eec48.ctex remapped: res://.godot/imported/young_sedge_root.png-7b046c646dfdba3a39ee7b48140eec48.ctex
+Completed load for: 'res://assets/p9_nature/grassland/young_sedge_root.png' remapped 'res://assets/p9_nature/grassland/young_sedge_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/young_sedge_foliage.png remapped: res://assets/p9_nature/grassland/young_sedge_foliage.png
+Loading resource: res://.godot/imported/young_sedge_foliage.png-c08ab98c3ae2b9c2dc258868f7fa951b.ctex remapped: res://.godot/imported/young_sedge_foliage.png-c08ab98c3ae2b9c2dc258868f7fa951b.ctex
+Completed load for: 'res://assets/p9_nature/grassland/young_sedge_foliage.png' remapped 'res://assets/p9_nature/grassland/young_sedge_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/young_sedge.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/young_sedge.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/meadow_rye.tscn remapped: res://world_blockout/authoring/library/nature/grassland/meadow_rye.tscn
+Loading resource: res://assets/p9_nature/grassland/meadow_rye_root.png remapped: res://assets/p9_nature/grassland/meadow_rye_root.png
+Loading resource: res://.godot/imported/meadow_rye_root.png-9659b431c1b67198af73648e846bacdb.ctex remapped: res://.godot/imported/meadow_rye_root.png-9659b431c1b67198af73648e846bacdb.ctex
+Completed load for: 'res://assets/p9_nature/grassland/meadow_rye_root.png' remapped 'res://assets/p9_nature/grassland/meadow_rye_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/meadow_rye_foliage.png remapped: res://assets/p9_nature/grassland/meadow_rye_foliage.png
+Loading resource: res://.godot/imported/meadow_rye_foliage.png-53d6cb9f39b6c90f00fb6ba6d024da91.ctex remapped: res://.godot/imported/meadow_rye_foliage.png-53d6cb9f39b6c90f00fb6ba6d024da91.ctex
+Completed load for: 'res://assets/p9_nature/grassland/meadow_rye_foliage.png' remapped 'res://assets/p9_nature/grassland/meadow_rye_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/meadow_rye.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/meadow_rye.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/dry_bunchgrass.tscn remapped: res://world_blockout/authoring/library/nature/grassland/dry_bunchgrass.tscn
+Loading resource: res://assets/p9_nature/grassland/dry_bunchgrass_root.png remapped: res://assets/p9_nature/grassland/dry_bunchgrass_root.png
+Loading resource: res://.godot/imported/dry_bunchgrass_root.png-3f5cbaf1d84fea9f3d774a926acec9ff.ctex remapped: res://.godot/imported/dry_bunchgrass_root.png-3f5cbaf1d84fea9f3d774a926acec9ff.ctex
+Completed load for: 'res://assets/p9_nature/grassland/dry_bunchgrass_root.png' remapped 'res://assets/p9_nature/grassland/dry_bunchgrass_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/dry_bunchgrass_foliage.png remapped: res://assets/p9_nature/grassland/dry_bunchgrass_foliage.png
+Loading resource: res://.godot/imported/dry_bunchgrass_foliage.png-09a026f3316f7a7b55b380ebc81e5925.ctex remapped: res://.godot/imported/dry_bunchgrass_foliage.png-09a026f3316f7a7b55b380ebc81e5925.ctex
+Completed load for: 'res://assets/p9_nature/grassland/dry_bunchgrass_foliage.png' remapped 'res://assets/p9_nature/grassland/dry_bunchgrass_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/dry_bunchgrass.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/dry_bunchgrass.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/reed_canary.tscn remapped: res://world_blockout/authoring/library/nature/grassland/reed_canary.tscn
+Loading resource: res://assets/p9_nature/grassland/reed_canary_root.png remapped: res://assets/p9_nature/grassland/reed_canary_root.png
+Loading resource: res://.godot/imported/reed_canary_root.png-1e7037129429f44a35997f2a1c319c8d.ctex remapped: res://.godot/imported/reed_canary_root.png-1e7037129429f44a35997f2a1c319c8d.ctex
+Completed load for: 'res://assets/p9_nature/grassland/reed_canary_root.png' remapped 'res://assets/p9_nature/grassland/reed_canary_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/reed_canary_foliage.png remapped: res://assets/p9_nature/grassland/reed_canary_foliage.png
+Loading resource: res://.godot/imported/reed_canary_foliage.png-b256c3248be0604ed229e4cf92bfb453.ctex remapped: res://.godot/imported/reed_canary_foliage.png-b256c3248be0604ed229e4cf92bfb453.ctex
+Completed load for: 'res://assets/p9_nature/grassland/reed_canary_foliage.png' remapped 'res://assets/p9_nature/grassland/reed_canary_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/reed_canary.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/reed_canary.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/tall_fescue.tscn remapped: res://world_blockout/authoring/library/nature/grassland/tall_fescue.tscn
+Loading resource: res://assets/p9_nature/grassland/tall_fescue_root.png remapped: res://assets/p9_nature/grassland/tall_fescue_root.png
+Loading resource: res://.godot/imported/tall_fescue_root.png-b8f6db770591cec3b22e5c0a37f7bc7b.ctex remapped: res://.godot/imported/tall_fescue_root.png-b8f6db770591cec3b22e5c0a37f7bc7b.ctex
+Completed load for: 'res://assets/p9_nature/grassland/tall_fescue_root.png' remapped 'res://assets/p9_nature/grassland/tall_fescue_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/tall_fescue_foliage.png remapped: res://assets/p9_nature/grassland/tall_fescue_foliage.png
+Loading resource: res://.godot/imported/tall_fescue_foliage.png-ab01ff0cb3dfd9ea575e2abc2e9a667e.ctex remapped: res://.godot/imported/tall_fescue_foliage.png-ab01ff0cb3dfd9ea575e2abc2e9a667e.ctex
+Completed load for: 'res://assets/p9_nature/grassland/tall_fescue_foliage.png' remapped 'res://assets/p9_nature/grassland/tall_fescue_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/tall_fescue.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/tall_fescue.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/foxtail.tscn remapped: res://world_blockout/authoring/library/nature/grassland/foxtail.tscn
+Loading resource: res://assets/p9_nature/grassland/foxtail_root.png remapped: res://assets/p9_nature/grassland/foxtail_root.png
+Loading resource: res://.godot/imported/foxtail_root.png-6f1bdfb219d165feb5ee53c7df6bb0e3.ctex remapped: res://.godot/imported/foxtail_root.png-6f1bdfb219d165feb5ee53c7df6bb0e3.ctex
+Completed load for: 'res://assets/p9_nature/grassland/foxtail_root.png' remapped 'res://assets/p9_nature/grassland/foxtail_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/foxtail_foliage.png remapped: res://assets/p9_nature/grassland/foxtail_foliage.png
+Loading resource: res://.godot/imported/foxtail_foliage.png-35aaf00be7452e22e89443405bc8fa1d.ctex remapped: res://.godot/imported/foxtail_foliage.png-35aaf00be7452e22e89443405bc8fa1d.ctex
+Completed load for: 'res://assets/p9_nature/grassland/foxtail_foliage.png' remapped 'res://assets/p9_nature/grassland/foxtail_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/foxtail.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/foxtail.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/wild_barley.tscn remapped: res://world_blockout/authoring/library/nature/grassland/wild_barley.tscn
+Loading resource: res://assets/p9_nature/grassland/wild_barley_root.png remapped: res://assets/p9_nature/grassland/wild_barley_root.png
+Loading resource: res://.godot/imported/wild_barley_root.png-af46910cc452fd01efe133de15cd9bf5.ctex remapped: res://.godot/imported/wild_barley_root.png-af46910cc452fd01efe133de15cd9bf5.ctex
+Completed load for: 'res://assets/p9_nature/grassland/wild_barley_root.png' remapped 'res://assets/p9_nature/grassland/wild_barley_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/wild_barley_foliage.png remapped: res://assets/p9_nature/grassland/wild_barley_foliage.png
+Loading resource: res://.godot/imported/wild_barley_foliage.png-24b7f9ca2212a12b91cd1b7c5687fd6e.ctex remapped: res://.godot/imported/wild_barley_foliage.png-24b7f9ca2212a12b91cd1b7c5687fd6e.ctex
+Completed load for: 'res://assets/p9_nature/grassland/wild_barley_foliage.png' remapped 'res://assets/p9_nature/grassland/wild_barley_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/wild_barley.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/wild_barley.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/wiry_sedge.tscn remapped: res://world_blockout/authoring/library/nature/grassland/wiry_sedge.tscn
+Loading resource: res://assets/p9_nature/grassland/wiry_sedge_root.png remapped: res://assets/p9_nature/grassland/wiry_sedge_root.png
+Loading resource: res://.godot/imported/wiry_sedge_root.png-79ad60e31f73be8f25e1f3e4f81a63f7.ctex remapped: res://.godot/imported/wiry_sedge_root.png-79ad60e31f73be8f25e1f3e4f81a63f7.ctex
+Completed load for: 'res://assets/p9_nature/grassland/wiry_sedge_root.png' remapped 'res://assets/p9_nature/grassland/wiry_sedge_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/wiry_sedge_foliage.png remapped: res://assets/p9_nature/grassland/wiry_sedge_foliage.png
+Loading resource: res://.godot/imported/wiry_sedge_foliage.png-39087b252ebbda1760afc55351cb0b2c.ctex remapped: res://.godot/imported/wiry_sedge_foliage.png-39087b252ebbda1760afc55351cb0b2c.ctex
+Completed load for: 'res://assets/p9_nature/grassland/wiry_sedge_foliage.png' remapped 'res://assets/p9_nature/grassland/wiry_sedge_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/wiry_sedge.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/wiry_sedge.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/silver_panicle.tscn remapped: res://world_blockout/authoring/library/nature/grassland/silver_panicle.tscn
+Loading resource: res://assets/p9_nature/grassland/silver_panicle_root.png remapped: res://assets/p9_nature/grassland/silver_panicle_root.png
+Loading resource: res://.godot/imported/silver_panicle_root.png-dcf72fb9cba83cde6376a06a26ecb5ca.ctex remapped: res://.godot/imported/silver_panicle_root.png-dcf72fb9cba83cde6376a06a26ecb5ca.ctex
+Completed load for: 'res://assets/p9_nature/grassland/silver_panicle_root.png' remapped 'res://assets/p9_nature/grassland/silver_panicle_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/silver_panicle_foliage.png remapped: res://assets/p9_nature/grassland/silver_panicle_foliage.png
+Loading resource: res://.godot/imported/silver_panicle_foliage.png-3310eebdb6e6d4ff6eccd49357174c00.ctex remapped: res://.godot/imported/silver_panicle_foliage.png-3310eebdb6e6d4ff6eccd49357174c00.ctex
+Completed load for: 'res://assets/p9_nature/grassland/silver_panicle_foliage.png' remapped 'res://assets/p9_nature/grassland/silver_panicle_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/silver_panicle.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/silver_panicle.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/wild_daisy.tscn remapped: res://world_blockout/authoring/library/nature/grassland/wild_daisy.tscn
+Loading resource: res://assets/p9_nature/grassland/wild_daisy_root.png remapped: res://assets/p9_nature/grassland/wild_daisy_root.png
+Loading resource: res://.godot/imported/wild_daisy_root.png-72ab03393f3b739d5737b4aa37761713.ctex remapped: res://.godot/imported/wild_daisy_root.png-72ab03393f3b739d5737b4aa37761713.ctex
+Completed load for: 'res://assets/p9_nature/grassland/wild_daisy_root.png' remapped 'res://assets/p9_nature/grassland/wild_daisy_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/wild_daisy_foliage.png remapped: res://assets/p9_nature/grassland/wild_daisy_foliage.png
+Loading resource: res://.godot/imported/wild_daisy_foliage.png-8c4676591cd3df3105600e35f6059974.ctex remapped: res://.godot/imported/wild_daisy_foliage.png-8c4676591cd3df3105600e35f6059974.ctex
+Completed load for: 'res://assets/p9_nature/grassland/wild_daisy_foliage.png' remapped 'res://assets/p9_nature/grassland/wild_daisy_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/wild_daisy.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/wild_daisy.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/red_clover.tscn remapped: res://world_blockout/authoring/library/nature/grassland/red_clover.tscn
+Loading resource: res://assets/p9_nature/grassland/red_clover_root.png remapped: res://assets/p9_nature/grassland/red_clover_root.png
+Loading resource: res://.godot/imported/red_clover_root.png-a4537ed97d6e7c3b2c4256463320c628.ctex remapped: res://.godot/imported/red_clover_root.png-a4537ed97d6e7c3b2c4256463320c628.ctex
+Completed load for: 'res://assets/p9_nature/grassland/red_clover_root.png' remapped 'res://assets/p9_nature/grassland/red_clover_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/red_clover_foliage.png remapped: res://assets/p9_nature/grassland/red_clover_foliage.png
+Loading resource: res://.godot/imported/red_clover_foliage.png-95e134840dd05d9c8e9e9700b616e815.ctex remapped: res://.godot/imported/red_clover_foliage.png-95e134840dd05d9c8e9e9700b616e815.ctex
+Completed load for: 'res://assets/p9_nature/grassland/red_clover_foliage.png' remapped 'res://assets/p9_nature/grassland/red_clover_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/red_clover.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/red_clover.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/blue_chicory.tscn remapped: res://world_blockout/authoring/library/nature/grassland/blue_chicory.tscn
+Loading resource: res://assets/p9_nature/grassland/blue_chicory_root.png remapped: res://assets/p9_nature/grassland/blue_chicory_root.png
+Loading resource: res://.godot/imported/blue_chicory_root.png-26228311967c6ec969bb1fd428b0849f.ctex remapped: res://.godot/imported/blue_chicory_root.png-26228311967c6ec969bb1fd428b0849f.ctex
+Completed load for: 'res://assets/p9_nature/grassland/blue_chicory_root.png' remapped 'res://assets/p9_nature/grassland/blue_chicory_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/blue_chicory_foliage.png remapped: res://assets/p9_nature/grassland/blue_chicory_foliage.png
+Loading resource: res://.godot/imported/blue_chicory_foliage.png-68da24ebce08b5d2f7a7ce4aff16c975.ctex remapped: res://.godot/imported/blue_chicory_foliage.png-68da24ebce08b5d2f7a7ce4aff16c975.ctex
+Completed load for: 'res://assets/p9_nature/grassland/blue_chicory_foliage.png' remapped 'res://assets/p9_nature/grassland/blue_chicory_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/blue_chicory.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/blue_chicory.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/grassland/yellow_bedstraw.tscn remapped: res://world_blockout/authoring/library/nature/grassland/yellow_bedstraw.tscn
+Loading resource: res://assets/p9_nature/grassland/yellow_bedstraw_root.png remapped: res://assets/p9_nature/grassland/yellow_bedstraw_root.png
+Loading resource: res://.godot/imported/yellow_bedstraw_root.png-885f667bd8d7c1d34e38618b8b1f870f.ctex remapped: res://.godot/imported/yellow_bedstraw_root.png-885f667bd8d7c1d34e38618b8b1f870f.ctex
+Completed load for: 'res://assets/p9_nature/grassland/yellow_bedstraw_root.png' remapped 'res://assets/p9_nature/grassland/yellow_bedstraw_root.png' at thread -1
+Loading resource: res://assets/p9_nature/grassland/yellow_bedstraw_foliage.png remapped: res://assets/p9_nature/grassland/yellow_bedstraw_foliage.png
+Loading resource: res://.godot/imported/yellow_bedstraw_foliage.png-22b6b639406c926c24523f22d14f2576.ctex remapped: res://.godot/imported/yellow_bedstraw_foliage.png-22b6b639406c926c24523f22d14f2576.ctex
+Completed load for: 'res://assets/p9_nature/grassland/yellow_bedstraw_foliage.png' remapped 'res://assets/p9_nature/grassland/yellow_bedstraw_foliage.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/grassland/yellow_bedstraw.tscn' remapped 'res://world_blockout/authoring/library/nature/grassland/yellow_bedstraw.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/riparian/reed.tscn remapped: res://world_blockout/authoring/library/nature/riparian/reed.tscn
+Loading resource: res://assets/p9_nature/riparian/reed_base.png remapped: res://assets/p9_nature/riparian/reed_base.png
+Loading resource: res://.godot/imported/reed_base.png-6d70d55ed3703bdf03ca77c2f36e864d.ctex remapped: res://.godot/imported/reed_base.png-6d70d55ed3703bdf03ca77c2f36e864d.ctex
+Completed load for: 'res://assets/p9_nature/riparian/reed_base.png' remapped 'res://assets/p9_nature/riparian/reed_base.png' at thread -1
+Loading resource: res://assets/p9_nature/riparian/reed_top.png remapped: res://assets/p9_nature/riparian/reed_top.png
+Loading resource: res://.godot/imported/reed_top.png-81a17dae9f91eb557df61678c579a6ff.ctex remapped: res://.godot/imported/reed_top.png-81a17dae9f91eb557df61678c579a6ff.ctex
+Completed load for: 'res://assets/p9_nature/riparian/reed_top.png' remapped 'res://assets/p9_nature/riparian/reed_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/riparian/reed.tscn' remapped 'res://world_blockout/authoring/library/nature/riparian/reed.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/riparian/papyrus.tscn remapped: res://world_blockout/authoring/library/nature/riparian/papyrus.tscn
+Loading resource: res://assets/p9_nature/riparian/papyrus_base.png remapped: res://assets/p9_nature/riparian/papyrus_base.png
+Loading resource: res://.godot/imported/papyrus_base.png-db3627a31644a2c7b2cb8544a4b62329.ctex remapped: res://.godot/imported/papyrus_base.png-db3627a31644a2c7b2cb8544a4b62329.ctex
+Completed load for: 'res://assets/p9_nature/riparian/papyrus_base.png' remapped 'res://assets/p9_nature/riparian/papyrus_base.png' at thread -1
+Loading resource: res://assets/p9_nature/riparian/papyrus_top.png remapped: res://assets/p9_nature/riparian/papyrus_top.png
+Loading resource: res://.godot/imported/papyrus_top.png-11c9e8787f86faca15b49b13592e677a.ctex remapped: res://.godot/imported/papyrus_top.png-11c9e8787f86faca15b49b13592e677a.ctex
+Completed load for: 'res://assets/p9_nature/riparian/papyrus_top.png' remapped 'res://assets/p9_nature/riparian/papyrus_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/riparian/papyrus.tscn' remapped 'res://world_blockout/authoring/library/nature/riparian/papyrus.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/riparian/lily_pads.tscn remapped: res://world_blockout/authoring/library/nature/riparian/lily_pads.tscn
+Loading resource: res://assets/p9_nature/riparian/lily_pads_base.png remapped: res://assets/p9_nature/riparian/lily_pads_base.png
+Loading resource: res://.godot/imported/lily_pads_base.png-f8790584adb26217e3b0c28c8cbd8631.ctex remapped: res://.godot/imported/lily_pads_base.png-f8790584adb26217e3b0c28c8cbd8631.ctex
+Completed load for: 'res://assets/p9_nature/riparian/lily_pads_base.png' remapped 'res://assets/p9_nature/riparian/lily_pads_base.png' at thread -1
+Loading resource: res://assets/p9_nature/riparian/lily_pads_top.png remapped: res://assets/p9_nature/riparian/lily_pads_top.png
+Loading resource: res://.godot/imported/lily_pads_top.png-71e01c469585fab9456fc5a7ad38cf37.ctex remapped: res://.godot/imported/lily_pads_top.png-71e01c469585fab9456fc5a7ad38cf37.ctex
+Completed load for: 'res://assets/p9_nature/riparian/lily_pads_top.png' remapped 'res://assets/p9_nature/riparian/lily_pads_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/riparian/lily_pads.tscn' remapped 'res://world_blockout/authoring/library/nature/riparian/lily_pads.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/riparian/bank_sedge.tscn remapped: res://world_blockout/authoring/library/nature/riparian/bank_sedge.tscn
+Loading resource: res://assets/p9_nature/riparian/bank_sedge_base.png remapped: res://assets/p9_nature/riparian/bank_sedge_base.png
+Loading resource: res://.godot/imported/bank_sedge_base.png-1f95ee4a3c0706510ff45f0ecf7fbda8.ctex remapped: res://.godot/imported/bank_sedge_base.png-1f95ee4a3c0706510ff45f0ecf7fbda8.ctex
+Completed load for: 'res://assets/p9_nature/riparian/bank_sedge_base.png' remapped 'res://assets/p9_nature/riparian/bank_sedge_base.png' at thread -1
+Loading resource: res://assets/p9_nature/riparian/bank_sedge_top.png remapped: res://assets/p9_nature/riparian/bank_sedge_top.png
+Loading resource: res://.godot/imported/bank_sedge_top.png-e7255a10235de21ffd3452e335f71e11.ctex remapped: res://.godot/imported/bank_sedge_top.png-e7255a10235de21ffd3452e335f71e11.ctex
+Completed load for: 'res://assets/p9_nature/riparian/bank_sedge_top.png' remapped 'res://assets/p9_nature/riparian/bank_sedge_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/riparian/bank_sedge.tscn' remapped 'res://world_blockout/authoring/library/nature/riparian/bank_sedge.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/riparian/water_iris.tscn remapped: res://world_blockout/authoring/library/nature/riparian/water_iris.tscn
+Loading resource: res://assets/p9_nature/riparian/water_iris_base.png remapped: res://assets/p9_nature/riparian/water_iris_base.png
+Loading resource: res://.godot/imported/water_iris_base.png-2495b63cd2270fe9df57400830876d1c.ctex remapped: res://.godot/imported/water_iris_base.png-2495b63cd2270fe9df57400830876d1c.ctex
+Completed load for: 'res://assets/p9_nature/riparian/water_iris_base.png' remapped 'res://assets/p9_nature/riparian/water_iris_base.png' at thread -1
+Loading resource: res://assets/p9_nature/riparian/water_iris_top.png remapped: res://assets/p9_nature/riparian/water_iris_top.png
+Loading resource: res://.godot/imported/water_iris_top.png-6272fcfc9dcb43ac014911e606e48ddd.ctex remapped: res://.godot/imported/water_iris_top.png-6272fcfc9dcb43ac014911e606e48ddd.ctex
+Completed load for: 'res://assets/p9_nature/riparian/water_iris_top.png' remapped 'res://assets/p9_nature/riparian/water_iris_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/riparian/water_iris.tscn' remapped 'res://world_blockout/authoring/library/nature/riparian/water_iris.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/bridges/mill_bridge.tscn remapped: res://world_blockout/authoring/library/nature/bridges/mill_bridge.tscn
+Loading resource: res://assets/p9_nature/bridges/mill_bridge_base.png remapped: res://assets/p9_nature/bridges/mill_bridge_base.png
+Loading resource: res://.godot/imported/mill_bridge_base.png-6a62e19024b08e68b725e39d4701388c.ctex remapped: res://.godot/imported/mill_bridge_base.png-6a62e19024b08e68b725e39d4701388c.ctex
+Completed load for: 'res://assets/p9_nature/bridges/mill_bridge_base.png' remapped 'res://assets/p9_nature/bridges/mill_bridge_base.png' at thread -1
+Loading resource: res://assets/p9_nature/bridges/mill_bridge_top.png remapped: res://assets/p9_nature/bridges/mill_bridge_top.png
+Loading resource: res://.godot/imported/mill_bridge_top.png-91ebb0f5790cd18dc29631aa79d2c2c4.ctex remapped: res://.godot/imported/mill_bridge_top.png-91ebb0f5790cd18dc29631aa79d2c2c4.ctex
+Completed load for: 'res://assets/p9_nature/bridges/mill_bridge_top.png' remapped 'res://assets/p9_nature/bridges/mill_bridge_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/bridges/mill_bridge.tscn' remapped 'res://world_blockout/authoring/library/nature/bridges/mill_bridge.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/library/nature/bridges/footbridge.tscn remapped: res://world_blockout/authoring/library/nature/bridges/footbridge.tscn
+Loading resource: res://assets/p9_nature/bridges/footbridge_base.png remapped: res://assets/p9_nature/bridges/footbridge_base.png
+Loading resource: res://.godot/imported/footbridge_base.png-7c9e88931de234d870df3bc96f475c08.ctex remapped: res://.godot/imported/footbridge_base.png-7c9e88931de234d870df3bc96f475c08.ctex
+Completed load for: 'res://assets/p9_nature/bridges/footbridge_base.png' remapped 'res://assets/p9_nature/bridges/footbridge_base.png' at thread -1
+Loading resource: res://assets/p9_nature/bridges/footbridge_top.png remapped: res://assets/p9_nature/bridges/footbridge_top.png
+Loading resource: res://.godot/imported/footbridge_top.png-d7a668bef96cb037be5f61145d7f73e8.ctex remapped: res://.godot/imported/footbridge_top.png-d7a668bef96cb037be5f61145d7f73e8.ctex
+Completed load for: 'res://assets/p9_nature/bridges/footbridge_top.png' remapped 'res://assets/p9_nature/bridges/footbridge_top.png' at thread -1
+Completed load for: 'res://world_blockout/authoring/library/nature/bridges/footbridge.tscn' remapped 'res://world_blockout/authoring/library/nature/bridges/footbridge.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H02.tscn remapped: res://world_authoring/lab_04a/houses/H02.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H02_body.png remapped: res://world_authoring/lab_04a/houses/H02_body.png
+Loading resource: res://.godot/imported/H02_body.png-b13070535430189bc5cfdc0427aa30f2.ctex remapped: res://.godot/imported/H02_body.png-b13070535430189bc5cfdc0427aa30f2.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H02_body.png' remapped 'res://world_authoring/lab_04a/houses/H02_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H02_cast.png remapped: res://world_authoring/lab_04a/houses/H02_cast.png
+Loading resource: res://.godot/imported/H02_cast.png-357ae41aaaf5253542266a5f91466b1c.ctex remapped: res://.godot/imported/H02_cast.png-357ae41aaaf5253542266a5f91466b1c.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H02_cast.png' remapped 'res://world_authoring/lab_04a/houses/H02_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H02_contact.png remapped: res://world_authoring/lab_04a/houses/H02_contact.png
+Loading resource: res://.godot/imported/H02_contact.png-8ec8e60a45403ae3251e93bf315d20b9.ctex remapped: res://.godot/imported/H02_contact.png-8ec8e60a45403ae3251e93bf315d20b9.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H02_contact.png' remapped 'res://world_authoring/lab_04a/houses/H02_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H02.tscn' remapped 'res://world_authoring/lab_04a/houses/H02.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H03.tscn remapped: res://world_authoring/lab_04a/houses/H03.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H03_body.png remapped: res://world_authoring/lab_04a/houses/H03_body.png
+Loading resource: res://.godot/imported/H03_body.png-f3cc821630e2c47acdbb2cb59c1349ad.ctex remapped: res://.godot/imported/H03_body.png-f3cc821630e2c47acdbb2cb59c1349ad.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H03_body.png' remapped 'res://world_authoring/lab_04a/houses/H03_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H03_cast.png remapped: res://world_authoring/lab_04a/houses/H03_cast.png
+Loading resource: res://.godot/imported/H03_cast.png-18396b0c676279d883bb6c52cf80c6e5.ctex remapped: res://.godot/imported/H03_cast.png-18396b0c676279d883bb6c52cf80c6e5.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H03_cast.png' remapped 'res://world_authoring/lab_04a/houses/H03_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H03_contact.png remapped: res://world_authoring/lab_04a/houses/H03_contact.png
+Loading resource: res://.godot/imported/H03_contact.png-f4b194fc66b5c2850559cfb78d8a0ca0.ctex remapped: res://.godot/imported/H03_contact.png-f4b194fc66b5c2850559cfb78d8a0ca0.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H03_contact.png' remapped 'res://world_authoring/lab_04a/houses/H03_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H03.tscn' remapped 'res://world_authoring/lab_04a/houses/H03.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H04.tscn remapped: res://world_authoring/lab_04a/houses/H04.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H04_body.png remapped: res://world_authoring/lab_04a/houses/H04_body.png
+Loading resource: res://.godot/imported/H04_body.png-7aabb7f0e989878ccbb47c2e8f612893.ctex remapped: res://.godot/imported/H04_body.png-7aabb7f0e989878ccbb47c2e8f612893.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H04_body.png' remapped 'res://world_authoring/lab_04a/houses/H04_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H04_cast.png remapped: res://world_authoring/lab_04a/houses/H04_cast.png
+Loading resource: res://.godot/imported/H04_cast.png-3ae6b209c5b809fda798c7d753fd1086.ctex remapped: res://.godot/imported/H04_cast.png-3ae6b209c5b809fda798c7d753fd1086.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H04_cast.png' remapped 'res://world_authoring/lab_04a/houses/H04_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H04_contact.png remapped: res://world_authoring/lab_04a/houses/H04_contact.png
+Loading resource: res://.godot/imported/H04_contact.png-a89ffde1fb9407db59e90324e4dafe85.ctex remapped: res://.godot/imported/H04_contact.png-a89ffde1fb9407db59e90324e4dafe85.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H04_contact.png' remapped 'res://world_authoring/lab_04a/houses/H04_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H04.tscn' remapped 'res://world_authoring/lab_04a/houses/H04.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H05.tscn remapped: res://world_authoring/lab_04a/houses/H05.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H05_body.png remapped: res://world_authoring/lab_04a/houses/H05_body.png
+Loading resource: res://.godot/imported/H05_body.png-96f35d964120c7064a98612ebea7e17c.ctex remapped: res://.godot/imported/H05_body.png-96f35d964120c7064a98612ebea7e17c.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H05_body.png' remapped 'res://world_authoring/lab_04a/houses/H05_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H05_cast.png remapped: res://world_authoring/lab_04a/houses/H05_cast.png
+Loading resource: res://.godot/imported/H05_cast.png-448c5dc98546a901d51520eb42b02369.ctex remapped: res://.godot/imported/H05_cast.png-448c5dc98546a901d51520eb42b02369.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H05_cast.png' remapped 'res://world_authoring/lab_04a/houses/H05_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H05_contact.png remapped: res://world_authoring/lab_04a/houses/H05_contact.png
+Loading resource: res://.godot/imported/H05_contact.png-80e7d447bf337ad1baa7536513620399.ctex remapped: res://.godot/imported/H05_contact.png-80e7d447bf337ad1baa7536513620399.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H05_contact.png' remapped 'res://world_authoring/lab_04a/houses/H05_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H05.tscn' remapped 'res://world_authoring/lab_04a/houses/H05.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H06.tscn remapped: res://world_authoring/lab_04a/houses/H06.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H06_body.png remapped: res://world_authoring/lab_04a/houses/H06_body.png
+Loading resource: res://.godot/imported/H06_body.png-eda8d96ff8d8aa118d3cc9b8dbe13557.ctex remapped: res://.godot/imported/H06_body.png-eda8d96ff8d8aa118d3cc9b8dbe13557.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H06_body.png' remapped 'res://world_authoring/lab_04a/houses/H06_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H06_cast.png remapped: res://world_authoring/lab_04a/houses/H06_cast.png
+Loading resource: res://.godot/imported/H06_cast.png-c3a51b3cff77acb26f45d21a29104533.ctex remapped: res://.godot/imported/H06_cast.png-c3a51b3cff77acb26f45d21a29104533.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H06_cast.png' remapped 'res://world_authoring/lab_04a/houses/H06_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H06_contact.png remapped: res://world_authoring/lab_04a/houses/H06_contact.png
+Loading resource: res://.godot/imported/H06_contact.png-93c2d0d7901b7bd57fedab234481898e.ctex remapped: res://.godot/imported/H06_contact.png-93c2d0d7901b7bd57fedab234481898e.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H06_contact.png' remapped 'res://world_authoring/lab_04a/houses/H06_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H06.tscn' remapped 'res://world_authoring/lab_04a/houses/H06.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H07.tscn remapped: res://world_authoring/lab_04a/houses/H07.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H07_body.png remapped: res://world_authoring/lab_04a/houses/H07_body.png
+Loading resource: res://.godot/imported/H07_body.png-68eb16717ee63d12c77c0c1193bd81b1.ctex remapped: res://.godot/imported/H07_body.png-68eb16717ee63d12c77c0c1193bd81b1.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H07_body.png' remapped 'res://world_authoring/lab_04a/houses/H07_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H07_cast.png remapped: res://world_authoring/lab_04a/houses/H07_cast.png
+Loading resource: res://.godot/imported/H07_cast.png-5e9dbc412a6424fa8550f97c76347e57.ctex remapped: res://.godot/imported/H07_cast.png-5e9dbc412a6424fa8550f97c76347e57.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H07_cast.png' remapped 'res://world_authoring/lab_04a/houses/H07_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H07_contact.png remapped: res://world_authoring/lab_04a/houses/H07_contact.png
+Loading resource: res://.godot/imported/H07_contact.png-28421ceefa1ed7009dade3b58313f18a.ctex remapped: res://.godot/imported/H07_contact.png-28421ceefa1ed7009dade3b58313f18a.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H07_contact.png' remapped 'res://world_authoring/lab_04a/houses/H07_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H07.tscn' remapped 'res://world_authoring/lab_04a/houses/H07.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H08.tscn remapped: res://world_authoring/lab_04a/houses/H08.tscn
+Loading resource: res://world_authoring/lab_04a/houses/H08_body.png remapped: res://world_authoring/lab_04a/houses/H08_body.png
+Loading resource: res://.godot/imported/H08_body.png-5a1ab4220a50fccdaeadc6697b0e1b61.ctex remapped: res://.godot/imported/H08_body.png-5a1ab4220a50fccdaeadc6697b0e1b61.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H08_body.png' remapped 'res://world_authoring/lab_04a/houses/H08_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H08_cast.png remapped: res://world_authoring/lab_04a/houses/H08_cast.png
+Loading resource: res://.godot/imported/H08_cast.png-12933927bde09368bc5f93f50ee20204.ctex remapped: res://.godot/imported/H08_cast.png-12933927bde09368bc5f93f50ee20204.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H08_cast.png' remapped 'res://world_authoring/lab_04a/houses/H08_cast.png' at thread -1
+Loading resource: res://world_authoring/lab_04a/houses/H08_contact.png remapped: res://world_authoring/lab_04a/houses/H08_contact.png
+Loading resource: res://.godot/imported/H08_contact.png-e50273b5baa6f47d9b2db1f91585be88.ctex remapped: res://.godot/imported/H08_contact.png-e50273b5baa6f47d9b2db1f91585be88.ctex
+Completed load for: 'res://world_authoring/lab_04a/houses/H08_contact.png' remapped 'res://world_authoring/lab_04a/houses/H08_contact.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04a/houses/H08.tscn' remapped 'res://world_authoring/lab_04a/houses/H08.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S01.tscn remapped: res://world_authoring/lab_04b/buildings/S01.tscn
+Loading resource: res://world_authoring/lab_04b/props/S01_flour_sacks.tscn remapped: res://world_authoring/lab_04b/props/S01_flour_sacks.tscn
+Loading resource: res://world_authoring/lab_04b/props/S01_flour_sacks.png remapped: res://world_authoring/lab_04b/props/S01_flour_sacks.png
+Loading resource: res://.godot/imported/S01_flour_sacks.png-583136b937aa22017ff91871cb647476.ctex remapped: res://.godot/imported/S01_flour_sacks.png-583136b937aa22017ff91871cb647476.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S01_flour_sacks.png' remapped 'res://world_authoring/lab_04b/props/S01_flour_sacks.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S01_flour_sacks.tscn' remapped 'res://world_authoring/lab_04b/props/S01_flour_sacks.tscn' at thread -1
+Loading resource: res://assets/p9_west/mill_drive.wav remapped: res://assets/p9_west/mill_drive.wav
+Loading resource: res://.godot/imported/mill_drive.wav-4be76e5e649ac6735174494468dfd88c.sample remapped: res://.godot/imported/mill_drive.wav-4be76e5e649ac6735174494468dfd88c.sample
+Completed load for: 'res://assets/p9_west/mill_drive.wav' remapped 'res://assets/p9_west/mill_drive.wav' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S01_rotor.png remapped: res://world_authoring/lab_04b/buildings/S01_rotor.png
+Loading resource: res://.godot/imported/S01_rotor.png-cf99697d21aac8525b7cc2b36d865861.ctex remapped: res://.godot/imported/S01_rotor.png-cf99697d21aac8525b7cc2b36d865861.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S01_rotor.png' remapped 'res://world_authoring/lab_04b/buildings/S01_rotor.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S01_body.png remapped: res://world_authoring/lab_04b/buildings/S01_body.png
+Loading resource: res://.godot/imported/S01_body.png-40744da3b1799428969e489b2134033a.ctex remapped: res://.godot/imported/S01_body.png-40744da3b1799428969e489b2134033a.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S01_body.png' remapped 'res://world_authoring/lab_04b/buildings/S01_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S01_contact.png remapped: res://world_authoring/lab_04b/buildings/S01_contact.png
+Loading resource: res://.godot/imported/S01_contact.png-45953ded44022f22dd15891bfab03f7f.ctex remapped: res://.godot/imported/S01_contact.png-45953ded44022f22dd15891bfab03f7f.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S01_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S01_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S01_cast.png remapped: res://world_authoring/lab_04b/buildings/S01_cast.png
+Loading resource: res://.godot/imported/S01_cast.png-33da8b65716db2975c51b180d2403dc4.ctex remapped: res://.godot/imported/S01_cast.png-33da8b65716db2975c51b180d2403dc4.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S01_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S01_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S01.tscn' remapped 'res://world_authoring/lab_04b/buildings/S01.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S04.tscn remapped: res://world_authoring/lab_04b/buildings/S04.tscn
+Loading resource: res://world_authoring/lab_04b/props/S04_cut_lumber.tscn remapped: res://world_authoring/lab_04b/props/S04_cut_lumber.tscn
+Loading resource: res://world_authoring/lab_04b/props/S04_cut_lumber.png remapped: res://world_authoring/lab_04b/props/S04_cut_lumber.png
+Loading resource: res://.godot/imported/S04_cut_lumber.png-f9edcf75c083a892a8c1a5d16b2b584a.ctex remapped: res://.godot/imported/S04_cut_lumber.png-f9edcf75c083a892a8c1a5d16b2b584a.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S04_cut_lumber.png' remapped 'res://world_authoring/lab_04b/props/S04_cut_lumber.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S04_cut_lumber.tscn' remapped 'res://world_authoring/lab_04b/props/S04_cut_lumber.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/props/S04_carpenter_bench.tscn remapped: res://world_authoring/lab_04b/props/S04_carpenter_bench.tscn
+Loading resource: res://world_authoring/lab_04b/props/S04_carpenter_bench.png remapped: res://world_authoring/lab_04b/props/S04_carpenter_bench.png
+Loading resource: res://.godot/imported/S04_carpenter_bench.png-48ce1a96fc763d89192db259f2845f4d.ctex remapped: res://.godot/imported/S04_carpenter_bench.png-48ce1a96fc763d89192db259f2845f4d.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S04_carpenter_bench.png' remapped 'res://world_authoring/lab_04b/props/S04_carpenter_bench.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S04_carpenter_bench.tscn' remapped 'res://world_authoring/lab_04b/props/S04_carpenter_bench.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S04_body.png remapped: res://world_authoring/lab_04b/buildings/S04_body.png
+Loading resource: res://.godot/imported/S04_body.png-db36c42bebf9a53f3252f0065d133d37.ctex remapped: res://.godot/imported/S04_body.png-db36c42bebf9a53f3252f0065d133d37.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S04_body.png' remapped 'res://world_authoring/lab_04b/buildings/S04_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S04_contact.png remapped: res://world_authoring/lab_04b/buildings/S04_contact.png
+Loading resource: res://.godot/imported/S04_contact.png-0fe487826a1581698da827fa6a2a9a8d.ctex remapped: res://.godot/imported/S04_contact.png-0fe487826a1581698da827fa6a2a9a8d.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S04_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S04_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S04_cast.png remapped: res://world_authoring/lab_04b/buildings/S04_cast.png
+Loading resource: res://.godot/imported/S04_cast.png-a3f02acb620215650d652d292ad681d7.ctex remapped: res://.godot/imported/S04_cast.png-a3f02acb620215650d652d292ad681d7.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S04_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S04_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S04.tscn' remapped 'res://world_authoring/lab_04b/buildings/S04.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S05.tscn remapped: res://world_authoring/lab_04b/buildings/S05.tscn
+Loading resource: res://world_authoring/lab_04b/props/S05_grain_and_sacks.tscn remapped: res://world_authoring/lab_04b/props/S05_grain_and_sacks.tscn
+Loading resource: res://world_authoring/lab_04b/props/S05_grain_and_sacks.png remapped: res://world_authoring/lab_04b/props/S05_grain_and_sacks.png
+Loading resource: res://.godot/imported/S05_grain_and_sacks.png-d98847573f057abea24017914d4daf27.ctex remapped: res://.godot/imported/S05_grain_and_sacks.png-d98847573f057abea24017914d4daf27.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S05_grain_and_sacks.png' remapped 'res://world_authoring/lab_04b/props/S05_grain_and_sacks.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S05_grain_and_sacks.tscn' remapped 'res://world_authoring/lab_04b/props/S05_grain_and_sacks.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S05_body.png remapped: res://world_authoring/lab_04b/buildings/S05_body.png
+Loading resource: res://.godot/imported/S05_body.png-8a757078c7a394587b2009108d52421c.ctex remapped: res://.godot/imported/S05_body.png-8a757078c7a394587b2009108d52421c.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S05_body.png' remapped 'res://world_authoring/lab_04b/buildings/S05_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S05_contact.png remapped: res://world_authoring/lab_04b/buildings/S05_contact.png
+Loading resource: res://.godot/imported/S05_contact.png-ebd9aca66426d8bd90a6d8ac880302aa.ctex remapped: res://.godot/imported/S05_contact.png-ebd9aca66426d8bd90a6d8ac880302aa.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S05_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S05_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S05_cast.png remapped: res://world_authoring/lab_04b/buildings/S05_cast.png
+Loading resource: res://.godot/imported/S05_cast.png-59a290caa2a1292ef4d674c9b3f70756.ctex remapped: res://.godot/imported/S05_cast.png-59a290caa2a1292ef4d674c9b3f70756.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S05_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S05_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S05.tscn' remapped 'res://world_authoring/lab_04b/buildings/S05.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S06.tscn remapped: res://world_authoring/lab_04b/buildings/S06.tscn
+Loading resource: res://world_authoring/lab_04b/props/S06_fodder.tscn remapped: res://world_authoring/lab_04b/props/S06_fodder.tscn
+Loading resource: res://world_authoring/lab_04b/props/S06_fodder.png remapped: res://world_authoring/lab_04b/props/S06_fodder.png
+Loading resource: res://.godot/imported/S06_fodder.png-7ac06e6714dc2c640de404631aca529d.ctex remapped: res://.godot/imported/S06_fodder.png-7ac06e6714dc2c640de404631aca529d.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S06_fodder.png' remapped 'res://world_authoring/lab_04b/props/S06_fodder.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S06_fodder.tscn' remapped 'res://world_authoring/lab_04b/props/S06_fodder.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S06_body.png remapped: res://world_authoring/lab_04b/buildings/S06_body.png
+Loading resource: res://.godot/imported/S06_body.png-d81ab384933b5f2097df7af71fdf11b5.ctex remapped: res://.godot/imported/S06_body.png-d81ab384933b5f2097df7af71fdf11b5.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S06_body.png' remapped 'res://world_authoring/lab_04b/buildings/S06_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S06_contact.png remapped: res://world_authoring/lab_04b/buildings/S06_contact.png
+Loading resource: res://.godot/imported/S06_contact.png-a6cd8dd7c2c1d5c2622ef8ac151763d0.ctex remapped: res://.godot/imported/S06_contact.png-a6cd8dd7c2c1d5c2622ef8ac151763d0.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S06_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S06_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S06_cast.png remapped: res://world_authoring/lab_04b/buildings/S06_cast.png
+Loading resource: res://.godot/imported/S06_cast.png-84959135cfd536ae95b20bcd21289c3d.ctex remapped: res://.godot/imported/S06_cast.png-84959135cfd536ae95b20bcd21289c3d.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S06_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S06_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S06.tscn' remapped 'res://world_authoring/lab_04b/buildings/S06.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S07.tscn remapped: res://world_authoring/lab_04b/buildings/S07.tscn
+Loading resource: res://world_authoring/lab_04b/props/S07_hay_trough.tscn remapped: res://world_authoring/lab_04b/props/S07_hay_trough.tscn
+Loading resource: res://world_authoring/lab_04b/props/S07_hay_trough.png remapped: res://world_authoring/lab_04b/props/S07_hay_trough.png
+Loading resource: res://.godot/imported/S07_hay_trough.png-76ec00674158fbe8a8deb0f45adaa44c.ctex remapped: res://.godot/imported/S07_hay_trough.png-76ec00674158fbe8a8deb0f45adaa44c.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S07_hay_trough.png' remapped 'res://world_authoring/lab_04b/props/S07_hay_trough.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S07_hay_trough.tscn' remapped 'res://world_authoring/lab_04b/props/S07_hay_trough.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S07_body.png remapped: res://world_authoring/lab_04b/buildings/S07_body.png
+Loading resource: res://.godot/imported/S07_body.png-3e7dc3d4624dde46b84581126fe0c92b.ctex remapped: res://.godot/imported/S07_body.png-3e7dc3d4624dde46b84581126fe0c92b.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S07_body.png' remapped 'res://world_authoring/lab_04b/buildings/S07_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S07_contact.png remapped: res://world_authoring/lab_04b/buildings/S07_contact.png
+Loading resource: res://.godot/imported/S07_contact.png-cb4b7dc650d777b0a9cb22eba026c112.ctex remapped: res://.godot/imported/S07_contact.png-cb4b7dc650d777b0a9cb22eba026c112.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S07_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S07_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S07_cast.png remapped: res://world_authoring/lab_04b/buildings/S07_cast.png
+Loading resource: res://.godot/imported/S07_cast.png-be3b4274d4166dcb9d44f1d33bd77750.ctex remapped: res://.godot/imported/S07_cast.png-be3b4274d4166dcb9d44f1d33bd77750.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S07_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S07_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S07.tscn' remapped 'res://world_authoring/lab_04b/buildings/S07.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S08.tscn remapped: res://world_authoring/lab_04b/buildings/S08.tscn
+Loading resource: res://world_authoring/lab_04b/props/S08_flour_sack.tscn remapped: res://world_authoring/lab_04b/props/S08_flour_sack.tscn
+Loading resource: res://world_authoring/lab_04b/props/S08_flour_sack.png remapped: res://world_authoring/lab_04b/props/S08_flour_sack.png
+Loading resource: res://.godot/imported/S08_flour_sack.png-403346580c5b98cb0327b0d3a30394e8.ctex remapped: res://.godot/imported/S08_flour_sack.png-403346580c5b98cb0327b0d3a30394e8.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S08_flour_sack.png' remapped 'res://world_authoring/lab_04b/props/S08_flour_sack.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S08_flour_sack.tscn' remapped 'res://world_authoring/lab_04b/props/S08_flour_sack.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/props/S08_bread_table.tscn remapped: res://world_authoring/lab_04b/props/S08_bread_table.tscn
+Loading resource: res://world_authoring/lab_04b/props/S08_bread_table.png remapped: res://world_authoring/lab_04b/props/S08_bread_table.png
+Loading resource: res://.godot/imported/S08_bread_table.png-bdb871e83b9c13b9fd94ed931242597e.ctex remapped: res://.godot/imported/S08_bread_table.png-bdb871e83b9c13b9fd94ed931242597e.ctex
+Completed load for: 'res://world_authoring/lab_04b/props/S08_bread_table.png' remapped 'res://world_authoring/lab_04b/props/S08_bread_table.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/props/S08_bread_table.tscn' remapped 'res://world_authoring/lab_04b/props/S08_bread_table.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S08_body.png remapped: res://world_authoring/lab_04b/buildings/S08_body.png
+Loading resource: res://.godot/imported/S08_body.png-41f7faef21e80d189a2062e4d503f586.ctex remapped: res://.godot/imported/S08_body.png-41f7faef21e80d189a2062e4d503f586.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S08_body.png' remapped 'res://world_authoring/lab_04b/buildings/S08_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S08_contact.png remapped: res://world_authoring/lab_04b/buildings/S08_contact.png
+Loading resource: res://.godot/imported/S08_contact.png-5df3c2854e35c8b377f500107b7931a6.ctex remapped: res://.godot/imported/S08_contact.png-5df3c2854e35c8b377f500107b7931a6.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S08_contact.png' remapped 'res://world_authoring/lab_04b/buildings/S08_contact.png' at thread -1
+Loading resource: res://world_authoring/lab_04b/buildings/S08_cast.png remapped: res://world_authoring/lab_04b/buildings/S08_cast.png
+Loading resource: res://.godot/imported/S08_cast.png-c1dbd3ed186c3e2595735848d1ac2669.ctex remapped: res://.godot/imported/S08_cast.png-c1dbd3ed186c3e2595735848d1ac2669.ctex
+Completed load for: 'res://world_authoring/lab_04b/buildings/S08_cast.png' remapped 'res://world_authoring/lab_04b/buildings/S08_cast.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04b/buildings/S08.tscn' remapped 'res://world_authoring/lab_04b/buildings/S08.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_end.tscn remapped: res://world_authoring/lab_04c/assets/wood_end.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wood_end_shadow.png remapped: res://world_authoring/lab_04c/assets/wood_end_shadow.png
+Loading resource: res://.godot/imported/wood_end_shadow.png-067f61a2327320ec66b8d1acd7ca35ac.ctex remapped: res://.godot/imported/wood_end_shadow.png-067f61a2327320ec66b8d1acd7ca35ac.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_end_shadow.png' remapped 'res://world_authoring/lab_04c/assets/wood_end_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wood_end_body.png remapped: res://world_authoring/lab_04c/assets/wood_end_body.png
+Loading resource: res://.godot/imported/wood_end_body.png-48712be47d25158dccd9f20ce75a432a.ctex remapped: res://.godot/imported/wood_end_body.png-48712be47d25158dccd9f20ce75a432a.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_end_body.png' remapped 'res://world_authoring/lab_04c/assets/wood_end_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wood_end.tscn' remapped 'res://world_authoring/lab_04c/assets/wood_end.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_straight.tscn remapped: res://world_authoring/lab_04c/assets/stone_straight.tscn
+Loading resource: res://world_authoring/lab_04c/assets/stone_straight_shadow.png remapped: res://world_authoring/lab_04c/assets/stone_straight_shadow.png
+Loading resource: res://.godot/imported/stone_straight_shadow.png-3fca7ae25dac45122a6d26e2e94218e9.ctex remapped: res://.godot/imported/stone_straight_shadow.png-3fca7ae25dac45122a6d26e2e94218e9.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_straight_shadow.png' remapped 'res://world_authoring/lab_04c/assets/stone_straight_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_straight_body.png remapped: res://world_authoring/lab_04c/assets/stone_straight_body.png
+Loading resource: res://.godot/imported/stone_straight_body.png-dd4d15ba24948ba2466008ad3fe475ad.ctex remapped: res://.godot/imported/stone_straight_body.png-dd4d15ba24948ba2466008ad3fe475ad.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_straight_body.png' remapped 'res://world_authoring/lab_04c/assets/stone_straight_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_straight.tscn' remapped 'res://world_authoring/lab_04c/assets/stone_straight.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_return.tscn remapped: res://world_authoring/lab_04c/assets/stone_return.tscn
+Loading resource: res://world_authoring/lab_04c/assets/stone_return_shadow.png remapped: res://world_authoring/lab_04c/assets/stone_return_shadow.png
+Loading resource: res://.godot/imported/stone_return_shadow.png-586877ce3dc51253c33daa33fda20391.ctex remapped: res://.godot/imported/stone_return_shadow.png-586877ce3dc51253c33daa33fda20391.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_return_shadow.png' remapped 'res://world_authoring/lab_04c/assets/stone_return_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_return_body.png remapped: res://world_authoring/lab_04c/assets/stone_return_body.png
+Loading resource: res://.godot/imported/stone_return_body.png-aa61d8789212a055a805df0c91eccd2c.ctex remapped: res://.godot/imported/stone_return_body.png-aa61d8789212a055a805df0c91eccd2c.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_return_body.png' remapped 'res://world_authoring/lab_04c/assets/stone_return_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_return.tscn' remapped 'res://world_authoring/lab_04c/assets/stone_return.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_corner.tscn remapped: res://world_authoring/lab_04c/assets/stone_corner.tscn
+Loading resource: res://world_authoring/lab_04c/assets/stone_corner_shadow.png remapped: res://world_authoring/lab_04c/assets/stone_corner_shadow.png
+Loading resource: res://.godot/imported/stone_corner_shadow.png-f2f5eaae354f54e360dfed07ab9a54cd.ctex remapped: res://.godot/imported/stone_corner_shadow.png-f2f5eaae354f54e360dfed07ab9a54cd.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_corner_shadow.png' remapped 'res://world_authoring/lab_04c/assets/stone_corner_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_corner_body.png remapped: res://world_authoring/lab_04c/assets/stone_corner_body.png
+Loading resource: res://.godot/imported/stone_corner_body.png-b19f4aaf21571e29f3e97ab749e26e38.ctex remapped: res://.godot/imported/stone_corner_body.png-b19f4aaf21571e29f3e97ab749e26e38.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_corner_body.png' remapped 'res://world_authoring/lab_04c/assets/stone_corner_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_corner.tscn' remapped 'res://world_authoring/lab_04c/assets/stone_corner.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_end.tscn remapped: res://world_authoring/lab_04c/assets/stone_end.tscn
+Loading resource: res://world_authoring/lab_04c/assets/stone_end_shadow.png remapped: res://world_authoring/lab_04c/assets/stone_end_shadow.png
+Loading resource: res://.godot/imported/stone_end_shadow.png-717eed8dc29bdff6f682458a0b2639db.ctex remapped: res://.godot/imported/stone_end_shadow.png-717eed8dc29bdff6f682458a0b2639db.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_end_shadow.png' remapped 'res://world_authoring/lab_04c/assets/stone_end_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_end_body.png remapped: res://world_authoring/lab_04c/assets/stone_end_body.png
+Loading resource: res://.godot/imported/stone_end_body.png-33f2cbf4baa7266be16390a9dc38de5c.ctex remapped: res://.godot/imported/stone_end_body.png-33f2cbf4baa7266be16390a9dc38de5c.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_end_body.png' remapped 'res://world_authoring/lab_04c/assets/stone_end_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_end.tscn' remapped 'res://world_authoring/lab_04c/assets/stone_end.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_straight.tscn remapped: res://world_authoring/lab_04c/assets/clay_straight.tscn
+Loading resource: res://world_authoring/lab_04c/assets/clay_straight_shadow.png remapped: res://world_authoring/lab_04c/assets/clay_straight_shadow.png
+Loading resource: res://.godot/imported/clay_straight_shadow.png-be494111d54d1fbe59f6f93e5fc36f35.ctex remapped: res://.godot/imported/clay_straight_shadow.png-be494111d54d1fbe59f6f93e5fc36f35.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_straight_shadow.png' remapped 'res://world_authoring/lab_04c/assets/clay_straight_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_straight_body.png remapped: res://world_authoring/lab_04c/assets/clay_straight_body.png
+Loading resource: res://.godot/imported/clay_straight_body.png-0a1cc4e32663db22f9ebc1d29ce5ce97.ctex remapped: res://.godot/imported/clay_straight_body.png-0a1cc4e32663db22f9ebc1d29ce5ce97.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_straight_body.png' remapped 'res://world_authoring/lab_04c/assets/clay_straight_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_straight.tscn' remapped 'res://world_authoring/lab_04c/assets/clay_straight.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_return.tscn remapped: res://world_authoring/lab_04c/assets/clay_return.tscn
+Loading resource: res://world_authoring/lab_04c/assets/clay_return_shadow.png remapped: res://world_authoring/lab_04c/assets/clay_return_shadow.png
+Loading resource: res://.godot/imported/clay_return_shadow.png-9bf4bd66c0122159f4f7c61847394545.ctex remapped: res://.godot/imported/clay_return_shadow.png-9bf4bd66c0122159f4f7c61847394545.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_return_shadow.png' remapped 'res://world_authoring/lab_04c/assets/clay_return_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_return_body.png remapped: res://world_authoring/lab_04c/assets/clay_return_body.png
+Loading resource: res://.godot/imported/clay_return_body.png-a2b5498d23eb729f50d6b0c6ef368a94.ctex remapped: res://.godot/imported/clay_return_body.png-a2b5498d23eb729f50d6b0c6ef368a94.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_return_body.png' remapped 'res://world_authoring/lab_04c/assets/clay_return_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_return.tscn' remapped 'res://world_authoring/lab_04c/assets/clay_return.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_corner.tscn remapped: res://world_authoring/lab_04c/assets/clay_corner.tscn
+Loading resource: res://world_authoring/lab_04c/assets/clay_corner_shadow.png remapped: res://world_authoring/lab_04c/assets/clay_corner_shadow.png
+Loading resource: res://.godot/imported/clay_corner_shadow.png-a06618726c1092155dbdfcb9f4a76ac8.ctex remapped: res://.godot/imported/clay_corner_shadow.png-a06618726c1092155dbdfcb9f4a76ac8.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_corner_shadow.png' remapped 'res://world_authoring/lab_04c/assets/clay_corner_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_corner_body.png remapped: res://world_authoring/lab_04c/assets/clay_corner_body.png
+Loading resource: res://.godot/imported/clay_corner_body.png-5d3013d1fe336abef48836b772855dca.ctex remapped: res://.godot/imported/clay_corner_body.png-5d3013d1fe336abef48836b772855dca.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_corner_body.png' remapped 'res://world_authoring/lab_04c/assets/clay_corner_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_corner.tscn' remapped 'res://world_authoring/lab_04c/assets/clay_corner.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_end.tscn remapped: res://world_authoring/lab_04c/assets/clay_end.tscn
+Loading resource: res://world_authoring/lab_04c/assets/clay_end_shadow.png remapped: res://world_authoring/lab_04c/assets/clay_end_shadow.png
+Loading resource: res://.godot/imported/clay_end_shadow.png-d3daa0faf81cebac73fef5e56101d9ed.ctex remapped: res://.godot/imported/clay_end_shadow.png-d3daa0faf81cebac73fef5e56101d9ed.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_end_shadow.png' remapped 'res://world_authoring/lab_04c/assets/clay_end_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/clay_end_body.png remapped: res://world_authoring/lab_04c/assets/clay_end_body.png
+Loading resource: res://.godot/imported/clay_end_body.png-4335caeceb1588609293df58637d64b7.ctex remapped: res://.godot/imported/clay_end_body.png-4335caeceb1588609293df58637d64b7.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_end_body.png' remapped 'res://world_authoring/lab_04c/assets/clay_end_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/clay_end.tscn' remapped 'res://world_authoring/lab_04c/assets/clay_end.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_large.tscn remapped: res://world_authoring/lab_04c/assets/gate_large.tscn
+Loading resource: res://world_authoring/lab_04c/assets/gate_large_shadow.png remapped: res://world_authoring/lab_04c/assets/gate_large_shadow.png
+Loading resource: res://.godot/imported/gate_large_shadow.png-bfedd20bb585c9ff3994797fe85d1872.ctex remapped: res://.godot/imported/gate_large_shadow.png-bfedd20bb585c9ff3994797fe85d1872.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_large_shadow.png' remapped 'res://world_authoring/lab_04c/assets/gate_large_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_large_body.png remapped: res://world_authoring/lab_04c/assets/gate_large_body.png
+Loading resource: res://.godot/imported/gate_large_body.png-2a942a13383b2c1aa6cfa4f62434cf61.ctex remapped: res://.godot/imported/gate_large_body.png-2a942a13383b2c1aa6cfa4f62434cf61.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_large_body.png' remapped 'res://world_authoring/lab_04c/assets/gate_large_body.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_large_left.png remapped: res://world_authoring/lab_04c/assets/gate_large_left.png
+Loading resource: res://.godot/imported/gate_large_left.png-b9e9cfefae6e7bf087338a2f07c82d62.ctex remapped: res://.godot/imported/gate_large_left.png-b9e9cfefae6e7bf087338a2f07c82d62.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_large_left.png' remapped 'res://world_authoring/lab_04c/assets/gate_large_left.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/gate_large_right.png remapped: res://world_authoring/lab_04c/assets/gate_large_right.png
+Loading resource: res://.godot/imported/gate_large_right.png-ab4187fcaf289f11c45a6123db6ff2af.ctex remapped: res://.godot/imported/gate_large_right.png-ab4187fcaf289f11c45a6123db6ff2af.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_large_right.png' remapped 'res://world_authoring/lab_04c/assets/gate_large_right.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/gate_large.tscn' remapped 'res://world_authoring/lab_04c/assets/gate_large.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/hand_cart.tscn remapped: res://world_authoring/lab_04c/assets/hand_cart.tscn
+Loading resource: res://world_authoring/lab_04c/assets/hand_cart_shadow.png remapped: res://world_authoring/lab_04c/assets/hand_cart_shadow.png
+Loading resource: res://.godot/imported/hand_cart_shadow.png-e9633251f87b802d0d3e96bfab5bc92f.ctex remapped: res://.godot/imported/hand_cart_shadow.png-e9633251f87b802d0d3e96bfab5bc92f.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/hand_cart_shadow.png' remapped 'res://world_authoring/lab_04c/assets/hand_cart_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/hand_cart_body.png remapped: res://world_authoring/lab_04c/assets/hand_cart_body.png
+Loading resource: res://.godot/imported/hand_cart_body.png-103f3b5e9b1f936eaf65519460562224.ctex remapped: res://.godot/imported/hand_cart_body.png-103f3b5e9b1f936eaf65519460562224.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/hand_cart_body.png' remapped 'res://world_authoring/lab_04c/assets/hand_cart_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/hand_cart.tscn' remapped 'res://world_authoring/lab_04c/assets/hand_cart.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/farm_wagon.tscn remapped: res://world_authoring/lab_04c/assets/farm_wagon.tscn
+Loading resource: res://world_authoring/lab_04c/assets/farm_wagon_shadow.png remapped: res://world_authoring/lab_04c/assets/farm_wagon_shadow.png
+Loading resource: res://.godot/imported/farm_wagon_shadow.png-b3054a4e33236d4b19ed02c3e638464f.ctex remapped: res://.godot/imported/farm_wagon_shadow.png-b3054a4e33236d4b19ed02c3e638464f.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/farm_wagon_shadow.png' remapped 'res://world_authoring/lab_04c/assets/farm_wagon_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/farm_wagon_body.png remapped: res://world_authoring/lab_04c/assets/farm_wagon_body.png
+Loading resource: res://.godot/imported/farm_wagon_body.png-cec94c10a2e4850274e3862cf4f24acd.ctex remapped: res://.godot/imported/farm_wagon_body.png-cec94c10a2e4850274e3862cf4f24acd.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/farm_wagon_body.png' remapped 'res://world_authoring/lab_04c/assets/farm_wagon_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/farm_wagon.tscn' remapped 'res://world_authoring/lab_04c/assets/farm_wagon.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/slat_crate.tscn remapped: res://world_authoring/lab_04c/assets/slat_crate.tscn
+Loading resource: res://world_authoring/lab_04c/assets/slat_crate_shadow.png remapped: res://world_authoring/lab_04c/assets/slat_crate_shadow.png
+Loading resource: res://.godot/imported/slat_crate_shadow.png-16dc7a44407bcba2ee98363e11d4630c.ctex remapped: res://.godot/imported/slat_crate_shadow.png-16dc7a44407bcba2ee98363e11d4630c.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/slat_crate_shadow.png' remapped 'res://world_authoring/lab_04c/assets/slat_crate_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/slat_crate_body.png remapped: res://world_authoring/lab_04c/assets/slat_crate_body.png
+Loading resource: res://.godot/imported/slat_crate_body.png-fb69bdf33aad82da460e1526259171de.ctex remapped: res://.godot/imported/slat_crate_body.png-fb69bdf33aad82da460e1526259171de.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/slat_crate_body.png' remapped 'res://world_authoring/lab_04c/assets/slat_crate_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/slat_crate.tscn' remapped 'res://world_authoring/lab_04c/assets/slat_crate.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/split_logs.tscn remapped: res://world_authoring/lab_04c/assets/split_logs.tscn
+Loading resource: res://world_authoring/lab_04c/assets/split_logs_shadow.png remapped: res://world_authoring/lab_04c/assets/split_logs_shadow.png
+Loading resource: res://.godot/imported/split_logs_shadow.png-39c1c92d62d8f261190dd2ff9befa5f3.ctex remapped: res://.godot/imported/split_logs_shadow.png-39c1c92d62d8f261190dd2ff9befa5f3.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/split_logs_shadow.png' remapped 'res://world_authoring/lab_04c/assets/split_logs_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/split_logs_body.png remapped: res://world_authoring/lab_04c/assets/split_logs_body.png
+Loading resource: res://.godot/imported/split_logs_body.png-1dcbaf229f3adfeee9b9324950a8b06b.ctex remapped: res://.godot/imported/split_logs_body.png-1dcbaf229f3adfeee9b9324950a8b06b.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/split_logs_body.png' remapped 'res://world_authoring/lab_04c/assets/split_logs_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/split_logs.tscn' remapped 'res://world_authoring/lab_04c/assets/split_logs.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/ground_lantern.tscn remapped: res://world_authoring/lab_04c/assets/ground_lantern.tscn
+Loading resource: res://world_authoring/lab_04c/assets/ground_lantern_body.png remapped: res://world_authoring/lab_04c/assets/ground_lantern_body.png
+Loading resource: res://.godot/imported/ground_lantern_body.png-e7f498a235c9c5d42a768126bd83b161.ctex remapped: res://.godot/imported/ground_lantern_body.png-e7f498a235c9c5d42a768126bd83b161.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/ground_lantern_body.png' remapped 'res://world_authoring/lab_04c/assets/ground_lantern_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/ground_lantern.tscn' remapped 'res://world_authoring/lab_04c/assets/ground_lantern.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/cloth_canopy.tscn remapped: res://world_authoring/lab_04c/assets/cloth_canopy.tscn
+Loading resource: res://world_authoring/lab_04c/assets/cloth_canopy_shadow.png remapped: res://world_authoring/lab_04c/assets/cloth_canopy_shadow.png
+Loading resource: res://.godot/imported/cloth_canopy_shadow.png-b8d52c57165d3d73103faa414a0d8301.ctex remapped: res://.godot/imported/cloth_canopy_shadow.png-b8d52c57165d3d73103faa414a0d8301.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/cloth_canopy_shadow.png' remapped 'res://world_authoring/lab_04c/assets/cloth_canopy_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/cloth_canopy_body.png remapped: res://world_authoring/lab_04c/assets/cloth_canopy_body.png
+Loading resource: res://.godot/imported/cloth_canopy_body.png-e9d36aab47db37fc484dba51caa2dded.ctex remapped: res://.godot/imported/cloth_canopy_body.png-e9d36aab47db37fc484dba51caa2dded.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/cloth_canopy_body.png' remapped 'res://world_authoring/lab_04c/assets/cloth_canopy_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/cloth_canopy.tscn' remapped 'res://world_authoring/lab_04c/assets/cloth_canopy.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_basin.tscn remapped: res://world_authoring/lab_04c/assets/stone_basin.tscn
+Loading resource: res://world_authoring/lab_04c/assets/stone_basin_shadow.png remapped: res://world_authoring/lab_04c/assets/stone_basin_shadow.png
+Loading resource: res://.godot/imported/stone_basin_shadow.png-366538f11cb676effaae723b236a29a4.ctex remapped: res://.godot/imported/stone_basin_shadow.png-366538f11cb676effaae723b236a29a4.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_basin_shadow.png' remapped 'res://world_authoring/lab_04c/assets/stone_basin_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/stone_basin_body.png remapped: res://world_authoring/lab_04c/assets/stone_basin_body.png
+Loading resource: res://.godot/imported/stone_basin_body.png-b36e5f659f3fac4b0589becc005fdd77.ctex remapped: res://.godot/imported/stone_basin_body.png-b36e5f659f3fac4b0589becc005fdd77.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_basin_body.png' remapped 'res://world_authoring/lab_04c/assets/stone_basin_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/stone_basin.tscn' remapped 'res://world_authoring/lab_04c/assets/stone_basin.tscn' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wooden_manger.tscn remapped: res://world_authoring/lab_04c/assets/wooden_manger.tscn
+Loading resource: res://world_authoring/lab_04c/assets/wooden_manger_shadow.png remapped: res://world_authoring/lab_04c/assets/wooden_manger_shadow.png
+Loading resource: res://.godot/imported/wooden_manger_shadow.png-e7d3fcb2be5ed71176576f400678279c.ctex remapped: res://.godot/imported/wooden_manger_shadow.png-e7d3fcb2be5ed71176576f400678279c.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wooden_manger_shadow.png' remapped 'res://world_authoring/lab_04c/assets/wooden_manger_shadow.png' at thread -1
+Loading resource: res://world_authoring/lab_04c/assets/wooden_manger_body.png remapped: res://world_authoring/lab_04c/assets/wooden_manger_body.png
+Loading resource: res://.godot/imported/wooden_manger_body.png-adb6aab460a985a37b3e5c927e09ae2d.ctex remapped: res://.godot/imported/wooden_manger_body.png-adb6aab460a985a37b3e5c927e09ae2d.ctex
+Completed load for: 'res://world_authoring/lab_04c/assets/wooden_manger_body.png' remapped 'res://world_authoring/lab_04c/assets/wooden_manger_body.png' at thread -1
+Completed load for: 'res://world_authoring/lab_04c/assets/wooden_manger.tscn' remapped 'res://world_authoring/lab_04c/assets/wooden_manger.tscn' at thread -1
+Loading resource: user://p9-village-authoring-test.tscn remapped: user://p9-village-authoring-test.tscn
+Completed load for: 'user://p9-village-authoring-test.tscn' remapped 'user://p9-village-authoring-test.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/terrain_edits.tscn remapped: res://world_blockout/authoring/terrain_edits.tscn
+Completed load for: 'res://world_blockout/authoring/terrain_edits.tscn' remapped 'res://world_blockout/authoring/terrain_edits.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/terrain_edits.tscn remapped: res://world_blockout/authoring/terrain_edits.tscn
+Completed load for: 'res://world_blockout/authoring/terrain_edits.tscn' remapped 'res://world_blockout/authoring/terrain_edits.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/chunks/chunk_17_17.tscn remapped: res://world_blockout/authoring/chunks/chunk_17_17.tscn
+Completed load for: 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' remapped 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' at thread -1
+Loading resource: res://world_blockout/authoring/chunks/chunk_17_17.tscn remapped: res://world_blockout/authoring/chunks/chunk_17_17.tscn
+Completed load for: 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' remapped 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' at thread -1
+P9_VILLAGE PASS 324 []

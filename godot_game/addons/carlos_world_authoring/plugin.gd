@@ -1,6 +1,8 @@
 @tool
 extends EditorPlugin
 
+const Browser = preload("asset_browser.gd")
+
 const Plan = preload("res://world_blockout/surface_plan.gd")
 const Catalog = preload("res://world_blockout/authoring/catalog.gd")
 const REGIONS := {
@@ -24,6 +26,7 @@ func _enter_tree() -> void:
 	var controls := VBoxContainer.new()
 	controls.custom_minimum_size.x = 216
 	_dock.add_child(controls)
+	_button(controls, "عينة عين السنديان", func() -> void: EditorInterface.open_scene_from_path("res://world_blockout/village_review/oak_sample.tscn"))
 	_button(controls, "فتح عين السنديان", func() -> void: EditorInterface.open_scene_from_path(Catalog.OAK))
 	_regions = OptionButton.new()
 	_parts = OptionButton.new()
@@ -44,6 +47,9 @@ func _enter_tree() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.text = "احفظ المشهد بـ Ctrl+S وشغّله بـ F6 لمعاينة المنطقة."
 	controls.add_child(_status)
+	var browser := Browser.new()
+	controls.add_child(browser)
+	browser.setup(self,_status)
 	add_dock(_dock)
 	add_tool_menu_item(MENU, func() -> void: EditorInterface.open_scene_from_path(Catalog.OAK))
 
