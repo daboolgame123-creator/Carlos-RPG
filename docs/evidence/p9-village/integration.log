@@ -1,3 +1,4 @@
+WorkerThreadPool: 4 threads, 1 max low-priority.
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 TextServer: Added interface "Dummy"
 TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
@@ -1037,3 +1038,6 @@ Completed load for: 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' rem
 Loading resource: res://world_blockout/authoring/chunks/chunk_17_17.tscn remapped: res://world_blockout/authoring/chunks/chunk_17_17.tscn
 Completed load for: 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' remapped 'res://world_blockout/authoring/chunks/chunk_17_17.tscn' at thread -1
 P9_VILLAGE PASS 324 []
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"

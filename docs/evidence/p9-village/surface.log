@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+CARLOS_P9_SURFACE PASS {"activations":1898,"blocked_sites":["natural_07","farm_15"],"checks":3144,"engine_memory_end_bytes":44155572,"engine_memory_peak_bytes":44235872,"engine_memory_start_bytes":44036964,"errors":[],"evictions":1896,"mount_worst_ms":3.026,"path_units":274527,"physical_regions":["west","central","east","south","north"],"physical_road_units":249153,"resident_peak":9,"scan_ms":436.461,"startup_ms":71.47,"tiles":1369,"update_with_mount_p95_ms":0.365,"update_worst_ms":3.426}

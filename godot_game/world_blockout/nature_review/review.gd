@@ -6,8 +6,8 @@ const Quality = preload("res://presentation/p8d_slice_quality.gd")
 const Landscape = preload("res://world_blockout/nature_review/landscape.gd")
 const REVIEW_SAVE := "user://saves/tests/p9-nature-review"
 
-var clock := Clock.new()
-var light := CanvasModulate.new()
+@onready var clock := Clock.new()
+@onready var light := CanvasModulate.new()
 var landscape: Node2D
 var quality := Quality.BALANCED
 var breeze_time := 0.0
