@@ -10,3 +10,5 @@ Six project-specific instruction-only adaptations of [Mr. Mak Workspace](https:/
 | carlos-material-production | materials-to-game |
 Use only relevant skills from .agents/skills; explicitly name them in the task if automatic discovery is unavailable. The local art workspace may be outside the repository; point Codex to these files at the pinned revision. Do not replace the active game worktree with this documentation branch.
 Owner decisions from administrative review: H01/H03/H05 retained provisionally, H02 revised and accepted, H04/H06/H07/H08 require individual references and redesign. WOLF-PILOT and WOLF-02 provisionally accepted as a limited experiment; broad creature/boss production remains deferred. WOLF-03 is proposed as the first practical skill trial, subject to owner approval. Preserve gameplay and test paw sliding, night readability and transitions. No claim of local Blender verification or CI success. Automatic discovery and actual quality/credit benefits remain untested.
+
+تحديث لاحق بعد تجربة WOLF-03 موثق في [MR-MAK-SKILLS-REFINE-01](MR-MAK-SKILLS-REFINE-01.md).

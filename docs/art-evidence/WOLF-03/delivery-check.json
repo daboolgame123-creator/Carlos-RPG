@@ -1,0 +1,133 @@
+{
+  "frames": 904,
+  "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+  ],
+  "clips": [
+    {
+      "clip": "idle",
+      "frames_per_bearing": 7,
+      "total": 56,
+      "distinct": 56,
+      "compressed_bytes": 198070,
+      "estimated_rgba_bytes": 3741696,
+      "atlas_sha256": "591ae2110fa59fec4ac93b7c6ab04842dbaec0558aa27204f7e9361da92bed9e"
+    },
+    {
+      "clip": "walk",
+      "frames_per_bearing": 10,
+      "total": 80,
+      "distinct": 80,
+      "compressed_bytes": 279167,
+      "estimated_rgba_bytes": 5345280,
+      "atlas_sha256": "6e4f22749e594fec0c7a14dfdc95de87e963e8cf2142db993004cd026db4e1f3"
+    },
+    {
+      "clip": "trot",
+      "frames_per_bearing": 10,
+      "total": 80,
+      "distinct": 80,
+      "compressed_bytes": 278038,
+      "estimated_rgba_bytes": 5345280,
+      "atlas_sha256": "f4917c795df5e62f5646096479dd3fe3b3c61d9b34c96392fb95449a83540e6e"
+    },
+    {
+      "clip": "run",
+      "frames_per_bearing": 12,
+      "total": 96,
+      "distinct": 96,
+      "compressed_bytes": 328765,
+      "estimated_rgba_bytes": 6414336,
+      "atlas_sha256": "64de9e08c40f045a6531c74c22769fd704142274d9d02eaedd098dee7b4cdd4f"
+    },
+    {
+      "clip": "bite",
+      "frames_per_bearing": 13,
+      "total": 104,
+      "distinct": 97,
+      "compressed_bytes": 365339,
+      "estimated_rgba_bytes": 6948864,
+      "atlas_sha256": "7903d0b5d215690c27d9df50effc7cc6635cf8b977f3572f192cafb4236ccb0f"
+    },
+    {
+      "clip": "pounce",
+      "frames_per_bearing": 11,
+      "total": 88,
+      "distinct": 83,
+      "compressed_bytes": 306589,
+      "estimated_rgba_bytes": 5879808,
+      "atlas_sha256": "0a0405eddc6021a03cb5dbc823d3961022e3491fe3bf5ffab5827dacf4e9ecfa"
+    },
+    {
+      "clip": "retreat",
+      "frames_per_bearing": 8,
+      "total": 64,
+      "distinct": 64,
+      "compressed_bytes": 219925,
+      "estimated_rgba_bytes": 4276224,
+      "atlas_sha256": "d6d2de78f961cf9bf6ef53109fa9f23b99224a03c5a55971811fd034be7917e2"
+    },
+    {
+      "clip": "turn",
+      "frames_per_bearing": 7,
+      "total": 56,
+      "distinct": 56,
+      "compressed_bytes": 196603,
+      "estimated_rgba_bytes": 3741696,
+      "atlas_sha256": "accb28b89d9243747975c2aa7139c63f322a94ba402db528616b02dc59447b19"
+    },
+    {
+      "clip": "hit",
+      "frames_per_bearing": 6,
+      "total": 48,
+      "distinct": 40,
+      "compressed_bytes": 169611,
+      "estimated_rgba_bytes": 3207168,
+      "atlas_sha256": "fde9a11390f3443581108129f6483254f37edb63b56ced1f8aae0e55f1050b66"
+    },
+    {
+      "clip": "stagger",
+      "frames_per_bearing": 8,
+      "total": 64,
+      "distinct": 57,
+      "compressed_bytes": 224582,
+      "estimated_rgba_bytes": 4276224,
+      "atlas_sha256": "afc7c6ebbccc0e3a75683fa7efd639df5e37aa20842dd777c1bf33b3f5a1fd2a"
+    },
+    {
+      "clip": "death",
+      "frames_per_bearing": 11,
+      "total": 88,
+      "distinct": 88,
+      "compressed_bytes": 298790,
+      "estimated_rgba_bytes": 5879808,
+      "atlas_sha256": "fda001844ef4eb40585bade310c33dba08c1eb50d49bf6b3ebf82460b49d574e"
+    },
+    {
+      "clip": "howl",
+      "frames_per_bearing": 10,
+      "total": 80,
+      "distinct": 72,
+      "compressed_bytes": 287371,
+      "estimated_rgba_bytes": 5345280,
+      "atlas_sha256": "449ff3e42edcd74bfa97d31f17dcf450ecd23531aec89162356b585ca256b879"
+    }
+  ],
+  "unchanged_contracts": {
+    "actor.gd": true,
+    "combat.gd": true,
+    "attack_contract.gd": true,
+    "player_guard.gd": true,
+    "heavy_pursuit.gd": true,
+    "save_store.gd": true,
+    "monster_lifecycle.gd": true
+  },
+  "gifs": 48
+}

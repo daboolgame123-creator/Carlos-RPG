@@ -1,0 +1,25 @@
+{
+  "scope": "Carlos RPG - Art Production (outside Git, working-directory scope)",
+  "protocol": [
+    "thread/start (ephemeral)",
+    "skills/list (forceReload)"
+  ],
+  "before": {
+    "codex_cli": "0.179.0",
+    "fresh_ephemeral_thread": true,
+    "skills": []
+  },
+  "after": {
+    "codex_cli": "0.179.0",
+    "fresh_ephemeral_thread": true,
+    "skills": [
+      "carlos-animation-integration",
+      "carlos-asset-production",
+      "carlos-blender-animation",
+      "carlos-material-production",
+      "carlos-motion-reference",
+      "carlos-visual-review"
+    ]
+  },
+  "model_selection_tested": false
+}

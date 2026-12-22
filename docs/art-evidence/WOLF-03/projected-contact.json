@@ -1,0 +1,74 @@
+{
+  "W02/90/E": {
+    "speed_units_s": 90,
+    "projection": 1.0,
+    "cycles_s": 3.2,
+    "samples": 316,
+    "p95_drift_world_per_tick": 0.2931,
+    "peak_drift_actor_world_per_tick": 0.3952,
+    "median_total_support_slip_world": 1.7424
+  },
+  "W03/90/E": {
+    "speed_units_s": 90,
+    "projection": 1.0,
+    "cycles_s": 2.955665024630542,
+    "samples": 267,
+    "p95_drift_world_per_tick": 0.0002,
+    "peak_drift_actor_world_per_tick": 0.0052,
+    "median_total_support_slip_world": 0.0004
+  },
+  "W02/90/N": {
+    "speed_units_s": 90,
+    "projection": 0.5442,
+    "cycles_s": 3.2,
+    "samples": 316,
+    "p95_drift_world_per_tick": 0.8432,
+    "peak_drift_actor_world_per_tick": 0.8988,
+    "median_total_support_slip_world": 5.0504
+  },
+  "W03/90/N": {
+    "speed_units_s": 90,
+    "projection": 0.5442,
+    "cycles_s": 5.25,
+    "samples": 228,
+    "p95_drift_world_per_tick": 0.0002,
+    "peak_drift_actor_world_per_tick": 0.0023,
+    "median_total_support_slip_world": 0.0002
+  },
+  "W02/144/E": {
+    "speed_units_s": 144,
+    "projection": 1.0,
+    "cycles_s": 3.2,
+    "samples": 316,
+    "p95_drift_world_per_tick": 1.1931,
+    "peak_drift_actor_world_per_tick": 1.2952,
+    "median_total_support_slip_world": 7.1424
+  },
+  "W03/144/E": {
+    "speed_units_s": 144,
+    "projection": 1.0,
+    "cycles_s": 4.729064039408867,
+    "samples": 237,
+    "p95_drift_world_per_tick": 0.0003,
+    "peak_drift_actor_world_per_tick": 0.0052,
+    "median_total_support_slip_world": 0.0004
+  },
+  "W02/144/N": {
+    "speed_units_s": 144,
+    "projection": 0.5442,
+    "cycles_s": 3.2,
+    "samples": 316,
+    "p95_drift_world_per_tick": 1.7432,
+    "peak_drift_actor_world_per_tick": 1.7988,
+    "median_total_support_slip_world": 10.4504
+  },
+  "W03/144/N": {
+    "speed_units_s": 144,
+    "projection": 0.5442,
+    "cycles_s": 5.25,
+    "samples": 228,
+    "p95_drift_world_per_tick": 0.0002,
+    "peak_drift_actor_world_per_tick": 0.0023,
+    "median_total_support_slip_world": 0.0002
+  }
+}
