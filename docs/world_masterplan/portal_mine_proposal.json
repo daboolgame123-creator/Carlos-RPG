@@ -1,0 +1,356 @@
+{
+  "status": "proposal_not_runtime",
+  "base": "dc02f225ae9b2e5ff36dc0e37573a63757841ccb",
+  "units": "world",
+  "tutorial_included": true,
+  "sites": [
+    {
+      "id": "portal_01",
+      "type": "portal",
+      "region": "central",
+      "x": 35000,
+      "y": 37500,
+      "color": "blue",
+      "tutorial": true,
+      "radius": 180
+    },
+    {
+      "id": "portal_02",
+      "type": "portal",
+      "region": "central",
+      "x": 37500,
+      "y": 28816,
+      "color": "blue",
+      "previous_site": "dungeon_02",
+      "radius": 180
+    },
+    {
+      "id": "portal_03",
+      "type": "portal",
+      "region": "central",
+      "x": 28224,
+      "y": 46184,
+      "color": "blue",
+      "previous_site": "dungeon_04",
+      "radius": 180
+    },
+    {
+      "id": "portal_04",
+      "type": "portal",
+      "region": "central",
+      "x": 41053,
+      "y": 44803,
+      "color": "blue",
+      "previous_site": "dungeon_03",
+      "radius": 180
+    },
+    {
+      "id": "portal_05",
+      "type": "portal",
+      "region": "central",
+      "x": 22000,
+      "y": 20500,
+      "color": "red",
+      "radius": 180
+    },
+    {
+      "id": "mine_01",
+      "type": "mine",
+      "region": "central",
+      "x": 48500,
+      "y": 23500,
+      "radius": 180
+    },
+    {
+      "id": "mine_02",
+      "type": "mine",
+      "region": "central",
+      "x": 49500,
+      "y": 39500,
+      "radius": 180
+    },
+    {
+      "id": "portal_06",
+      "type": "portal",
+      "region": "west",
+      "x": 23500,
+      "y": 32500,
+      "color": "blue",
+      "previous_site": "dungeon_01",
+      "radius": 180
+    },
+    {
+      "id": "portal_07",
+      "type": "portal",
+      "region": "west",
+      "x": 15395,
+      "y": 20921,
+      "color": "blue",
+      "previous_site": "dungeon_05",
+      "radius": 180
+    },
+    {
+      "id": "portal_08",
+      "type": "portal",
+      "region": "west",
+      "x": 18750,
+      "y": 28421,
+      "color": "blue",
+      "previous_site": "dungeon_06",
+      "radius": 180
+    },
+    {
+      "id": "portal_09",
+      "type": "portal",
+      "region": "west",
+      "x": 13618,
+      "y": 47171,
+      "color": "red",
+      "previous_site": "dungeon_07",
+      "radius": 180
+    },
+    {
+      "id": "portal_10",
+      "type": "portal",
+      "region": "west",
+      "x": 21316,
+      "y": 41842,
+      "color": "red",
+      "previous_site": "dungeon_08",
+      "radius": 180
+    },
+    {
+      "id": "portal_11",
+      "type": "portal",
+      "region": "west",
+      "x": 7303,
+      "y": 33750,
+      "color": "black",
+      "previous_site": "dungeon_09",
+      "radius": 180
+    },
+    {
+      "id": "mine_03",
+      "type": "mine",
+      "region": "west",
+      "x": 7000,
+      "y": 19000,
+      "radius": 180
+    },
+    {
+      "id": "mine_04",
+      "type": "mine",
+      "region": "west",
+      "x": 21500,
+      "y": 21500,
+      "radius": 180
+    },
+    {
+      "id": "portal_12",
+      "type": "portal",
+      "region": "east",
+      "x": 51513,
+      "y": 21711,
+      "color": "blue",
+      "previous_site": "dungeon_10",
+      "radius": 180
+    },
+    {
+      "id": "portal_13",
+      "type": "portal",
+      "region": "east",
+      "x": 65921,
+      "y": 30987,
+      "color": "blue",
+      "previous_site": "dungeon_11",
+      "radius": 180
+    },
+    {
+      "id": "portal_14",
+      "type": "portal",
+      "region": "east",
+      "x": 50724,
+      "y": 39079,
+      "color": "red",
+      "previous_site": "dungeon_12",
+      "radius": 180
+    },
+    {
+      "id": "portal_15",
+      "type": "portal",
+      "region": "east",
+      "x": 63553,
+      "y": 49737,
+      "color": "red",
+      "previous_site": "dungeon_13",
+      "radius": 180
+    },
+    {
+      "id": "portal_16",
+      "type": "portal",
+      "region": "east",
+      "x": 55263,
+      "y": 34145,
+      "color": "black",
+      "previous_site": "dungeon_14",
+      "radius": 180
+    },
+    {
+      "id": "mine_05",
+      "type": "mine",
+      "region": "east",
+      "x": 72000,
+      "y": 39000,
+      "radius": 180
+    },
+    {
+      "id": "mine_06",
+      "type": "mine",
+      "region": "east",
+      "x": 67000,
+      "y": 21000,
+      "radius": 180
+    },
+    {
+      "id": "mine_07",
+      "type": "mine",
+      "region": "east",
+      "x": 74500,
+      "y": 27000,
+      "radius": 180
+    },
+    {
+      "id": "mine_08",
+      "type": "mine",
+      "region": "east",
+      "x": 59000,
+      "y": 42000,
+      "radius": 180
+    },
+    {
+      "id": "portal_17",
+      "type": "portal",
+      "region": "south",
+      "x": 14408,
+      "y": 57039,
+      "color": "blue",
+      "previous_site": "dungeon_15",
+      "radius": 180
+    },
+    {
+      "id": "portal_18",
+      "type": "portal",
+      "region": "south",
+      "x": 30987,
+      "y": 61776,
+      "color": "red",
+      "previous_site": "dungeon_16",
+      "radius": 180
+    },
+    {
+      "id": "portal_19",
+      "type": "portal",
+      "region": "south",
+      "x": 46776,
+      "y": 54868,
+      "color": "red",
+      "previous_site": "dungeon_17",
+      "radius": 180
+    },
+    {
+      "id": "portal_20",
+      "type": "portal",
+      "region": "south",
+      "x": 62171,
+      "y": 60987,
+      "color": "black",
+      "previous_site": "dungeon_18",
+      "radius": 180
+    },
+    {
+      "id": "mine_09",
+      "type": "mine",
+      "region": "south",
+      "x": 35724,
+      "y": 70263,
+      "previous_site": "dungeon_19",
+      "radius": 180
+    },
+    {
+      "id": "mine_10",
+      "type": "mine",
+      "region": "south",
+      "x": 58000,
+      "y": 51500,
+      "radius": 180
+    },
+    {
+      "id": "portal_21",
+      "type": "portal",
+      "region": "north",
+      "x": 10066,
+      "y": 5724,
+      "color": "black",
+      "previous_site": "dungeon_20",
+      "radius": 180
+    },
+    {
+      "id": "portal_22",
+      "type": "portal",
+      "region": "north",
+      "x": 23684,
+      "y": 3947,
+      "color": "black",
+      "previous_site": "dungeon_21",
+      "radius": 180
+    },
+    {
+      "id": "portal_23",
+      "type": "portal",
+      "region": "north",
+      "x": 31184,
+      "y": 13026,
+      "color": "purple",
+      "previous_site": "dungeon_22",
+      "radius": 180
+    },
+    {
+      "id": "portal_24",
+      "type": "portal",
+      "region": "north",
+      "x": 46579,
+      "y": 10658,
+      "color": "purple",
+      "previous_site": "dungeon_23",
+      "radius": 180
+    },
+    {
+      "id": "mine_11",
+      "type": "mine",
+      "region": "north",
+      "x": 54276,
+      "y": 3553,
+      "previous_site": "dungeon_24",
+      "radius": 180
+    },
+    {
+      "id": "mine_12",
+      "type": "mine",
+      "region": "north",
+      "x": 67697,
+      "y": 7697,
+      "previous_site": "dungeon_25",
+      "radius": 180
+    }
+  ],
+  "validation": {
+    "count": 36,
+    "reused_exact_coordinates": 24,
+    "new_or_relocated": 12,
+    "region_and_land_clearance": "180-unit entrance circles",
+    "river_centerline_buffer": 150,
+    "road_centerline_buffer": 100,
+    "lake_clearance": "expanded ellipse approximation",
+    "limitations": "No actual terrain, river widths, collision, route connectivity or mining geology validation. Existing non-dungeon sites unchanged. Tutorial inclusion provisional."
+  }
+}
