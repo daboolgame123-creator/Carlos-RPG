@@ -127,6 +127,25 @@ func run() -> void:
 	await create_timer(.15).timeout
 	check(not gate.opened and belongs(gate.global_position,gate),"gate initializes closed after eviction")
 	check(resident.get_node("Props/PostLamp/Glow").enabled,"lamp restores current night after remount")
+	var native := resident.get_node("Props/PostLamp/Glow") as PointLight2D
+	var local := resident.get_node("Props/PostLamp/LocalGlow") as Sprite2D
+	check(local.visible and not native.visible and native.enabled,"balanced glow remounts with active lamp but uses sprite")
+	world.quality = world.Quality.LOW
+	await process_frame
+	await process_frame
+	check(local.visible and not native.visible,"light tier uses local sprite")
+	world.quality = world.Quality.FULL
+	await process_frame
+	await process_frame
+	check(not local.visible and native.visible and native.enabled,"full tier restores original light")
+	world.clock.hours = 11.0
+	await process_frame
+	await process_frame
+	check(not native.enabled and not local.visible,"lantern switches off by day")
+	world.clock.hours = 22.0
+	world.quality = world.Quality.BALANCED
+	if not visual:
+		await verify_remount_memory(oak)
 	if visual:
 		world.camera.zoom=Vector2.ONE*0.68
 		await load_area(oak+Vector2(122,114))
@@ -146,6 +165,28 @@ func run() -> void:
 	world = null
 	await process_frame
 	quit(0 if errors.is_empty() else 1)
+
+func verify_remount_memory(oak: Vector2) -> void:
+	var loaded_at := oak + Vector2(0,83)
+	var distant := oak + Vector2(5700,0)
+	for cycle in 5:
+		await load_area(distant)
+		await load_area(loaded_at)
+	await process_frame
+	var initial_nodes := get_node_count()
+	var initial_bytes := OS.get_static_memory_usage()
+	var peak := initial_bytes
+	for cycle in 24:
+		await load_area(distant)
+		await load_area(loaded_at)
+		await process_frame
+		peak = maxi(peak, OS.get_static_memory_usage())
+		var patch: Node2D = world.stream._oak_patch
+		check(is_instance_valid(patch) and patch.has_node("Props/PostLamp/LocalGlow")
+			and get_node_count() == initial_nodes, "fixed node count after fixture remount")
+	var end := OS.get_static_memory_usage()
+	print("P9_VILLAGE_MEMORY cycles=24 nodes=",initial_nodes," start=",initial_bytes," end=",end," peak=",peak)
+	check(peak - initial_bytes <= 262144, "bounded fixture remount memory after warm-up")
 
 func benchmark(oak: Vector2) -> Array:
 	var rows := []
