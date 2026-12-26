@@ -1,0 +1,21 @@
+{
+  "meshes_identical": true,
+  "rest_rig_identical": true,
+  "mesh_count": 89,
+  "rig_bones": 31,
+  "retained_W02_actions": 4,
+  "release_actions": {
+    "bite": 310,
+    "death": 310,
+    "hit": 310,
+    "howl": 310,
+    "idle": 310,
+    "pounce": 310,
+    "retreat": 310,
+    "run": 310,
+    "stagger": 310,
+    "trot": 310,
+    "turn": 310,
+    "walk": 310
+  }
+}

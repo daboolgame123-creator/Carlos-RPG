@@ -1,0 +1,419 @@
+{
+	"arrow_pursuit": [
+		{
+			"actual_max": 144.0,
+			"alerted": true,
+			"cadence_max": 4.72887161330049,
+			"offset": "(172.0, 0.0)",
+			"real_hp_loss": true,
+			"samples_at_max": 18,
+			"shift_max": 0.0,
+			"speed": 144.0
+		},
+		{
+			"actual_max": 144.0,
+			"alerted": true,
+			"cadence_max": 4.72887161330049,
+			"offset": "(-172.0, 0.0)",
+			"real_hp_loss": true,
+			"samples_at_max": 18,
+			"shift_max": 0.0,
+			"speed": 144.0
+		},
+		{
+			"actual_max": 90.0,
+			"alerted": false,
+			"cadence_max": 0.0,
+			"offset": "(0.0, 172.0)",
+			"real_hp_loss": true,
+			"samples_at_max": 0,
+			"shift_max": 0.0,
+			"speed": 0.0
+		},
+		{
+			"actual_max": 144.0,
+			"alerted": true,
+			"cadence_max": 5.25,
+			"offset": "(0.0, -172.0)",
+			"real_hp_loss": true,
+			"samples_at_max": 18,
+			"shift_max": 2.47012257575989,
+			"speed": 144.0
+		}
+	],
+	"contact": {
+		"hp_after": 7,
+		"hp_before": 8,
+		"impact_tick": 26,
+		"lunge_tick": 18,
+		"phase": 0.630769230769231,
+		"visual_clip": "bite",
+		"visual_frame": 8,
+		"warning_tick": 1
+	},
+	"death_routes": [
+		{
+			"after": "death",
+			"collision_layer": 0,
+			"collision_mask": 5,
+			"expected_prior": "idle",
+			"hp": 0,
+			"prior": "idle"
+		},
+		{
+			"after": "death",
+			"collision_layer": 0,
+			"collision_mask": 5,
+			"expected_prior": "run",
+			"hp": 0,
+			"prior": "run"
+		},
+		{
+			"after": "death",
+			"collision_layer": 0,
+			"collision_mask": 5,
+			"expected_prior": "bite",
+			"hp": 0,
+			"prior": "bite"
+		}
+	],
+	"flags": {
+		"accelerated": true,
+		"contact": true,
+		"interrupt": true,
+		"pursuit": true,
+		"route_states": true,
+		"three_death_routes": true,
+		"wall": true
+	},
+	"interrupt": {
+		"clip": "stagger",
+		"hp_equal": true,
+		"lunge": 0.0,
+		"strikes_equal": true,
+		"stun": 1.33333333333333
+	},
+	"obstacle": {
+		"body_crosses_wall_samples": 0,
+		"max_displacement": 15.4370346069336
+	},
+	"pursuit": [
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(1.0, 0.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 2.95566502463054,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 2.95566502463054,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 90.0
+		},
+		{
+			"clip": "run",
+			"delivered_hz": 5.25,
+			"heading": "(0.0, 1.0)",
+			"requested_hz": 5.43121096570717,
+			"speed": 0.0
+		}
+	],
+	"vertical_fixture": {
+		"contact_offset_only": true,
+		"delivered_hz": 5.25,
+		"maximum_body_offset": 2.60584354400635,
+		"requested_hz": 8.68993789043856
+	},
+	"visual_routes": [
+		"idle",
+		"walk",
+		"trot",
+		"run",
+		"bite",
+		"hit",
+		"retreat",
+		"death"
+	]
+}

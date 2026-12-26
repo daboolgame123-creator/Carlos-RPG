@@ -1,0 +1,394 @@
+{
+  "status": "provisional_owner_authoring_not_runtime",
+  "units": "Godot world units",
+  "towers": [
+    {
+      "id": 1,
+      "x": 32000,
+      "y": 30000,
+      "floors": 2,
+      "stones": 1,
+      "radius": 4500,
+      "role": "story"
+    },
+    {
+      "id": 2,
+      "x": 17566,
+      "y": 35921,
+      "floors": 3,
+      "stones": 2,
+      "radius": 6000,
+      "role": "story"
+    },
+    {
+      "id": 3,
+      "x": 65132,
+      "y": 39671,
+      "floors": 3,
+      "stones": 2,
+      "radius": 7000,
+      "role": "story"
+    },
+    {
+      "id": 4,
+      "x": 30197,
+      "y": 66908,
+      "floors": 4,
+      "stones": 3,
+      "radius": 6000,
+      "role": "story"
+    },
+    {
+      "id": 5,
+      "x": 36118,
+      "y": 21118,
+      "floors": 4,
+      "stones": 4,
+      "radius": 5000,
+      "role": "story"
+    },
+    {
+      "id": 6,
+      "x": 21513,
+      "y": 15197,
+      "floors": 4,
+      "stones": 3,
+      "radius": 0,
+      "role": "challenge"
+    },
+    {
+      "id": 7,
+      "x": 45000,
+      "y": 2961,
+      "floors": 4,
+      "stones": 5,
+      "radius": 0,
+      "role": "challenge"
+    },
+    {
+      "id": 8,
+      "x": 59408,
+      "y": 55658,
+      "floors": 2,
+      "stones": 2,
+      "radius": 5500,
+      "role": "damaged_optional",
+      "initial_radius": 2000
+    }
+  ],
+  "portals": [
+    {
+      "id": 1,
+      "x": 35000,
+      "y": 37500,
+      "region": "central",
+      "color": "blue",
+      "main": true,
+      "stones": 1,
+      "tutorial": true
+    },
+    {
+      "id": 2,
+      "x": 37500,
+      "y": 28816,
+      "region": "central",
+      "color": "blue",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 3,
+      "x": 28224,
+      "y": 46184,
+      "region": "central",
+      "color": "blue",
+      "main": false,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 4,
+      "x": 22000,
+      "y": 20500,
+      "region": "central",
+      "color": "red",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 5,
+      "x": 23500,
+      "y": 32500,
+      "region": "west",
+      "color": "blue",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 6,
+      "x": 15395,
+      "y": 20921,
+      "region": "west",
+      "color": "blue",
+      "main": false,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 7,
+      "x": 13618,
+      "y": 47171,
+      "region": "west",
+      "color": "red",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 8,
+      "x": 21316,
+      "y": 41842,
+      "region": "west",
+      "color": "red",
+      "main": false,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 9,
+      "x": 7303,
+      "y": 33750,
+      "region": "west",
+      "color": "black",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 10,
+      "x": 65921,
+      "y": 30987,
+      "region": "east",
+      "color": "blue",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 11,
+      "x": 50724,
+      "y": 39079,
+      "region": "east",
+      "color": "red",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 12,
+      "x": 63553,
+      "y": 49737,
+      "region": "east",
+      "color": "red",
+      "main": false,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 13,
+      "x": 55263,
+      "y": 34145,
+      "region": "east",
+      "color": "black",
+      "main": true,
+      "stones": 2,
+      "tutorial": false
+    },
+    {
+      "id": 14,
+      "x": 30987,
+      "y": 61776,
+      "region": "south",
+      "color": "red",
+      "main": true,
+      "stones": 1,
+      "tutorial": false
+    },
+    {
+      "id": 15,
+      "x": 62171,
+      "y": 60987,
+      "region": "south",
+      "color": "black",
+      "main": true,
+      "stones": 2,
+      "tutorial": false
+    },
+    {
+      "id": 16,
+      "x": 10066,
+      "y": 5724,
+      "region": "north",
+      "color": "black",
+      "main": false,
+      "stones": 2,
+      "tutorial": false
+    },
+    {
+      "id": 17,
+      "x": 23684,
+      "y": 3947,
+      "region": "north",
+      "color": "black",
+      "main": false,
+      "stones": 2,
+      "tutorial": false
+    },
+    {
+      "id": 18,
+      "x": 31184,
+      "y": 13026,
+      "region": "north",
+      "color": "purple",
+      "main": true,
+      "stones": 2,
+      "tutorial": false
+    },
+    {
+      "id": 19,
+      "x": 46579,
+      "y": 10658,
+      "region": "north",
+      "color": "purple",
+      "main": false,
+      "stones": 2,
+      "tutorial": false
+    }
+  ],
+  "mines": [
+    {
+      "id": "mine_01",
+      "type": "mine",
+      "region": "central",
+      "x": 48500,
+      "y": 23500,
+      "radius": 180
+    },
+    {
+      "id": "mine_02",
+      "type": "mine",
+      "region": "central",
+      "x": 49500,
+      "y": 39500,
+      "radius": 180
+    },
+    {
+      "id": "mine_03",
+      "type": "mine",
+      "region": "west",
+      "x": 7000,
+      "y": 19000,
+      "radius": 180
+    },
+    {
+      "id": "mine_04",
+      "type": "mine",
+      "region": "west",
+      "x": 21500,
+      "y": 21500,
+      "radius": 180
+    },
+    {
+      "id": "mine_05",
+      "type": "mine",
+      "region": "east",
+      "x": 72000,
+      "y": 39000,
+      "radius": 180
+    },
+    {
+      "id": "mine_06",
+      "type": "mine",
+      "region": "east",
+      "x": 67000,
+      "y": 21000,
+      "radius": 180
+    },
+    {
+      "id": "mine_07",
+      "type": "mine",
+      "region": "east",
+      "x": 74500,
+      "y": 27000,
+      "radius": 180
+    },
+    {
+      "id": "mine_08",
+      "type": "mine",
+      "region": "east",
+      "x": 59000,
+      "y": 42000,
+      "radius": 180
+    },
+    {
+      "id": "mine_09",
+      "type": "mine",
+      "region": "south",
+      "x": 35724,
+      "y": 70263,
+      "previous_site": "dungeon_19",
+      "radius": 180
+    },
+    {
+      "id": "mine_10",
+      "type": "mine",
+      "region": "south",
+      "x": 58000,
+      "y": 51500,
+      "radius": 180
+    },
+    {
+      "id": "mine_11",
+      "type": "mine",
+      "region": "north",
+      "x": 54276,
+      "y": 3553,
+      "previous_site": "dungeon_24",
+      "radius": 180
+    },
+    {
+      "id": "mine_12",
+      "type": "mine",
+      "region": "north",
+      "x": 67697,
+      "y": 7697,
+      "previous_site": "dungeon_25",
+      "radius": 180
+    }
+  ],
+  "breach": {
+    "x": 36118,
+    "y": 18750,
+    "spread": [
+      "central",
+      "west",
+      "east",
+      "south"
+    ]
+  },
+  "validation": {
+    "portals": 19,
+    "main": 12,
+    "stones": 25,
+    "main_stones": 15,
+    "south_main_stones": 13,
+    "tower_cost": 22,
+    "story_cost": 12,
+    "floors": 26,
+    "mines": 12
+  },
+  "limitations": "Counts only; geometry, protection coverage, collision, access, terrain and geology unverified. Owner chooses final positions in Godot. Supersedes old portal/tower proposal for planning only."
+}

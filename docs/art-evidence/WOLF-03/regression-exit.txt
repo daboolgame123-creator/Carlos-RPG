@@ -1,0 +1,3 @@
+verify_combat 0
+verify_saves 1
+verify_saves_w02 1
