@@ -88,10 +88,12 @@ jobs:
           if (@(Compare-Object $before.name $after.name).Count -ne 0) { throw 'The two ledgers contain different tests' }
           $summary = foreach ($test in $after) {
             $original = $before | Where-Object { $_.name -eq $test.name }
+            # A matching runtime error is evidence of a reproduced failure.
+            # It remains fatal to both test executions and to strict suites.
             $sameFailure = !$original.passed -and !$test.passed -and $original.has_valid_summary -and $test.has_valid_summary -and
-              $original.checks -eq $test.checks -and $original.exit_code -eq $test.exit_code -and
+              $original.checks -eq $test.checks -and $original.minimum -eq $test.minimum -and $original.exit_code -eq $test.exit_code -and
               (@($original.assertions) -join "`n") -ceq (@($test.assertions) -join "`n") -and
-              @($original.fatal_log).Count -eq 0 -and @($test.fatal_log).Count -eq 0
+              (@($original.fatal_log) -join "`n") -ceq (@($test.fatal_log) -join "`n")
             $status = if ($test.passed) { 'pass' } elseif ($sameFailure) { 'reproduced-central-failure' } else { 'unexplained-failure' }
             Write-Host "$($test.name): $status"
             [ordered]@{ name = $test.name; status = $status; central = $original; candidate = $test }

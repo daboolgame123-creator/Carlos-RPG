@@ -78,10 +78,16 @@ function Set-IsolatedData($Name) {
 }
 
 function Get-FatalLogLines([string[]] $Lines) {
-    @($Lines | Where-Object {
-        $_ -match '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' -and
-        $_ -notmatch '^ERROR: Failed to read the root certificate store\.$'
-    })
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        $line = $Lines[$i]
+        if ($line -match '^(SCRIPT ERROR|ERROR|FATAL|Parse Error):' -and
+            $line -cne 'ERROR: Failed to read the root certificate store.') {
+            $line
+            if ($i + 1 -lt $Lines.Count -and $Lines[$i + 1] -match '^\s+at:') {
+                $Lines[$i + 1].Trim()
+            }
+        }
+    }
 }
 
 Set-IsolatedData 'import'
