@@ -103,6 +103,8 @@ jobs:
           if ($env:RECON_SUITE -ne 'probes' -and $summary.status -contains 'reproduced-central-failure') {
             throw 'Inherited contract failures remain visible in the strict gate'
           }
+          # Report the comparison result, independent of the last child test exit code.
+          exit 0
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
