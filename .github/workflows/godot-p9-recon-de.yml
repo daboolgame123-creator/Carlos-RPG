@@ -2,7 +2,9 @@ name: Carlos - P9 RECON-D/E elevation and cumulative proof
 
 on:
   push:
-    branches: [feature/godot-p9-recon-de]
+    branches: [feature/godot-p9-recon-de, integration/godot-p9-central]
+  pull_request:
+    branches: [integration/godot-p9-central]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,7 @@ jobs:
         suite: [elevation, default, historical, probes]
     env:
       CENTRAL_BASE: 3f37a2749275ed4eca3ad6eba667145a84d2c83d
+      ACCEPTED_RECON_DE: ed71fa33ddd97435caa7f0ac490a09d2cd307036
       RECON_SUITE: ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -32,7 +35,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           git merge-base --is-ancestor $env:CENTRAL_BASE HEAD
           if ($LASTEXITCODE -ne 0) { throw 'The approved central head is not an ancestor' }
-          git diff --exit-code $env:CENTRAL_BASE HEAD -- godot_game ':(exclude)godot_game/actor.gd' ':(exclude)godot_game/combat.gd' ':(exclude)godot_game/projectile.gd' ':(exclude)godot_game/labs/elevation/**'
+          git merge-base --is-ancestor $env:ACCEPTED_RECON_DE HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'The approved RECON-D/E head is not an ancestor' }
+          # Audit the approved transfer. Run all regressions on the current checkout.
+          git diff --exit-code $env:CENTRAL_BASE $env:ACCEPTED_RECON_DE -- godot_game ':(exclude)godot_game/actor.gd' ':(exclude)godot_game/combat.gd' ':(exclude)godot_game/projectile.gd' ':(exclude)godot_game/labs/elevation/**'
           if ($LASTEXITCODE -ne 0) { throw 'A production scene, save contract or existing test changed' }
           $zip = Join-Path $env:RUNNER_TEMP 'godot-4.7.2.zip'
           $bin = Join-Path $env:RUNNER_TEMP 'godot-4.7.2'

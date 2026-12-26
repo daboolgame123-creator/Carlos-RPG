@@ -2,6 +2,8 @@ name: Carlos - P9 adventure progression (Windows)
 on:
   push:
     branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de]
+  pull_request:
+    branches: [integration/godot-p9-central]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +14,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 22
     env:
+      P9_TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
       CARLOS_P9_ADVENTURE_TEST: '1'
       CARLOS_P7A_TEST: '1'
       CARLOS_P7R_TEST: '1'
@@ -72,65 +75,65 @@ jobs:
           foreach ($test in @('verify_p7a_profiles','verify_p7c_kit','verify_p7d_journey','verify_p7r_world','verify_p7f_adventure','verify_p8c_slice','verify_p8e_journey')) {
             Copy-Item -LiteralPath "tools/carlos-lab/$test.gd" -Destination "godot_game/$test.gd"
           }
-          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-central-west-01c') {
+          if ($env:P9_TARGET_BRANCH -eq 'feature/godot-p9-central-west-01c') {
             Invoke-Gate west-bake godot_game @('--script','res://world/bake_central_west.gd','--','--central-west') '^CARLOS_P9_WEST_BAKE PASS'
             git diff --exit-code -- godot_game/world/owner godot_game/world/regions godot_game/assets/regions
             if ($LASTEXITCODE -ne 0) { throw 'West bake changed checked-in terrain or placements' }
           }
           Invoke-Gate import godot_game @('--editor','--import') ''
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
             $env:CARLOS_VILLAGE_TEST = '1'
             Invoke-Gate village godot_game @('--fixed-fps','60','--quit-after','4000','--script','res://world_blockout/village_review/verify.gd','--',(Resolve-Path adventure-evidence).Path) '^P9_VILLAGE PASS'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
             $env:CARLOS_NATURE_TEST = '1'
             Invoke-Gate nature godot_game @('--fixed-fps','60','--quit-after','2400','--script','res://world_blockout/nature_review/verify.gd','--',(Resolve-Path adventure-evidence).Path) '^P9_NATURE PASS'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-blockout-01', 'feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-blockout-01', 'feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
             python tools/carlos-lab/build_surface_plan.py --check
             if ($LASTEXITCODE -ne 0) { throw 'Surface plan needs regeneration' }
             $env:CARLOS_BLOCKOUT_TEST = '1'
             Invoke-Gate surface-blockout godot_game @('--fixed-fps','60','--quit-after','42000','--script','res://world_blockout/verify_surface.gd') '^CARLOS_P9_SURFACE PASS'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-blockout-02', 'feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
             Invoke-Gate surface-survey godot_game @('--fixed-fps','60','--quit-after','14000','--script','res://world_blockout/verify_survey.gd') '^CARLOS_P9_SURVEY PASS'
             Invoke-Gate original-regions godot_game @('--fixed-fps','60','--quit-after','2000','--script','res://world/verify_regions.gd') '^Region geometry: .* 0 failures\.$'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
             Invoke-Gate surface-hud godot_game @('--fixed-fps','60','--quit-after','3000','--script','res://world_blockout/verify_surface_hud.gd') '^CARLOS_SURFACE_HUD PASS'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-authoring-01', 'feature/godot-p9-world-authoring-01r', 'feature/godot-p9-world-assets-01a', 'feature/godot-p9-world-assets-01b-hybrid', 'feature/godot-p9-world-nature-integration-01', 'feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de')) {
             $staged = Join-Path $env:RUNNER_TEMP 'carlos-authoring-fixture'
             New-Item -ItemType Directory -Path $staged | Out-Null
             Copy-Item -LiteralPath godot_game -Destination $staged -Recurse
             $fixtureProject = Join-Path $staged 'godot_game'
             Set-Content -LiteralPath (Join-Path $fixtureProject 'authoring-fixture.txt') -Value 'disposable project'
             $env:CARLOS_AUTHORING_FIXTURE = '1'
-            if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-world-assets-01a') {
+            if ($env:P9_TARGET_BRANCH -eq 'feature/godot-p9-world-assets-01a') {
               Invoke-Gate world-art-lab $fixtureProject @('--fixed-fps','60','--quit-after','3000','--script','res://world_authoring/art_lab/verify.gd') '^CARLOS_P9_ART_LAB PASS'
               # The art verifier writes the same two disposable authoring paths.
               Remove-Item -LiteralPath (Join-Path $fixtureProject 'world_blockout/authoring/chunks/chunk_17_18.tscn'), (Join-Path $fixtureProject 'world_blockout/authoring/chunks/chunk_18_18.tscn')
             }
-            if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-world-assets-01b-hybrid') {
+            if ($env:P9_TARGET_BRANCH -eq 'feature/godot-p9-world-assets-01b-hybrid') {
               Invoke-Gate hybrid-terrain $fixtureProject @('--fixed-fps','60','--quit-after','3000','--script','res://world_authoring/hybrid_lab/verify.gd') '^CARLOS_P9_HYBRID PASS'
             }
             Invoke-Gate surface-authoring $fixtureProject @('--fixed-fps','60','--quit-after','9000','--script','res://world_blockout/verify_authoring.gd') '^CARLOS_P9_AUTHORING PASS'
           }
-          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-central-west-01c') {
+          if ($env:P9_TARGET_BRANCH -eq 'feature/godot-p9-central-west-01c') {
             $westOutput = (Resolve-Path adventure-evidence).Path.Replace('\','/') + '/west'
             Invoke-Gate west-connection godot_game @('--fixed-fps','60','--quit-after','18000','--script','res://world_authoring/verify_central_west.gd','--',"--output=$westOutput") '^CARLOS_P9_WEST .*"errors":\[\]'
             Invoke-Gate west-exploration godot_game @('--fixed-fps','60','--quit-after','18000','--script','res://world_authoring/verify_west_exploration.gd') '^CARLOS_P9_WEST_EXPLORATION .*"errors":\[\]'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-art-house-01', 'feature/godot-p9-art-character-01', 'feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-art-house-01', 'feature/godot-p9-art-character-01', 'feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
             Invoke-Gate houses godot_game @('--fixed-fps','60','--quit-after','300','--script','res://world_authoring/houses/verify.gd') '^P9_HOUSES .*"errors":\[\]'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-art-character-01', 'feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-art-character-01', 'feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
             Invoke-Gate characters godot_game @('--fixed-fps','60','--quit-after','300','--script','res://world_authoring/characters/verify.gd') '^P9_CHARACTERS .*"errors":\[\]'
           }
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-art-character-02', 'feature/godot-p9-art-combat-01')) {
             Invoke-Gate animation godot_game @('--fixed-fps','60','--quit-after','1500','--script','res://world_authoring/character_animation/verify.gd') '^P9_ANIMATION .*"errors":\[\]'
           }
-          if ($env:GITHUB_REF_NAME -eq 'feature/godot-p9-art-combat-01') {
+          if ($env:P9_TARGET_BRANCH -eq 'feature/godot-p9-art-combat-01') {
             Invoke-Gate combat-animation godot_game @('--fixed-fps','60','--quit-after','2300','--script','res://world_authoring/combat_animation/verify.gd') '^P9_COMBAT_ANIMATION .*"errors":\[\]'
           }
           Invoke-Gate adventure godot_game @('--fixed-fps','60','--quit-after','1200','--script','res://verify_p9_adventure_souls.gd','--',$fixtures) '^CARLOS_P9_ADVENTURE .*"errors":\[\]'
@@ -160,7 +163,7 @@ jobs:
             Invoke-Gate progression-experience godot_game @('--fixed-fps','60','--quit-after','9000','--script','res://verify_p9_progression_experience.gd') '^CARLOS_P9_PROGRESSION_EXPERIENCE .*"errors":\[\]'
           }
           $env:CARLOS_LEGACY_TIMER_TEST = '1'
-          if ($env:GITHUB_REF_NAME -in @('feature/godot-p9-art-combat-01', 'feature/godot-p9-central-west-01c')) {
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-art-combat-01', 'feature/godot-p9-central-west-01c')) {
             $gates += ,@('res://verify_sword_combo_live.gd','^CARLOS_SWORD_COMBO_LIVE .*"errors":\[\]')
             $gates += ,@('res://verify_sword_sweep.gd','^CARLOS_SWORD_SWEEP .*"errors":\[\]')
             $gates += ,@('res://verify_roll_cancel.gd','^CARLOS_ROLL_CANCEL .*"errors":\[\]')
