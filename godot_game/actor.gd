@@ -322,6 +322,8 @@ var flash := 0.0
 var max_hp := 5
 var hp := 5
 var home := Vector2.ZERO
+# Optional movement policy for an isolated authored scene.
+var ground_motion: Callable
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -351,7 +353,10 @@ func drive(direction: Vector2, speed: float, delta: float, sprinting:=false) -> 
 	velocity = direction * speed
 	if not direction.is_zero_approx():
 		facing = direction.normalized()
-	move_and_slide()
+	if ground_motion.is_valid():
+		ground_motion.call(self, delta)
+	else:
+		move_and_slide()
 	var traveled := position.distance_to(before)
 	var was_moving := moving
 	moving = traveled > 0.04

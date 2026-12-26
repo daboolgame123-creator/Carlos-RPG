@@ -223,6 +223,9 @@ func current_hour() -> float:
 static func same_space(a: Vector2, b: Vector2) -> bool:
 	return Cave.contains(a) == Cave.contains(b)
 
+func _can_contact_player(actor: MonsterActor) -> bool:
+	return same_space(player.global_position, actor.global_position)
+
 func weapon_profile(id: StringName) -> Dictionary:
 	if progression != null:
 		return progression.weapon_profile(id)
@@ -936,8 +939,7 @@ func _advance_hammer_leap(delta: float) -> void:
 		if not same_space(point,player.global_position): break
 		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
 		if stream!=null and not stream.contains_loaded_point(point): break
-		if player.test_move(player.global_transform,motion): break
-		player.move_and_collide(motion)
+		if not _try_combat_displacement(player,motion): break
 		_execute_ability(&"axe")
 		left-=amount
 	player.facing=heading
@@ -959,8 +961,7 @@ func _advance_dagger_approach(delta: float) -> void:
 		if not same_space(point,player.global_position): break
 		if Cave.contains(player.global_position) and not Cave.contains_floor(point): break
 		if stream!=null and not stream.contains_loaded_point(point): break
-		if player.test_move(player.global_transform,motion): break
-		player.move_and_collide(motion)
+		if not _try_combat_displacement(player,motion): break
 		_execute_ability(&"dagger")
 		left-=amount
 	player.face_aim(heading)
@@ -1909,8 +1910,8 @@ func _archer_kick(threat: Dictionary,actor: MonsterActor,profile: Dictionary) ->
 	# the next step would leave valid cave floor.
 	var unit:=away*4.0
 	for i in range(int(ArcherTactics.PUSH_DISTANCE/4.0)):
-		if not Cave.contains_floor(player.global_position+unit) or player.test_move(player.global_transform,unit): break
-		player.move_and_collide(unit)
+		if not Cave.contains_floor(player.global_position+unit): break
+		if not _try_combat_displacement(player,unit): break
 	hit_audio.trigger(HitFeedback.NORMAL)
 	return true
 
@@ -2298,7 +2299,7 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 
 
 func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bool:
-	if not same_space(player.global_position,actor.global_position): return false
+	if not _can_contact_player(actor): return false
 	threat.cooldown = profile.cooldown
 	actor.strike()
 	if threat.kind == &"archer":
@@ -2309,7 +2310,7 @@ func _impact(threat: Dictionary, actor: MonsterActor, profile: Dictionary) -> bo
 			if charged: hit_audio.trigger(CombatAudio.ARCHER_RELEASE)
 		return false
 	var offset := player.global_position - actor.global_position
-	var connected: bool = same_space(player.global_position,actor.global_position) and offset.length_squared() <= profile.reach * profile.reach
+	var connected: bool = _can_contact_player(actor) and offset.length_squared() <= profile.reach * profile.reach
 	connected = connected and offset.normalized().dot(threat.aim) >= profile.cone
 	if connected and not _blocked(actor.global_position, player.global_position):
 		receive_player_hit(profile.damage,-offset,profile.cone<0.0,true,0,
@@ -2482,9 +2483,13 @@ func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false,third:=fals
 	arrow.range_left=profile.range
 	add_child(arrow)
 	arrow.global_position=player.global_position+AIM_OFFSET
+	_configure_arrow(arrow)
 	arrow.reset_physics_interpolation()
 	_shots.append(arrow)
 	hit_audio.trigger(CombatAudio.BOW_THIRD_RELEASE if third else CombatAudio.ARCHER_RELEASE)
+
+func _configure_arrow(_arrow: Projectile) -> void:
+	pass
 
 # Take the eligible contact set before pushing anyone. Each target is
 # damaged once by the existing progression/armor path; no wall bonus.
@@ -2493,7 +2498,7 @@ func _resolve_sword_sweep(aim: Vector2,profile: Dictionary) -> void:
 	var origin:=player.global_position
 	for threat in all_threats():
 		var actor: MonsterActor=threat.actor
-		if not is_instance_valid(actor) or actor.hp<=0 or not same_space(origin,actor.global_position): continue
+		if not is_instance_valid(actor) or actor.hp<=0 or not _can_contact_player(actor): continue
 		if SwordSweep.contains(actor.global_position-origin,aim,profile.range) and not _blocked(origin,actor.global_position):
 			targets.append(threat)
 	for threat in targets:
@@ -2519,7 +2524,6 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 		var point:=actor.global_position+motion
 		if not _terrain_allowed(threat,point) or point.distance_to(home)>leash: break
 		if threat.region==Cave.REGION_ID and not Cave.contains_floor(point): break
-		if actor.test_move(actor.global_transform,motion): break
 		# Other monsters do not normally collide with each other. For
 		# shoves, avoid pushing their feet into another live actor.
 		var occupied:=false
@@ -2529,11 +2533,16 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 			if gap<actor.body_radius+other.actor.body_radius and gap<other.actor.global_position.distance_to(actor.global_position):
 				occupied=true
 				break
-		if occupied: break
-		actor.move_and_collide(motion)
+		if occupied or not _try_combat_displacement(actor,motion): break
 		left-=travel
 	threat.position=actor.global_position
 	actor.queue_redraw()
+
+func _try_combat_displacement(actor: Actor, motion: Vector2) -> bool:
+	if actor.test_move(actor.global_transform, motion):
+		return false
+	actor.move_and_collide(motion)
+	return true
 
 # Capture actual HP loss only at this synchronous contact. This helper
 # is also used for ordinary cleaves, whose caller awards once in total.
@@ -2559,7 +2568,7 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
 		var offset := actor.global_position - player.global_position
-		if not same_space(actor.global_position,player.global_position): continue
+		if not _can_contact_player(actor): continue
 		if offset.length_squared() > weapon.range * weapon.range or aim.dot(offset.normalized()) < weapon.cone:
 			continue
 		if not _blocked(player.global_position, actor.global_position):
