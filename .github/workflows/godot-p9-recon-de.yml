@@ -1,0 +1,110 @@
+name: Carlos - P9 RECON-D/E elevation and cumulative proof
+
+on:
+  push:
+    branches: [feature/godot-p9-recon-de]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: Windows / ${{ matrix.suite }}
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [elevation, default, historical, probes]
+    env:
+      CENTRAL_BASE: 3f37a2749275ed4eca3ad6eba667145a84d2c83d
+      RECON_SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify scope and install Godot 4.7.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git merge-base --is-ancestor $env:CENTRAL_BASE HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'The approved central head is not an ancestor' }
+          git diff --exit-code $env:CENTRAL_BASE HEAD -- godot_game ':(exclude)godot_game/actor.gd' ':(exclude)godot_game/combat.gd' ':(exclude)godot_game/projectile.gd' ':(exclude)godot_game/labs/elevation/**'
+          if ($LASTEXITCODE -ne 0) { throw 'A production scene, save contract or existing test changed' }
+          $zip = Join-Path $env:RUNNER_TEMP 'godot-4.7.2.zip'
+          $bin = Join-Path $env:RUNNER_TEMP 'godot-4.7.2'
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Godot download failed' }
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne '731980F9608D61333E5BAF54A2EF17210ACC7A538446C0CB9969F002ACA1E953') {
+            throw 'Unexpected Windows editor archive'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $bin
+          $editor = (Get-ChildItem -LiteralPath $bin -Filter '*console.exe').FullName
+          & $editor --version
+          if ($LASTEXITCODE -ne 0) { throw 'Godot did not start' }
+          "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Path p9-recon-evidence | Out-Null
+          git rev-parse HEAD > p9-recon-evidence/sha.txt
+          Set-Content -LiteralPath p9-recon-evidence/central.txt -Value $env:CENTRAL_BASE
+
+      - name: Navigation 111 and combat displacement 224
+        if: matrix.suite == 'elevation'
+        shell: pwsh
+        run: |
+          & ./tools/carlos-lab/run-p9-recon-de.ps1 -Checkout $PWD -Godot $env:GODOT_EDITOR -Suite elevation `
+            -OutputDir (Join-Path $PWD 'p9-recon-evidence/candidate') -RuntimeDir (Join-Path $env:RUNNER_TEMP 'p9-elevation')
+
+      - name: Compare the unmodified central head with the task head
+        if: matrix.suite != 'elevation'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $baseline = Join-Path $env:RUNNER_TEMP 'central-baseline'
+          $tar = Join-Path $env:RUNNER_TEMP 'central-baseline.tar'
+          New-Item -ItemType Directory -Path $baseline | Out-Null
+          $fixtures = @(
+            'engineering/evidence/godot05/b_pending_work.carlos',
+            'engineering/evidence/godot06/legacy05.carlos',
+            'engineering/evidence/godot06d/legacy06c.carlos',
+            'engineering/evidence/godot07b1/legacy/alive.carlos'
+          )
+          git archive --format=tar --output=$tar $env:CENTRAL_BASE godot_game tools/carlos-lab @fixtures
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to archive the central revision' }
+          tar.exe -xf $tar -C $baseline
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to extract the central fixture' }
+          $runner = (Resolve-Path tools/carlos-lab/run-p9-recon-de.ps1).Path
+          foreach ($head in @('baseline','candidate')) {
+            $checkout = if ($head -eq 'baseline') { $baseline } else { $PWD.Path }
+            pwsh -NoProfile -File $runner -Checkout $checkout -Godot $env:GODOT_EDITOR -Suite $env:RECON_SUITE `
+              -OutputDir (Join-Path $PWD "p9-recon-evidence/$head") -RuntimeDir (Join-Path $env:RUNNER_TEMP "p9-$head")
+            Write-Host "Ledger $head / $env:RECON_SUITE / exit $LASTEXITCODE"
+          }
+          $before = Get-Content -LiteralPath p9-recon-evidence/baseline/results.json -Raw | ConvertFrom-Json
+          $after = Get-Content -LiteralPath p9-recon-evidence/candidate/results.json -Raw | ConvertFrom-Json
+          if (@(Compare-Object $before.name $after.name).Count -ne 0) { throw 'The two ledgers contain different tests' }
+          $summary = foreach ($test in $after) {
+            $original = $before | Where-Object { $_.name -eq $test.name }
+            $sameFailure = !$original.passed -and !$test.passed -and $original.has_valid_summary -and $test.has_valid_summary -and
+              $original.checks -eq $test.checks -and $original.exit_code -eq $test.exit_code -and
+              (@($original.assertions) -join "`n") -ceq (@($test.assertions) -join "`n") -and
+              @($original.fatal_log).Count -eq 0 -and @($test.fatal_log).Count -eq 0
+            $status = if ($test.passed) { 'pass' } elseif ($sameFailure) { 'reproduced-central-failure' } else { 'unexplained-failure' }
+            Write-Host "$($test.name): $status"
+            [ordered]@{ name = $test.name; status = $status; central = $original; candidate = $test }
+          }
+          @($summary) | ConvertTo-Json -Depth 9 | Set-Content -Encoding utf8 p9-recon-evidence/comparison.json
+          if ($summary.status -contains 'unexplained-failure') { throw 'An unexplained failure requires review' }
+          if ($env:RECON_SUITE -ne 'probes' -and $summary.status -contains 'reproduced-central-failure') {
+            throw 'Inherited contract failures remain visible in the strict gate'
+          }
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: p9-recon-de-${{ matrix.suite }}
+          path: p9-recon-evidence/
+          if-no-files-found: error
