@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/oak_spring/landmark.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/well_body.png" id="Body"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04c/assets/well_shadow.png" id="Shadow"]
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(46, 22)
+
+[node name="Well" type="Node2D"]
+script = ExtResource("1")
+source_id = "OakWell"
+metadata/_edit_group_ = true
+
+[node name="Visual" type="Node2D" parent="."]
+texture_filter = 2
+[node name="Shadow" type="Sprite2D" parent="Visual"]
+z_index = -2
+centered = false
+offset = Vector2(-46, -88)
+texture = ExtResource("Shadow")
+[node name="Body" type="Sprite2D" parent="Visual"]
+z_index = 0
+centered = false
+offset = Vector2(-46, -88)
+texture = ExtResource("Body")
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(0, -11)
+shape = SubResource("Footprint")

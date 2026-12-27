@@ -40,7 +40,8 @@ static func recover(source: Dictionary,regions: Array, art_terrain: Combat.ArtTe
 			if entry.threat:
 				var probe:=record.duplicate(false)
 				probe.position=point
-				if not Combat.valid_threat_position(probe): return false
+				var projected := art_terrain.bounds if art_terrain != null and probe.region == art_terrain.region_id else Rect2()
+				if not Combat.valid_threat_position(probe, projected): return false
 			# Existing overlaps in an unaffected save are left untouched.
 			# A relocated body must not create a new overlap.
 			for other:Dictionary in entries:

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/placements.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"oak_spring"
+title = "عين السنديان"
+atlas_short_title = "عين السنديان"
+bounds = Rect2(3000, 3000, 3200, 2400)
+terrain_scene = "res://world/oak_spring/ground.tscn"
+authored_scene = ExtResource("2")
+authoring_bounds = Rect2(0, 0, 3200, 2400)
+follow_projected_player = true
+show_projected_rest_fires = true
+encounters = Array[Dictionary]([
+{"id": &"oak_copse_wolf_1", "kind": &"wolf", "position": Vector2(5450, 4260)},
+{"id": &"oak_copse_wolf_2", "kind": &"wolf", "position": Vector2(5575, 4250)},
+{"id": &"oak_lookout_wolf", "kind": &"wolf", "position": Vector2(5740, 4940)}
+])
+places = Array[Dictionary]([
+{"id": &"oak_hearth", "name": "شعلة عين السنديان", "position": Vector2(4110, 4086), "description": "ساحة الاستراحة في قلب القرية."},
+{"id": &"oak_well", "name": "بئر القرية", "position": Vector2(4014, 4018), "description": "بئر قرب الساحة يخدم البيوت والحدائق."},
+{"id": &"oak_smithy", "name": "حدادة السنديان", "position": Vector2(4220, 4032), "description": "ورشة الحدادة عند طريق الحقول."},
+{"id": &"oak_mill", "name": "طاحونة الضفة", "position": Vector2(4635, 3802), "description": "تدفع مياه المجرى عجلة الطاحونة من الضفة الغربية."},
+{"id": &"oak_fields", "name": "حقول الساقية", "position": Vector2(4360, 4305), "description": "حقول صغيرة تتبع مجرى الري."},
+{"id": &"oak_north_bridge", "name": "جسر الطاحونة", "position": Vector2(4690, 3710), "description": "معبر خشبي إلى المروج الشرقية."},
+{"id": &"oak_south_bridge", "name": "جسر الحقول", "position": Vector2(4645, 4550), "description": "معبر الحقول إلى المسار الجنوبي."},
+{"id": &"oak_ridge", "name": "مرتفعات السنديان", "position": Vector2(5730, 3455), "description": "يصعد إليها درب من المعبر الشمالي."},
+{"id": &"oak_cave_mouth", "name": "فم كهف الحافة", "position": Vector2(5735, 3304), "description": "يتسع المدخل لتجويف ضحل. يمتد شق أضيق خلف الصخور.", "inspect": true},
+{"id": &"oak_tutorial_gate", "name": "البوابة الزرقاء", "position": Vector2(5700, 3636), "description": "موضع البوابة التعليمية. جرب التراجع والمراوغة في الساحة المفتوحة أمامها.", "inspect": true},
+{"id": &"oak_hidden_niche", "name": "جرّة بين السنديان", "position": Vector2(3437, 5030), "description": "جرّة مختومة خلف الحافة الصخرية. سُجل اكتشافها في الدفتر.", "inspect": true},
+{"id": &"oak_copse", "name": "أجمة الضفة الشرقية", "position": Vector2(5485, 4207), "description": "حافة غابية تتسع لمواجهة قرب الطريق الجانبي."},
+{"id": &"oak_lookout", "name": "مرقب الجنوب", "position": Vector2(5690, 5045), "description": "ساحة مرتفعة تطل على الدرب الجنوبي."}
+])
+roads = Array[PackedVector2Array]([
+PackedVector2Array(3000, 4210, 3320, 4180, 3580, 4135, 3860, 4090, 4110, 4090, 4290, 4020, 4460, 3950, 4580, 3755, 4690, 3710, 4920, 3710, 5180, 3790, 5440, 3815, 5690, 3680, 6000, 3690),
+PackedVector2Array(4100, 4090, 4020, 3920, 3920, 3820, 3980, 3690, 4130, 3560, 4320, 3465, 4510, 3350, 4590, 3150, 4600, 3000),
+PackedVector2Array(3860, 4090, 3790, 4260, 3850, 4450, 3990, 4640, 4250, 4700, 4460, 4615, 4645, 4550, 4860, 4540, 5110, 4540, 5310, 4670, 5540, 4810, 5710, 5050, 5840, 5340),
+PackedVector2Array(3620, 4130, 3615, 3955, 3650, 3825, 3740, 3718, 3920, 3820),
+PackedVector2Array(4280, 4027, 4365, 4165, 4490, 4220, 4648, 4200),
+PackedVector2Array(5170, 3790, 5265, 3635, 5450, 3500, 5550, 3322, 5740, 3278),
+PackedVector2Array(3995, 4645, 3800, 4760, 3676, 4880, 3545, 4975, 3360, 5050),
+PackedVector2Array(5105, 4540, 5140, 4330, 5260, 4200, 5400, 4160, 5500, 4210),
+PackedVector2Array(4130, 4090, 4160, 4235, 4080, 4330, 4020, 4450, 3850, 4450)
+])
+waterways = Array[PackedVector2Array]([PackedVector2Array(4660, 3000, 4710, 3280, 4740, 3500, 4690, 3710, 4710, 3930, 4755, 4160, 4720, 4380, 4645, 4550, 4610, 4750, 4580, 4930, 4640, 5220, 4600, 5400), PackedVector2Array(4325, 4065, 4420, 4070, 4515, 4120, 4723, 4166)])

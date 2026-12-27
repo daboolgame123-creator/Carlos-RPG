@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/oak_spring/landmark.gd" id="1"]
+
+
+[node name="HiddenJar" type="Node2D" groups=["surface_decoration"]]
+script = ExtResource("1")
+source_id = "OakJar"
+metadata/_edit_group_ = true
+
+[node name="Visual" type="Node2D" parent="."]
+texture_filter = 2
+[node name="Shadow" type="Polygon2D" parent="Visual"]
+z_index = -2
+antialiased = true
+color = Color(0.2, 0.21, 0.16, 0.31)
+polygon = PackedVector2Array(-14, 2, 4, -3, 15, 2, 9, 7, -11, 7)
+[node name="Clay" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.53, 0.34, 0.22, 1)
+polygon = PackedVector2Array(-10, -5, -9, -14, -5, -19, -5, -25, 5, -25, 5, -19, 10, -13, 11, -5, 6, 1, -5, 1)
+[node name="Face" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.72, 0.51, 0.31, 1)
+polygon = PackedVector2Array(-7, -6, -6, -14, -2, -19, 2, -19, 1, -4, -4, -1)
+[node name="Seal" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.73, 0.65, 0.4, 1)
+polygon = PackedVector2Array(-6, -25, -4, -28, 5, -27, 6, -24, 1, -22, -6, -23)

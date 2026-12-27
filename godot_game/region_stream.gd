@@ -117,6 +117,8 @@ func atlas_regions() -> Array:
 		var entry := {"id": region.id, "name": region.title, "bounds": region.bounds, "roads": region.roads}
 		if not region.atlas_short_title.is_empty():
 			entry["short_name"] = region.atlas_short_title
+		if not region.waterways.is_empty():
+			entry["waterways"] = region.waterways
 		result.append(entry)
 	return result
 

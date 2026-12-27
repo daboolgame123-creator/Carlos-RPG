@@ -261,11 +261,15 @@ func item_attack_preview(item: StringName) -> Dictionary:
 	profile.focus_stamina = Resources.focused_attack_cost(family, load)
 	return profile
 
-func _init(use_terrace_encounter := false) -> void:
-	if use_terrace_encounter:
+func _init(use_projected_encounters := false, region: Resource = null) -> void:
+	if use_projected_encounters:
 		threats.clear()
 		extra_threats.clear()
-		add_art_encounter()
+		if region == null or region.id == ArtTerrain.ID:
+			add_art_encounter()
+		else:
+			for encounter: Dictionary in region.encounters:
+				threats.append(_threat(encounter.id, region.id, encounter.kind, encounter.position))
 	else:
 		_west_wolf_home = WestLayout.authored_point(^"./Encounters/MeadowWolf")
 		assert(TERRITORIES[WestLayout.REGION].has_point(_west_wolf_home), "MeadowWolf marker must be inside Central West")
@@ -288,7 +292,9 @@ func _ready() -> void:
 
 # Home identity never changes. The physical position, not the home
 # identifier, decides which exterior scene owns a currently visible actor.
-static func position_region(home_region: StringName, point: Vector2) -> StringName:
+static func position_region(home_region: StringName, point: Vector2, projected_bounds := Rect2()) -> StringName:
+	if projected_bounds.has_area():
+		return home_region if projected_bounds.has_point(point) else &""
 	if home_region == ArtTerrain.ID:
 		return ArtTerrain.ID if ArtTerrain.BOUNDS.has_point(point) else &""
 	if home_region==Cave.REGION_ID:
@@ -302,9 +308,10 @@ static func position_region(home_region: StringName, point: Vector2) -> StringNa
 # Plain-value contract, also used by the threaded save validator.
 # Old legal home positions remain legal. A visiting exterior threat
 # must remain within the maximum existing ranged response distance.
-static func valid_threat_position(threat: Dictionary) -> bool:
+static func valid_threat_position(threat: Dictionary, projected_bounds := Rect2()) -> bool:
 	var point: Vector2=threat.position
 	if not point.is_finite(): return false
+	if projected_bounds.has_area(): return projected_bounds.has_point(point)
 	if threat.region == ArtTerrain.ID: return ArtTerrain.BOUNDS.has_point(point)
 	if TERRITORIES[threat.region].has_point(point): return true
 	return threat.region!=Cave.REGION_ID and position_region(threat.region,point)!=&"" and point.distance_to(threat.home)<=RANGED_RESPONSE_RADIUS+1.0
@@ -313,11 +320,16 @@ func _world_stream() -> Variant:
 	var scene:=get_parent()
 	return scene.get("stream") if scene!=null else null
 
+func _projected_bounds(threat: Dictionary) -> Rect2:
+	return art_terrain.bounds if art_terrain != null and threat.region == art_terrain.region_id else Rect2()
+
 func _terrain_allowed(threat: Dictionary, point: Vector2) -> bool:
 	if threat.region==Cave.REGION_ID: return TERRITORIES[threat.region].has_point(point)
 	var stream: Variant=_world_stream()
-	if threat.region == ArtTerrain.ID:
-		return ArtTerrain.BOUNDS.has_point(point) and (stream == null or stream.contains_loaded_point(point))
+	var projected := _projected_bounds(threat)
+	if projected.has_area():
+		return projected.has_point(point) and art_terrain.clear_walk(point, point) \
+			and (stream == null or stream.contains_loaded_point(point))
 	# Standalone combat arenas retain their explicit territory fixtures.
 	if stream==null: return TERRITORIES[threat.region].has_point(point)
 	return position_region(threat.region,point)!=&"" and stream.contains_loaded_point(point)
@@ -327,7 +339,7 @@ func set_region_active(id: StringName, active: bool) -> void:
 	for threat in all_threats():
 		var actor: MonsterActor = threat.actor
 		var point: Vector2=actor.global_position if is_instance_valid(actor) else threat.position
-		var physical: StringName=position_region(threat.region,point) if _world_stream()!=null else threat.region
+		var physical: StringName=position_region(threat.region,point,_projected_bounds(threat)) if _world_stream()!=null else threat.region
 		if physical!=id:
 			continue
 		if active and not is_instance_valid(actor) and (lifecycle == null or lifecycle.spawned(threat.id)):
@@ -2007,13 +2019,14 @@ func _response_target(threat: Dictionary,actor: MonsterActor,target: Vector2) ->
 func _ordinary_pursuit_supported(threat: Dictionary) -> bool:
 	return threat.region!=Cave.REGION_ID and PURSUIT_MEMORY_SECONDS.has(threat.kind) and not ranged_alerts.has(threat.id) and not road_claims.has(threat.id) and not test_enemy_attacks and not test_enemy_motion
 
-static func _pursuit_point_in_bounds(threat: Dictionary,point: Vector2) -> bool:
+static func _pursuit_point_in_bounds(threat: Dictionary,point: Vector2, projected_bounds := Rect2()) -> bool:
 	# No new pursuit into villages or across unloaded/illegal terrain.
-	var region := position_region(threat.region, point)
-	return point.is_finite() and (TERRITORIES.has(region) or region == ArtTerrain.ID) and point.distance_to(threat.home)<=float(SPECIES[threat.kind].leash)
+	var region := position_region(threat.region, point, projected_bounds)
+	return point.is_finite() and (TERRITORIES.has(region) or region == ArtTerrain.ID or (projected_bounds.has_area() and region != &"")) \
+		and point.distance_to(threat.home)<=float(SPECIES[threat.kind].leash)
 
 func _remember_pursuit(threat: Dictionary,target: Vector2) -> void:
-	if not _ordinary_pursuit_supported(threat) or not _pursuit_point_in_bounds(threat,target):
+	if not _ordinary_pursuit_supported(threat) or not _pursuit_point_in_bounds(threat,target,_projected_bounds(threat)):
 		pursuit_memory.erase(threat.id)
 		return
 	# The caller has just verified the actual line of sight. No hidden
@@ -2027,7 +2040,7 @@ func _ordinary_pursuit_heading(threat: Dictionary,actor: MonsterActor,heading: V
 	var side:=heading.orthogonal()
 	for candidate in [heading,(heading+side).normalized(),(heading-side).normalized(),side,-side]:
 		var motion: Vector2=candidate*speed*delta
-		if not _pursuit_point_in_bounds(threat,actor.global_position+motion): continue
+		if not _pursuit_point_in_bounds(threat,actor.global_position+motion,_projected_bounds(threat)): continue
 		if _ranged_step_clear(threat,actor,motion): return candidate
 	return Vector2.ZERO
 
@@ -2035,7 +2048,7 @@ func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionar
 	if not threat.engaged or not _ordinary_pursuit_supported(threat) or not pursuit_memory.has(threat.id): return false
 	var memory: Dictionary=pursuit_memory[threat.id]
 	var goal: Vector2=memory.point
-	if float(memory.left)<=0.0 or not _pursuit_point_in_bounds(threat,goal) or not _terrain_allowed(threat,goal): return false
+	if float(memory.left)<=0.0 or not _pursuit_point_in_bounds(threat,goal,_projected_bounds(threat)) or not _terrain_allowed(threat,goal): return false
 	# A goblin rush is movement only, not a new attack. Finish the
 	# existing locked burst while memory is valid, never retarget it.
 	# No refresh of the observation, reset of cooldown or new strike.
@@ -2071,7 +2084,7 @@ func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionar
 	threat.position=actor.global_position
 	return true
 
-static func valid_pursuit_memory(data: Variant,threats: Array,claimed: Dictionary,alerts: Dictionary) -> bool:
+static func valid_pursuit_memory(data: Variant,threats: Array,claimed: Dictionary,alerts: Dictionary,projected_bounds := Rect2()) -> bool:
 	if not data is Dictionary or data.is_empty() or data.size()>threats.size(): return false
 	for id in data:
 		if typeof(id)!=TYPE_STRING_NAME or claimed.has(id) or alerts.has(id): return false
@@ -2081,7 +2094,7 @@ static func valid_pursuit_memory(data: Variant,threats: Array,claimed: Dictionar
 		var found:=false
 		for threat in threats:
 			if threat.id!=id: continue
-			found=threat.region!=Cave.REGION_ID and PURSUIT_MEMORY_SECONDS.has(threat.kind) and threat.engaged and threat.hp>0 and not threat.pose.is_empty() and _pursuit_point_in_bounds(threat,memory.point) and float(memory.left)<=float(PURSUIT_MEMORY_SECONDS.get(threat.kind,0.0))
+			found=threat.region!=Cave.REGION_ID and PURSUIT_MEMORY_SECONDS.has(threat.kind) and threat.engaged and threat.hp>0 and not threat.pose.is_empty() and _pursuit_point_in_bounds(threat,memory.point,projected_bounds) and float(memory.left)<=float(PURSUIT_MEMORY_SECONDS.get(threat.kind,0.0))
 			break
 		if not found: return false
 	return true
@@ -2317,7 +2330,7 @@ func _wolf_lunge(threat: Dictionary, actor: MonsterActor, profile: Dictionary, d
 	if ranged_alerts.has(threat.id) and not _ranged_step_clear(threat,actor,aim*speed*delta): speed=0.0
 	elif _world_stream()!=null and threat.region!=Cave.REGION_ID:
 		var next:=actor.global_position+aim*speed*delta
-		if not _terrain_allowed(threat,next) or (position_region(threat.region,next)!=threat.region and next.distance_to(threat.home)>movement_leash(threat)): speed=0.0
+		if not _terrain_allowed(threat,next) or (position_region(threat.region,next,_projected_bounds(threat))!=threat.region and next.distance_to(threat.home)>movement_leash(threat)): speed=0.0
 	if _try_spear_intercept(threat,actor,aim*speed*delta,delta,float(profile.cooldown)): return false
 	actor.drive(aim if speed > 0.0 else Vector2.ZERO, speed, delta)
 	threat.position = actor.global_position
@@ -2454,7 +2467,7 @@ func _return_home(threat: Dictionary, actor: MonsterActor, speed: float, delta: 
 			# Inspect the complete body route to home, not just the next
 			# short step: a locally clear diagonal can lead straight back
 			# to the same long obstruction. No change to clear return gait.
-			var allowed:=func(point: Vector2) -> bool: return _pursuit_point_in_bounds(threat,point) and _terrain_allowed(threat,point)
+			var allowed:=func(point: Vector2) -> bool: return _pursuit_point_in_bounds(threat,point,_projected_bounds(threat)) and _terrain_allowed(threat,point)
 			var waypoint: Vector2=ReturnNavigation.waypoint(actor,threat.home,actor.body_radius,allowed)
 			if waypoint.is_finite() and waypoint!=threat.home:
 				var offset:=waypoint-actor.global_position
@@ -3012,7 +3025,7 @@ func _spawn(threat: Dictionary) -> void:
 	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
 	actor.global_position = threat.position
 	actor.home = threat.home
-	if threat.region == ArtTerrain.ID and art_terrain != null:
+	if _projected_bounds(threat).has_area():
 		actor.ground_motion = art_terrain.drive
 	actor.reset_physics_interpolation()
 	threat.actor = actor
