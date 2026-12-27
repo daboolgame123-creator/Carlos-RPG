@@ -71,8 +71,9 @@ func run() -> void:
 	await frames(4)
 	verify(game.session_started and game.current_region == Terrain.ID, "production game starts in terrace region")
 	verify(game.stream.loaded.keys() == [Terrain.ID], "only the active world's terrain is mounted")
-	verify(game.stream.atlas_regions().size() == 1 and game.stream.atlas_regions()[0].id == Terrain.ID and game.atlas._places.is_empty(), "atlas and discovery use only the active world")
-	verify(game._journal_rows() == [[], [], [], []] and not game.atlas.legacy_cave_enabled, "atlas journal and cave projection omit old world content")
+	verify(game.stream.atlas_regions().size() == 1 and game.stream.atlas_regions()[0].id == Terrain.ID and game.atlas._places.size() == 1 and game.atlas._places[0].id == Terrain.ID, "atlas and discovery use only the active world")
+	var journal: Array = game._journal_rows()
+	verify(journal[0].is_empty() and journal[1].is_empty() and journal[2].is_empty() and journal[3].size() == 1 and not game.atlas.legacy_cave_enabled, "only the active discovery appears in the journal")
 	verify(game.combat.all_threats().size() == 3, "world owns only its three wolves")
 	verify(not game.stream.ensure_region(&"oak") and not game.stream.request_crossing(&"rock_cave"), "stream rejects old destinations by ID")
 	verify(not game._begin_cave_loading(true) and not game._cross_cave(true) and not game._travel_to_rest(&"oak"), "ordinary travel rejects old destinations")
@@ -104,6 +105,7 @@ func run() -> void:
 			finish()
 			return
 		verify(wolf(index).actor.get_node_or_null("AuthoredFigure") != null, "wolf %d uses the original atlas" % index)
+	await verify_interface()
 	var terrain := game.art_terrain
 	for light in Terrain.PROFILES:
 		verify(ResourceLoader.exists(Terrain.ROOT + "rendered/ground_%s.png" % light), "ground light profile " + light)
@@ -232,9 +234,124 @@ func run() -> void:
 			verify(wolf(0).hp == record.state.combat.threats[-3].hp, "wolf encounter progress restores")
 			verify(game.save_directory == scratch, "resume stays in the isolated test directory")
 			verify(game.world_definition.id == &"carlos_surface" and game.stream.loaded.keys() == [Terrain.ID], "session replacement retains the active world")
+	await verify_loot_and_progression()
 	if DisplayServer.get_name() != "headless":
 		await capture()
 	finish()
+
+
+func key_tap(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(1)
+
+
+func pad_tap(button: JoyButton) -> void:
+	game._pad_focus = true
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.device = 0
+		game._input(event)
+		await frames(1)
+
+
+func verify_interface() -> void:
+	var hud := game.hud
+	verify(hud.appearance.theme == game.world_definition.interface_theme and game.atlas.appearance == hud.appearance, "presentation is supplied by the active world")
+	verify(hud._market == null and not hud._dock_buttons.has(&"guild") and not hud._dock_buttons.has(&"mount"), "legacy world controls are absent")
+	for button in hud._dock_buttons.values():
+		verify(button.icon == null and not button.text.is_empty(), "the review dock is text only")
+	verify(hud._health.value == game.player.hp and hud._stamina_bar.value == game.combat.resources.state.stamina and hud._mana_bar.value == game.combat.resources.state.mana, "HUD retains the three authoritative resources")
+	await key_tap(KEY_I)
+	verify(game.equipment.is_open() and game.equipment._items.item_count > 0 and game.equipment._buy_button == null, "keyboard opens player inventory without vendor stock")
+	await key_tap(KEY_ESCAPE)
+	await key_tap(KEY_M)
+	verify(game.atlas.is_open() and game.atlas._heading.text == "خريطة " + game.world_definition.display_name, "keyboard opens the active world atlas")
+	await key_tap(KEY_ENTER)
+	verify(game._pad_menu.root == game.atlas._overlay and game.atlas._picker.item_count == 1, "keyboard navigates the scoped atlas")
+	game.atlas._journal_button.pressed.emit()
+	verify(game.atlas._heading.text.ends_with("الاكتشافات") and game.atlas._picker.item_count == 1, "the journal skips empty sections and shows the active discovery")
+	game.atlas._journal_button.pressed.emit()
+	verify(game.atlas._heading.text == "خريطة " + game.world_definition.display_name, "the journal returns to the active map")
+	await key_tap(KEY_ESCAPE)
+	await key_tap(KEY_C)
+	verify(game.progression_panel.is_open(), "keyboard opens character progression")
+	await key_tap(KEY_ESCAPE)
+	await key_tap(KEY_ESCAPE)
+	verify(game.session_menu.is_open() and game.session_menu._title.text == game.world_definition.display_name, "keyboard pause title comes from the world")
+	await key_tap(KEY_ENTER)
+	verify(not game.session_menu.is_open(), "keyboard can confirm resume")
+
+	await pad_tap(JOY_BUTTON_BACK)
+	verify(game.atlas.is_open() and game._pad_menu.root == game.atlas._overlay, "Xbox View opens the active atlas")
+	var atlas_focus := game._pad_menu.current
+	await pad_tap(JOY_BUTTON_DPAD_UP)
+	verify(is_instance_valid(game._pad_menu.current) and atlas_focus != game._pad_menu.current, "Xbox D-pad moves focus within the atlas")
+	await pad_tap(JOY_BUTTON_B)
+	verify(not game.atlas.is_open(), "Xbox B dismisses the atlas")
+	await pad_tap(JOY_BUTTON_Y)
+	verify(game.equipment.is_open() and game._pad_menu.root == game.equipment._overlay, "Xbox Y opens the equipment list")
+	await pad_tap(JOY_BUTTON_B)
+	await pad_tap(JOY_BUTTON_DPAD_UP)
+	verify(game.progression_panel.is_open(), "Xbox D-pad opens progression during play")
+	await pad_tap(JOY_BUTTON_B)
+	await pad_tap(JOY_BUTTON_START)
+	verify(game.session_menu.is_open() and game._pad_menu.current == game.session_menu._resume, "Xbox Menu opens pause with safe focus")
+	game.session_menu._settings.pressed.emit()
+	await frames(1)
+	verify(game.controller_settings.is_open() and not game.controller_settings._rows.has(&"mount") and not game.controller_settings._rows.has(&"talk"), "settings omit commands for absent content")
+	await pad_tap(JOY_BUTTON_B)
+	verify(not game.controller_settings.is_open() and game.session_menu.is_open(), "Xbox B returns from settings to pause")
+	await pad_tap(JOY_BUTTON_A)
+	verify(not game.session_menu.is_open(), "Xbox A confirms resume without leaking an attack")
+	game._leave_controller()
+
+
+func verify_loot_and_progression() -> void:
+	var checkpoint: Dictionary = game._snapshot.capture(game)
+	game.player.position = game.authoring_start
+	game.player.velocity = Vector2.ZERO
+	game.combat.test_enemy_motion = true
+	game.combat.test_enemy_attacks = true
+	var hide_before: int = game.trade.player[&"hide"]
+	for index in range(3):
+		var threat := wolf(index)
+		place_wolf(index, game.player.position + Vector2(16 + index, 0))
+		game.combat._damage(threat, threat.actor, int(threat.hp), &"sword", game.player.position)
+		game.combat.collect_loot()
+	verify(game.trade.player[&"hide"] > hide_before and game.hud._pickup_receipt, "wolf loot is credited and the pickup notice remains visible")
+	await key_tap(KEY_I)
+	for index in range(3):
+		game.equipment._category_button.pressed.emit()
+	verify(game.equipment._listed.has(&"hide"), "the inventory exposes collected loot in its materials category")
+	await key_tap(KEY_ESCAPE)
+	await frames(60)
+	await key_tap(KEY_E)
+	var quote := game.journey.level()
+	var price := game.journey.level_cost()
+	var blocker := game.soul_level_blocker()
+	verify(game.buy_soul_level(quote, price), "existing progression spends earned souls at the active rest point: " + String(blocker))
+	await key_tap(KEY_ESCAPE)
+	verify(game.progression.spend_attribute(&"vitality"), "existing progression allocates a real attribute point")
+	var copper: int = game.trade.player[&"copper"]
+	verify(game.respec_attributes() and game.trade.player[&"copper"] == copper - 2, "respec preserves the established copper cost")
+	var written: Dictionary = game.save_now()
+	verify(written.ok, "world-specific progression and respec can be saved: " + written.get("error", ""))
+	var saved: Dictionary = game._save_store.read()
+	verify(saved.ok and saved.state.world.get("rest_fees", 0) == 2, "the saved world accounts for paid respec fees")
+	if saved.ok:
+		var progressed := game._replace_session(&"resume", saved.state) as World
+		verify(progressed != null and progressed.journey.level() == quote + 1 and progressed.trade.player[&"copper"] == copper - 2, "reload restores the purchased level and paid respec")
+		if progressed != null: game = progressed
+	var reset := game._replace_session(&"resume", checkpoint) as World
+	verify(reset != null, "the prior save without rest fees still loads")
+	if reset != null: game = reset
 
 
 func authoring_round_trip(source: Dictionary) -> void:

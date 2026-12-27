@@ -204,6 +204,7 @@ func capture(game: Node) -> Dictionary:
 		"selected_resource": game.selected_resource, "market_village": game.market_village, "current_region": game.current_region}
 	if _world != null:
 		world_record["id"] = _world.id
+		if game._rest_fees > 0: world_record["rest_fees"] = game._rest_fees
 	return {"format": 1, "rules": Codec.SOUL_RULES if game.hero_kit.enabled else Codec.LEGACY_RULES, "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
 		"player": _fields(game.player, POSE_FIELDS), "trade": _fields(game.trade, ["player", "used_gel", "villages", "sources"]),
 		"residents": local_economy.residents, "economy": local_economy.economy, "caravans": local_economy.caravans,
@@ -219,10 +220,14 @@ func validate(state: Dictionary) -> Dictionary:
 		return _bad("SNAPSHOT_VERSION_OR_ROOT_INVALID")
 	var world_fields := ["genesis", "discovered", "selected_resource", "market_village", "current_region"]
 	if _world != null: world_fields.append("id")
-	if not _shape(state.world, world_fields):
+	var optional_world_fields := ["rest_fees"] if _world != null else []
+	if not _shape(state.world, world_fields, optional_world_fields):
 		return _bad("SNAPSHOT_WORLD_ID_INVALID" if _world != null or (state.world is Dictionary and state.world.has("id")) else "SNAPSHOT_WORLD_INVALID")
 	if _world != null and (state.world.id != _world.id or state.rules != Codec.SOUL_RULES):
 		return _bad("SNAPSHOT_WORLD_ID_INVALID")
+	var fees: Variant = state.world.get("rest_fees", 0)
+	if not _integer(fees):
+		return _bad("SNAPSHOT_WORLD_INVALID")
 	var modern: bool = state.rules == Codec.SOUL_RULES
 	if not _shape(state.clock, ["hours", "economy_elapsed"]) or not _num(state.clock.hours, 7.7, 10000000.0) \
 		or not _num(state.clock.economy_elapsed, 0.0, 0.25):
@@ -505,6 +510,7 @@ func validate(state: Dictionary) -> Dictionary:
 		_add(extra, totals)
 	var actual := _explained(state)
 	_add(actual, extra)
+	if fees > 0: actual[&"copper"] += fees
 	if has_lifecycle:
 		for threat in lifecycle.extra:
 			if threat.loot: actual[Combat.SPECIES[threat.kind].loot] += 1
@@ -729,6 +735,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.discovered.assign(state.world.discovered)
 	game.selected_resource = state.world.selected_resource
 	game.market_village = state.world.market_village
+	game._rest_fees = state.world.get("rest_fees", 0)
 	game.current_region = state.world.current_region
 	game._player_was_working = not game.economy.player_job.is_empty()
 	game._interact_pending = false

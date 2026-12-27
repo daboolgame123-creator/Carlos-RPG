@@ -25,7 +25,7 @@ func _ready() -> void:
 	_model.changed.connect(refresh)
 	_overlay = ColorRect.new()
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	_overlay.color = Color("#07100cb8")
+	_overlay.color = _skin.appearance.overlay(Color("#07100cb8"))
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -120,10 +120,13 @@ func atlas_regions() -> Array:
 		result.append(entry)
 	return result
 
-func atlas_places() -> Array:
+func atlas_places(include_regions := false) -> Array:
 	var result: Array = []
 	for region in definitions:
 		result.append_array(region.places)
+		if include_regions:
+			result.append({"id": region.id, "name": region.title, "position": region.bounds.get_center(),
+				"description": "منطقة مكتشفة"})
 	return result
 
 func _update_gates() -> void:

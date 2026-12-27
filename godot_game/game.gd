@@ -204,6 +204,7 @@ var _minute := ""
 var _economy_elapsed := 0.0
 var _player_was_working := false
 var _world_genesis: Dictionary = {}
+var _rest_fees := 0
 const ArtTerrain = preload("res://world/art_identity/terrain.gd")
 const WorldDefinition = preload("res://world/world_definition.gd")
 @export var world_definition: WorldDefinition
@@ -265,6 +266,12 @@ func _ready() -> void:
 		set_process_input(false)
 		push_error(load_result.error)
 		return
+	if world_definition != null:
+		hud.appearance.theme = world_definition.interface_theme
+		_pad_menu.focus_tint = hud.appearance.color(Hud.GOLD)
+		hud.legacy_world_panels = false
+		session_menu.world_title = world_definition.display_name
+		controller_settings.unavailable_actions.assign([&"talk", &"mount"])
 	_bind_input()
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
@@ -349,9 +356,13 @@ func _ready() -> void:
 	livelihood.work_cancelled.connect(_cancel_work)
 	livelihood.bread_requested.connect(_eat_bread)
 	atlas = preload("res://atlas.tscn").instantiate()
+	atlas.appearance = hud.appearance
+	atlas.legacy_cave_enabled = world_definition == null
+	if world_definition != null: atlas.world_title = world_definition.display_name
 	add_child(atlas)
-	hud.market_action.connect(_market_action)
-	hud.resource_requested.connect(_select_resource)
+	if world_definition == null:
+		hud.market_action.connect(_market_action)
+		hud.resource_requested.connect(_select_resource)
 	hud.atlas_requested.connect(_toggle_atlas)
 	hud.equipment_requested.connect(_toggle_equipment)
 	trade.changed.connect(_update_inventory)
@@ -373,6 +384,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		combat.warm_up()
 	equipment = Equipment.new()
+	equipment.legacy_trade = world_definition == null
 	add_child(equipment)
 	add_child(rest_panel)
 	_essence_marker=Label.new()
@@ -382,7 +394,7 @@ func _ready() -> void:
 	_essence_marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_essence_marker.hide()
 	add_child(_essence_marker)
-	equipment.configure(combat, trade, economy)
+	equipment.configure(combat, trade, economy if world_definition == null else null)
 	equipment.changed.connect(_update_inventory)
 	armory.changed.connect(_armory_changed)
 	armory.transaction.connect(_armory_transaction)
@@ -398,7 +410,7 @@ func _ready() -> void:
 	add_child(_slice_ambiance)
 	_slice_ambiance.set_profile(_slice_quality)
 	add_child(_slice_audio)
-	var atlas_places: Array=stream.atlas_places()
+	var atlas_places: Array=stream.atlas_places(world_definition != null)
 	if world_definition == null and hero_kit.enabled:
 		atlas_places.append(Exploration.QUIET)
 		atlas_places.append(_west_tally)
@@ -931,7 +943,7 @@ func _actual_menu_root() -> Control:
 	return null
 
 func _keyboard_review_panel(panel: Control) -> bool:
-	return panel != null and panel in [rest_panel.overlay, progression_panel._overlay, equipment._overlay]
+	return panel != null and (world_definition != null or panel in [rest_panel.overlay, progression_panel._overlay, equipment._overlay])
 
 func _sync_pad_menu() -> void:
 	if (not _pad.using_pad and not _keyboard_menu_focus) or not _pad_focus or _cave_loading_phase!=0 or developer_busy:
@@ -1101,6 +1113,7 @@ func _keyboard_review_action(event: InputEventKey) -> bool:
 	if not event.pressed or event.is_echo() or not _keyboard_review_panel(_actual_menu_root()): return false
 	var key: Key = event.keycode if event.keycode != KEY_NONE else event.physical_keycode
 	if key not in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER]: return false
+	if get_viewport().gui_get_focus_owner() is LineEdit: return false
 	_leave_controller()
 	_keyboard_menu_focus = true
 	_sync_pad_menu()
@@ -1194,7 +1207,9 @@ func _open_developer_panel() -> void:
 	_dodge_pending=false
 	_special_pending=false
 	_guard_pending=false
-	developer_panel.refresh(developer_options,DEVELOPER_HELP if not cave_playtest else "جلسة اختبار دون حفظ. أعد تشغيل اللعبة للعودة إلى الحفظ المعتاد.")
+	var message := DEVELOPER_HELP if world_definition == null else "تؤثر أدوات الاختبار في الجلسة الحالية."
+	if cave_playtest: message = "جلسة اختبار دون حفظ. أعد تشغيل اللعبة للعودة إلى الحفظ المعتاد."
+	developer_panel.refresh(developer_options, message)
 	developer_panel.open()
 	_refresh_poise_readout()
 
@@ -1911,14 +1926,15 @@ func _update_inventory() -> void:
 	if is_instance_valid(equipment):
 		equipment.refresh()
 	hud.show_weapon(Weapons.DATA[combat.weapon_id].title if combat.weapon_id != &"" else "بلا سلاح")
+	hud.show_status(player.hp, player.max_hp, trade.player[&"copper"], trade.player[&"iron_ore"])
+	hud.show_goods("خام %d   ·   قمح %d   ·   خشب %d" % [
+		trade.player[&"iron_ore"], trade.player[&"grain"], trade.player[&"wood"]])
+	if world_definition != null: return
 	var local: Dictionary = trade.villages[market_village]
 	var merchant: String = residents[MERCHANTS[market_village]].definition.title
 	var buyer: String = residents[BUYERS[market_village]].definition.title
 	hud.configure_market("سوق السنديان" if market_village == &"oak" else "سوق السنابل",
 		RESOURCE_NAMES[selected_resource], merchant, buyer, null, selected_resource)
-	hud.show_status(player.hp, player.max_hp, trade.player[&"copper"], trade.player[&"iron_ore"])
-	hud.show_goods("خام %d   ·   قمح %d   ·   خشب %d" % [
-		trade.player[&"iron_ore"], trade.player[&"grain"], trade.player[&"wood"]])
 	hud.show_market(local.stock[selected_resource], trade.player[&"copper"],
 		trade.player[selected_resource], local.offers.has(selected_resource),
 		local.buyer_copper, local.buy[selected_resource], local.sell[selected_resource])
@@ -2174,6 +2190,7 @@ func _world_explained() -> Dictionary:
 	if lifecycle != null:
 		for item in MonsterLifecycle.GOODS:
 			result[item] += lifecycle.state.discarded[item] - lifecycle.state.created[item]
+	if _rest_fees > 0: result[&"copper"] += _rest_fees
 	return result
 
 func world_audit() -> Dictionary:
@@ -2810,6 +2827,7 @@ func _smith_ready() -> bool:
 	return _smith_service_reason() == &""
 
 func _smith_service_reason() -> StringName:
+	if world_definition != null: return &"invalid"
 	if not _safe_to_gear(): return &"busy"
 	var smith = residents[&"rashid"]
 	if not smith.at_work: return &"merchant_absent"
@@ -2869,7 +2887,11 @@ func respec_reason() -> StringName:
 
 func respec_attributes() -> bool:
 	if respec_reason() != &"": return false
-	_credit_smith(2)
+	if world_definition == null:
+		_credit_smith(2)
+	else:
+		trade.player[&"copper"] -= 2
+		_rest_fees += 2
 	for id in progression.state.attributes: progression.state.attributes[id]=0
 	hero_kit.state.intellect=0
 	player.hp=mini(player.hp,progression.max_health())
@@ -2890,7 +2912,7 @@ func _weapon_trade_allowed(village: StringName) -> bool:
 	return _market_reason(village) == &""
 
 func _market_reason(village: StringName) -> StringName:
-	if village not in MARKET_SPOTS: return &"invalid"
+	if world_definition != null or village not in MARKET_SPOTS: return &"invalid"
 	if not session_started: return &"no_session"
 	if player.hp <= 0: return &"dead"
 	if not _near(MARKET_SPOTS[village]): return &"too_far"
@@ -3205,7 +3227,7 @@ func _inspect_slice_landmark() -> bool:
 func _journal_rows() -> Array:
 	if world_definition != null:
 		var known: Array = []
-		for place in atlas._places:
+		for place in stream.atlas_places(true):
 			if place.id in discovered: known.append({"name": place.name, "description": place.description})
 		return [[], [], [], known]
 	var quests: Array = []

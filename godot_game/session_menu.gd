@@ -8,6 +8,7 @@ const Feedback = preload("res://operation_feedback.gd")
 var _skin: Hud
 var _overlay: ColorRect
 var _title: Label
+var world_title := ""
 var _message: Label
 var _continue: Button
 var _new: Button
@@ -39,7 +40,7 @@ func _ready() -> void:
 	layer = 40
 	_skin = get_parent().hud
 	_overlay = ColorRect.new()
-	_overlay.color = Color("#07100ce8")
+	_overlay.color = _skin.appearance.overlay(Color("#07100ce8"))
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
@@ -105,7 +106,7 @@ func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=f
 	_base_message=message
 	_pad_exit_armed=false
 	_cave_playtest=cave_playtest
-	_overlay.color = Color("#07100c80") if in_session else Color("#07100ce8")
+	_overlay.color = _skin.appearance.overlay(Color("#07100c80") if in_session else Color("#07100ce8"))
 	_confirm_new = false
 	_name.hide()
 	_resume.show()
@@ -119,11 +120,17 @@ func open_menu(in_session: bool, has_save: bool, message := "", cave_playtest:=f
 	Feedback.button(_continue, &"" if has_save else &"no_save")
 	_new.text = "لعبة جديدة"
 	_quit.text = "احفظ واخرج" if in_session else "خروج"
-	_title.text = "كارلوس · استراحة" if in_session else "كارلوس · إقليم الطريق"
+	if world_title.is_empty():
+		_title.text = "كارلوس · استراحة" if in_session else "كارلوس · إقليم الطريق"
+	else:
+		_title.text = world_title
 	_continue.text = "استئناف الشخصية" if _profile_mode else "متابعة المحفوظة"
 	_message.size.y = 26 if _profile_mode else 46
 	_refresh_picker()
-	_message.text = message if not message.is_empty() else ("الحفظ تلقائي دوريًا وعند الخروج الطبيعي." if in_session else "عالم مستقل، وحياة تبدأ بقرارك.")
+	_message.text = message
+	if message.is_empty():
+		if in_session: _message.text = "الحفظ تلقائي دوريًا وعند الخروج الطبيعي."
+		elif world_title.is_empty(): _message.text = "عالم مستقل، وحياة تبدأ بقرارك."
 	if _cave_playtest:
 		_title.text="كارلوس · اختبار الكهف"
 		_quit.text="خروج دون حفظ"

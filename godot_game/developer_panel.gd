@@ -29,7 +29,7 @@ func _ready() -> void:
 	layer=41
 	var skin: Hud=get_parent().hud
 	_overlay=ColorRect.new()
-	_overlay.color=Color("#07100cbb")
+	_overlay.color=skin.appearance.overlay(Color("#07100cbb"))
 	_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
 	_overlay.layout_direction=Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
@@ -48,7 +48,8 @@ func _ready() -> void:
 		_buttons[id]=button
 		i+=1
 	skin._rect(panel,Rect2(10,180,522,1),Hud.EDGE)
-	skin._label(panel,Rect2(12,183,518,20),"تنقّل سريع",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	if legacy_destinations:
+		skin._label(panel,Rect2(12,183,518,20),"تنقّل سريع",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	var destinations:=[ [&"village","القرية"],[&"entrance","داخل الكهف"],[&"goblin","الكوبلن"],[&"archer","الرامي"],[&"guardian","حارس الصخر"] ]
 	for index in (destinations.size() if legacy_destinations else 0):
 		var id: StringName=destinations[index][0]

@@ -1,0 +1,46 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="Normal"]
+bg_color = Color(0.149, 0.196, 0.239, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.43, 0.5, 1)
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+bg_color = Color(0.213, 0.322, 0.412, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.78, 0.94, 1)
+
+[sub_resource type="StyleBoxFlat" id="Disabled"]
+bg_color = Color(0.09, 0.115, 0.145, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.31, 0.36, 1)
+
+[resource]
+Button/colors/font_color = Color(0.9, 0.94, 0.98, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(0.52, 0.59, 0.66, 1)
+Button/styles/normal = SubResource("Normal")
+Button/styles/hover = SubResource("Selected")
+Button/styles/pressed = SubResource("Selected")
+Button/styles/disabled = SubResource("Disabled")
+CarlosInterface/colors/ink = Color(0.09, 0.114, 0.145, 0.97)
+CarlosInterface/colors/panel = Color(0.117, 0.149, 0.184, 1)
+CarlosInterface/colors/inset = Color(0.072, 0.09, 0.115, 1)
+CarlosInterface/colors/edge = Color(0.35, 0.43, 0.5, 1)
+CarlosInterface/colors/accent = Color(0.68, 0.83, 0.97, 1)
+CarlosInterface/colors/text = Color(0.9, 0.94, 0.98, 1)
+CarlosInterface/colors/muted = Color(0.7, 0.76, 0.82, 1)
+CarlosInterface/colors/selection = Color(0.213, 0.322, 0.412, 1)
+CarlosInterface/colors/scrim = Color(0.023, 0.032, 0.046, 1)
+CarlosInterface/colors/map_land = Color(0.203, 0.305, 0.378, 1)
+CarlosInterface/colors/position = Color(0.96, 0.78, 0.47, 1)

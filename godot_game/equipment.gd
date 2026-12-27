@@ -27,6 +27,7 @@ var _listed: Array = []
 var _selected: StringName = &""
 var _owner: StringName = &"player"
 var _village: StringName = &"oak"
+var legacy_trade := true
 var _tabs := {}
 var _category := 0
 var _favorite_first := true
@@ -40,18 +41,18 @@ func _ready() -> void:
 	layer = 20
 	_skin = get_parent().hud
 	_overlay = ColorRect.new()
-	_overlay.color = Color("#07100c99")
+	_overlay.color = _skin.appearance.overlay(Color("#07100c99"))
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _skin._panel(_overlay, Rect2(36, 18, 568, 324), Hud.PANEL, Hud.BRASS)
-	_skin._label(panel, Rect2(180, 5, 374, 24), "العتاد والحقيبة · ملكية وتجارة", 16, Hud.GOLD)
+	_skin._label(panel, Rect2(180, 5, 374, 24), "العتاد والحقيبة · ملكية وتجارة" if legacy_trade else "العتاد والحقيبة", 16, Hud.GOLD)
 	_skin._button(panel, Rect2(10, 7, 84, 22), "إغلاق · Esc", close)
 	_summary = _skin._label(panel, Rect2(12, 31, 544, 18), "", 11, Hud.MUTED)
 	var ids := [&"player", &"oak", &"willow"]
 	var titles := ["حقيبتي", "مخزون السنديان", "مخزون الصفصاف"]
-	for index in ids.size():
+	for index in (ids.size() if legacy_trade else 0):
 		var id: StringName = ids[index]
 		_tabs[id] = _skin._button(panel, Rect2(384 - index * 186, 55, 172, 24), titles[index], func() -> void:
 			_owner = id
@@ -65,14 +66,15 @@ func _ready() -> void:
 	_sort_button = _skin._button(panel, Rect2(428, 82, 128, 20), "الفرز", func():
 		_favorite_first = not _favorite_first
 		refresh())
-	_upgrade_button = _skin._button(panel, Rect2(148, 190, 128, 27), "ترقية · 3 نحاس", _upgrade)
-	_upgrade_button.hide()
+	if legacy_trade:
+		_upgrade_button = _skin._button(panel, Rect2(148, 190, 128, 27), "ترقية · 3 نحاس", _upgrade)
+		_upgrade_button.hide()
 	_favorite_button = _skin._button(panel, Rect2(12, 221, 264, 23), "المفضلة", _mark_selected)
 	_items = ItemList.new()
 	_items.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_items.clip_contents = true
 	_items.focus_mode = Control.FOCUS_NONE
-	_items.add_theme_color_override("font_color", Hud.TEXT)
+	_items.add_theme_color_override("font_color", _skin.appearance.color(Hud.TEXT))
 	_items.add_theme_stylebox_override("panel", _skin._style(Hud.INSET, Hud.EDGE, false))
 	_items.add_theme_stylebox_override("selected", _skin._style(Color("#465235"), Hud.BRASS, false))
 	panel.add_child(_items)
@@ -84,13 +86,15 @@ func _ready() -> void:
 	_details = _skin._label(panel, Rect2(12, 83, 264, 70), "", 11, Hud.TEXT)
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_equip_button = _skin._button(panel, Rect2(12, 156, 264, 27), "جهّز القطعة المحددة", _equip_selected)
-	_buy_button = _skin._button(panel, Rect2(12, 190, 128, 27), "اشترِ", _buy)
-	_sell_button = _skin._button(panel, Rect2(148, 190, 128, 27), "بِع", _sell)
+	if legacy_trade:
+		_buy_button = _skin._button(panel, Rect2(12, 190, 128, 27), "اشترِ", _buy)
+		_sell_button = _skin._button(panel, Rect2(148, 190, 128, 27), "بِع", _sell)
 	var bag := _skin._panel(panel, Rect2(10, 248, 548, 70), Hud.INSET, Hud.EDGE)
 	_skin._label(bag, Rect2(395, 4, 143, 20), "الموارد", 13, Hud.GOLD)
 	_bag = _skin._label(bag, Rect2(8, 24, 530, 28), "", 11, Hud.TEXT)
 	_heal = _skin._button(bag, Rect2(8, 5, 100, 21), "استخدم الهلام", _consume)
-	_bread = _skin._button(bag, Rect2(116, 5, 105, 21), "تناول خبزًا", _consume_bread)
+	if legacy_trade:
+		_bread = _skin._button(bag, Rect2(116, 5, 105, 21), "تناول خبزًا", _consume_bread)
 	_feedback = _skin._label(bag, Rect2(8, 55, 530, 14), "", 10, Hud.MUTED)
 	_overlay.hide()
 
@@ -104,9 +108,11 @@ func toggle() -> void:
 	if is_open():
 		close()
 	else:
-		_feedback.text = "الشراء والبيع قرب بسطة التاجر أثناء حضوره؛ لا تتجدد القطع تلقائيًا."
-		for village in [&"oak", &"willow"]:
-			if _combat.armory.market_available(village): _village = village
+		_feedback.text = ""
+		if legacy_trade:
+			_feedback.text = "الشراء والبيع قرب بسطة التاجر أثناء حضوره؛ لا تتجدد القطع تلقائيًا."
+			for village in [&"oak", &"willow"]:
+				if _combat.armory.market_available(village): _village = village
 		refresh()
 		_overlay.show()
 
@@ -130,7 +136,7 @@ func refresh() -> void:
 	_summary.text = "المجهز: %s · الصحة %d من %d · نحاسك %d" % [Armory.base_profile(equipped).get("title", "بلا سلاح"), _combat.player.hp, _combat.player.max_hp, inventory[&"copper"]]
 	for id in _tabs:
 		Feedback.button(_tabs[id], &"selected" if id == _owner else &"")
-	var show_bag: bool = _owner == &"player" and get_parent()._uses_profiles()
+	var show_bag: bool = _owner == &"player" and (not legacy_trade or get_parent()._uses_profiles())
 	_category_button.visible = show_bag
 	_sort_button.visible = show_bag
 	_favorite_button.visible = show_bag
@@ -147,7 +153,7 @@ func refresh() -> void:
 			for id in HeroKit.GEAR:
 				var hero = get_parent().hero_kit
 				var owned: bool=hero.state.owned.has(id)
-				if not owned and not get_parent()._smith_ready(): continue
+				if not owned and (not legacy_trade or not get_parent()._smith_ready()): continue
 				listed.append(id)
 				rendered[id]={"id":id,"label":HeroKit.GEAR[id].name,"count":1,"favorite":get_parent().adventure_bag.state.favorites.has(id)}
 			listed.sort_custom(func(a: StringName,b: StringName) -> bool:
@@ -164,35 +170,40 @@ func refresh() -> void:
 	if _selected not in _listed:
 		_selected = _listed[0] if not _listed.is_empty() else &""
 	if _selected != &"": _items.select(_listed.find(_selected))
-	var available: bool = armory.market_available(_village)
 	Feedback.button(_equip_button, &"select")
-	Feedback.button(_buy_button, &"stock")
-	Feedback.button(_sell_button, &"not_owned")
-	_sell_button.show()
-	_upgrade_button.hide()
-	_details.text = "لا توجد قطع في هذا المخزون."
+	if legacy_trade:
+		Feedback.button(_buy_button, &"stock")
+		Feedback.button(_sell_button, &"not_owned")
+		_sell_button.show()
+		_upgrade_button.hide()
+	_details.text = "لا توجد عناصر في هذه الفئة."
 	_details.tooltip_text = ""
 	Feedback.button(_favorite_button, &"select" if _selected == &"" else &"")
 	_favorite_button.visible = show_bag and (_selected not in HeroKit.GEAR or get_parent().hero_kit.state.owned.has(_selected))
-	_favorite_button.text = "إزالة الحماية والمفضلة" if get_parent().adventure_bag.state.favorites.has(_selected) else "أضف للمفضلة واحمِ من البيع"
+	var favorite: bool = get_parent().adventure_bag.state.favorites.has(_selected)
+	if legacy_trade:
+		_favorite_button.text = "إزالة الحماية والمفضلة" if favorite else "أضف للمفضلة واحمِ من البيع"
+	else:
+		_favorite_button.text = "أزل من المفضلة" if favorite else "أضف للمفضلة"
 	if HeroKit.GEAR.has(_selected):
 		var gear: Dictionary=HeroKit.GEAR[_selected]
 		var hero=get_parent().hero_kit
 		var owned: bool=hero.state.owned.has(_selected)
 		var on: bool=hero.state.slots.get(gear.slot)==_selected
-		var smith: bool=get_parent()._smith_ready()
 		_details.text="%s · %s · وزن %d%s" % [gear.name,gear.tier,gear.mass," · مطوَّر" if hero.state.gear_ranks.has(_selected) else ""]
 		_equip_button.text="انزع القطعة" if on else "جهّز القطعة المحددة"
 		Feedback.button(_equip_button,&"" if owned and get_parent()._safe_to_gear() else &"not_owned")
-		_buy_button.text="اشترِ بـ %d نحاس" % gear.price
-		Feedback.button(_buy_button,&"" if smith and not owned else &"stock")
-		_sell_button.hide()
-		_upgrade_button.visible=gear.has("resist") and owned
-		Feedback.button(_upgrade_button,&"" if smith and not hero.state.gear_ranks.has(_selected) else &"invalid")
+		if legacy_trade:
+			var smith: bool = get_parent()._smith_ready()
+			_buy_button.text="اشترِ بـ %d نحاس" % gear.price
+			Feedback.button(_buy_button,&"" if smith and not owned else &"stock")
+			_sell_button.hide()
+			_upgrade_button.visible=gear.has("resist") and owned
+			Feedback.button(_upgrade_button,&"" if smith and not hero.state.gear_ranks.has(_selected) else &"invalid")
 	elif _selected != &"" and _selected not in Armory.GENESIS:
 		var row: Dictionary = _bag_rows[_selected]
 		_details.text = "%s ×%s" % [row.label, row.count]
-		if _selected in AdventureBag.FINDS: _details.text += "\nمقتنى مغامرة؛ غير معروض للتجارة."
+		if _selected in AdventureBag.FINDS: _details.text += "\nمقتنى مغامرة."
 	elif _selected != &"":
 		var profile: Dictionary = _combat.item_attack_preview(_selected)
 		var family: StringName = profile.family
@@ -201,9 +212,9 @@ func refresh() -> void:
 		_details.text = "%s%s\nضرر أول ضربة %d · مدى %.1f · %.3fث\nتحمّل %d · مركز %d · حمل %d" % [
 			profile.title, equipped_label, profile.damage, profile.range, profile.cooldown,
 			int(profile.normal_stamina), int(profile.focus_stamina), profile.effective_load]
-		if not show_bag:
+		if legacy_trade and not show_bag:
 			_details.text += "\nنحاس التاجر %d · %s" % [_trade.villages[_village].merchant_copper,
-				"حاضر وقريب" if available else Feedback.message(armory.market_reason(_village))]
+				"حاضر وقريب" if armory.market_available(_village) else Feedback.message(armory.market_reason(_village))]
 		_details.tooltip_text = _details.text
 		var load: int = profile.effective_load
 		if load > 0:
@@ -213,16 +224,17 @@ func refresh() -> void:
 		if family == &"dagger": _details.tooltip_text+="\nثلاث ضربات متتابعة: يمين، يسار، قطع متقاطع (6 تحمّل للأخيرة).\nQ: اندفاع وطعنتان؛ إصابة الظهر في الثانية تزيد الضرر."
 		_equip_button.text="جهّز القطعة المحددة"
 		Feedback.button(_equip_button, &"equipped" if _selected == equipped else armory.equip_reason(_selected))
-		_buy_button.text = "اشترِ بـ %d" % definition.buy
-		_sell_button.text = "بِع بـ %d" % definition.sell
-		Feedback.button(_buy_button, armory.buy_reason(_selected, _village))
-		Feedback.button(_sell_button, armory.sell_reason(_selected, _village))
-		if _owner == &"player" and get_parent()._smith_ready():
-			_upgrade_button.show()
-			_sell_button.hide()
-			Feedback.button(_upgrade_button,&"" if not get_parent().hero_kit.state.weapon_ranks.has(_selected) else &"limit")
+		if legacy_trade:
+			_buy_button.text = "اشترِ بـ %d" % definition.buy
+			_sell_button.text = "بِع بـ %d" % definition.sell
+			Feedback.button(_buy_button, armory.buy_reason(_selected, _village))
+			Feedback.button(_sell_button, armory.sell_reason(_selected, _village))
+			if _owner == &"player" and get_parent()._smith_ready():
+				_upgrade_button.show()
+				_sell_button.hide()
+				Feedback.button(_upgrade_button,&"" if not get_parent().hero_kit.state.weapon_ranks.has(_selected) else &"limit")
 	Feedback.button(_heal, _trade.gel_reason(_combat.player))
-	Feedback.button(_bread, _economy.bread_reason() if _economy != null else &"invalid")
+	if legacy_trade: Feedback.button(_bread, _economy.bread_reason() if _economy != null else &"invalid")
 
 func _mark_selected() -> void:
 	if _owner != &"player" or _selected not in _listed: return

@@ -18,7 +18,7 @@ func _ready() -> void:
 	layer=35
 	var skin: Hud=get_parent().hud
 	overlay=ColorRect.new()
-	overlay.color=Color("#07100ccf")
+	overlay.color=skin.appearance.overlay(Color("#07100ccf"))
 	overlay.mouse_filter=Control.MOUSE_FILTER_STOP
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
