@@ -17,10 +17,18 @@ var test_fail_at := &""
 func _init(validator: Callable = Callable(), directory := "user://saves") -> void:
 	_validate = validator
 	var simplified := directory.replace("\\", "/").simplify_path().trim_suffix("/")
-	if directory != simplified or not (simplified in ["user://saves", SURFACE_BLOCKOUT_DIRECTORY] or simplified.begins_with("user://saves/tests/") or _is_profile_path(simplified)):
+	if directory != simplified or not (simplified in ["user://saves", SURFACE_BLOCKOUT_DIRECTORY] or simplified.begins_with("user://saves/tests/") or _is_profile_path(simplified) or _is_world_path(simplified)):
 		_path_error = "SAVE_DIRECTORY_REFUSED"
 		return
 	_directory = ProjectSettings.globalize_path(simplified)
+
+static func world_directory(world_id: StringName) -> String:
+	var name := String(world_id)
+	if not name.is_valid_identifier() or name != name.to_lower(): return ""
+	return "user://saves/worlds".path_join(name)
+
+static func _is_world_path(path: String) -> bool:
+	return path.begins_with("user://saves/worlds/") and path == world_directory(StringName(path.get_file()))
 
 static func _is_profile_path(path: String) -> bool:
 	if not path.begins_with("user://saves/characters/"): return false

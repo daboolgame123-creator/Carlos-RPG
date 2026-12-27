@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game.tscn" id="1"]
+[ext_resource type="Resource" path="res://world/art_identity/world.tres" id="2"]
+
+[node name="TerraceVillage" instance=ExtResource("1")]
+world_definition = ExtResource("2")

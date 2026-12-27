@@ -31,6 +31,7 @@ func configure(game: Node) -> void:
 	_hall.add_child(title)
 
 func sync(delta: float) -> void:
+	if _game == null: return
 	_hall.visible = _game.stream.loaded.has(&"oak")
 	var all: Dictionary = _game.guild.members.duplicate()
 	all[&"clerk"] = _game.guild.clerk

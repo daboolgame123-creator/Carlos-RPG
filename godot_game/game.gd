@@ -97,8 +97,8 @@ const GATHER_SPOTS := [
 var clock := WorldClock.new()
 var trade := Trade.new()
 var hud := Hud.new()
-var stream := Stream.new()
-var combat := Combat.new()
+var stream: Stream
+var combat: Combat
 var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
@@ -198,6 +198,15 @@ var _minute := ""
 var _economy_elapsed := 0.0
 var _player_was_working := false
 var _world_genesis: Dictionary = {}
+const ArtTerrain = preload("res://world/art_identity/terrain.gd")
+const WorldDefinition = preload("res://world/world_definition.gd")
+@export var world_definition: WorldDefinition
+var art_terrain: ArtTerrain
+var _art_profile := -1
+var _art_ground: Node2D
+var _art_figure_script: Script
+var _read_world_on_start := false
+
 var boot_mode: StringName = &"menu"
 var momentum_default:=true
 var incoming_snapshot: Dictionary = {}
@@ -223,7 +232,7 @@ var guild_adapter := GuildAdapter.new()
 var guild_panel := GuildPanel.new()
 var guild_views := GuildViews.new()
 var _guild_revision := 0
-var _snapshot := Snapshot.new()
+var _snapshot: Snapshot
 var _save_store: RefCounted
 var _save_thread: Thread
 var _last_save_result: Dictionary = {}
@@ -234,6 +243,18 @@ var autosaves_completed := 0
 const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
+	if world_definition != null and (not world_definition.valid() or SaveStore.world_directory(world_definition.id).is_empty()):
+		load_result = {"ok": false, "error": "WORLD_DEFINITION_INVALID"}
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		push_error(load_result.error)
+		return
+	stream = Stream.new(world_definition)
+	combat = Combat.new(world_definition != null)
+	_snapshot = Snapshot.new(world_definition)
+	if world_definition != null:
+		_configure_world()
 	_bind_input()
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
@@ -260,12 +281,14 @@ func _ready() -> void:
 	add_child(_actors)
 	player = preload("res://actor.tscn").instantiate()
 	player.role = Actor.ROLE_PLAYER
-	player.position = SPAWN
+	player.position = SPAWN if world_definition == null else world_definition.entry_position
 	player.tint = Color("#516d8b")
 	player.light = Color("#9fc0c1")
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	if art_terrain != null:
+		player.ground_motion = art_terrain.drive
 	_slice_quality = SliceQuality.read(slice_quality_path)
 	player.add_child(_momentum_view)
 	add_child(_aim)
@@ -366,11 +389,11 @@ func _ready() -> void:
 	_slice_ambiance.set_profile(_slice_quality)
 	add_child(_slice_audio)
 	var atlas_places: Array=stream.atlas_places()
-	if hero_kit.enabled:
+	if world_definition == null and hero_kit.enabled:
 		atlas_places.append(Exploration.QUIET)
 		atlas_places.append(_west_tally)
 		atlas_places.append_array(P8SliceLandmark.BY_REGION.values())
-	atlas.configure(stream.atlas_regions(), atlas_places)
+	atlas.configure(stream.atlas_regions(), atlas_places, world_definition == null)
 
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions:
@@ -383,13 +406,13 @@ func _ready() -> void:
 	if "--benchmark" in arguments and "--benchmark-saves" in arguments:
 		test_persistence_override = true
 		save_directory = "user://saves/tests/benchmark-%d" % OS.get_process_id()
-	cave_playtest=cave_playtest or "--cave-test-respawn" in arguments
+	cave_playtest=world_definition == null and (cave_playtest or "--cave-test-respawn" in arguments)
 	if cave_playtest:
 		persistence_enabled=false
 		test_persistence_override=false
 	_snapshot.cave_playtest=cave_playtest
 	_initialize_persistence_modules()
-	mount.configure(self)
+	mount.configure(self, world_definition == null)
 	mount.rejected.connect(_operation_rejected)
 	add_child(mount_panel)
 	mount.changed.connect(func() -> void:
@@ -397,15 +420,26 @@ func _ready() -> void:
 		_update_inventory())
 	hud.mount_requested.connect(_toggle_mount_panel)
 	add_child(guild_views)
-	guild_views.configure(self)
-	guild_views.sync(0.0)
+	if world_definition == null:
+		guild_views.configure(self)
+		guild_views.sync(0.0)
 	_snapshot.configure_modules(persistence_modules)
 	_save_store = SaveStore.new(_snapshot.validate, save_directory)
+	var art_load_error := ""
+	if _read_world_on_start and _save_store.has_save():
+		var existing: Dictionary = _save_store.read()
+		if existing.ok:
+			boot_mode = &"resume"
+			incoming_snapshot = existing.state
+		else:
+			boot_mode = &"menu"
+			art_load_error = _save_error_text(existing.error)
 	add_child(session_menu)
 	session_menu.action_requested.connect(_session_action)
 	add_child(controller_settings)
 	controller_settings.apply_requested.connect(_apply_controller_bindings)
 	controller_settings.closed.connect(_controller_settings_closed)
+	developer_panel.legacy_destinations = world_definition == null
 	add_child(developer_panel)
 	developer_panel.option_requested.connect(_developer_option)
 	developer_panel.action_requested.connect(_developer_action)
@@ -431,7 +465,7 @@ func _ready() -> void:
 			_start_session()
 		else:
 			_open_session_menu(_save_error_text(load_result.error))
-	elif boot_mode == &"fresh" or (automated and not force_boot_menu):
+	elif boot_mode == &"fresh" or (automated and not force_boot_menu and art_load_error.is_empty()):
 		_start_session()
 		if starter_kit == 1 and armory.state.owners.get(&"oak_bow") == &"oak":
 			armory.state.owners[&"oak_bow"] = &"player"
@@ -441,7 +475,7 @@ func _ready() -> void:
 			var ids: Array[StringName] = [&"ember"]
 			combat.setup_arcana(1, ids, false)
 	else:
-		_open_session_menu()
+		_open_session_menu(art_load_error)
 	_update_inventory()
 	# Loading is not a new observation: keep legacy discovery/progress byte-for-
 	# byte until the first actual running frame can reveal the new facilities.
@@ -459,6 +493,8 @@ func _aim_allowed() -> bool:
 
 func _aim_heading(fallback: Vector2) -> Vector2:
 	if not _aim_allowed(): return fallback
+	if _on_art_ground() and _aim.active and not _aim.directional:
+		return _art_pointer_heading(_aim.screen_position, fallback)
 	return _aim.heading(get_canvas_transform(),player.global_position+Combat.AIM_OFFSET,player.facing if _aim.active else fallback)
 
 func _assist_pad_attack(heading: Vector2) -> Vector2:
@@ -478,7 +514,7 @@ func _sync_aim_marker() -> void:
 	var locked: Vector2=dodge.locked_heading() if dodge.active() else combat.committed_heading()
 	var origin:=player.global_position+Combat.AIM_OFFSET
 	if not locked.is_zero_approx():
-		_aim.sync_marker(origin,locked,true)
+		_sync_projected_aim_marker(origin,locked,true)
 		return
 	var desired:=_aim_heading(player.facing)
 	var candidate:=false
@@ -489,7 +525,7 @@ func _sync_aim_marker() -> void:
 		var solution: Dictionary=combat.assist_solution(desired)
 		desired=solution.heading
 		candidate=solution.target_id!=&""
-	_aim.sync_marker(origin,desired,false,candidate)
+	_sync_projected_aim_marker(origin,desired,false,candidate)
 
 func _sync_momentum_meter() -> void:
 	var gauge:=combat.momentum.enabled and not combat.special_title().is_empty()
@@ -697,6 +733,9 @@ func _physics_process(delta: float) -> void:
 
 func _world_step(delta: float, combat_delta: float) -> void:
 	clock.advance_step(delta)
+	if world_definition != null:
+		lifecycle.advance(clock.hours, player.position)
+		return
 	for resident in residents.values(): resident.advance(clock.hour, delta)
 	if is_instance_valid(_west_life):
 		_west_life.advance(clock.hour, clock.day, delta)
@@ -786,8 +825,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Use the click event position, not a later cursor sample. This
 			# also makes real mouse-event regression fixtures deterministic.
 			var click_world: Vector2=get_canvas_transform().affine_inverse()*event.position
-			_attack_direction = (click_world - player.position - Combat.AIM_OFFSET).normalized()
+			_attack_direction = _art_pointer_heading(event.position, player.facing) if _on_art_ground() else (click_world - player.position - Combat.AIM_OFFSET).normalized()
 			_attack_pending = true
+		return
+	if world_definition != null and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
+		_restore_world_session.call_deferred()
 		return
 	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F1:
 		if not _modal_open(): hud.toggle_help()
@@ -1208,6 +1250,7 @@ func _developer_action(id: StringName) -> void:
 			if cave_playtest: note+=" · جلسة دون حفظ."
 			developer_panel.refresh(developer_options,note)
 		&"grant_horse":
+			if world_definition != null: return
 			var granted: bool=mount.grant_test_horse()
 			var note: String="أصبح حصان عين السنديان ملكك دون شراء. موقعه لم يتغير." if granted else "الحصان ملكك بالفعل."
 			if cave_playtest: note+=" · جلسة دون حفظ."
@@ -1241,6 +1284,9 @@ func _developer_revive() -> void:
 	developer_panel.refresh(developer_options,note)
 
 func _developer_travel(id: StringName) -> void:
+	if world_definition != null:
+		developer_panel.refresh(developer_options, "لا توجد وجهة تطوير مسجلة لهذا العالم.")
+		return
 	# Do not teleport a horse, interrupt a job, or relocate an escort
 	# contract. The owner can finish/dismount first.
 	if mount.state.mounted or not economy.player_job.is_empty():
@@ -1414,13 +1460,18 @@ func _add_action(action: StringName, keys: Array) -> void:
 func _region_activated(id: StringName) -> void:
 	var terrain: Node2D = stream.loaded[id]
 	if id==CaveInterior.REGION_ID: terrain.set_cave_quality(_slice_quality)
-	var definition: Resource = stream.region_at(terrain.position)
+	var definition: Resource = world_definition.region(id) if world_definition != null else stream.region_at(terrain.position)
 	var authored_bounds := Rect2()
 	if definition.id == id and definition.authored_scene != null:
 		var patch := definition.authored_scene.instantiate() as AuthoredPatch
 		if patch.is_valid():
 			authored_bounds = patch.editable_bounds
 			patch.position = _actors.to_local(terrain.global_position)
+			if id == ArtTerrain.ID:
+				_art_ground = terrain
+				_art_profile = -1
+				for prop in patch.get_node("Props").get_children():
+					prop.terrain = art_terrain
 			_actors.add_child(patch)
 			patch.set_quality(_slice_quality)
 			_authored_patches[id] = patch
@@ -1432,7 +1483,7 @@ func _region_activated(id: StringName) -> void:
 		else:
 			patch.free()
 			push_error("Invalid authored patch: " + str(id))
-	if hero_kit.enabled and P8SliceLandmark.BY_REGION.has(id) and not _slice_props.has(id):
+	if world_definition == null and hero_kit.enabled and P8SliceLandmark.BY_REGION.has(id) and not _slice_props.has(id):
 		var prop := P8SliceLandmark.new()
 		prop.position = P8SliceLandmark.BY_REGION[id].position
 		prop.is_shore = id == &"hollow"
@@ -1452,7 +1503,7 @@ func _region_activated(id: StringName) -> void:
 		stream.loaded[id].add_child(_hollow_water)
 		_hollow_water.configure(&"hollow")
 		_hollow_water.set_quality(_slice_quality)
-	if hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
+	if world_definition == null and hero_kit.enabled and Journey.POINTS.has(id) and not _rest_fires.has(id):
 		var fire := RestCampfire.new()
 		fire.position = Journey.POINTS[id].position
 		_actors.add_child(fire)
@@ -1759,6 +1810,7 @@ func _interact(animated_crossing:=false) -> void:
 			_discard_pad_intent()
 			rest_panel.open()
 			return
+	if world_definition != null: return
 	if CaveInterior.contains(player.position):
 		if _near(CaveInterior.EXIT_POINT):
 			if animated_crossing: _begin_cave_loading(false)
@@ -1861,6 +1913,7 @@ func _update_context(discover := true) -> void:
 	if hero_kit.enabled and discover and stream.contains_loaded_point(player.position) and exploration.observe(player.position):
 		atlas._map.show_cells(exploration.cells)
 	var region: Resource = stream.region_at(player.position)
+	if region == null: return
 	var minute := clock.display_time()
 	if region.id != current_region:
 		current_region = region.id
@@ -1881,6 +1934,12 @@ func _update_context(discover := true) -> void:
 		if discover and place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
 			discovered.append(place.id)
 			hud.notify_discovery("اكتشاف · " + place.name)
+	var hint := ""
+	if world_definition == null:
+		hint = _legacy_interaction_hint(region)
+	_update_action_hints(hint)
+
+func _legacy_interaction_hint(region: Resource) -> String:
 	var hint := ""
 	for village in MARKET_SPOTS:
 		if _near(MARKET_SPOTS[village]):
@@ -1918,6 +1977,9 @@ func _update_context(discover := true) -> void:
 	elif not _modal_open() and hint.is_empty():
 		var contact := _near_cave_contact()
 		if contact != &"": hint = "T · الحديث مع %s" % residents[contact].definition.title
+	return hint
+
+func _update_action_hints(hint: String) -> void:
 	hud.set_slice_combat_focus(_player_in_combat())
 	hud.show_resources(combat.resources.state.stamina,combat.resources.state.mana,combat.resources.capacity)
 	hud.show_dodge(dodge.active() and not dodge.sidestepping(),combat.resources.can_spend_stamina(Weapons.action_cost(Resources.DODGE_COST,armory.equipped_load())))
@@ -1936,7 +1998,7 @@ func _update_context(discover := true) -> void:
 		_sync_essence_marker()
 		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
 		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
-		elif _quiet_reachable(): hint="E · تفحّص فسحة الضباب"
+		elif world_definition == null and _quiet_reachable(): hint="E · تفحّص فسحة الضباب"
 		elif hint.is_empty():
 			var landmark := _reachable_slice_landmark()
 			if not landmark.is_empty(): hint = "E · تفحّص " + landmark.name
@@ -1955,12 +2017,23 @@ func _update_context(discover := true) -> void:
 
 func _return_to_village() -> void:
 	if player.hp == 0: player.show_defeat_pose()
-	var destination:=SPAWN
-	var region: StringName=&"oak"
+	var destination := SPAWN
+	var region: StringName = &"oak"
+	if world_definition != null:
+		var rest: Dictionary = rest_points()[journey.state.last]
+		region = rest.region
+		destination = _world_arrival(region, rest.position)
+		if not destination.is_finite():
+			region = world_definition.entry_region
+			destination = _world_arrival(region, world_definition.entry_position)
+		if not destination.is_finite() or not stream.ensure_region(region):
+			hud.notify("تعذّر العثور على نقطة عودة آمنة في هذا العالم.")
+			return
+	elif hero_kit.enabled:
+		region = journey.state.last
+		destination = Journey.POINTS[region].position
 	if hero_kit.enabled:
-		region=journey.state.last
-		destination=Journey.POINTS[region].position
-		journey.drop_at(_death_drop_point(player.position,destination))
+		journey.drop_at(_death_drop_point(player.position, destination))
 		_rest_wait_until=0.0
 		rest_panel.close()
 	combat.momentum.points=0
@@ -1993,7 +2066,7 @@ func _return_to_village() -> void:
 	equipment.close()
 	hud.close_market()
 	atlas.close()
-	if not stream.ensure_region(region):
+	if world_definition == null and not stream.ensure_region(region):
 		stream.ensure_region(&"oak")
 		destination=SPAWN
 	player.position = destination
@@ -2003,7 +2076,10 @@ func _return_to_village() -> void:
 	_update_environment()
 	_activate_player_camera()
 	_sync_momentum_meter()
-	hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.", true)
+	if world_definition != null:
+		hud.notify("عدت إلى نقطة الراحة في هذا العالم.", true)
+	else:
+		hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.", true)
 	_sync_essence_marker()
 	if progression.uses_souls(): hud.show_soul_balance(journey.state.essence)
 	_save_milestone()
@@ -2098,11 +2174,13 @@ func _modal_open() -> bool:
 
 func _player_in_combat() -> bool:
 	if combat.player_threatened(): return true
+	if world_definition != null: return false
 	for enemy in guild.enemy_ai.values():
 		if enemy.target == &"player": return true
 	return false
 
 func _toggle_mount_panel() -> void:
+	if world_definition != null: return
 	if mount_panel.is_open():
 		mount_panel.close()
 		return
@@ -2119,6 +2197,7 @@ func _toggle_mount_panel() -> void:
 	mount_panel.open()
 
 func _sync_caravan_views(_delta: float) -> void:
+	if world_definition != null: return
 	for id in economy.caravans:
 		var model = economy.caravans[id]
 		var region: Resource = stream.region_at(model.position)
@@ -2162,6 +2241,7 @@ func _sync_caravan_views(_delta: float) -> void:
 			actor.queue_redraw()
 
 func _toggle_news() -> void:
+	if world_definition != null: return
 	mount_panel.close()
 	progression_panel.close()
 	guild_panel.close()
@@ -2196,6 +2276,7 @@ func _trade_fact(village: StringName, kind: StringName, resource: StringName, qu
 		"details": {"resource": resource, "quantity": quantity, "copper": copper}})
 
 func _begin_cave_loading(enter: bool) -> bool:
+	if world_definition != null: return false
 	if _cave_loading_phase!=0 or not session_started or player.hp<=0 or _modal_open(): return false
 	var inside:=CaveInterior.contains(player.position)
 	if (enter and (inside or not _near(CaveInterior.OUTSIDE_PORTAL))) or (not enter and (not inside or not _near(CaveInterior.EXIT_POINT))): return false
@@ -2289,6 +2370,7 @@ func _poll_cave_loading() -> void:
 	RenderingServer.frame_post_draw.connect(_cave_loading_frame,CONNECT_ONE_SHOT)
 
 func _cross_cave(enter: bool, prepared:=false) -> bool:
+	if world_definition != null: return false
 	if not session_started or player.hp <= 0: return false
 	var inside := CaveInterior.contains(player.position)
 	if enter:
@@ -2334,20 +2416,31 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 	return true
 
 func _update_environment() -> void:
-	var inside := CaveInterior.contains(player.position)
+	var inside := world_definition == null and CaveInterior.contains(player.position)
 	_light.color = CaveInterior.AMBIENT if inside else clock.daylight()
 	if not inside and hero_kit.enabled and Exploration.weather(clock.hours)==&"mist": _light.color=_light.color.lerp(Color("#b8c7c3"),0.15)
+	if _on_art_ground():
+		_light.color = Color.WHITE
+		_update_art_identity_view()
 	_cave_veil.visible = inside
 	_cave_veil.modulate.a = 0.6 if inside else 0.0
 	_cave_player_light.enabled = inside
 
 func _start_session() -> void:
+	if world_definition != null and boot_mode == &"fresh" and (not authoring_start.is_finite() or not stream.ensure_region(world_definition.entry_region)):
+		load_result = {"ok": false, "error": "WORLD_ENTRY_UNAVAILABLE"}
+		_open_session_menu("تعذّر بدء هذا العالم عند نقطة دخول آمنة.")
+		return
+	if world_definition != null and boot_mode == &"fresh":
+		player.position = authoring_start
+		player.reset_physics_interpolation()
 	session_started = true
 	session_menu.close()
 	clock.set_process(true)
-	if boot_mode == &"fresh" and authoring_start.is_finite():
+	if world_definition == null and boot_mode == &"fresh" and authoring_start.is_finite():
 		var region: Resource = stream.region_at(authoring_start)
-		if Mount.HorseRoutes.segment_clear(authoring_start, authoring_start, 7.0) and stream.ensure_region(region.id):
+		var open := Mount.HorseRoutes.segment_clear(authoring_start, authoring_start, 7.0)
+		if open and stream.ensure_region(region.id):
 			player.position = authoring_start
 			player.reset_physics_interpolation()
 			var message := "اختبار الرقعة · الحفظ معزول"
@@ -2364,6 +2457,16 @@ func _start_session() -> void:
 # outside-world pixels can be visible at the perimeter, never traversable.
 func _sync_camera_frame() -> void:
 	if not _camera_bounds.has_area() or not is_instance_valid(player): return
+	if _on_art_ground():
+		_camera.offset = ArtTerrain.PLATE_CENTER - player.global_position
+		var view := get_viewport_rect().size
+		var fit := maxf(view.x / ArtTerrain.PLATE_SIZE.x, view.y / ArtTerrain.PLATE_SIZE.y)
+		_camera.zoom = Vector2.ONE * fit
+		_camera.limit_left = -10000000
+		_camera.limit_right = 10000000
+		_camera.limit_top = -10000000
+		_camera.limit_bottom = 10000000
+		return
 	var foot:=player.global_position
 	var left:=floori(minf(_camera_bounds.position.x,foot.x-CAMERA_SIDE_CLEARANCE))
 	var top:=floori(minf(_camera_bounds.position.y,foot.y-CAMERA_HEAD_CLEARANCE))
@@ -2379,7 +2482,7 @@ func _sync_camera_frame() -> void:
 func _activate_player_camera() -> void:
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions: bounds = bounds.merge(region.bounds)
-	if CaveInterior.contains(player.position): bounds = CaveInterior.BOUNDS
+	if world_definition == null and CaveInterior.contains(player.position): bounds = CaveInterior.BOUNDS
 	_camera_bounds=bounds
 	_sync_camera_frame()
 	# A replacement session can enter the tree while the old camera is current.
@@ -2533,6 +2636,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 			return null
 	var replacement: Node = load("res://game.tscn").instantiate()
 	replacement.boot_mode = mode
+	replacement.world_definition = world_definition
 	replacement.initial_character_name = character_name
 	replacement.incoming_snapshot = state.duplicate(true)
 	replacement.persistence_enabled = persistence_enabled
@@ -2793,6 +2897,7 @@ func _armory_transaction(village: StringName, kind: StringName, item: StringName
 	economy._record(village, kind, {"item": item, "definition": Armory.GENESIS[item].definition, "copper": copper})
 
 func _toggle_guild() -> void:
+	if world_definition != null: return
 	mount_panel.close()
 	progression_panel.close()
 	if guild_panel.is_open():
@@ -2892,15 +2997,24 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	_finish_save()
 
+func rest_points() -> Dictionary:
+	return Journey.POINTS if world_definition == null else world_definition.rest_points
+
 func _near_rest() -> StringName:
 	if not hero_kit.enabled: return &""
-	for id in Journey.POINTS:
-		var point: Vector2=Journey.POINTS[id].position
+	var points := rest_points()
+	for id in points:
+		var point: Vector2=points[id].position
 		if player.position.distance_to(point)<=30.0 and not combat._blocked(player.position,point): return id
 	return &""
 
 func _other_rest() -> StringName:
-	return &"oak" if _near_rest()==&"willow" else &"willow"
+	var here := _near_rest()
+	if world_definition == null:
+		return &"oak" if here==&"willow" else &"willow"
+	for id in rest_points():
+		if id != here and journey.state.visited.has(id): return id
+	return &""
 
 func _rest_here() -> bool:
 	var id:=_near_rest()
@@ -2934,14 +3048,18 @@ func _step_rest_wait() -> void:
 	guild_views.sync(0.0)
 
 func _travel_to_rest(id: StringName) -> bool:
-	if not Journey.POINTS.has(id) or not journey.state.visited.has(id) or id==_near_rest() or _near_rest()==&"" \
+	var points := rest_points()
+	if not points.has(id) or not journey.state.visited.has(id) or id==_near_rest() or _near_rest()==&"" \
 		or _rest_wait_until>0.0 or not _safe_to_gear() or not economy.player_job.is_empty(): return false
 	for contract in guild.contracts.values():
 		if contract.escort==&"player" and contract.status in [&"active",&"accepted"]: return false
-	if not stream.ensure_region(id): return false
+	var point: Vector2 = points[id].position
+	var region := id if world_definition == null else StringName(points[id].region)
+	if world_definition != null: point = _world_arrival(region, point)
+	if not point.is_finite() or not stream.ensure_region(region): return false
 	combat.clear_boundary_attacks()
 	_discard_pad_intent()
-	player.position=Journey.POINTS[id].position
+	player.position=point
 	player.velocity=Vector2.ZERO
 	player.reset_physics_interpolation()
 	rest_panel.close()
@@ -2952,6 +3070,7 @@ func _travel_to_rest(id: StringName) -> bool:
 
 func _death_drop_point(origin: Vector2, fallback: Vector2) -> Vector2:
 	var definition: Resource=stream.region_at(origin)
+	if definition == null: return fallback
 	var circle:=CircleShape2D.new()
 	circle.radius=7.0
 	var query:=PhysicsShapeQueryParameters2D.new()
@@ -2961,7 +3080,7 @@ func _death_drop_point(origin: Vector2, fallback: Vector2) -> Vector2:
 	for offset in [Vector2.ZERO,Vector2(14,0),Vector2(-14,0),Vector2(0,14),Vector2(0,-14),Vector2(20,20),Vector2(-20,20),Vector2(20,-20),Vector2(-20,-20)]:
 		var point: Vector2=origin+offset
 		if not definition.bounds.grow(-8).has_point(point): continue
-		if CaveInterior.contains(origin) and not CaveInterior.contains_floor(point): continue
+		if world_definition == null and CaveInterior.contains(origin) and not CaveInterior.contains_floor(point): continue
 		if not offset.is_zero_approx() and combat._blocked(origin,point): continue
 		query.transform=Transform2D(0,point)
 		if space.intersect_shape(query,1).is_empty(): return point
@@ -2985,7 +3104,9 @@ func _sync_essence_marker() -> void:
 	if not is_instance_valid(_essence_marker): return
 	var point: Vector2=journey.state.drop.get("point",Vector2.INF)
 	_essence_marker.visible=point.is_finite() and Combat.same_space(player.position,point)
-	if _essence_marker.visible: _essence_marker.position=point+Vector2(-5,-13)
+	if _essence_marker.visible:
+		var drawing_point := art_terrain.project(point) if _on_art_ground() and ArtTerrain.BOUNDS.has_point(point) else point
+		_essence_marker.position = drawing_point + Vector2(-5, -13)
 
 func soul_level_blocker() -> StringName:
 	if not progression.uses_souls() or not rest_panel.is_open() or _near_rest() == &"" \
@@ -3064,6 +3185,11 @@ func _inspect_slice_landmark() -> bool:
 	return true
 
 func _journal_rows() -> Array:
+	if world_definition != null:
+		var known: Array = []
+		for place in atlas._places:
+			if place.id in discovered: known.append({"name": place.name, "description": place.description})
+		return [[], [], [], known]
 	var quests: Array = []
 	for contract in guild.contracts.values():
 		if contract.escort != &"player": continue
@@ -3082,3 +3208,122 @@ func _journal_rows() -> Array:
 	if CaveInterior.SECRET_ID in discovered:
 		discoveries.append({"name":"مخبأ الصخر","description":"وجدت مدخلًا مخفيًا خلف الحجر المتشقق."})
 	return [quests,rumors,information,discoveries]
+
+
+func _configure_world() -> void:
+	art_terrain = world_definition.terrain_script.new()
+	var region := world_definition.region(world_definition.entry_region)
+	var patch := region.authored_scene.instantiate() as AuthoredPatch
+	art_terrain.authored_shapes = patch.solid_shapes(region.bounds.position)
+	patch.free()
+	authoring_start = _world_arrival(world_definition.entry_region, world_definition.entry_position)
+	current_region = world_definition.entry_region
+	journey.state.last = world_definition.starting_rest
+	character_id = String(world_definition.id)
+	if not test_persistence_override or not save_directory.begins_with("user://saves/tests/"):
+		save_directory = SaveStore.world_directory(world_definition.id)
+	if controller_settings_path.is_empty():
+		controller_settings_path = save_directory + "/controller.cfg"
+	if slice_quality_path == SliceQuality.FILE:
+		slice_quality_path = save_directory + "/quality.cfg"
+	if boot_mode == &"menu":
+		_read_world_on_start = true
+		boot_mode = &"fresh"
+	combat.art_terrain = art_terrain
+	_art_figure_script = load(ArtTerrain.ROOT + "figure.gd")
+
+
+func _restore_world_session() -> bool:
+	_finish_save()
+	var saved: Dictionary = _save_store.read()
+	if not saved.ok:
+		hud.notify("تعذّر استعادة حفظ قرية المصطبة")
+		return false
+	return _replace_session(&"resume", saved.state) != null
+
+
+func _world_arrival(region_id: StringName, point: Vector2) -> Vector2:
+	var region := world_definition.region(region_id)
+	if region == null or not region.bounds.has_point(point): return Vector2.INF
+	return Mount.HorseRoutes.recovery_position(point, 7.0, region.bounds,
+		func(_point: Vector2) -> bool: return true, art_terrain.placement_blocked)
+
+
+func _on_art_ground() -> bool:
+	return art_terrain != null and is_instance_valid(player) and ArtTerrain.BOUNDS.has_point(player.global_position)
+
+
+func _art_pointer_heading(screen_point: Vector2, fallback: Vector2) -> Vector2:
+	var visual := get_canvas_transform().affine_inverse() * screen_point
+	var offset := art_terrain.unproject(visual, 0.62) - player.global_position
+	return fallback if offset.length_squared() < PlayerAim.DEADZONE * PlayerAim.DEADZONE else offset.normalized()
+
+
+func _sync_projected_aim_marker(origin: Vector2, heading: Vector2, locked: bool, candidate := false) -> void:
+	if _on_art_ground():
+		var foot := player.global_position
+		origin = art_terrain.project(foot, 0.62)
+		heading = origin.direction_to(art_terrain.project(foot + heading * PlayerAim.MARKER_DISTANCE, 0.62))
+	_aim.sync_marker(origin, heading, locked, candidate)
+
+
+func _art_figure(actor: Actor, wolf_index := -1) -> Node2D:
+	var figure := actor.get_node_or_null("AuthoredFigure") as Node2D
+	if figure == null:
+		figure = _art_figure_script.new()
+		figure.name = "AuthoredFigure"
+		figure.terrain = art_terrain
+		figure.actor = actor
+		figure.wolf_index = wolf_index
+		actor.authored_figure = true
+		actor.queue_redraw()
+		actor.add_child(figure)
+	return figure
+
+
+func _update_art_identity_view() -> void:
+	var profile := art_terrain.profile(clock.hours)
+	var patch: Node2D = _authored_patches.get(ArtTerrain.ID)
+	var props := [] if patch == null else patch.get_node("Props").get_children()
+	if profile != _art_profile:
+		if is_instance_valid(_art_ground):
+			_art_ground.set_profile(profile)
+		for prop in props:
+			if prop.has_method("set_profile"):
+				prop.set_profile(profile)
+		_art_profile = profile
+	_sync_camera_frame()
+	if is_instance_valid(combat._effect):
+		combat._effect.position = art_terrain.project(player.global_position) - player.global_position
+		combat._effect.scale.y = ArtTerrain.SIN_PITCH
+	var figure := _art_figure(player)
+	figure.light_profile = profile
+	figure.porch_fill = _art_porch_fill(player.global_position, props, profile)
+	figure.update_pose()
+	for index in ArtTerrain.WOLF_STARTS.size():
+		var threat: Dictionary = combat.threats[combat.threats.size() - ArtTerrain.WOLF_STARTS.size() + index]
+		var actor: Combat.MonsterActor = threat.actor
+		if not is_instance_valid(actor):
+			continue
+		figure = _art_figure(actor, index)
+		figure.light_profile = profile
+		figure.porch_fill = _art_porch_fill(actor.global_position, props, profile)
+		figure.update_pose()
+		if is_instance_valid(actor.ground_loot):
+			var point: Vector2 = actor.ground_loot.global_position
+			actor.ground_loot.set_projection_offset(art_terrain.project(point) - point)
+
+
+func _art_porch_fill(point: Vector2, props: Array, profile: int) -> float:
+	if profile == 0:
+		return 0.0
+	var amount := 0.0
+	for prop in props:
+		var offset: Variant = prop.get("porch_offset")
+		if not offset is Vector2 or not offset.is_finite():
+			continue
+		var lamp: Vector2 = prop.global_position + offset
+		var distance := point.distance_to(lamp) / ArtTerrain.UNITS
+		if distance < 2.75 and art_terrain.clear_reach(lamp, point):
+			amount = maxf(amount, 1.0 - smoothstep(0.35, 2.75, distance))
+	return amount * (0.20 if profile == 2 else 0.09)

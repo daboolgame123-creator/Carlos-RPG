@@ -219,6 +219,8 @@ func place_loot(items: Array[StringName], point: Vector2) -> void:
 
 
 func _draw() -> void:
+	if authored_figure:
+		return
 	if is_instance_valid(_warning_overlay): _warning_overlay.queue_redraw()
 	if hp == 0:
 		_draw_corpse()

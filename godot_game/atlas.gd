@@ -91,7 +91,11 @@ func _ready() -> void:
 	close()
 
 
-func configure(regions: Array, places: Array) -> void:
+var legacy_cave_enabled := true
+
+func configure(regions: Array, places: Array, allow_legacy_cave := true) -> void:
+	legacy_cave_enabled = allow_legacy_cave
+	_map.legacy_cave_enabled = allow_legacy_cave
 	_regions = regions
 	_places = places
 	if is_node_ready():
@@ -106,7 +110,7 @@ func set_journal(sections: Array) -> void:
 	_apply_discovery()
 
 func update_player(world_position: Vector2, discovered: Array[StringName]) -> void:
-	var context_changed := Cave.contains(_player_position) != Cave.contains(world_position)
+	var context_changed := legacy_cave_enabled and Cave.contains(_player_position) != Cave.contains(world_position)
 	_player_position = world_position
 	if not is_node_ready():
 		_discovered = discovered.duplicate()
@@ -152,7 +156,7 @@ func _apply_discovery() -> void:
 	var known: Dictionary[StringName, bool] = {}
 	for id: StringName in _discovered:
 		known[id] = true
-	var inside := Cave.contains(_player_position)
+	var inside := legacy_cave_enabled and Cave.contains(_player_position)
 	_heading.text = "أطلس كهف الصخر" if inside else "أطلس الطريق"
 	var places: Array = [{"id":Cave.REGION_ID,"name":"مخرج كهف الصخر",
 		"description":"الأخضر موقعك الحالي، والذهبي بوابة الخروج عبر E.","position":Cave.EXIT_POINT},

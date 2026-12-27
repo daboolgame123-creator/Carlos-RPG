@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://regions/region_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world/art_identity/placements.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"art_identity"
+title = "قرية المصطبة"
+bounds = Rect2(182, 1346, 836, 468)
+terrain_scene = "res://world/art_identity/ground.tscn"
+authored_scene = ExtResource("2")

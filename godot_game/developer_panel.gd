@@ -23,6 +23,8 @@ var _grant_button: Button
 var _horse_button: Button
 var _momentum_button: Button
 
+var legacy_destinations := true
+
 func _ready() -> void:
 	layer=41
 	var skin: Hud=get_parent().hud
@@ -48,7 +50,7 @@ func _ready() -> void:
 	skin._rect(panel,Rect2(10,180,522,1),Hud.EDGE)
 	skin._label(panel,Rect2(12,183,518,20),"تنقّل سريع",13,Hud.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	var destinations:=[ [&"village","القرية"],[&"entrance","داخل الكهف"],[&"goblin","الكوبلن"],[&"archer","الرامي"],[&"guardian","حارس الصخر"] ]
-	for index in destinations.size():
+	for index in (destinations.size() if legacy_destinations else 0):
 		var id: StringName=destinations[index][0]
 		var x:=12+(index%3)*174
 		var y:=207+floori(float(index)/3.0)*28.0
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_action_buttons.append(_grant_button)
 	_horse_button=skin._button(panel,Rect2(274,273,125,28),"الحصول على الحصان",func(): action_requested.emit(&"grant_horse"))
 	_action_buttons.append(_horse_button)
+	_horse_button.visible = legacy_destinations
 	_momentum_button=skin._button(panel,Rect2(405,273,125,28),"القدرة: مؤقت",func(): action_requested.emit(&"momentum"))
 	_action_buttons.append(_momentum_button)
 	var arcana_actions: Array=[ [&"arcana_kit","السحر + خانة تعزيز"], [&"arcana_slots","فتح ثلاث خانات"], [&"arcana_cycle","تغيير الخانة الأولى"] ]

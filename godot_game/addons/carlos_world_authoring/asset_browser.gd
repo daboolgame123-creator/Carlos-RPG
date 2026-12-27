@@ -3,6 +3,7 @@ extends VBoxContainer
 
 const Catalog = preload("res://world_blockout/authoring/catalog.gd")
 const INDEX := "res://assets/p9_village/index.json"
+const ART_ROOT := "res://world/art_identity/"
 const CATEGORIES := {"all":"كل الأصول","nature":"الطبيعة","houses":"المنازل",
 	"services":"المباني الخدمية","fences":"الأسوار والبوابات","lighting":"الإضاءة","props":"الأثاث والملحقات"}
 var _editor: EditorPlugin
@@ -11,12 +12,15 @@ var _filter: OptionButton
 var _search: LineEdit
 var _results: ItemList
 var _rows: Array
+var _art_rows: Array
 var _icons := {}
+var _art_atlases := {}
 
 func setup(plugin: EditorPlugin, status: Label) -> void:
 	_editor = plugin
 	_status = status
 	_rows = JSON.parse_string(FileAccess.get_file_as_string(INDEX))
+	_load_art_catalog()
 	_filter = OptionButton.new()
 	for id in CATEGORIES:
 		_filter.add_item(CATEGORIES[id])
@@ -43,27 +47,29 @@ func setup(plugin: EditorPlugin, status: Label) -> void:
 	_filter.item_selected.connect(func(_index: int) -> void: _refresh())
 	_search.text_changed.connect(func(_value: String) -> void: _refresh())
 	_results.item_activated.connect(func(_index: int) -> void: _add())
+	plugin.scene_changed.connect(func(_root: Node) -> void: _refresh.call_deferred())
 	_refresh()
 
 func _refresh() -> void:
 	var category: String = _filter.get_selected_metadata()
 	var query := _search.text.strip_edges().to_lower()
 	_results.clear()
-	for row: Dictionary in _rows:
+	for row: Dictionary in (_art_rows if _is_art_scene() else _rows):
 		if category != "all" and row.category != category:
 			continue
 		if not query.is_empty() and not (str(row.name)+" "+str(row.id)+" "+CATEGORIES[row.category]).to_lower().contains(query):
 			continue
-		if not _icons.has(row.png):
-			var preview := Image.new()
-			if preview.load_png_from_buffer(FileAccess.get_file_as_bytes(row.png)) == OK:
+		var icon_key: String = str(row.id) if row.has("crop") else row.png
+		if not _icons.has(icon_key):
+			var preview := _load_thumbnail(row)
+			if preview != null:
 				var factor := minf(40.0 / preview.get_width(),34.0 / preview.get_height())
 				preview.resize(maxi(1,roundi(preview.get_width()*factor)),
 					maxi(1,roundi(preview.get_height()*factor)),Image.INTERPOLATE_NEAREST)
-				_icons[row.png] = ImageTexture.create_from_image(preview)
+				_icons[icon_key] = ImageTexture.create_from_image(preview)
 			else:
-				_icons[row.png] = null
-		var i := _results.add_item(str(row.name),_icons[row.png])
+				_icons[icon_key] = null
+		var i := _results.add_item(str(row.name),_icons[icon_key])
 		_results.set_item_metadata(i,row)
 		_results.set_item_tooltip(i,str(row.id) + (" · خامة" if row.scene.is_empty() else ""))
 
@@ -93,7 +99,7 @@ func _add() -> void:
 	var prop := packed.instantiate() as Node2D
 	if prop == null:
 		return
-	prop.position = root.preview_at
+	prop.position = root.editable_bounds.get_center() if _is_art_scene() else root.preview_at
 	for selected_node in EditorInterface.get_selection().get_selected_nodes():
 		if selected_node.get_parent() == props and selected_node is Node2D:
 			prop.position = selected_node.position + Vector2(32,0)
@@ -160,3 +166,36 @@ func _snap() -> void:
 	undo.add_undo_property(prop,"position",prop.position)
 	undo.commit_action()
 	_status.text = "اصطفت الوصلتان مع بقاء الاتجاه والمقياس."
+
+
+func _is_art_scene() -> bool:
+	var root := EditorInterface.get_edited_scene_root()
+	return root != null and root.get("allow_circular_footprints") == true
+
+
+func _load_thumbnail(row: Dictionary) -> Image:
+	var image := _art_atlases.get(row.png) as Image
+	if image == null:
+		image = Image.new()
+		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(row.png)) != OK:
+			return null
+		if row.has("crop"):
+			_art_atlases[row.png] = image
+	return image.get_region(row.crop) if row.has("crop") else image
+
+
+func _load_art_catalog() -> void:
+	var path := ART_ROOT + "rendered/environment.json"
+	if not FileAccess.file_exists(path):
+		return
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for asset in manifest.assets:
+		var id: String = asset.id
+		var house := id.begins_with("H")
+		var row := {"id": id, "name": id, "category": "houses" if house else "nature",
+			"scene": ART_ROOT + "library/" + id + ".tscn",
+			"png": ART_ROOT + "rendered/" + id + "_day.png"}
+		if not asset.atlas.is_empty():
+			row.png = ART_ROOT + "rendered/props_%d_day.png" % int(asset.atlas[0])
+			row.crop = Rect2i(int(asset.atlas[1]), int(asset.atlas[2]), int(asset.atlas[3]), int(asset.atlas[4]))
+		_art_rows.append(row)

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/art_identity/prop.gd" id="1"]
+
+[node name="Grass_52" type="Node2D" groups=["surface_decoration"]]
+script = ExtResource("1")
+source_id = "0:Grass_52"
+image_rect = Rect2(-149, -195, 300, 191)
+metadata/_edit_group_ = true
+atlas_rect = Rect2(436, 1017, 300, 191)
+surface_scatter = true

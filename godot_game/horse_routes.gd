@@ -158,8 +158,9 @@ static func _overlaps(polygons: Array[PackedVector2Array], point: Vector2, radiu
 			if point.distance_squared_to(nearest)<=radius*radius: return true
 	return false
 
-static func recovery_position(point: Vector2, radius: float, bounds: Rect2, allowed: Callable) -> Vector2:
-	if not recovery_required(point,radius): return point
+static func recovery_position(point: Vector2, radius: float, bounds: Rect2, allowed: Callable, terrain_blocked := Callable()) -> Vector2:
+	var custom := terrain_blocked.is_valid()
+	if not (terrain_blocked.call(point, radius) if custom else recovery_required(point, radius)): return point
 	# Deterministic nearest sample on a 2px grid, local to the original
 	# physical map. No world-spanning fallback, no RNG, no time advance.
 	var clearance:=radius+0.15
@@ -178,7 +179,7 @@ static func recovery_position(point: Vector2, radius: float, bounds: Rect2, allo
 				if d>=best_d: continue
 				var candidate:=point+Vector2(x,y)
 				if not interior.has_point(candidate) or not allowed.call(candidate): continue
-				if not segment_clear(candidate,candidate,clearance): continue
+				if not (not terrain_blocked.call(candidate, clearance) if custom else segment_clear(candidate, candidate, clearance)): continue
 				best=candidate
 				best_d=d
 	return best

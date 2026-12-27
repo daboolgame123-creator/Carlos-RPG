@@ -6,7 +6,7 @@ signal deactivated(id: StringName)
 const REGION_PATHS := ["res://regions/oak.tres", "res://regions/forest.tres", "res://regions/willow.tres", "res://regions/hollow.tres", "res://regions/wind.tres", "res://regions/central_west.tres"]
 const PREFETCH := Vector2(520, 230)
 const CaveInterior = preload("res://cave_interior.gd")
-const INTERIOR = preload("res://regions/cave_interior.tres")
+const WorldDefinition = preload("res://world/world_definition.gd")
 
 var definitions: Array[Resource] = [] # Exterior road network and atlas only.
 var _all_definitions: Array[Resource] = []
@@ -20,13 +20,18 @@ var _gates: Dictionary = {}
 var _wanted: Array[StringName] = []
 var _borders: Array[Dictionary] = []
 
-func _init(initialize_authored := true) -> void:
-	if not initialize_authored:
-		return
-	for path in REGION_PATHS:
-		definitions.append(load(path))
+var _world: WorldDefinition
+
+func _init(world: WorldDefinition = null) -> void:
+	_world = world
+	if _world != null:
+		definitions.assign(_world.regions)
+	else:
+		for path in REGION_PATHS:
+			definitions.append(load(path))
 	_all_definitions.assign(definitions)
-	_all_definitions.append(INTERIOR)
+	if _world == null:
+		_all_definitions.append(load("res://regions/cave_interior.tres"))
 	for index in range(definitions.size()):
 		for other in range(index + 1, definitions.size()):
 			var edge := _shared_border(definitions[index].bounds, definitions[other].bounds)
@@ -34,13 +39,15 @@ func _init(initialize_authored := true) -> void:
 				_borders.append({"a": definitions[index].id, "b": definitions[other].id, "rect": edge})
 
 func _ready() -> void:
-	var first: Resource = definitions[0]
-	_mount(first, load(first.terrain_scene))
+	var first: Resource = definitions[0] if _world == null else _world.region(_world.entry_region)
+	var scene := load(first.terrain_scene) as PackedScene
+	if scene != null:
+		_mount(first, scene)
 	max_loaded = loaded.size()
 
 func update_position(point: Vector2) -> void:
 	_wanted.clear()
-	if CaveInterior.contains(point):
+	if _world == null and CaveInterior.contains(point):
 		_wanted.append(CaveInterior.REGION_ID)
 	else:
 		for region in definitions:
@@ -75,7 +82,7 @@ func _mount(region: Resource, scene: PackedScene) -> void:
 
 func _attach_region(region: Resource,node: Node2D,started: int) -> void:
 	# The cave bounds may expand without moving the saved local origin.
-	node.position = CaveInterior.ORIGIN if region.id == CaveInterior.REGION_ID else region.bounds.position
+	node.position = CaveInterior.ORIGIN if _world == null and region.id == CaveInterior.REGION_ID else region.bounds.position
 	add_child(node)
 	loaded[region.id] = node
 	activated.emit(region.id)
@@ -92,7 +99,7 @@ func region_at(point: Vector2) -> Resource:
 	for region in _all_definitions:
 		if region.bounds.has_point(point):
 			return region
-	return definitions[0]
+	return definitions[0] if _world == null else null
 
 # Unlike region_at(), this check never falls back to oak outside the
 # authored world. Committed swept motion may enter only mounted terrain;

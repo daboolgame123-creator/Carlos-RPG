@@ -2,7 +2,7 @@ name: Carlos - P9 RECON-D/E elevation and cumulative proof
 
 on:
   push:
-    branches: [feature/godot-p9-recon-de, integration/godot-p9-central]
+    branches: [feature/godot-p9-recon-de, feature/godot-p9-world-independence-01a, integration/godot-p9-central]
   pull_request:
     branches: [integration/godot-p9-central]
   workflow_dispatch:

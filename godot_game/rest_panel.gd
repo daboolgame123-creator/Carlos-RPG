@@ -56,7 +56,7 @@ func refresh() -> void:
 	var g=get_parent()
 	var id: StringName=g._near_rest()
 	var wait: bool=g._rest_wait_until>0.0
-	title.text="يمر الوقت في العالم…" if wait else Journey.POINTS.get(id,{}).get("label","نقطة راحة")
+	title.text="يمر الوقت في العالم…" if wait else g.rest_points().get(id,{}).get("label","نقطة راحة")
 	var level: int = g.journey.level()
 	var cost: int = g.journey.level_cost()
 	var blocker: StringName = g.soul_level_blocker()
@@ -76,7 +76,8 @@ func refresh() -> void:
 		&"busy": _reason.text = "الترقية متاحة عند الشعلة أثناء الأمان."
 		_: _reason.text = "ستحصل على نقطتي تطوير."
 	var other: StringName=g._other_rest()
-	_travel.text="سافر مجانًا إلى "+Journey.POINTS[other].label
+	_travel.visible = other != &""
+	_travel.text="سافر مجانًا إلى "+g.rest_points().get(other,{}).get("label","")
 	_travel.disabled=wait or not g.journey.state.visited.has(other)
 	_level_button.text = "أكّد الإنفاق" if _confirm_level else "رفع المستوى"
 	_level_button.disabled = blocker != &""

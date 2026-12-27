@@ -1,0 +1,32 @@
+extends Resource
+
+@export var id: StringName
+@export var regions: Array[Resource] = []
+@export var entry_region: StringName
+@export var entry_position: Vector2
+@export var starting_rest: StringName
+@export var rest_points: Dictionary = {}
+@export var terrain_script: Script
+
+func region(id_to_find: StringName) -> Resource:
+	for definition in regions:
+		if definition.id == id_to_find:
+			return definition
+	return null
+
+func valid() -> bool:
+	if not String(id).is_valid_identifier() or terrain_script == null:
+		return false
+	var seen := {}
+	for definition in regions:
+		if definition == null or definition.id == &"" or seen.has(definition.id) or not definition.bounds.has_area():
+			return false
+		seen[definition.id] = true
+	var start := region(entry_region)
+	if start == null or start.authored_scene == null or not start.bounds.has_point(entry_position) or not rest_points.has(starting_rest):
+		return false
+	for point in rest_points.values():
+		var destination := region(point.region)
+		if destination == null or not destination.bounds.has_point(point.position):
+			return false
+	return true

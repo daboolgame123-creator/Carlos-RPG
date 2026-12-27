@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/world_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://world/art_identity/region.tres" id="2"]
+[ext_resource type="Script" path="res://world/art_identity/terrain.gd" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"carlos_surface"
+regions = Array[Resource]([ExtResource("2")])
+entry_region = &"art_identity"
+entry_position = Vector2(512, 1684.4)
+starting_rest = &"terrace_entry"
+rest_points = {
+&"terrace_entry": {"region": &"art_identity", "position": Vector2(512, 1684.4), "label": "استراحة قرية المصطبة"}
+}
+terrain_script = ExtResource("3")

@@ -88,8 +88,10 @@ func show_known(discovered: Dictionary[StringName, bool]) -> void:
 	queue_redraw()
 
 
+var legacy_cave_enabled := true
+
 func show_player(position_in_world: Vector2) -> void:
-	var inside := Cave.contains(position_in_world)
+	var inside := legacy_cave_enabled and Cave.contains(position_in_world)
 	if _interior != inside:
 		_interior = inside
 		_world = Cave.BOUNDS if inside else _surface_world

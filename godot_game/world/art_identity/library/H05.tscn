@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/art_identity/prop.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="Shape1"]
+size = Vector2(88.74, 60.378)
+
+[sub_resource type="RectangleShape2D" id="Shape2"]
+size = Vector2(20.706, 69.948)
+
+[node name="H05" type="Node2D"]
+script = ExtResource("1")
+source_id = "H05"
+image_rect = Rect2(-106, -177, 234, 258)
+metadata/_edit_group_ = true
+shadow_offsets = PackedVector2Array(-108, -124, -108, -262, -156, -114)
+porch_offset = Vector2(5.5864, 43.4701)
+porch_layers = PackedVector2Array(-130.491, -91.474, -130.491, -91.474)
+metadata/authoring_solids = PackedStringArray("Solid", "Solid2")
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+position = Vector2(-4.61012, 2.86053)
+rotation = -0.2792527
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+shape = SubResource("Shape1")
+
+[node name="Solid2" type="StaticBody2D" parent="."]
+collision_mask = 0
+position = Vector2(50.2711, -4.27834)
+rotation = -0.2792527
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid2"]
+shape = SubResource("Shape2")
