@@ -23,6 +23,10 @@ window/vsync/vsync_mode=0
 
 enabled=PackedStringArray("res://addons/carlos_world_authoring/plugin.cfg")
 
+[carlos_authoring]
+
+world_definition="res://world/art_identity/world.tres"
+
 [input_devices]
 joypads/ignore_joypad_on_unfocused_application=true
 

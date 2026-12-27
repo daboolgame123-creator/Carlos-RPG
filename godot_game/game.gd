@@ -208,6 +208,7 @@ const ArtTerrain = preload("res://world/art_identity/terrain.gd")
 const WorldDefinition = preload("res://world/world_definition.gd")
 @export var world_definition: WorldDefinition
 var art_terrain: ArtTerrain
+var _region_terrains := {}
 var _art_profile := -1
 var _art_ground: Node2D
 var _art_figure_script: Script
@@ -257,8 +258,13 @@ func _ready() -> void:
 		push_error(load_result.error)
 		return
 	_snapshot = Snapshot.new(world_definition)
-	if world_definition != null:
-		_configure_world()
+	if world_definition != null and not _configure_world():
+		load_result = {"ok": false, "error": "WORLD_AUTHORING_INVALID"}
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		push_error(load_result.error)
+		return
 	_bind_input()
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
@@ -1467,15 +1473,21 @@ func _region_activated(id: StringName) -> void:
 	var definition: Resource = world_definition.region(id) if world_definition != null else stream.region_at(terrain.position)
 	var authored_bounds := Rect2()
 	if definition.id == id and definition.authored_scene != null:
+		var projection := _terrain_for_region(definition) if world_definition != null else null
+		if world_definition != null and projection == null:
+			push_error("Invalid projected region: " + str(id))
+			return
 		var patch := definition.authored_scene.instantiate() as AuthoredPatch
+		if projection != null:
+			patch.configure_projection(projection, world_definition.asset_catalog, definition)
+			if terrain.has_method("configure_profiles"):
+				terrain.configure_profiles(definition.ground_textures)
 		if patch.is_valid():
-			authored_bounds = patch.editable_bounds
+			authored_bounds = patch.authoring_area()
 			patch.position = _actors.to_local(terrain.global_position)
-			if id == ArtTerrain.ID:
+			if projection != null and id == world_definition.entry_region:
 				_art_ground = terrain
 				_art_profile = -1
-				for prop in patch.get_node("Props").get_children():
-					prop.terrain = art_terrain
 			_actors.add_child(patch)
 			patch.set_quality(_slice_quality)
 			_authored_patches[id] = patch
@@ -1561,6 +1573,8 @@ func _update_p8_review_presentation(delta: float) -> void:
 	_slice_ambiance.update_frame(current_region,player.position,clock.daylight(),Exploration.weather(clock.hours)==&"mist",delta)
 
 func _region_deactivated(id: StringName) -> void:
+	if world_definition != null and id != world_definition.entry_region:
+		_region_terrains.erase(id)
 	if id == &"central_west" and is_instance_valid(_west_life):
 		_west_life.release()
 		_west_life = null
@@ -2462,7 +2476,7 @@ func _start_session() -> void:
 func _sync_camera_frame() -> void:
 	if not _camera_bounds.has_area() or not is_instance_valid(player): return
 	if _on_art_ground():
-		_camera.offset = ArtTerrain.PLATE_CENTER - player.global_position
+		_camera.offset = art_terrain.camera_center() - player.global_position
 		var view := get_viewport_rect().size
 		var fit := maxf(view.x / ArtTerrain.PLATE_SIZE.x, view.y / ArtTerrain.PLATE_SIZE.y)
 		_camera.zoom = Vector2.ONE * fit
@@ -3109,7 +3123,7 @@ func _sync_essence_marker() -> void:
 	var point: Vector2=journey.state.drop.get("point",Vector2.INF)
 	_essence_marker.visible=point.is_finite() and Combat.same_space(player.position,point)
 	if _essence_marker.visible:
-		var drawing_point := art_terrain.project(point) if _on_art_ground() and ArtTerrain.BOUNDS.has_point(point) else point
+		var drawing_point := art_terrain.project(point) if _on_art_ground() and art_terrain.contains(point) else point
 		_essence_marker.position = drawing_point + Vector2(-5, -13)
 
 func soul_level_blocker() -> StringName:
@@ -3214,12 +3228,35 @@ func _journal_rows() -> Array:
 	return [quests,rumors,information,discoveries]
 
 
-func _configure_world() -> void:
-	art_terrain = world_definition.terrain_script.new()
-	var region := world_definition.region(world_definition.entry_region)
-	var patch := region.authored_scene.instantiate() as AuthoredPatch
-	art_terrain.authored_shapes = patch.solid_shapes(region.bounds.position)
+func _terrain_for_region(region: Resource) -> ArtTerrain:
+	if region == null or region.authored_scene == null:
+		return null
+	if _region_terrains.has(region.id):
+		return _region_terrains[region.id]
+	var projection := world_definition.terrain_script.new(region) as ArtTerrain
+	if projection == null or not projection.has_samples():
+		return null
+	var scene: Node = region.authored_scene.instantiate()
+	if not scene is AuthoredPatch:
+		scene.free()
+		return null
+	var patch := scene as AuthoredPatch
+	patch.configure_projection(projection, world_definition.asset_catalog, region)
+	if not patch.is_valid():
+		patch.free()
+		return null
+	projection.authored_shapes = patch.solid_shapes(region.bounds.position)
 	patch.free()
+	_region_terrains[region.id] = projection
+	return projection
+
+
+func _configure_world() -> bool:
+	if world_definition.asset_catalog == null or not is_finite(world_definition.asset_catalog.pixel_scale) or world_definition.asset_catalog.pixel_scale <= 0.0:
+		return false
+	art_terrain = _terrain_for_region(world_definition.region(world_definition.entry_region))
+	if art_terrain == null:
+		return false
 	authoring_start = _world_arrival(world_definition.entry_region, world_definition.entry_position)
 	current_region = world_definition.entry_region
 	journey.state.last = world_definition.starting_rest
@@ -3235,6 +3272,7 @@ func _configure_world() -> void:
 		boot_mode = &"fresh"
 	combat.art_terrain = art_terrain
 	_art_figure_script = load(ArtTerrain.ROOT + "figure.gd")
+	return true
 
 
 func _restore_world_session() -> bool:
@@ -3248,13 +3286,14 @@ func _restore_world_session() -> bool:
 
 func _world_arrival(region_id: StringName, point: Vector2) -> Vector2:
 	var region := world_definition.region(region_id)
-	if region == null or not region.bounds.has_point(point): return Vector2.INF
+	var projection := _terrain_for_region(region)
+	if region == null or projection == null or not projection.contains(point): return Vector2.INF
 	return Mount.HorseRoutes.recovery_position(point, 7.0, region.bounds,
-		func(_point: Vector2) -> bool: return true, art_terrain.placement_blocked)
+		func(_point: Vector2) -> bool: return true, projection.placement_blocked)
 
 
 func _on_art_ground() -> bool:
-	return art_terrain != null and is_instance_valid(player) and ArtTerrain.BOUNDS.has_point(player.global_position)
+	return art_terrain != null and is_instance_valid(player) and art_terrain.contains(player.global_position)
 
 
 func _art_pointer_heading(screen_point: Vector2, fallback: Vector2) -> Vector2:
@@ -3287,7 +3326,7 @@ func _art_figure(actor: Actor, wolf_index := -1) -> Node2D:
 
 func _update_art_identity_view() -> void:
 	var profile := art_terrain.profile(clock.hours)
-	var patch: Node2D = _authored_patches.get(ArtTerrain.ID)
+	var patch: Node2D = _authored_patches.get(art_terrain.region_id)
 	var props := [] if patch == null else patch.get_node("Props").get_children()
 	if profile != _art_profile:
 		if is_instance_valid(_art_ground):

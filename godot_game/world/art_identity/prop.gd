@@ -2,8 +2,7 @@
 extends Node2D
 
 const Terrain = preload("res://world/art_identity/terrain.gd")
-const PIXEL_SCALE := 880.0 / 1536.0
-static var editor_terrain: Terrain
+const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
 
 @export var source_id := ""
 @export var image_rect := Rect2()
@@ -14,6 +13,7 @@ static var editor_terrain: Terrain
 @export var porch_layers := PackedVector2Array()
 
 var terrain: Terrain
+var _catalog: AssetCatalog
 var _body: Sprite2D
 var _shadow: Sprite2D
 var _porch: Sprite2D
@@ -21,27 +21,20 @@ var _profile := -1
 
 
 func _ready() -> void:
-	if terrain == null:
-		if editor_terrain == null:
-			editor_terrain = Terrain.new()
-		terrain = editor_terrain
 	_body = Sprite2D.new()
 	_body.centered = false
 	_body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_body.scale = Vector2.ONE * PIXEL_SCALE
 	_body.z_index = -1 if surface_scatter else 0
 	add_child(_body)
 	_shadow = Sprite2D.new()
 	_shadow.centered = false
 	_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_shadow.scale = Vector2.ONE * PIXEL_SCALE * 2.0
 	_shadow.z_index = -2
 	add_child(_shadow)
 	if not porch_layers.is_empty():
 		_porch = Sprite2D.new()
 		_porch.centered = false
 		_porch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_porch.scale = Vector2.ONE * PIXEL_SCALE
 		_porch.z_index = -3
 		var ink := CanvasItemMaterial.new()
 		ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -56,12 +49,33 @@ func _notification(what: int) -> void:
 		_update_registration()
 
 
+func configure_projection(projection: Terrain, catalog: AssetCatalog) -> void:
+	if terrain == projection and _catalog == catalog:
+		return
+	terrain = projection
+	_catalog = catalog
+	var index := maxi(0, _profile)
+	_profile = -1
+	set_profile(index)
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
+
+func supports_ground_yaw() -> bool:
+	return _catalog != null and _catalog.allows_yaw(source_id)
+
+
+func authoring_issue() -> String:
+	if not is_zero_approx(wrapf(rotation, -PI, PI)) and not supports_ground_yaw():
+		return "لهذا الأصل اتجاه مصيّر واحد. أعد دوران الأصل إلى صفر."
+	return ""
+
+
 func set_profile(index: int) -> void:
-	if index == _profile or not is_instance_valid(_body):
+	if _catalog == null or terrain == null or index == _profile or not is_instance_valid(_body):
 		return
 	_profile = index
 	var profile: String = Terrain.PROFILES[index]
-	var root := Terrain.ROOT + "rendered/"
+	var root := _catalog.textures_directory.trim_suffix("/") + "/"
 	if atlas_rect.has_area():
 		var page := source_id.get_slice(":", 0)
 		_body.texture = load(root + ("props_%s_%s.png" % [page, profile]))
@@ -81,16 +95,27 @@ func set_profile(index: int) -> void:
 
 
 func _update_registration() -> void:
-	var world := Terrain.BOUNDS.position + position
-	var correction := (terrain.project(world) - world).rotated(-rotation)
-	_body.position = correction + image_rect.position * PIXEL_SCALE
+	if terrain == null or _profile < 0:
+		return
+	var world := terrain.bounds.position + position
+	var correction := terrain.project(world) - world
+	# Ground yaw is measured before projection. Counter the Node2D's
+	# unprojected rotation, then project the layer transform at the foot.
+	var anchor := Transform2D(-rotation, Vector2.ZERO) * Transform2D(0.0, correction)
+	if supports_ground_yaw() and not is_zero_approx(rotation):
+		anchor *= Terrain.projected_yaw(rotation)
+	var pixel_scale := _catalog.pixel_scale
+	_body.transform = anchor * _layer_transform(image_rect.position, pixel_scale)
 	if not shadow_offsets.is_empty():
-		_shadow.position = correction + shadow_offsets[_profile] * PIXEL_SCALE
+		_shadow.transform = anchor * _layer_transform(shadow_offsets[_profile], pixel_scale * 2.0)
 	if _porch != null and _profile > 0:
-		_porch.position = correction + porch_layers[_profile - 1] * PIXEL_SCALE
+		_porch.transform = anchor * _layer_transform(porch_layers[_profile - 1], pixel_scale)
+
+
+func _layer_transform(offset: Vector2, size: float) -> Transform2D:
+	return Transform2D(Vector2(size, 0), Vector2(0, size), offset * _catalog.pixel_scale)
 
 
 func _get_configuration_warnings() -> PackedStringArray:
-	if not is_zero_approx(rotation):
-		return PackedStringArray(["اتجاه هذا الأصل مثبّت بتصيير Blender. غيّر موضعه من دون تدوير الجذر."])
-	return PackedStringArray()
+	var issue := authoring_issue()
+	return PackedStringArray() if issue.is_empty() else PackedStringArray([issue])

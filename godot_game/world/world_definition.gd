@@ -1,4 +1,8 @@
+@tool
 extends Resource
+
+const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
+const AUTHORING_SETTING := "carlos_authoring/world_definition"
 
 @export var id: StringName
 @export var regions: Array[Resource] = []
@@ -7,6 +11,19 @@ extends Resource
 @export var starting_rest: StringName
 @export var rest_points: Dictionary = {}
 @export var terrain_script: Script
+@export var asset_catalog: AssetCatalog
+
+static func editor_world() -> Resource:
+	var path: String = ProjectSettings.get_setting(AUTHORING_SETTING, "")
+	return load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
+
+func authored_region_for(scene_path: String) -> Resource:
+	if scene_path.is_empty():
+		return null
+	for definition in regions:
+		if definition.authored_scene != null and definition.authored_scene.resource_path == scene_path:
+			return definition
+	return null
 
 func region(id_to_find: StringName) -> Resource:
 	for definition in regions:

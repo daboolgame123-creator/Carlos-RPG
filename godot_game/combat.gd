@@ -237,7 +237,7 @@ func add_art_encounter() -> void:
 		threats.append(_threat(StringName("art_identity_wolf_%d" % (index + 1)), ArtTerrain.ID, &"wolf", home))
 
 func _uses_art_terrain(point: Vector2) -> bool:
-	return art_terrain != null and ArtTerrain.BOUNDS.has_point(point)
+	return art_terrain != null and art_terrain.contains(point)
 
 func _terrain_step_clear(from: Vector2, to: Vector2) -> bool:
 	return not _uses_art_terrain(from) or art_terrain.clear_walk(from, to)

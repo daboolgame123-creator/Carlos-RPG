@@ -35,7 +35,7 @@ static func recover(source: Dictionary,regions: Array, art_terrain: Combat.ArtTe
 				break
 		if not bounds.has_area(): return {"ok":false,"error":"SNAPSHOT_TERRAIN_RECOVERY_REGION_INVALID"}
 		var permitted:=func(point: Vector2) -> bool:
-			if blocked.is_valid() and Combat.ArtTerrain.BOUNDS.has_point(start) and not art_terrain.clear_walk(start, point):
+			if blocked.is_valid() and art_terrain.contains(start) and not art_terrain.clear_walk(start, point):
 				return false
 			if entry.threat:
 				var probe:=record.duplicate(false)
@@ -48,7 +48,7 @@ static func recover(source: Dictionary,regions: Array, art_terrain: Combat.ArtTe
 				var gap:float=radius+float(other.radius)+0.15
 				if point.distance_squared_to(other.record.position)<gap*gap: return false
 			return true
-		var region_blocked := blocked if Combat.ArtTerrain.BOUNDS.has_point(start) else Callable()
+		var region_blocked := blocked if blocked.is_valid() and art_terrain.contains(start) else Callable()
 		var safe:=Routes.recovery_position(start,radius,bounds,permitted,region_blocked)
 		if not safe.is_finite(): return {"ok":false,"error":"SNAPSHOT_TERRAIN_RECOVERY_NO_SAFE_POINT"}
 		record.position=safe
@@ -62,7 +62,7 @@ static func recover(source: Dictionary,regions: Array, art_terrain: Combat.ArtTe
 		for region in regions:
 			if not region.bounds.has_point(drop.point):
 				continue
-			var region_blocked := blocked if Combat.ArtTerrain.BOUNDS.has_point(drop.point) else Callable()
+			var region_blocked := blocked if blocked.is_valid() and art_terrain.contains(drop.point) else Callable()
 			var safe := Routes.recovery_position(drop.point, 7.0, region.bounds, func(_point: Vector2) -> bool: return true, region_blocked)
 			if not safe.is_finite():
 				return {"ok":false,"error":"SNAPSHOT_TERRAIN_RECOVERY_NO_SAFE_POINT"}

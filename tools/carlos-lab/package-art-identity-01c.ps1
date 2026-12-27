@@ -51,6 +51,6 @@ setlocal
 set "APPDATA=%~dp0UserData"
 set "LOCALAPPDATA=%APPDATA%"
 if not exist "%APPDATA%" mkdir "%APPDATA%"
-start "" "%~dp0Engine\Godot_v4.7.2-stable_win64.exe" --rendering-method gl_compatibility --rendering-driver opengl3_angle --path "%~dp0Game" --editor res://world/art_identity/placements.tscn
+start "" "%~dp0Engine\Godot_v4.7.2-stable_win64.exe" --rendering-method gl_compatibility --rendering-driver opengl3_angle --path "%~dp0Game" --editor
 '@ | Set-Content -LiteralPath (Join-Path $output 'Edit-Carlos.cmd') -Encoding ascii
 Write-Host "Packaged $head at $output"

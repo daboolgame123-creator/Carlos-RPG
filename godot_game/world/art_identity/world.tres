@@ -3,6 +3,15 @@
 [ext_resource type="Script" path="res://world/world_definition.gd" id="1"]
 [ext_resource type="Resource" path="res://world/art_identity/region.tres" id="2"]
 [ext_resource type="Script" path="res://world/art_identity/terrain.gd" id="3"]
+[ext_resource type="Script" path="res://world_authoring/world_asset_catalog.gd" id="4"]
+
+[sub_resource type="Resource" id="AssetCatalog"]
+script = ExtResource("4")
+manifest_path = "res://world/art_identity/rendered/environment.json"
+scenes_directory = "res://world/art_identity/library"
+textures_directory = "res://world/art_identity/rendered"
+pixel_scale = 0.572916666666667
+planar_yaw_prefixes = PackedStringArray("Grass_", "Limestone_")
 
 [resource]
 script = ExtResource("1")
@@ -15,3 +24,4 @@ rest_points = {
 &"terrace_entry": {"region": &"art_identity", "position": Vector2(512, 1684.4), "label": "استراحة قرية المصطبة"}
 }
 terrain_script = ExtResource("3")
+asset_catalog = SubResource("AssetCatalog")

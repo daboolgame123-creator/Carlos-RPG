@@ -1,6 +1,7 @@
 extends SceneTree
 ## Exercise the production game scene and the same packed props shipped to the editor.
 const Terrain = preload("res://world/art_identity/terrain.gd")
+const Prop = preload("res://world/art_identity/prop.gd")
 const World = preload("res://game.gd")
 const Combat = preload("res://combat.gd")
 const Projectile = preload("res://projectile.gd")
@@ -12,6 +13,7 @@ var errors: Array[String] = []
 var measurements := {}
 var game: World
 var scratch := "user://saves/tests/art-identity-01c/%d" % OS.get_process_id()
+var authoring_scratch := "user://authoring-tests/01b/%d" % OS.get_process_id()
 
 
 func _initialize() -> void:
@@ -236,34 +238,97 @@ func run() -> void:
 
 
 func authoring_round_trip(source: Dictionary) -> void:
-	var original: PackedScene = load(Terrain.ROOT + "placements.tscn")
+	var world := game.world_definition
+	var region := world.region(world.entry_region)
+	var original: PackedScene = region.authored_scene
+	var catalog := world.asset_catalog
+	var before_bytes := FileAccess.get_file_as_bytes(game.save_directory.path_join("world.carlos"))
+	verify(not before_bytes.is_empty(), "player save is a separate existing file")
+	verify(world.authored_region_for(original.resource_path) == region, "editor finds the region by its registered scene")
+	verify(world.authored_region_for("res://world_blockout/authoring/oak_patch.tscn") == null, "unregistered legacy patch is outside the active world")
+	var assets := catalog.entries()
+	verify(assets.size() == 118 and not catalog.allows_yaw("H01"), "world catalog includes existing assets with directional yaw policy")
+	var rock_path := ""
+	for row in assets:
+		if row.id == "Limestone_01" and row.yaw: rock_path = row.scene
+	verify(not rock_path.is_empty(), "world catalog exposes a rotatable solid")
+	if rock_path.is_empty(): return
 	var authored := original.instantiate() as Patch
+	var editor_terrain := Terrain.new(region)
+	authored.configure_projection(editor_terrain, catalog, region)
+	verify(authored.authoring_area() == region.authoring_bounds, "edit bounds belong to the registered region")
+	var displaced := region.duplicate()
+	var translation := Vector2(1400, -760)
+	displaced.bounds = Rect2(region.bounds.position + translation, region.bounds.size)
+	displaced.authoring_bounds = Rect2(0, 0, 210, 170)
+	var translated := Terrain.new(displaced)
+	var probe: Vector2 = region.bounds.get_center()
+	verify(not translated.contains(probe) and translated.contains(probe + translation), "projection takes bounds from an independent definition")
+	verify(translated.project(probe + translation).is_equal_approx(editor_terrain.project(probe) + translation), "40 degree projection follows the region origin without refitting")
+	authored.configure_projection(translated, catalog, displaced)
+	verify(authored.authoring_area() == displaced.authoring_bounds, "authoring uses the supplied region extent")
+	authored.configure_projection(editor_terrain, catalog, region)
 	var props := authored.get_node("Props")
 	var baseline := props.get_child_count()
 	var oak := props.get_node("Oak_01") as Node2D
 	var house := props.get_node("H01") as Node2D
-	oak.position = source.player.position - Terrain.BOUNDS.position
+	oak.position = source.player.position - region.bounds.position
 	house.position += Vector2(10, 10)
+	house.rotation = deg_to_rad(15.0)
+	verify(not authored.is_valid(), "an unsupported yaw on an upright single-view house is flagged")
+	house.rotation = 0.0
 	var grass := props.get_node("Grass_01")
 	props.remove_child(grass)
 	grass.free()
-	var addition := load(Terrain.ROOT + "library/Limestone_01.tscn").instantiate() as Node2D
+	var addition := load(rock_path).instantiate() as Node2D
 	props.add_child(addition, true)
 	addition.position = Vector2(440, 360)
+	addition.rotation = deg_to_rad(35.0)
 	addition.owner = authored
+	var placed_name := addition.name
 	var packed := PackedScene.new()
-	verify(packed.pack(authored) == OK, "pack moved props, removed grass and added rock")
-	var path := scratch + "/edited_placements.tscn"
-	verify(ResourceSaver.save(packed, path) == OK, "Godot saves the edited placement scene")
+	verify(packed.pack(authored) == OK, "pack moved props, removed grass and added a rotated rock")
+	verify(DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(authoring_scratch)) == OK, "designer scenes use a separate fixture directory")
+	var path := authoring_scratch.path_join("edited_placements.tscn")
+	verify(ResourceSaver.save(packed, path) == OK, "Godot saves the edited placement scene outside player saves")
 	authored.free()
 	var loaded: PackedScene = load(path)
 	var restored := loaded.instantiate() as Patch
 	var restored_props := restored.get_node("Props")
+	var edited_terrain := Terrain.new(region)
+	restored.configure_projection(edited_terrain, catalog, region)
 	verify(restored.is_valid() and restored_props.get_child_count() == baseline, "edited placement scene reloads with its geometry")
-	verify(not restored_props.has_node("Grass_01") and restored.solid_shapes(Terrain.BOUNDS.position).size() == 63, "removed scatter and added solid survive reopening")
-	verify(restored_props.get_node("Oak_01").position == source.player.position - Terrain.BOUNDS.position, "moved circular footprint persists")
-	var edited_terrain := Terrain.new()
-	edited_terrain.authored_shapes = restored.solid_shapes(Terrain.BOUNDS.position)
+	verify(not restored_props.has_node("Grass_01") and restored.solid_shapes(region.bounds.position).size() == 63, "removed scatter and added solid survive reopening")
+	verify(restored_props.get_node("Oak_01").position == source.player.position - region.bounds.position, "moved circular footprint persists")
+	edited_terrain.authored_shapes = restored.solid_shapes(region.bounds.position)
+	var rock := restored_props.get_node(NodePath(placed_name)) as Prop
+	verify(is_equal_approx(rock.rotation, deg_to_rad(35.0)), "authored yaw persists")
+	var world_foot: Vector2 = region.bounds.position + rock.position
+	var used_shape: Dictionary = edited_terrain.authored_shapes[-1]
+	var collision_pose: Transform2D = used_shape.transform
+	verify(collision_pose.origin.is_equal_approx(world_foot) and is_equal_approx(collision_pose.get_rotation(), rock.rotation), "rotated collision remains registered to the ground")
+	verify(not edited_terrain.clear_placement(world_foot, 0.0), "placement uses the saved solid")
+	root.add_child(restored)
+	rock.set_profile(2)
+	var body: Sprite2D = rock.get("_body")
+	var shadow: Sprite2D = rock.get("_shadow")
+	var ground_axis := Vector2(cos(rock.rotation), sin(rock.rotation) * Terrain.SIN_PITCH)
+	var body_axis := rock.transform.basis_xform(body.transform.x) / catalog.pixel_scale
+	var shadow_axis := rock.transform.basis_xform(shadow.transform.x) / (2.0 * catalog.pixel_scale)
+	verify(body_axis.is_equal_approx(ground_axis) and shadow_axis.is_equal_approx(ground_axis), "body and night shadow use the 40 degree ground transform")
+	var image_rect: Rect2 = rock.get("image_rect")
+	var layer_offset := Terrain.projected_yaw(rock.rotation) * (image_rect.position * catalog.pixel_scale)
+	var expected_body: Vector2 = edited_terrain.project(world_foot) - region.bounds.position + layer_offset
+	verify(body.global_position.is_equal_approx(expected_body), "body and collision share the sampled terrain anchor")
+	var shadow_offsets: PackedVector2Array = rock.get("shadow_offsets")
+	var expected_shadow: Vector2 = edited_terrain.project(world_foot) - region.bounds.position + Terrain.projected_yaw(rock.rotation) * (shadow_offsets[2] * catalog.pixel_scale)
+	verify(shadow.global_position.is_equal_approx(expected_shadow) and shadow.texture != null, "night shadow follows the same sampled terrain anchor")
+	await frames(2)
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = rock.position
+	query.collision_mask = 1
+	verify(not restored.get_world_2d().direct_space_state.intersect_point(query, 1).is_empty(), "Godot physics sees the restored solid")
+	verify(FileAccess.get_file_as_bytes(game.save_directory.path_join("world.carlos")) == before_bytes, "editing and reopening placements does not change the player save")
 	verify(not edited_terrain.clear_placement(source.player.position, 7.0), "moved tree covers the saved point")
 	var recovered := Resume.recover(source, game.stream.definitions, edited_terrain)
 	verify(recovered.ok and recovered.moves > 0 and edited_terrain.clear_placement(recovered.state.player.position, 7.0), "central restore relocates a save affected by an authored circle")

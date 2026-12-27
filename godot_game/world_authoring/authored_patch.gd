@@ -2,6 +2,10 @@
 extends Node2D
 ## The scene owns placement. Routes read the very same bodies before the region streams in.
 
+const WorldDefinition = preload("res://world/world_definition.gd")
+const ArtTerrain = preload("res://world/art_identity/terrain.gd")
+const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
+
 @export var editable_bounds: Rect2
 @export var allow_surface_decorations := false
 @export var allow_circular_footprints := false
@@ -10,13 +14,45 @@ var _editor_time := 0.0
 var _shown_warnings := PackedStringArray()
 var _shown_bounds := Rect2()
 var _shown_outside: Array[PackedVector2Array] = []
+var _projection: ArtTerrain
+var _catalog: AssetCatalog
+var _area := Rect2()
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		var world := WorldDefinition.editor_world() as WorldDefinition
+		if world != null and world.terrain_script != null and world.asset_catalog != null:
+			var region := world.authored_region_for(scene_file_path)
+			if region != null:
+				var terrain := world.terrain_script.new(region) as ArtTerrain
+				if terrain != null and terrain.has_samples():
+					configure_projection(terrain, world.asset_catalog, region)
 		_refresh_editor_preview()
 	else:
 		set_process(false)
 		get_node("EditorReference").hide()
+
+func authoring_area() -> Rect2:
+	return _area if _projection != null else editable_bounds
+
+
+func configure_projection(terrain: ArtTerrain, catalog: AssetCatalog, region: Resource) -> void:
+	_projection = terrain
+	_catalog = catalog
+	_area = region.authoring_bounds if region.authoring_bounds.has_area() else Rect2(Vector2.ZERO, region.bounds.size)
+	var props := get_node_or_null("Props")
+	if props == null:
+		return
+	if not props.child_entered_tree.is_connected(_bind_prop):
+		props.child_entered_tree.connect(_bind_prop)
+	for prop in props.get_children():
+		_bind_prop(prop)
+
+
+func _bind_prop(prop: Node) -> void:
+	if prop.has_method("configure_projection"):
+		prop.configure_projection(_projection, _catalog)
+
 
 func _process(delta: float) -> void:
 	if not Engine.is_editor_hint():
@@ -43,8 +79,9 @@ func _refresh_editor_preview() -> void:
 	if warnings != _shown_warnings:
 		_shown_warnings = warnings
 		update_configuration_warnings()
-	if editable_bounds != _shown_bounds or geometry.outside != _shown_outside:
-		_shown_bounds = editable_bounds
+	var area := authoring_area()
+	if area != _shown_bounds or geometry.outside != _shown_outside:
+		_shown_bounds = area
 		_shown_outside = geometry.outside
 		queue_redraw()
 
@@ -67,7 +104,8 @@ func _inspect_geometry() -> Dictionary:
 	var warnings := PackedStringArray()
 	var result := {"valid": valid, "outside": outside, "warnings": warnings}
 	var props := get_node_or_null("Props") as Node2D
-	if props == null or not editable_bounds.has_area() \
+	var area := authoring_area()
+	if props == null or not area.has_area() \
 			or transform != Transform2D.IDENTITY or props.transform != Transform2D.IDENTITY:
 		result.warnings = PackedStringArray(["تحقق من حدود الرقعة واترك تحويل جذري المشهد وProps عند قيمهما الأصلية."])
 		return result
@@ -76,9 +114,17 @@ func _inspect_geometry() -> Dictionary:
 		if prop == null or not prop.scale.is_equal_approx(Vector2.ONE):
 			warnings.append("%s · استخدم قالبًا بمقياس (1، 1)." % child.name)
 			continue
+		if _projection != null:
+			if not prop.has_method("authoring_issue") or not _catalog.owns_asset(prop):
+				warnings.append("%s · استخدم أصلًا من كتالوج هذا العالم." % prop.name)
+				continue
+			var issue: String = prop.authoring_issue()
+			if not issue.is_empty():
+				warnings.append("%s · %s" % [prop.name, issue])
+				continue
 		var paths: PackedStringArray = prop.get_meta("authoring_solids", PackedStringArray(["Solid"]))
 		if allow_surface_decorations and not prop.has_node("Solid") and prop.is_in_group("surface_decoration"):
-			if not editable_bounds.has_point(prop.position):
+			if not area.has_point(prop.position):
 				warnings.append("%s · ضع نقطة ارتكاز الزينة داخل حدود الجزء." % prop.name)
 			continue
 		for path in paths:
@@ -103,7 +149,7 @@ func _inspect_geometry() -> Dictionary:
 			polygon = placement * polygon
 			var within_bounds := true
 			for corner in polygon:
-				if not editable_bounds.has_point(corner):
+				if not area.has_point(corner):
 					within_bounds = false
 			if within_bounds:
 				valid.append(polygon)

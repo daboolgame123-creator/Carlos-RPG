@@ -10,3 +10,7 @@ title = "قرية المصطبة"
 bounds = Rect2(182, 1346, 836, 468)
 terrain_scene = "res://world/art_identity/ground.tscn"
 authored_scene = ExtResource("2")
+authoring_bounds = Rect2(-52, -144, 940, 756)
+elevation_layout = "res://world/art_identity/layout.json"
+elevation_samples = "res://world/art_identity/elevations.bin"
+ground_textures = "res://world/art_identity/rendered"
