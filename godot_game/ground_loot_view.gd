@@ -10,6 +10,12 @@ const TEXTURES := {
 const STEP := 12.0
 var items: Array[StringName] = []
 var selected := false
+var _projection_offset := Vector2.ZERO
+
+func set_projection_offset(value: Vector2) -> void:
+	if _projection_offset.is_equal_approx(value): return
+	_projection_offset = value
+	queue_redraw()
 
 func configure(contents: Array[StringName]) -> void:
 	if items == contents: return
@@ -26,6 +32,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _draw() -> void:
+	draw_set_transform(_projection_offset)
 	for index in items.size():
 		var id := items[index]
 		var at := Vector2((float(index) - float(items.size() - 1) * 0.5) * STEP, -3)

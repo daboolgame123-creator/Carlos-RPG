@@ -4,6 +4,7 @@ extends Node2D
 
 @export var editable_bounds: Rect2
 @export var allow_surface_decorations := false
+@export var allow_circular_footprints := false
 
 var _editor_time := 0.0
 var _shown_warnings := PackedStringArray()
@@ -84,18 +85,26 @@ func _inspect_geometry() -> Dictionary:
 			var body := prop.get_node_or_null(path) as StaticBody2D
 			var collision := prop.get_node_or_null(path + "/Footprint") as CollisionShape2D
 			if body == null or body.collision_layer != 1 or body.collision_mask != 0 \
-					or body.get_child_count() != 1 or collision == null or collision.disabled 					or not collision.shape is RectangleShape2D:
-				warnings.append("%s · تحقق من المصادم المستطيل في %s." % [prop.name,path])
+					or body.get_child_count() != 1 or collision == null or collision.disabled:
+				warnings.append("%s · تحقق من المصادم في %s." % [prop.name, path])
 				continue
-			var half: Vector2 = collision.shape.size * 0.5
 			var placement := prop.transform * body.transform * collision.transform
 			var polygon := PackedVector2Array()
+			if collision.shape is RectangleShape2D:
+				var half: Vector2 = collision.shape.size * 0.5
+				polygon = PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
+			elif allow_circular_footprints and collision.shape is CircleShape2D:
+				var radius: float = collision.shape.radius / cos(PI / 32.0)
+				for index in range(32):
+					polygon.append(Vector2.from_angle(TAU * index / 32.0) * radius)
+			else:
+				warnings.append("%s · شكل المصادم غير مدعوم في %s." % [prop.name, path])
+				continue
+			polygon = placement * polygon
 			var within_bounds := true
-			for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
-					Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
-				var point := placement * corner
-				within_bounds = within_bounds and editable_bounds.has_point(point)
-				polygon.append(point)
+			for corner in polygon:
+				if not editable_bounds.has_point(corner):
+					within_bounds = false
 			if within_bounds:
 				valid.append(polygon)
 			else:
@@ -113,6 +122,22 @@ func footprints() -> Array[PackedVector2Array]:
 
 func is_valid() -> bool:
 	return _inspect_geometry().warnings.is_empty()
+
+func solid_shapes(origin: Vector2) -> Array[Dictionary]:
+	# Read the actual shapes even when the authored region is not mounted.
+	var shapes: Array[Dictionary] = []
+	if not is_valid():
+		return shapes
+	for prop in $Props.get_children():
+		for path in prop.get_meta("authoring_solids", PackedStringArray(["Solid"])):
+			var collision := prop.get_node_or_null(path + "/Footprint") as CollisionShape2D
+			if collision == null:
+				continue
+			var placement: Transform2D = prop.transform * collision.get_parent().transform * collision.transform
+			placement.origin += origin
+			shapes.append({"transform": placement, "shape": collision.shape})
+	return shapes
+
 
 func set_quality(tier: int) -> void:
 	for prop in get_node("Props").get_children():

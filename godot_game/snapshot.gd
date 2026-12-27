@@ -60,8 +60,10 @@ var _module_models: Dictionary = {}
 # Runtime-only validator setting, enabled exclusively in a non-writing
 # cave playtest session. Ordinary saves still reject repeated guardians.
 var cave_playtest:=false
+var _art_identity := false
 
-func _init() -> void:
+func _init(art_identity := false) -> void:
+	_art_identity = art_identity
 	var models := {}
 	for id in PEOPLE:
 		var model := Resident.new()
@@ -75,6 +77,8 @@ func _init() -> void:
 	for id in PEOPLE:
 		_professions[id] = economy.people[id].profession
 	var combat := Combat.new()
+	if art_identity:
+		combat.add_art_encounter()
 	for threat in combat.threats:
 		_threat_templates.append(_fields(threat, THREAT_FIELDS))
 	for threat in combat.extra_threats:
@@ -84,7 +88,10 @@ func _init() -> void:
 	combat.free()
 	for model in models.values():
 		model.free()
-	for path in RegionStream.REGION_PATHS:
+	var region_paths := RegionStream.REGION_PATHS.duplicate()
+	if art_identity:
+		region_paths.append(Combat.ArtTerrain.REGION_PATH)
+	for path in region_paths:
 		var region: Resource = load(path)
 		_bounds.append(region.bounds)
 		_region_ids.append(region.id)
@@ -121,6 +128,7 @@ func capture(game: Node) -> Dictionary:
 		var data:=_fields(shot,SHOT_FIELDS)
 		if shot.piercing: data.pierced_id=shot.pierced_id
 		if shot.third: data.third=true
+		if shot.art_terrain != null: data.launch_height=shot.launch_height
 		combat.shots.append(data)
 	for threat in game.combat.threats:
 		var saved := _fields(threat, THREAT_FIELDS)
@@ -556,7 +564,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	# New authored water may cover a previously legal saved position.
 	# This is a main-thread resume transformation, not save validation.
 	# It runs only after semantic validation and before scene mutation.
-	var recovered: Dictionary=TerrainResume.recover(state,game.stream.definitions)
+	var recovered: Dictionary=TerrainResume.recover(state,game.stream.definitions,game.art_terrain)
 	if not recovered.ok: return _bad(recovered.error)
 	if recovered.moves>0:
 		state=recovered.state
@@ -589,6 +597,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._caravan_views.clear()
 	for id in Combat.REGION_IDS:
 		game.combat.set_region_active(id, false)
+	if game.art_terrain != null:
+		game.combat.set_region_active(Combat.ArtTerrain.ID, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
 	_restore(game.trade, state.trade)
@@ -715,10 +725,14 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for id in Combat.REGION_IDS:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
+	if game.art_terrain != null and game.stream.loaded.has(Combat.ArtTerrain.ID):
+		game.combat.set_region_active(Combat.ArtTerrain.ID, true)
 	for data in state.combat.shots:
 		var shot := Projectile.new()
 		_restore(shot, data)
 		shot.piercing=data.has("pierced_id")
+		if data.has("launch_height"):
+			shot.art_terrain = game.art_terrain
 		game.combat.add_child(shot)
 		shot.reset_physics_interpolation()
 		game.combat._shots.append(shot)
@@ -1054,7 +1068,11 @@ func _combat_valid(data: Variant) -> bool:
 		var fields: Array=SHOT_FIELDS.duplicate()
 		if shot.has("pierced_id"): fields.append("pierced_id")
 		if shot.has("third"): fields.append("third")
-		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
+		if shot.has("launch_height"):
+			if not _art_identity or not _num(shot.launch_height, -2.0, 8.0): return false
+			if not shot.get("position") is Vector2 or not Combat.ArtTerrain.BOUNDS.has_point(shot.position - Projectile.ART_OFFSET): return false
+			fields.append("launch_height")
+		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position) or shot.has("launch_height")) \
 			or not _direction(shot.direction) or shot.speed not in [Projectile.NORMAL_SPEED,Projectile.FOCUSED_SPEED] or shot.finished!=false:
 			return false
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED

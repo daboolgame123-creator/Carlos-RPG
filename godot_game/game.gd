@@ -198,6 +198,15 @@ var _minute := ""
 var _economy_elapsed := 0.0
 var _player_was_working := false
 var _world_genesis: Dictionary = {}
+const ArtTerrain = preload("res://world/art_identity/terrain.gd")
+const ART_SAVE := "user://saves/art-identity-01c"
+@export var art_identity_enabled := false
+var art_terrain: ArtTerrain
+var _art_profile := -1
+var _art_ground: Node2D
+var _art_figure_script: Script
+var _art_read_on_start := false
+
 var boot_mode: StringName = &"menu"
 var momentum_default:=true
 var incoming_snapshot: Dictionary = {}
@@ -234,6 +243,8 @@ var autosaves_completed := 0
 const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
+	if art_identity_enabled:
+		_configure_art_identity()
 	_bind_input()
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	clock.managed = true
@@ -266,6 +277,8 @@ func _ready() -> void:
 	player.max_hp = 8
 	player.hp = player.max_hp
 	_actors.add_child(player)
+	if art_terrain != null:
+		player.ground_motion = art_terrain.drive
 	_slice_quality = SliceQuality.read(slice_quality_path)
 	player.add_child(_momentum_view)
 	add_child(_aim)
@@ -401,6 +414,15 @@ func _ready() -> void:
 	guild_views.sync(0.0)
 	_snapshot.configure_modules(persistence_modules)
 	_save_store = SaveStore.new(_snapshot.validate, save_directory)
+	var art_load_error := ""
+	if _art_read_on_start and _save_store.has_save():
+		var existing: Dictionary = _save_store.read()
+		if existing.ok:
+			boot_mode = &"resume"
+			incoming_snapshot = existing.state
+		else:
+			boot_mode = &"menu"
+			art_load_error = _save_error_text(existing.error)
 	add_child(session_menu)
 	session_menu.action_requested.connect(_session_action)
 	add_child(controller_settings)
@@ -431,7 +453,7 @@ func _ready() -> void:
 			_start_session()
 		else:
 			_open_session_menu(_save_error_text(load_result.error))
-	elif boot_mode == &"fresh" or (automated and not force_boot_menu):
+	elif boot_mode == &"fresh" or (automated and not force_boot_menu and art_load_error.is_empty()):
 		_start_session()
 		if starter_kit == 1 and armory.state.owners.get(&"oak_bow") == &"oak":
 			armory.state.owners[&"oak_bow"] = &"player"
@@ -441,7 +463,7 @@ func _ready() -> void:
 			var ids: Array[StringName] = [&"ember"]
 			combat.setup_arcana(1, ids, false)
 	else:
-		_open_session_menu()
+		_open_session_menu(art_load_error)
 	_update_inventory()
 	# Loading is not a new observation: keep legacy discovery/progress byte-for-
 	# byte until the first actual running frame can reveal the new facilities.
@@ -459,6 +481,8 @@ func _aim_allowed() -> bool:
 
 func _aim_heading(fallback: Vector2) -> Vector2:
 	if not _aim_allowed(): return fallback
+	if _on_art_ground() and _aim.active and not _aim.directional:
+		return _art_pointer_heading(_aim.screen_position, fallback)
 	return _aim.heading(get_canvas_transform(),player.global_position+Combat.AIM_OFFSET,player.facing if _aim.active else fallback)
 
 func _assist_pad_attack(heading: Vector2) -> Vector2:
@@ -478,7 +502,7 @@ func _sync_aim_marker() -> void:
 	var locked: Vector2=dodge.locked_heading() if dodge.active() else combat.committed_heading()
 	var origin:=player.global_position+Combat.AIM_OFFSET
 	if not locked.is_zero_approx():
-		_aim.sync_marker(origin,locked,true)
+		_sync_projected_aim_marker(origin,locked,true)
 		return
 	var desired:=_aim_heading(player.facing)
 	var candidate:=false
@@ -489,7 +513,7 @@ func _sync_aim_marker() -> void:
 		var solution: Dictionary=combat.assist_solution(desired)
 		desired=solution.heading
 		candidate=solution.target_id!=&""
-	_aim.sync_marker(origin,desired,false,candidate)
+	_sync_projected_aim_marker(origin,desired,false,candidate)
 
 func _sync_momentum_meter() -> void:
 	var gauge:=combat.momentum.enabled and not combat.special_title().is_empty()
@@ -786,8 +810,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Use the click event position, not a later cursor sample. This
 			# also makes real mouse-event regression fixtures deterministic.
 			var click_world: Vector2=get_canvas_transform().affine_inverse()*event.position
-			_attack_direction = (click_world - player.position - Combat.AIM_OFFSET).normalized()
+			_attack_direction = _art_pointer_heading(event.position, player.facing) if _on_art_ground() else (click_world - player.position - Combat.AIM_OFFSET).normalized()
 			_attack_pending = true
+		return
+	if art_identity_enabled and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
+		_restore_art_session.call_deferred()
 		return
 	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F1:
 		if not _modal_open(): hud.toggle_help()
@@ -1421,6 +1448,11 @@ func _region_activated(id: StringName) -> void:
 		if patch.is_valid():
 			authored_bounds = patch.editable_bounds
 			patch.position = _actors.to_local(terrain.global_position)
+			if id == ArtTerrain.ID:
+				_art_ground = terrain
+				_art_profile = -1
+				for prop in patch.get_node("Props").get_children():
+					prop.terrain = art_terrain
 			_actors.add_child(patch)
 			patch.set_quality(_slice_quality)
 			_authored_patches[id] = patch
@@ -1960,7 +1992,7 @@ func _return_to_village() -> void:
 	if hero_kit.enabled:
 		region=journey.state.last
 		destination=Journey.POINTS[region].position
-		journey.drop_at(_death_drop_point(player.position,destination))
+		journey.drop_at(_death_drop_point(player.position, _art_start() if _on_art_ground() else destination))
 		_rest_wait_until=0.0
 		rest_panel.close()
 	combat.momentum.points=0
@@ -1993,6 +2025,9 @@ func _return_to_village() -> void:
 	equipment.close()
 	hud.close_market()
 	atlas.close()
+	if _on_art_ground():
+		region = ArtTerrain.ID
+		destination = _art_start()
 	if not stream.ensure_region(region):
 		stream.ensure_region(&"oak")
 		destination=SPAWN
@@ -2003,7 +2038,10 @@ func _return_to_village() -> void:
 	_update_environment()
 	_activate_player_camera()
 	_sync_momentum_meter()
-	hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.", true)
+	if region == ArtTerrain.ID:
+		hud.notify("عدت إلى مدخل قرية المصطبة.", true)
+	else:
+		hud.notify("عدت إلى آخر موقد؛ المعدات والعملات المادية والتقدم محفوظة." if hero_kit.enabled else "أعادتك الإصابة إلى عين السنديان.", true)
 	_sync_essence_marker()
 	if progression.uses_souls(): hud.show_soul_balance(journey.state.essence)
 	_save_milestone()
@@ -2337,6 +2375,9 @@ func _update_environment() -> void:
 	var inside := CaveInterior.contains(player.position)
 	_light.color = CaveInterior.AMBIENT if inside else clock.daylight()
 	if not inside and hero_kit.enabled and Exploration.weather(clock.hours)==&"mist": _light.color=_light.color.lerp(Color("#b8c7c3"),0.15)
+	if _on_art_ground():
+		_light.color = Color.WHITE
+		_update_art_identity_view()
 	_cave_veil.visible = inside
 	_cave_veil.modulate.a = 0.6 if inside else 0.0
 	_cave_player_light.enabled = inside
@@ -2347,10 +2388,11 @@ func _start_session() -> void:
 	clock.set_process(true)
 	if boot_mode == &"fresh" and authoring_start.is_finite():
 		var region: Resource = stream.region_at(authoring_start)
-		if Mount.HorseRoutes.segment_clear(authoring_start, authoring_start, 7.0) and stream.ensure_region(region.id):
+		var open := art_terrain.clear_placement(authoring_start, 7.0) if art_identity_enabled else Mount.HorseRoutes.segment_clear(authoring_start, authoring_start, 7.0)
+		if open and stream.ensure_region(region.id):
 			player.position = authoring_start
 			player.reset_physics_interpolation()
-			var message := "اختبار الرقعة · الحفظ معزول"
+			var message := "قرية المصطبة" if art_identity_enabled else "اختبار الرقعة · الحفظ معزول"
 			if region.authored_scene != null and not _authored_patches.has(region.id):
 				message = "الرقعة غير محمّلة · راجع تحذير المشهد في المحرر"
 			hud.notify.call_deferred(message)
@@ -2364,6 +2406,16 @@ func _start_session() -> void:
 # outside-world pixels can be visible at the perimeter, never traversable.
 func _sync_camera_frame() -> void:
 	if not _camera_bounds.has_area() or not is_instance_valid(player): return
+	if _on_art_ground():
+		_camera.offset = ArtTerrain.PLATE_CENTER - player.global_position
+		var view := get_viewport_rect().size
+		var fit := maxf(view.x / ArtTerrain.PLATE_SIZE.x, view.y / ArtTerrain.PLATE_SIZE.y)
+		_camera.zoom = Vector2.ONE * fit
+		_camera.limit_left = -10000000
+		_camera.limit_right = 10000000
+		_camera.limit_top = -10000000
+		_camera.limit_bottom = 10000000
+		return
 	var foot:=player.global_position
 	var left:=floori(minf(_camera_bounds.position.x,foot.x-CAMERA_SIDE_CLEARANCE))
 	var top:=floori(minf(_camera_bounds.position.y,foot.y-CAMERA_HEAD_CLEARANCE))
@@ -2533,6 +2585,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 			return null
 	var replacement: Node = load("res://game.tscn").instantiate()
 	replacement.boot_mode = mode
+	replacement.art_identity_enabled = art_identity_enabled
 	replacement.initial_character_name = character_name
 	replacement.incoming_snapshot = state.duplicate(true)
 	replacement.persistence_enabled = persistence_enabled
@@ -2985,7 +3038,9 @@ func _sync_essence_marker() -> void:
 	if not is_instance_valid(_essence_marker): return
 	var point: Vector2=journey.state.drop.get("point",Vector2.INF)
 	_essence_marker.visible=point.is_finite() and Combat.same_space(player.position,point)
-	if _essence_marker.visible: _essence_marker.position=point+Vector2(-5,-13)
+	if _essence_marker.visible:
+		var drawing_point := art_terrain.project(point) if _on_art_ground() and ArtTerrain.BOUNDS.has_point(point) else point
+		_essence_marker.position = drawing_point + Vector2(-5, -13)
 
 func soul_level_blocker() -> StringName:
 	if not progression.uses_souls() or not rest_panel.is_open() or _near_rest() == &"" \
@@ -3082,3 +3137,121 @@ func _journal_rows() -> Array:
 	if CaveInterior.SECRET_ID in discovered:
 		discoveries.append({"name":"مخبأ الصخر","description":"وجدت مدخلًا مخفيًا خلف الحجر المتشقق."})
 	return [quests,rumors,information,discoveries]
+
+
+func _configure_art_identity() -> void:
+	art_terrain = ArtTerrain.new()
+	var region: Resource = load(ArtTerrain.REGION_PATH)
+	stream.add_isolated_region(region)
+	var patch := region.authored_scene.instantiate() as AuthoredPatch
+	art_terrain.authored_shapes = patch.solid_shapes(ArtTerrain.BOUNDS.position)
+	patch.free()
+	authoring_start = _art_start()
+	character_id = "p9-art-integration-01c"
+	if save_directory == "user://saves":
+		save_directory = ART_SAVE
+	if controller_settings_path.is_empty():
+		controller_settings_path = ART_SAVE + "/controller.cfg"
+	if slice_quality_path == SliceQuality.FILE:
+		slice_quality_path = ART_SAVE + "/quality.cfg"
+	if boot_mode == &"menu":
+		_art_read_on_start = true
+		boot_mode = &"fresh"
+	_snapshot = Snapshot.new(true)
+	combat.art_terrain = art_terrain
+	combat.add_art_encounter()
+	_art_figure_script = load(ArtTerrain.ROOT + "figure.gd")
+
+
+func _restore_art_session() -> bool:
+	_finish_save()
+	var saved: Dictionary = _save_store.read()
+	if not saved.ok:
+		hud.notify("تعذّر استعادة حفظ قرية المصطبة")
+		return false
+	return _replace_session(&"resume", saved.state) != null
+
+
+func _art_start() -> Vector2:
+	return Mount.HorseRoutes.recovery_position(ArtTerrain.START, 7.0, ArtTerrain.BOUNDS,
+		func(_point: Vector2) -> bool: return true, art_terrain.placement_blocked)
+
+
+func _on_art_ground() -> bool:
+	return art_terrain != null and is_instance_valid(player) and ArtTerrain.BOUNDS.has_point(player.global_position)
+
+
+func _art_pointer_heading(screen_point: Vector2, fallback: Vector2) -> Vector2:
+	var visual := get_canvas_transform().affine_inverse() * screen_point
+	var offset := art_terrain.unproject(visual, 0.62) - player.global_position
+	return fallback if offset.length_squared() < PlayerAim.DEADZONE * PlayerAim.DEADZONE else offset.normalized()
+
+
+func _sync_projected_aim_marker(origin: Vector2, heading: Vector2, locked: bool, candidate := false) -> void:
+	if _on_art_ground():
+		var foot := player.global_position
+		origin = art_terrain.project(foot, 0.62)
+		heading = origin.direction_to(art_terrain.project(foot + heading * PlayerAim.MARKER_DISTANCE, 0.62))
+	_aim.sync_marker(origin, heading, locked, candidate)
+
+
+func _art_figure(actor: Actor, wolf_index := -1) -> Node2D:
+	var figure := actor.get_node_or_null("AuthoredFigure") as Node2D
+	if figure == null:
+		figure = _art_figure_script.new()
+		figure.name = "AuthoredFigure"
+		figure.terrain = art_terrain
+		figure.actor = actor
+		figure.wolf_index = wolf_index
+		actor.authored_figure = true
+		actor.queue_redraw()
+		actor.add_child(figure)
+	return figure
+
+
+func _update_art_identity_view() -> void:
+	var profile := art_terrain.profile(clock.hours)
+	var patch: Node2D = _authored_patches.get(ArtTerrain.ID)
+	var props := [] if patch == null else patch.get_node("Props").get_children()
+	if profile != _art_profile:
+		if is_instance_valid(_art_ground):
+			_art_ground.set_profile(profile)
+		for prop in props:
+			if prop.has_method("set_profile"):
+				prop.set_profile(profile)
+		_art_profile = profile
+	_sync_camera_frame()
+	if is_instance_valid(combat._effect):
+		combat._effect.position = art_terrain.project(player.global_position) - player.global_position
+		combat._effect.scale.y = ArtTerrain.SIN_PITCH
+	var figure := _art_figure(player)
+	figure.light_profile = profile
+	figure.porch_fill = _art_porch_fill(player.global_position, props, profile)
+	figure.update_pose()
+	for index in ArtTerrain.WOLF_STARTS.size():
+		var threat: Dictionary = combat.threats[combat.threats.size() - ArtTerrain.WOLF_STARTS.size() + index]
+		var actor: Combat.MonsterActor = threat.actor
+		if not is_instance_valid(actor):
+			continue
+		figure = _art_figure(actor, index)
+		figure.light_profile = profile
+		figure.porch_fill = _art_porch_fill(actor.global_position, props, profile)
+		figure.update_pose()
+		if is_instance_valid(actor.ground_loot):
+			var point: Vector2 = actor.ground_loot.global_position
+			actor.ground_loot.set_projection_offset(art_terrain.project(point) - point)
+
+
+func _art_porch_fill(point: Vector2, props: Array, profile: int) -> float:
+	if profile == 0:
+		return 0.0
+	var amount := 0.0
+	for prop in props:
+		var offset: Variant = prop.get("porch_offset")
+		if not offset is Vector2 or not offset.is_finite():
+			continue
+		var lamp: Vector2 = prop.global_position + offset
+		var distance := point.distance_to(lamp) / ArtTerrain.UNITS
+		if distance < 2.75 and art_terrain.clear_reach(lamp, point):
+			amount = maxf(amount, 1.0 - smoothstep(0.35, 2.75, distance))
+	return amount * (0.20 if profile == 2 else 0.09)

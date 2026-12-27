@@ -33,6 +33,11 @@ func _init(initialize_authored := true) -> void:
 			if edge.has_area():
 				_borders.append({"a": definitions[index].id, "b": definitions[other].id, "rect": edge})
 
+func add_isolated_region(region: Resource) -> void:
+	assert(not is_inside_tree())
+	definitions.append(region)
+	_all_definitions.append(region)
+
 func _ready() -> void:
 	var first: Resource = definitions[0]
 	_mount(first, load(first.terrain_scene))

@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de, feature/godot-p9-art-integration-01c]
   pull_request:
     branches: [integration/godot-p9-central]
   workflow_dispatch:
@@ -137,6 +137,7 @@ jobs:
             Invoke-Gate combat-animation godot_game @('--fixed-fps','60','--quit-after','2300','--script','res://world_authoring/combat_animation/verify.gd') '^P9_COMBAT_ANIMATION .*"errors":\[\]'
           }
           Invoke-Gate adventure godot_game @('--fixed-fps','60','--quit-after','1200','--script','res://verify_p9_adventure_souls.gd','--',$fixtures) '^CARLOS_P9_ADVENTURE .*"errors":\[\]'
+          Invoke-Gate art-identity godot_game @('--fixed-fps','60','--quit-after','3000','--script','res://world/art_identity/verify.gd') '^CARLOS_ART_IDENTITY_01C .*"errors":\[\]'
           Invoke-Gate playable-route godot_game @('--fixed-fps','60','--quit-after','30000','--script','res://verify_p8e_journey.gd') '^P8E_JOURNEY .*"errors":\[\]'
           $gates = @(
             @('res://verify_p7a_profiles.gd','^CARLOS_P7A_PROFILES .*"errors":\[\]'),

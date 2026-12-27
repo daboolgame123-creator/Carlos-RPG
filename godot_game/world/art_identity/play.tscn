@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game.tscn" id="1"]
+
+[node name="TerraceVillage" instance=ExtResource("1")]
+art_identity_enabled = true

@@ -324,6 +324,7 @@ var hp := 5
 var home := Vector2.ZERO
 # Optional movement policy for an isolated authored scene.
 var ground_motion: Callable
+var authored_figure := false
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -451,6 +452,8 @@ func show_damage(actual: int) -> void:
 	damage_numbers.add_damage(actual)
 
 func _draw() -> void:
+	if authored_figure:
+		return
 	draw_rect(Rect2(-10,-2,20,5),Color(0.05,0.09,0.1,0.38))
 	if role==ROLE_WOLF:
 		_draw_wolf()

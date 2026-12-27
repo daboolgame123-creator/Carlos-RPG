@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/art_identity/prop.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="Shape1"]
+radius = 7.008
+
+[node name="Limestone_03" type="Node2D"]
+script = ExtResource("1")
+source_id = "0:Limestone_03"
+image_rect = Rect2(-21, -24, 41, 44)
+metadata/_edit_group_ = true
+atlas_rect = Rect2(828, 2170, 41, 44)
+shadow_offsets = PackedVector2Array(-26, -28, -26, -32, -28, -26)
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+shape = SubResource("Shape1")

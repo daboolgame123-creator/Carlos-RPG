@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/art_identity/prop.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="Shape1"]
+radius = 10.8202
+
+[node name="Oak_37" type="Node2D"]
+script = ExtResource("1")
+source_id = "0:Oak_37"
+image_rect = Rect2(-137, -233, 277, 266)
+metadata/_edit_group_ = true
+atlas_rect = Rect2(1551, 0, 277, 266)
+shadow_offsets = PackedVector2Array(-94, -172, -46, -326, -196, -162)
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+shape = SubResource("Shape1")

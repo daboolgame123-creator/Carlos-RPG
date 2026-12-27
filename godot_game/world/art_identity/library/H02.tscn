@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/art_identity/prop.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="Shape1"]
+size = Vector2(90.616, 96.068)
+
+[node name="H02" type="Node2D"]
+script = ExtResource("1")
+source_id = "H02"
+image_rect = Rect2(-114, -164, 213, 247)
+metadata/_edit_group_ = true
+shadow_offsets = PackedVector2Array(-120, -118, -118, -234, -136, -110)
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+position = Vector2(-1.66121, 7.8154)
+rotation = 0.2094395
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+shape = SubResource("Shape1")
