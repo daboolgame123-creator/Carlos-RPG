@@ -49,6 +49,8 @@ func choices() -> Array[Control]:
 	if is_instance_valid(root) and root.is_visible_in_tree(): _collect(root,result)
 	return result
 
+var focus_tint := Color("#f5d684")
+
 func _make_ring() -> void:
 	ring=Panel.new()
 	ring.name="ControllerSelection"
@@ -56,7 +58,7 @@ func _make_ring() -> void:
 	ring.z_index=100
 	var outline:=StyleBoxFlat.new()
 	outline.bg_color=Color(0,0,0,0)
-	outline.border_color=Color("#f5d684")
+	outline.border_color=focus_tint
 	outline.set_border_width_all(2)
 	outline.anti_aliasing=false
 	ring.add_theme_stylebox_override("panel",outline)

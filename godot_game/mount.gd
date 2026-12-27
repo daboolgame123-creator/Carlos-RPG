@@ -37,9 +37,9 @@ static func upgrade_save(data: Dictionary) -> Dictionary:
 		result.mode = &"wait"
 	return result
 
-func configure(game: Node) -> void:
+func configure(game: Node, use_world_roads := true) -> void:
 	_game = game
-	routes.configure(game.stream.definitions)
+	if use_world_roads: routes.configure(game.stream.definitions)
 	var disc := CircleShape2D.new()
 	disc.radius = HorseRoutes.RADIUS
 	_follow_query.shape = disc

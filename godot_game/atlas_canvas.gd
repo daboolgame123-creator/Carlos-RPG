@@ -3,6 +3,8 @@ extends Control
 signal place_chosen(id: StringName)
 const Exploration = preload("res://exploration_ledger.gd")
 const Cave = preload("res://cave_interior.gd")
+const Appearance = preload("res://interface_appearance.gd")
+var appearance := Appearance.new()
 
 const PAD := Vector2(12, 23)
 const LAND_COLORS: Array[Color] = [Color("#49634b"), Color("#365848"), Color("#606647")]
@@ -60,7 +62,7 @@ func configure(regions: Array, places: Array, font: Font) -> void:
 		var random := RandomNumberGenerator.new()
 		random.seed = 917 + _label_lines.size()
 		var dots := PackedVector2Array()
-		for dot in 52:
+		for dot in (52 if legacy_cave_enabled else 0):
 			dots.append(Vector2(random.randf_range(bounds.position.x + 25, bounds.end.x - 25),
 				random.randf_range(bounds.position.y + 15, bounds.end.y - 15)))
 		_grass.append(dots)
@@ -81,15 +83,17 @@ func _cover_unknown_area(bounds: Rect2) -> void:
 			if _cells.has("%d:%d" % [x,y]): continue
 			var clipped:=Rect2(Vector2(x,y)*cell,Vector2.ONE*cell).intersection(bounds)
 			var origin:=_from_world(clipped.position)
-			draw_rect(Rect2(origin,_from_world(clipped.end)-origin),FOG)
+			draw_rect(Rect2(origin,_from_world(clipped.end)-origin),appearance.color(FOG))
 
 func show_known(discovered: Dictionary[StringName, bool]) -> void:
 	_known = discovered
 	queue_redraw()
 
 
+var legacy_cave_enabled := true
+
 func show_player(position_in_world: Vector2) -> void:
-	var inside := Cave.contains(position_in_world)
+	var inside := legacy_cave_enabled and Cave.contains(position_in_world)
 	if _interior != inside:
 		_interior = inside
 		_world = Cave.BOUNDS if inside else _surface_world
@@ -190,7 +194,7 @@ func _from_world(point: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), INK)
+	draw_rect(Rect2(Vector2.ZERO, size), appearance.color(INK))
 	if _interior:
 		_draw_cave()
 		return
@@ -203,7 +207,7 @@ func _draw() -> void:
 		var first := _from_world(bounds.position)
 		var last := _from_world(bounds.end)
 		var known := _known.has(region["id"])
-		var fill := LAND_COLORS[index % LAND_COLORS.size()] if known else FOG
+		var fill := appearance.color(LAND_COLORS[index % LAND_COLORS.size()] if known else FOG)
 		draw_rect(Rect2(first, last - first), fill)
 		draw_rect(Rect2(first, last - first), fill.lightened(0.25), false, 1.0)
 		for point: Vector2 in _grass[index]:
@@ -219,8 +223,8 @@ func _draw() -> void:
 			for point in route:
 				path.append(_from_world(point))
 			if path.size() >= 2:
-				draw_polyline(path, GRASS_INK, 7.0)
-				draw_polyline(path, Color("#b5a37a"), 3.0)
+				draw_polyline(path, appearance.color(GRASS_INK), 7.0)
+				draw_polyline(path, appearance.color(Color("#b5a37a")), 3.0)
 
 	for region in _regions:
 		_cover_unknown_area(region.bounds)
@@ -237,7 +241,7 @@ func _draw() -> void:
 		var point := _from_world(_player)
 		reserved.append(Rect2(point-Vector2(8, 8), Vector2(16, 16)))
 		_diamond(point, 7.0, INK)
-		_diamond(point, 5.0, PLAYER)
+		_diamond(point, 5.0, appearance.color(PLAYER))
 	for index in _regions.size():
 		var region: Dictionary = _regions[index]
 		var known := _known.has(region["id"])
@@ -247,9 +251,9 @@ func _draw() -> void:
 		if not box.has_area(): continue
 		draw_rect(box, Color("#183129") if known else Color("#20322c"))
 		draw_rect(box, FRAME.darkened(0.35), false, 1.0)
-		_paint_text(line, Vector2(box.get_center().x, box.position.y + 2.0), PALE)
+		_paint_text(line, Vector2(box.get_center().x, box.position.y + 2.0), appearance.color(PALE))
 
-	draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), FRAME, false, 1.0)
+	draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), appearance.color(FRAME), false, 1.0)
 
 
 func _choose_region_label(index: int, reserved: Array[Rect2]) -> Dictionary:
@@ -288,9 +292,9 @@ func _region_label_rect(bounds: Rect2, text_size: Vector2, reserved: Array[Rect2
 
 func _draw_place(point: Vector2, selected: bool) -> void:
 	if selected:
-		_diamond(point, 11.0, GOLD)
+		_diamond(point, 11.0, appearance.color(GOLD))
 	_diamond(point, 8.0, INK)
-	_diamond(point, 6.0, GOLD)
+	_diamond(point, 6.0, appearance.color(GOLD))
 	draw_rect(Rect2(point - Vector2(1.5, 1.5), Vector2(3, 3)), INK)
 
 func _draw_cave() -> void:

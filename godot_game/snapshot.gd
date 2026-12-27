@@ -60,8 +60,17 @@ var _module_models: Dictionary = {}
 # Runtime-only validator setting, enabled exclusively in a non-writing
 # cave playtest session. Ordinary saves still reject repeated guardians.
 var cave_playtest:=false
+const WorldDefinition = preload("res://world/world_definition.gd")
+var _world: WorldDefinition
+var _dormant_economy := {}
+var _rest_points := Journey.POINTS
+var _starting_rest := &"oak"
 
-func _init() -> void:
+func _init(world: WorldDefinition = null) -> void:
+	_world = world
+	if world != null:
+		_rest_points = world.rest_points
+		_starting_rest = world.starting_rest
 	var models := {}
 	for id in PEOPLE:
 		var model := Resident.new()
@@ -74,7 +83,11 @@ func _init() -> void:
 	_world_initial = _initial.duplicate(true)
 	for id in PEOPLE:
 		_professions[id] = economy.people[id].profession
-	var combat := Combat.new()
+	if _world != null:
+		# Keep the accounting baselines for player goods. There are no live
+		# residents, jobs or caravans in this world until they are authored.
+		_dormant_economy = _economy_record(economy, models)
+	var combat := Combat.new(_world != null)
 	for threat in combat.threats:
 		_threat_templates.append(_fields(threat, THREAT_FIELDS))
 	for threat in combat.extra_threats:
@@ -84,13 +97,11 @@ func _init() -> void:
 	combat.free()
 	for model in models.values():
 		model.free()
+	if _world != null:
+		for region in _world.regions: _register_region(region)
+		return
 	for path in RegionStream.REGION_PATHS:
-		var region: Resource = load(path)
-		_bounds.append(region.bounds)
-		_region_ids.append(region.id)
-		_places.append(region.id)
-		for place in region.places:
-			_places.append(place.id)
+		_register_region(load(path))
 	_region_ids.append(CaveInterior.REGION_ID)
 	_places.append(CaveInterior.REGION_ID)
 	_places.append(CaveInterior.INSCRIPTION_ID)
@@ -100,19 +111,30 @@ func _init() -> void:
 	_places.append(P8SliceLandmark.POOL_ID)
 	_places.append(Combat.WestLayout.TALLY)
 
+func _register_region(region: Resource) -> void:
+	_bounds.append(region.bounds)
+	_region_ids.append(region.id)
+	_places.append(region.id)
+	for place in region.places:
+		_places.append(place.id)
+
 func configure_modules(modules: Dictionary) -> void:
 	_module_models = modules.duplicate()
 
-func capture(game: Node) -> Dictionary:
+func _economy_record(economy, models: Dictionary) -> Dictionary:
 	var residents := {}
 	for id in PEOPLE:
-		var resident = game.residents[id]
+		var resident = models[id]
 		residents[id] = {"position": resident.position, "waypoint": resident._waypoint,
 			"delivery_route": resident.delivery_route.duplicate(), "delivery_waypoint": resident._delivery_waypoint,
 			"activity": resident.activity}
 	var caravans := {}
-	for id in game.economy.caravans:
-		caravans[id] = _fields(game.economy.caravans[id], CARAVAN_FIELDS)
+	for id in economy.caravans:
+		caravans[id] = _fields(economy.caravans[id], CARAVAN_FIELDS)
+	return {"residents": residents, "economy": _fields(economy, ECONOMY_FIELDS), "caravans": caravans}
+
+func capture(game: Node) -> Dictionary:
+	var local_economy := _economy_record(game.economy, game.residents)
 	var combat := {"weapon_id": game.combat.weapon_id, "attack_cooldown": game.combat._attack_cooldown,
 		"pending_weapon": game.combat._pending_weapon, "pending_direction": game.combat._pending_direction,
 		"pending_time": game.combat._pending_time, "effect": _fields(game.combat._effect, EFFECT_FIELDS),
@@ -121,6 +143,7 @@ func capture(game: Node) -> Dictionary:
 		var data:=_fields(shot,SHOT_FIELDS)
 		if shot.piercing: data.pierced_id=shot.pierced_id
 		if shot.third: data.third=true
+		if shot.art_terrain != null: data.launch_height=shot.launch_height
 		combat.shots.append(data)
 	for threat in game.combat.threats:
 		var saved := _fields(threat, THREAT_FIELDS)
@@ -160,8 +183,9 @@ func capture(game: Node) -> Dictionary:
 	if not game.combat.spear_bleeds.is_empty(): extensions[&"spear_bleeds"]=game.combat.spear_bleeds.duplicate()
 	if not game.combat.ranged_alerts.is_empty(): extensions[&"ranged_alerts"]=game.combat.ranged_alerts.duplicate()
 	if not game.combat.pursuit_memory.is_empty(): extensions[&"pursuit_memory"]=game.combat.pursuit_memory.duplicate(true)
-	extensions[&"mount"] = game.mount.state.duplicate()
-	if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
+	if _world == null:
+		extensions[&"mount"] = game.mount.state.duplicate()
+		if game.mount.state.mounted: extensions[&"mount"].position = game.player.position
 	extensions[&"progression"] = game.progression.state.duplicate(true)
 	extensions[&"armory"] = game.armory.state.duplicate(true)
 	var recurrent: Dictionary = game.lifecycle.state.duplicate(true)
@@ -176,12 +200,16 @@ func capture(game: Node) -> Dictionary:
 		for name in modules:
 			if name in [&"guild", &"economic_recovery", &"village_livelihood"] and modules[name].has_method("capture_save"):
 				extensions[name] = modules[name].capture_save()
+	var world_record := {"genesis": game._world_genesis.duplicate(true), "discovered": game.discovered.duplicate(),
+		"selected_resource": game.selected_resource, "market_village": game.market_village, "current_region": game.current_region}
+	if _world != null:
+		world_record["id"] = _world.id
+		if game._rest_fees > 0: world_record["rest_fees"] = game._rest_fees
 	return {"format": 1, "rules": Codec.SOUL_RULES if game.hero_kit.enabled else Codec.LEGACY_RULES, "clock": {"hours": game.clock.hours, "economy_elapsed": game._economy_elapsed},
 		"player": _fields(game.player, POSE_FIELDS), "trade": _fields(game.trade, ["player", "used_gel", "villages", "sources"]),
-		"residents": residents, "economy": _fields(game.economy, ECONOMY_FIELDS), "caravans": caravans,
+		"residents": local_economy.residents, "economy": local_economy.economy, "caravans": local_economy.caravans,
 		"combat": combat, "news": {"entries": game.news.entries.duplicate(true), "seen": game.news._seen.duplicate(true)},
-		"world": {"genesis": game._world_genesis.duplicate(true), "discovered": game.discovered.duplicate(),
-			"selected_resource": game.selected_resource, "market_village": game.market_village, "current_region": game.current_region},
+		"world": world_record,
 		"extensions": extensions}
 
 func validate(state: Dictionary) -> Dictionary:
@@ -190,6 +218,16 @@ func validate(state: Dictionary) -> Dictionary:
 		return plain
 	if not _shape(state, ROOT_FIELDS) or state.format != 1 or state.rules not in [Codec.LEGACY_RULES, Codec.SOUL_RULES]:
 		return _bad("SNAPSHOT_VERSION_OR_ROOT_INVALID")
+	var world_fields := ["genesis", "discovered", "selected_resource", "market_village", "current_region"]
+	if _world != null: world_fields.append("id")
+	var optional_world_fields := ["rest_fees"] if _world != null else []
+	if not _shape(state.world, world_fields, optional_world_fields):
+		return _bad("SNAPSHOT_WORLD_ID_INVALID" if _world != null or (state.world is Dictionary and state.world.has("id")) else "SNAPSHOT_WORLD_INVALID")
+	if _world != null and (state.world.id != _world.id or state.rules != Codec.SOUL_RULES):
+		return _bad("SNAPSHOT_WORLD_ID_INVALID")
+	var fees: Variant = state.world.get("rest_fees", 0)
+	if not _integer(fees):
+		return _bad("SNAPSHOT_WORLD_INVALID")
 	var modern: bool = state.rules == Codec.SOUL_RULES
 	if not _shape(state.clock, ["hours", "economy_elapsed"]) or not _num(state.clock.hours, 7.7, 10000000.0) \
 		or not _num(state.clock.economy_elapsed, 0.0, 0.25):
@@ -213,11 +251,11 @@ func validate(state: Dictionary) -> Dictionary:
 	var hero: Dictionary = state.extensions.get(&"hero_kit",{})
 	if state.extensions.has(&"exploration"):
 		var bounds := _bounds.duplicate()
-		bounds.append(CaveInterior.BOUNDS)
+		if _world == null: bounds.append(CaveInterior.BOUNDS)
 		if hero.is_empty() or not Exploration.valid(state.extensions[&"exploration"],hour,bounds): return _bad("SNAPSHOT_EXPLORATION_INVALID")
 	if state.extensions.has(&"journey"):
 		var itinerary: Variant = state.extensions[&"journey"]
-		if hero.is_empty() or not Journey.valid(itinerary, modern) or (not itinerary.drop.is_empty() and not _player_area(itinerary.drop.point)):
+		if hero.is_empty() or not Journey.valid(itinerary, modern, _rest_points, _starting_rest) or (not itinerary.drop.is_empty() and not _player_area(itinerary.drop.point)):
 			return _bad("SNAPSHOT_JOURNEY_INVALID")
 		if itinerary.sources.has(&"guardian") and not hero.merits.has(&"guardian"): return _bad("SNAPSHOT_ESSENCE_SOURCE_INVALID")
 		var bag: Variant=state.extensions.get(&"adventure_bag",{})
@@ -285,7 +323,8 @@ func validate(state: Dictionary) -> Dictionary:
 			return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		# Only known historical exact ordered rosters (2, 3, 4, 6, 9, 10, 12 extras)
 		# and the current roster are accepted. Validate before appending.
-		if lifecycle.extra.size() not in [2,3,4,6,9,10,12,_extra_templates.size()]: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
+		var counts := [2,3,4,6,9,10,12,_extra_templates.size()] if _world == null else [_extra_templates.size()]
+		if lifecycle.extra.size() not in counts: return _bad("SNAPSHOT_LIFECYCLE_INVALID")
 		var templates := _extra_templates.slice(0,lifecycle.extra.size())
 		if not _threats_valid(lifecycle.extra, templates) \
 			or not Lifecycle.validate(lifecycle, state.combat.threats, lifecycle.extra, hour,cave_playtest):
@@ -371,14 +410,17 @@ func validate(state: Dictionary) -> Dictionary:
 			if not Combat.same_space(state.player.position,shot.position): return _bad("SNAPSHOT_ENEMY_SHOT_SPACE_INVALID")
 	if state.extensions.has(&"mount"):
 		var mount: Variant = state.extensions[&"mount"]
-		if not Mount.validate(mount, state.player.position, state.player.hp) or not _inside(mount.position):
+		if _world != null or not Mount.validate(mount, state.player.position, state.player.hp) or not _inside(mount.position):
 			return _bad("SNAPSHOT_MOUNT_INVALID")
 		if mount.mounted and (state.combat.pending_weapon != &"" or state.combat.attack_cooldown > 0.0 \
 			or not state.combat.shots.is_empty()):
 			return _bad("SNAPSHOT_MOUNT_COMBAT_INVALID")
 	if not _trade_valid(state.trade, hour):
 		return _bad("SNAPSHOT_TRADE_INVALID")
-	if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour, state.extensions.has(&"economic_recovery"),state.extensions.get(&"village_livelihood",{})):
+	if _world == null:
+		if not _shape(state.economy, ECONOMY_FIELDS) or not _economy_valid(state.economy, state.residents, hour, state.extensions.has(&"economic_recovery"),state.extensions.get(&"village_livelihood",{})):
+			return _bad("SNAPSHOT_ECONOMY_INVALID")
+	elif {"economy": state.economy, "residents": state.residents, "caravans": state.caravans} != _dormant_economy:
 		return _bad("SNAPSHOT_ECONOMY_INVALID")
 	if state.extensions.has(&"dodge") and state.extensions[&"dodge"].remaining > 0.0:
 		if state.player.hp <= 0 or state.extensions.get(&"mount",{}).get("mounted",false) or not state.economy.player_job.is_empty() or state.combat.pending_weapon != &"":
@@ -404,15 +446,16 @@ func validate(state: Dictionary) -> Dictionary:
 		if not economic is Dictionary or not _module_models.has(&"economic_recovery") \
 			or not _module_models[&"economic_recovery"].validate_save(economic).ok:
 			return _bad("SNAPSHOT_ECONOMIC_RECOVERY_INVALID")
-	if not _caravans_valid(state.caravans, state.economy.now, state.extensions.get(&"economic_recovery", {})):
+	if _world == null and not _caravans_valid(state.caravans, state.economy.now, state.extensions.get(&"economic_recovery", {})):
 		return _bad("SNAPSHOT_CARAVAN_INVALID")
 	if not _news_valid(state.news, state.economy._sequence, hour):
 		return _bad("SNAPSHOT_NEWS_INVALID")
-	if not _shape(state.world, ["genesis", "discovered", "selected_resource", "market_village", "current_region"]) \
-		or state.world.genesis != _world_initial or not state.world.discovered is Array \
+	if state.world.genesis != _world_initial or not state.world.discovered is Array \
 		or state.world.discovered.size() > _places.size() or state.world.selected_resource not in Trade.RESOURCES \
 		or state.world.market_village not in VILLAGES or state.world.current_region not in _region_ids:
 		return _bad("SNAPSHOT_WORLD_INVALID")
+	if _world != null and not _world.region(state.world.current_region).bounds.has_point(state.player.position):
+		return _bad("SNAPSHOT_WORLD_POSITION_INVALID")
 	var seen := {}
 	for place in state.world.discovered:
 		if place not in _places or seen.has(place):
@@ -436,7 +479,7 @@ func validate(state: Dictionary) -> Dictionary:
 			if threat.id == CaveInterior.GUARDIAN_ID and threat.hp == 0 and not threat.loot: guardian_claimed = true
 		if not guardian_claimed: return _bad("SNAPSHOT_HERO_MERIT_INVALID")
 	var secret_known := seen.has(CaveInterior.SECRET_ID)
-	if CaveInterior.secret_position(state.player.position) and not secret_known:
+	if _world == null and CaveInterior.secret_position(state.player.position) and not secret_known:
 		return _bad("SNAPSHOT_SECRET_POSITION_INVALID")
 	if secret_known and (not state.extensions.has(&"armory") or state.extensions[&"armory"].version < 4):
 		return _bad("SNAPSHOT_SECRET_DISCOVERY_INVALID")
@@ -467,6 +510,7 @@ func validate(state: Dictionary) -> Dictionary:
 		_add(extra, totals)
 	var actual := _explained(state)
 	_add(actual, extra)
+	if fees > 0: actual[&"copper"] += fees
 	if has_lifecycle:
 		for threat in lifecycle.extra:
 			if threat.loot: actual[Combat.SPECIES[threat.kind].loot] += 1
@@ -556,7 +600,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	# New authored water may cover a previously legal saved position.
 	# This is a main-thread resume transformation, not save validation.
 	# It runs only after semantic validation and before scene mutation.
-	var recovered: Dictionary=TerrainResume.recover(state,game.stream.definitions)
+	var recovered: Dictionary=TerrainResume.recover(state,game.stream.definitions,game.art_terrain)
 	if not recovered.ok: return _bad(recovered.error)
 	if recovered.moves>0:
 		state=recovered.state
@@ -589,6 +633,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game._caravan_views.clear()
 	for id in Combat.REGION_IDS:
 		game.combat.set_region_active(id, false)
+	if game.art_terrain != null:
+		game.combat.set_region_active(Combat.ArtTerrain.ID, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
 	_restore(game.trade, state.trade)
@@ -689,6 +735,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	game.discovered.assign(state.world.discovered)
 	game.selected_resource = state.world.selected_resource
 	game.market_village = state.world.market_village
+	game._rest_fees = state.world.get("rest_fees", 0)
 	game.current_region = state.world.current_region
 	game._player_was_working = not game.economy.player_job.is_empty()
 	game._interact_pending = false
@@ -715,10 +762,14 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for id in Combat.REGION_IDS:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
+	if game.art_terrain != null and game.stream.loaded.has(Combat.ArtTerrain.ID):
+		game.combat.set_region_active(Combat.ArtTerrain.ID, true)
 	for data in state.combat.shots:
 		var shot := Projectile.new()
 		_restore(shot, data)
 		shot.piercing=data.has("pierced_id")
+		if data.has("launch_height"):
+			shot.art_terrain = game.art_terrain
 		game.combat.add_child(shot)
 		shot.reset_physics_interpolation()
 		game.combat._shots.append(shot)
@@ -1054,7 +1105,11 @@ func _combat_valid(data: Variant) -> bool:
 		var fields: Array=SHOT_FIELDS.duplicate()
 		if shot.has("pierced_id"): fields.append("pierced_id")
 		if shot.has("third"): fields.append("third")
-		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or CaveInterior.contains(shot.position)) \
+		if shot.has("launch_height"):
+			if _world == null or not _num(shot.launch_height, -2.0, 8.0): return false
+			if not shot.get("position") is Vector2 or not Combat.ArtTerrain.BOUNDS.has_point(shot.position - Projectile.ART_OFFSET): return false
+			fields.append("launch_height")
+		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or (_world == null and CaveInterior.contains(shot.position))) \
 			or not _direction(shot.direction) or shot.speed not in [Projectile.NORMAL_SPEED,Projectile.FOCUSED_SPEED] or shot.finished!=false:
 			return false
 		var focused: bool=shot.speed==Projectile.FOCUSED_SPEED
@@ -1223,7 +1278,7 @@ func _pose(value: Variant, max_hp: int, warning := false) -> bool:
 	return _num(value.stride, 0, 24) and _num(value.swing, 0, 1) and _num(value.flash, 0, 1) and value.velocity.length() <= 500.0
 
 func _player_area(position: Vector2) -> bool:
-	return _inside(position) or CaveInterior.contains_floor(position)
+	return _inside(position) or (_world == null and CaveInterior.contains_floor(position))
 
 func _inside(position: Vector2) -> bool:
 	for bounds in _bounds:

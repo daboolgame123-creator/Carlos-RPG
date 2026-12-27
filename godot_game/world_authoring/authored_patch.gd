@@ -2,20 +2,57 @@
 extends Node2D
 ## The scene owns placement. Routes read the very same bodies before the region streams in.
 
+const WorldDefinition = preload("res://world/world_definition.gd")
+const ArtTerrain = preload("res://world/art_identity/terrain.gd")
+const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
+
 @export var editable_bounds: Rect2
 @export var allow_surface_decorations := false
+@export var allow_circular_footprints := false
 
 var _editor_time := 0.0
 var _shown_warnings := PackedStringArray()
 var _shown_bounds := Rect2()
 var _shown_outside: Array[PackedVector2Array] = []
+var _projection: ArtTerrain
+var _catalog: AssetCatalog
+var _area := Rect2()
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		var world := WorldDefinition.editor_world() as WorldDefinition
+		if world != null and world.terrain_script != null and world.asset_catalog != null:
+			var region := world.authored_region_for(scene_file_path)
+			if region != null:
+				var terrain := world.terrain_script.new(region) as ArtTerrain
+				if terrain != null and terrain.has_samples():
+					configure_projection(terrain, world.asset_catalog, region)
 		_refresh_editor_preview()
 	else:
 		set_process(false)
 		get_node("EditorReference").hide()
+
+func authoring_area() -> Rect2:
+	return _area if _projection != null else editable_bounds
+
+
+func configure_projection(terrain: ArtTerrain, catalog: AssetCatalog, region: Resource) -> void:
+	_projection = terrain
+	_catalog = catalog
+	_area = region.authoring_bounds if region.authoring_bounds.has_area() else Rect2(Vector2.ZERO, region.bounds.size)
+	var props := get_node_or_null("Props")
+	if props == null:
+		return
+	if not props.child_entered_tree.is_connected(_bind_prop):
+		props.child_entered_tree.connect(_bind_prop)
+	for prop in props.get_children():
+		_bind_prop(prop)
+
+
+func _bind_prop(prop: Node) -> void:
+	if prop.has_method("configure_projection"):
+		prop.configure_projection(_projection, _catalog)
+
 
 func _process(delta: float) -> void:
 	if not Engine.is_editor_hint():
@@ -42,8 +79,9 @@ func _refresh_editor_preview() -> void:
 	if warnings != _shown_warnings:
 		_shown_warnings = warnings
 		update_configuration_warnings()
-	if editable_bounds != _shown_bounds or geometry.outside != _shown_outside:
-		_shown_bounds = editable_bounds
+	var area := authoring_area()
+	if area != _shown_bounds or geometry.outside != _shown_outside:
+		_shown_bounds = area
 		_shown_outside = geometry.outside
 		queue_redraw()
 
@@ -66,7 +104,8 @@ func _inspect_geometry() -> Dictionary:
 	var warnings := PackedStringArray()
 	var result := {"valid": valid, "outside": outside, "warnings": warnings}
 	var props := get_node_or_null("Props") as Node2D
-	if props == null or not editable_bounds.has_area() \
+	var area := authoring_area()
+	if props == null or not area.has_area() \
 			or transform != Transform2D.IDENTITY or props.transform != Transform2D.IDENTITY:
 		result.warnings = PackedStringArray(["تحقق من حدود الرقعة واترك تحويل جذري المشهد وProps عند قيمهما الأصلية."])
 		return result
@@ -75,27 +114,43 @@ func _inspect_geometry() -> Dictionary:
 		if prop == null or not prop.scale.is_equal_approx(Vector2.ONE):
 			warnings.append("%s · استخدم قالبًا بمقياس (1، 1)." % child.name)
 			continue
+		if _projection != null:
+			if not prop.has_method("authoring_issue") or not _catalog.owns_asset(prop):
+				warnings.append("%s · استخدم أصلًا من كتالوج هذا العالم." % prop.name)
+				continue
+			var issue: String = prop.authoring_issue()
+			if not issue.is_empty():
+				warnings.append("%s · %s" % [prop.name, issue])
+				continue
 		var paths: PackedStringArray = prop.get_meta("authoring_solids", PackedStringArray(["Solid"]))
 		if allow_surface_decorations and not prop.has_node("Solid") and prop.is_in_group("surface_decoration"):
-			if not editable_bounds.has_point(prop.position):
+			if not area.has_point(prop.position):
 				warnings.append("%s · ضع نقطة ارتكاز الزينة داخل حدود الجزء." % prop.name)
 			continue
 		for path in paths:
 			var body := prop.get_node_or_null(path) as StaticBody2D
 			var collision := prop.get_node_or_null(path + "/Footprint") as CollisionShape2D
 			if body == null or body.collision_layer != 1 or body.collision_mask != 0 \
-					or body.get_child_count() != 1 or collision == null or collision.disabled 					or not collision.shape is RectangleShape2D:
-				warnings.append("%s · تحقق من المصادم المستطيل في %s." % [prop.name,path])
+					or body.get_child_count() != 1 or collision == null or collision.disabled:
+				warnings.append("%s · تحقق من المصادم في %s." % [prop.name, path])
 				continue
-			var half: Vector2 = collision.shape.size * 0.5
 			var placement := prop.transform * body.transform * collision.transform
 			var polygon := PackedVector2Array()
+			if collision.shape is RectangleShape2D:
+				var half: Vector2 = collision.shape.size * 0.5
+				polygon = PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
+			elif allow_circular_footprints and collision.shape is CircleShape2D:
+				var radius: float = collision.shape.radius / cos(PI / 32.0)
+				for index in range(32):
+					polygon.append(Vector2.from_angle(TAU * index / 32.0) * radius)
+			else:
+				warnings.append("%s · شكل المصادم غير مدعوم في %s." % [prop.name, path])
+				continue
+			polygon = placement * polygon
 			var within_bounds := true
-			for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
-					Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
-				var point := placement * corner
-				within_bounds = within_bounds and editable_bounds.has_point(point)
-				polygon.append(point)
+			for corner in polygon:
+				if not area.has_point(corner):
+					within_bounds = false
 			if within_bounds:
 				valid.append(polygon)
 			else:
@@ -113,6 +168,22 @@ func footprints() -> Array[PackedVector2Array]:
 
 func is_valid() -> bool:
 	return _inspect_geometry().warnings.is_empty()
+
+func solid_shapes(origin: Vector2) -> Array[Dictionary]:
+	# Read the actual shapes even when the authored region is not mounted.
+	var shapes: Array[Dictionary] = []
+	if not is_valid():
+		return shapes
+	for prop in $Props.get_children():
+		for path in prop.get_meta("authoring_solids", PackedStringArray(["Solid"])):
+			var collision := prop.get_node_or_null(path + "/Footprint") as CollisionShape2D
+			if collision == null:
+				continue
+			var placement: Transform2D = prop.transform * collision.get_parent().transform * collision.transform
+			placement.origin += origin
+			shapes.append({"transform": placement, "shape": collision.shape})
+	return shapes
+
 
 func set_quality(tier: int) -> void:
 	for prop in get_node("Props").get_children():

@@ -1,5 +1,6 @@
 extends CanvasLayer
 const Feedback = preload("res://operation_feedback.gd")
+const Appearance = preload("res://interface_appearance.gd")
 
 signal market_action(action: StringName)
 signal resource_requested(resource: StringName)
@@ -22,19 +23,19 @@ const TEXT := Color("#e6e9d1")
 const MUTED := Color("#bdc9af")
 const WORLD_TOAST_Y := 104
 const MODAL_TOAST_Y := 327
-const ORE := preload("res://assets/hud/iron.png")
-const AVATAR := preload("res://assets/hud/avatar.png")
-const SHOP := preload("res://assets/hud/shop.png")
 const MARKET_RESOURCES := {&"iron_ore": "خام", &"grain": "قمح", &"wood": "خشب", &"gel": "هلام", &"hide": "جلود", &"bread": "خبز", &"tools": "أدوات"}
 const MARKET_ICONS := {
-	&"iron_ore": ORE,
-	&"grain": preload("res://assets/hud/wheat.png"),
-	&"wood": preload("res://assets/hud/wood.png"),
-	&"gel": preload("res://assets/hud/gel.png"),
-	&"hide": preload("res://assets/hud/hide.png"),
-	&"bread": preload("res://assets/hud/bread.svg"),
-	&"tools": preload("res://assets/hud/tools.svg"),
+	&"iron_ore": "res://assets/hud/iron.png",
+	&"grain": "res://assets/hud/wheat.png",
+	&"wood": "res://assets/hud/wood.png",
+	&"gel": "res://assets/hud/gel.png",
+	&"hide": "res://assets/hud/hide.png",
+	&"bread": "res://assets/hud/bread.svg",
+	&"tools": "res://assets/hud/tools.svg",
 }
+
+var appearance := Appearance.new()
+var legacy_world_panels := true
 
 var _font := SystemFont.new()
 var _root: Control
@@ -128,7 +129,7 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if appearance.theme == null else CanvasItem.TEXTURE_FILTER_LINEAR
 
 	_chrome = Control.new()
 	_chrome.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,7 +137,7 @@ func _ready() -> void:
 	_chrome.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_status()
 	_build_controls()
-	_build_market()
+	if legacy_world_panels: _build_market()
 	_build_toast()
 
 
@@ -168,7 +169,7 @@ func set_controller_mode(enabled: bool) -> void:
 	_refresh_controller_help()
 
 func _refresh_controller_help() -> void:
-	var lines: Array[String]=KEY_HELP
+	var lines: Array[String]=KEY_HELP.duplicate()
 	if controller_mode:
 		lines=[
 			"العصا اليسرى · حركة وتوجيه" if _movement_facing else "العصا اليسرى · حركة",
@@ -185,16 +186,26 @@ func _refresh_controller_help() -> void:
 			"الأطلس · خريطة ودفتر الاكتشافات",
 			"Menu · قائمة التوقف",
 		]
+	if not legacy_world_panels:
+		if controller_mode:
+			lines[5] = "%s · تفاعل" % _pad_key(&"interact")
+			lines[8] = "%s · تطوّر" % _pad_key(&"progression")
+			lines[9] = "%s · أدوات اللعب" % _pad_key(&"quick_menu")
+		else:
+			lines[4] = "C · تطوّر الشخصية"
+			lines[11] = "F5 · حفظ    F10 · استعادة"
 	for i in _help_rows.size(): _help_rows[i].text=lines[i]
 	if _dock_buttons.is_empty(): return
 	_dock_buttons[&"equipment"].tooltip_text="الحقيبة والعتاد · "+(_pad_key(&"equipment") if controller_mode else "I")+"\n"+_goods.text
-	_dock_buttons[&"atlas"].tooltip_text="أطلس الطريق · "+(_pad_key(&"atlas") if controller_mode else "M")
-	_dock_buttons[&"guild"].tooltip_text="النقابة · "+(_pad_key(&"quick_menu") if controller_mode else "G")
-	_dock_buttons[&"news"].tooltip_text="أخبار السوق · "+(_pad_key(&"quick_menu") if controller_mode else "N")
+	_dock_buttons[&"atlas"].tooltip_text=("أطلس الطريق · " if legacy_world_panels else "الخريطة · ")+(_pad_key(&"atlas") if controller_mode else "M")
+	if legacy_world_panels:
+		_dock_buttons[&"guild"].tooltip_text="النقابة · "+(_pad_key(&"quick_menu") if controller_mode else "G")
+		_dock_buttons[&"news"].tooltip_text="أخبار السوق · "+(_pad_key(&"quick_menu") if controller_mode else "N")
 	_dock_buttons[&"session"].tooltip_text="الحفظ والقائمة · "+("Menu" if controller_mode else "Esc")
 	_dock_buttons[&"progression"].tooltip_text="تطور الشخصية · "+(_pad_key(&"progression") if controller_mode else "C")
-	_dock_buttons[&"mount"].tooltip_text="الحصان والتنقل · "+(_pad_key(&"mount") if controller_mode else "H")
-	_dock_buttons[&"mount"].text=_pad_key(&"mount").replace("D-pad ","D") if controller_mode else "H"
+	if legacy_world_panels:
+		_dock_buttons[&"mount"].tooltip_text="الحصان والتنقل · "+(_pad_key(&"mount") if controller_mode else "H")
+		_dock_buttons[&"mount"].text=_pad_key(&"mount").replace("D-pad ","D") if controller_mode else "H"
 
 
 func set_slice_combat_focus(value: bool) -> void:
@@ -329,14 +340,14 @@ func show_place(place: String, day: int, time: String) -> void:
 
 func set_hint(message: String) -> void:
 	_hint.text = message
-	_hint_card.visible = not _market.visible and not message.is_empty()
+	_hint_card.visible = not is_market_open() and not message.is_empty()
 
 
 func notify_discovery(title: String) -> void:
 	_pending_discovery = title
 
 func update_discovery(delta: float, quiet: bool) -> void:
-	if not quiet or _market.visible or _help_card.visible or _toast_card.visible:
+	if not quiet or is_market_open() or _help_card.visible or _toast_card.visible:
 		_discovery_card.hide()
 		_discovery_time = 0.0
 		return
@@ -365,16 +376,18 @@ func reject(code: StringName) -> void:
 
 
 func is_market_open() -> bool:
-	return _market.visible
+	return is_instance_valid(_market) and _market.visible
 
 
 func open_market() -> void:
+	if _market == null: return
 	_hint_card.hide()
 	_market.show()
 	_position_toast()
 
 
 func close_market() -> void:
+	if _market == null: return
 	_market.hide()
 	_position_toast()
 	_hint_card.visible = not _hint.text.is_empty()
@@ -386,7 +399,7 @@ func configure_market(title: String, item_name: String, merchant_name: String, b
 	_market_title.text = title
 	_market_item.text = item_name
 	_merchant_title.text = "مخزون %s" % merchant_name
-	_item_icon.texture = item_icon if item_icon != null else MARKET_ICONS[resource]
+	_item_icon.texture = item_icon if item_icon != null else load(MARKET_ICONS[resource])
 	_item_name = item_name
 	_buyer_name = buyer_name
 	for id: StringName in _resource_buttons:
@@ -419,8 +432,9 @@ func show_performance(report: String) -> void:
 
 
 func _position_toast() -> void:
-	var compact := _inspection_toast and not _market.visible
-	_toast_card.position.y = 1 if compact else (305 if _market.visible else (MODAL_TOAST_Y if _modal_toast else WORLD_TOAST_Y))
+	var market_open := is_market_open()
+	var compact := _inspection_toast and not market_open
+	_toast_card.position.y = 1 if compact else (305 if market_open else (MODAL_TOAST_Y if _modal_toast else WORLD_TOAST_Y))
 	_toast_card.size.y = 16 if compact else 24
 	_toast.position.y = 0 if compact else 1
 	_toast.size.y = 16 if compact else 22
@@ -488,8 +502,9 @@ func _build_status() -> void:
 	_arcana_caption=_label(_arcana_card,Rect2(4,2,328,19),"",10,TEXT,HORIZONTAL_ALIGNMENT_CENTER)
 	_arcana_card.hide()
 	var player := _panel(_chrome, Rect2(454, 8, 178, 91))
-	_icon(player, Rect2(144, 5, 28, 28), AVATAR)
-	_player_name = _label(player, Rect2(73, 4, 65, 16), "كارلوس · 1", 10, GOLD)
+	if appearance.theme == null:
+		_icon(player, Rect2(144, 5, 28, 28), load("res://assets/hud/avatar.png"))
+	_player_name = _label(player, Rect2(73, 4, 65 if appearance.theme == null else 96, 16), "كارلوس · 1", 10, GOLD)
 	_player_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_player_name.mouse_filter = Control.MOUSE_FILTER_STOP
 	_health_number = _label(player, Rect2(8, 4, 62, 16), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
@@ -562,6 +577,19 @@ func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar
 
 func _build_controls() -> void:
 	var dock := _panel(_chrome, Rect2(356, 323, 276, 29), INK, EDGE)
+	if legacy_world_panels:
+		_build_legacy_dock(dock)
+	else:
+		_text_dock_item(dock, &"equipment", 4, "العتاد", func() -> void: equipment_requested.emit())
+		_text_dock_item(dock, &"atlas", 58, "الخريطة", func() -> void: atlas_requested.emit())
+		_text_dock_item(dock, &"progression", 112, "التقدّم", func() -> void: progression_requested.emit())
+		_text_dock_item(dock, &"session", 166, "الحفظ", func() -> void: session_requested.emit())
+		_text_dock_item(dock, &"help", 220, "التحكم", toggle_help)
+		_dock_buttons[&"help"].tooltip_text = "اختصارات التحكم · F1"
+	_build_help_and_hints()
+
+
+func _build_legacy_dock(dock: Control) -> void:
 	_dock_item(dock, &"equipment", 4, "الحقيبة والعتاد · I", "M4 5H12V14H4Z M6 5V2H10V5 M4 8H12 M7 8V10H9V8", func() -> void: equipment_requested.emit())
 	_dock_item(dock, &"atlas", 38, "أطلس الطريق · M", "M2 4L6 2L10 4L14 2V12L10 14L6 12L2 14Z M6 2V12 M10 4V14", func() -> void: atlas_requested.emit())
 	_dock_item(dock, &"guild", 72, "النقابة · G", "M3 2H13V8L8 14L3 8Z M5 5L11 10 M11 5L5 10", func() -> void: guild_requested.emit())
@@ -574,6 +602,13 @@ func _build_controls() -> void:
 	var help := _button(dock, Rect2(242, 3, 30, 23), "?", toggle_help)
 	help.tooltip_text = "اختصارات التحكم · F1"
 	_dock_buttons[&"help"] = help
+
+
+func _text_dock_item(parent: Control, id: StringName, x: int, title: String, action: Callable) -> void:
+	_dock_buttons[id] = _button(parent, Rect2(x, 3, 51, 23), title, action)
+
+
+func _build_help_and_hints() -> void:
 	_arcana_quick=_panel(_chrome,Rect2(354,247,278,70),PANEL,BRASS)
 	_label(_arcana_quick,Rect2(6,3,266,17),"السحر والتعزيزات · A للاستخدام",11,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	var titles:=["شرارة","ترميم","تعزيز 1","تعزيز 2","تعزيز 3"]
@@ -587,6 +622,7 @@ func _build_controls() -> void:
 	for i in KEY_HELP.size():
 		_help_rows.append(_label(_help_card,Rect2(8,23+i*16,217,15),KEY_HELP[i],10,TEXT))
 	_help_card.hide()
+	_refresh_controller_help()
 
 	_hint_card = _panel(_chrome, Rect2(167, 295, 306, 23), INK, BRASS)
 	_hint = _label(_hint_card, Rect2(5, 1, 296, 21), "", 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -615,7 +651,7 @@ func _build_market() -> void:
 	_market.hide()
 
 	var panel := _panel(_market, Rect2(140, 76, 360, 208), PANEL, BRASS)
-	_icon(panel, Rect2(320, 7, 30, 30), SHOP)
+	_icon(panel, Rect2(320, 7, 30, 30), load("res://assets/hud/shop.png"))
 	_market_title = _label(panel, Rect2(110, 4, 202, 21), "", 14, GOLD)
 	_market_item = _label(panel, Rect2(110, 25, 202, 16), "", 10, MUTED)
 	_button(panel, Rect2(10, 9, 83, 24), "إغلاق · Esc", func() -> void: market_action.emit(&"close"))
@@ -633,7 +669,7 @@ func _build_market() -> void:
 		column -= 49
 
 	var dealer := _panel(panel, Rect2(184, 76, 166, 43), INSET, EDGE, false)
-	_item_icon = _icon(dealer, Rect2(6, 7, 26, 26), ORE)
+	_item_icon = _icon(dealer, Rect2(6, 7, 26, 26), load(MARKET_ICONS[&"iron_ore"]))
 	_merchant_title = _label(dealer, Rect2(38, 4, 120, 16), "", 10, MUTED)
 	_merchant_stock = _label(dealer, Rect2(38, 21, 120, 17), "", 12, TEXT)
 	var bag := _panel(panel, Rect2(10, 76, 166, 43), INSET, EDGE, false)
@@ -699,6 +735,7 @@ func _button(parent: Control, bounds: Rect2, title: String, on_press: Callable) 
 	button.add_theme_stylebox_override("hover", _style(Color("#465235"), GOLD, false))
 	button.add_theme_stylebox_override("pressed", _style(Color("#39412a"), BRASS, false))
 	button.add_theme_stylebox_override("disabled", _style(INSET, Color("#405143"), false))
+	appearance.apply_button(button)
 	button.pressed.connect(on_press)
 	return button
 
@@ -712,18 +749,14 @@ func _panel(
 	panel.position = bounds.position
 	panel.size = bounds.size
 	panel.add_theme_stylebox_override("panel", _style(fill, border, raised))
-	if raised:
+	if raised and appearance.theme == null:
 		_rect(panel, Rect2(2, 2, bounds.size.x - 4, 1), Color("#3c5240"))
 	return panel
 
 
 func _style(fill: Color, border: Color, raised: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(1)
-	style.anti_aliasing = false
-	if raised:
+	var style := appearance.box(fill, border)
+	if raised and appearance.theme == null:
 		style.shadow_size = 2
 		style.shadow_offset = Vector2(0, 2)
 		style.shadow_color = Color("#081410ce")
@@ -735,7 +768,7 @@ func _rect(parent: Control, bounds: Rect2, fill: Color) -> void:
 	parent.add_child(rectangle)
 	rectangle.position = bounds.position
 	rectangle.size = bounds.size
-	rectangle.color = fill
+	rectangle.color = appearance.color(fill)
 	rectangle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -752,7 +785,7 @@ func _label(
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", tint)
+	label.add_theme_color_override("font_color", appearance.color(tint))
 	label.text = value
 	label.position = bounds.position
 	label.size = bounds.size

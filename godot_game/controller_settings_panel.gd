@@ -11,6 +11,7 @@ var _message: Label
 var _actions_box: Control
 var _choices_box: Control
 var _rows: Dictionary={}
+var unavailable_actions: Array[StringName] = []
 var _choices: Dictionary={}
 var _draft: Dictionary={}
 var _original: Dictionary={}
@@ -29,7 +30,7 @@ func _ready() -> void:
 	layer=41
 	_skin=get_parent().hud
 	_overlay=ColorRect.new()
-	_overlay.color=Color("#07100cf4")
+	_overlay.color=_skin.appearance.overlay(Color("#07100cf4"))
 	_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
 	_overlay.layout_direction=Control.LAYOUT_DIRECTION_LTR
 	add_child(_overlay)
@@ -52,7 +53,9 @@ func _ready() -> void:
 		var action: StringName=Bindings.ACTIONS[i]
 		var x:=float(i%2)*288.0
 		var y:=float(i >> 1)*25.0
-		_rows[action]=_skin._button(_actions_box,Rect2(x,y,284,23),"",_select_action.bind(action))
+		if action not in unavailable_actions:
+			var row := _rows.size()
+			_rows[action]=_skin._button(_actions_box,Rect2(float(row % 2) * 288.0,float(row >> 1) * 25.0,284,23),"",_select_action.bind(action))
 		var code: int=Bindings.DEFAULT[action]
 		_choices[code]=_skin._button(_choices_box,Rect2(x,y,284,23),"",_choose.bind(code))
 	_reset=_skin._button(panel,Rect2(10,289,182,27),"استعادة الافتراضي",_reset_draft)
@@ -86,13 +89,13 @@ func _refresh(message: String="") -> void:
 	_mode.text="التوجيه: حركة + تصويب" if _draft_movement else "التوجيه: مستقل"
 	_assist.text="مساعدة القوس والرمح: تشغيل" if _draft_assist else "مساعدة القوس والرمح: إيقاف"
 	_apply.disabled=_draft==_original and _draft_movement==_original_movement and _draft_assist==_original_assist
-	for action in Bindings.ACTIONS:
+	for action in _rows:
 		var row: Button=_rows[action]
 		row.text="%s · %s"%[Bindings.TITLES[action],Bindings.label_for(_draft,action)]
 	for code in _choices:
 		var button: Button=_choices[code]
 		var owner:=Bindings.action_for(_draft,code)
-		button.text="%s · %s"%[Bindings.LABELS[code],Bindings.TITLES[owner]]
+		button.text="%s · %s"%[Bindings.LABELS[code],"متاح" if owner in unavailable_actions else Bindings.TITLES[owner]]
 	_message.text=message if not message.is_empty() else ("اختر زرًا لـ %s؛ ستتبادل الوظيفتان الزرين."%Bindings.TITLES[_selected] if choosing else "اختر وظيفة ثم زرًا. A للتأكيد وB للرجوع في القوائم؛ Menu للاستراحة.")
 
 func _select_action(action: StringName) -> void:

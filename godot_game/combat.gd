@@ -103,6 +103,7 @@ const ReturnNavigation=preload("res://return_navigation.gd")
 const LOOT_REACH := 34.0
 const AIM_OFFSET := Vector2(0, -12)
 const WestLayout = preload("res://world/central_west_layout.gd")
+const ArtTerrain = preload("res://world/art_identity/terrain.gd")
 const TERRITORIES := {
 	WestLayout.REGION: Rect2(WestLayout.ORIGIN, Vector2(WestLayout.SIZE)),
 	&"forest": Rect2(1536, 0, 1536, 576),
@@ -208,7 +209,7 @@ var extra_threats: Array[Dictionary] = [
 	_dormant(&"forest_south_wolf", &"forest", &"wolf", Vector2(1700, 470)),
 	_dormant(&"forest_south_goblin", &"forest", &"goblin", Vector2(1770, 480)),
 ]
-var _west_wolf_home := WestLayout.authored_point(^"./Encounters/MeadowWolf")
+var _west_wolf_home := Vector2.ZERO
 var _active_regions := {}
 
 var enemy_shots: Array[Dictionary] = []
@@ -223,8 +224,23 @@ func current_hour() -> float:
 static func same_space(a: Vector2, b: Vector2) -> bool:
 	return Cave.contains(a) == Cave.contains(b)
 
+var art_terrain: ArtTerrain
+
 func _can_contact_player(actor: MonsterActor) -> bool:
+	if _uses_art_terrain(player.global_position) or _uses_art_terrain(actor.global_position):
+		return art_terrain.clear_reach(player.global_position, actor.global_position)
 	return same_space(player.global_position, actor.global_position)
+
+func add_art_encounter() -> void:
+	for index in ArtTerrain.WOLF_STARTS.size():
+		var home := ArtTerrain.world_from_source(ArtTerrain.WOLF_STARTS[index])
+		threats.append(_threat(StringName("art_identity_wolf_%d" % (index + 1)), ArtTerrain.ID, &"wolf", home))
+
+func _uses_art_terrain(point: Vector2) -> bool:
+	return art_terrain != null and art_terrain.contains(point)
+
+func _terrain_step_clear(from: Vector2, to: Vector2) -> bool:
+	return not _uses_art_terrain(from) or art_terrain.clear_walk(from, to)
 
 func weapon_profile(id: StringName) -> Dictionary:
 	if progression != null:
@@ -245,9 +261,15 @@ func item_attack_preview(item: StringName) -> Dictionary:
 	profile.focus_stamina = Resources.focused_attack_cost(family, load)
 	return profile
 
-func _init() -> void:
-	assert(TERRITORIES[WestLayout.REGION].has_point(_west_wolf_home), "MeadowWolf marker must be inside Central West")
-	extra_threats.append(_dormant(WestLayout.WOLF, WestLayout.REGION, &"wolf", _west_wolf_home))
+func _init(use_terrace_encounter := false) -> void:
+	if use_terrace_encounter:
+		threats.clear()
+		extra_threats.clear()
+		add_art_encounter()
+	else:
+		_west_wolf_home = WestLayout.authored_point(^"./Encounters/MeadowWolf")
+		assert(TERRITORIES[WestLayout.REGION].has_point(_west_wolf_home), "MeadowWolf marker must be inside Central West")
+		extra_threats.append(_dormant(WestLayout.WOLF, WestLayout.REGION, &"wolf", _west_wolf_home))
 	add_child(hit_audio)
 
 func _ready() -> void:
@@ -267,6 +289,8 @@ func _ready() -> void:
 # Home identity never changes. The physical position, not the home
 # identifier, decides which exterior scene owns a currently visible actor.
 static func position_region(home_region: StringName, point: Vector2) -> StringName:
+	if home_region == ArtTerrain.ID:
+		return ArtTerrain.ID if ArtTerrain.BOUNDS.has_point(point) else &""
 	if home_region==Cave.REGION_ID:
 		return Cave.REGION_ID if Cave.BOUNDS.has_point(point) else &""
 	for id in TERRITORIES:
@@ -281,6 +305,7 @@ static func position_region(home_region: StringName, point: Vector2) -> StringNa
 static func valid_threat_position(threat: Dictionary) -> bool:
 	var point: Vector2=threat.position
 	if not point.is_finite(): return false
+	if threat.region == ArtTerrain.ID: return ArtTerrain.BOUNDS.has_point(point)
 	if TERRITORIES[threat.region].has_point(point): return true
 	return threat.region!=Cave.REGION_ID and position_region(threat.region,point)!=&"" and point.distance_to(threat.home)<=RANGED_RESPONSE_RADIUS+1.0
 
@@ -291,6 +316,8 @@ func _world_stream() -> Variant:
 func _terrain_allowed(threat: Dictionary, point: Vector2) -> bool:
 	if threat.region==Cave.REGION_ID: return TERRITORIES[threat.region].has_point(point)
 	var stream: Variant=_world_stream()
+	if threat.region == ArtTerrain.ID:
+		return ArtTerrain.BOUNDS.has_point(point) and (stream == null or stream.contains_loaded_point(point))
 	# Standalone combat arenas retain their explicit territory fixtures.
 	if stream==null: return TERRITORIES[threat.region].has_point(point)
 	return position_region(threat.region,point)!=&"" and stream.contains_loaded_point(point)
@@ -1982,7 +2009,8 @@ func _ordinary_pursuit_supported(threat: Dictionary) -> bool:
 
 static func _pursuit_point_in_bounds(threat: Dictionary,point: Vector2) -> bool:
 	# No new pursuit into villages or across unloaded/illegal terrain.
-	return point.is_finite() and TERRITORIES.has(position_region(threat.region,point)) and point.distance_to(threat.home)<=float(SPECIES[threat.kind].leash)
+	var region := position_region(threat.region, point)
+	return point.is_finite() and (TERRITORIES.has(region) or region == ArtTerrain.ID) and point.distance_to(threat.home)<=float(SPECIES[threat.kind].leash)
 
 func _remember_pursuit(threat: Dictionary,target: Vector2) -> void:
 	if not _ordinary_pursuit_supported(threat) or not _pursuit_point_in_bounds(threat,target):
@@ -2070,7 +2098,7 @@ func _ranged_attack_reach(threat: Dictionary,ordinary: float) -> float:
 
 func _ranged_step_clear(threat: Dictionary,actor: MonsterActor,motion: Vector2) -> bool:
 	var end:=actor.global_position+motion
-	return _terrain_allowed(threat,end) and end.distance_to(threat.home)<=movement_leash(threat) and (threat.region!=Cave.REGION_ID or Cave.contains_floor(end)) and not actor.test_move(actor.global_transform,motion)
+	return _terrain_allowed(threat,end) and end.distance_to(threat.home)<=movement_leash(threat) and (threat.region!=Cave.REGION_ID or Cave.contains_floor(end)) and _terrain_step_clear(actor.global_position, end) and not actor.test_move(actor.global_transform,motion)
 
 func _ranged_heading(threat: Dictionary,actor: MonsterActor,heading: Vector2,speed: float,delta: float) -> Vector2:
 	if heading.is_zero_approx() or speed<=0.0: return Vector2.ZERO
@@ -2347,7 +2375,7 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 		var destination := actor.global_position + heading * speed * delta
 		if not _terrain_allowed(threat,destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 			heading = Vector2.ZERO
-		elif _ordinary_pursuit_supported(threat) and heading.dot(facing)>0.9 and speed>0.0 and actor.test_move(actor.global_transform,heading*speed*delta):
+		elif _ordinary_pursuit_supported(threat) and heading.dot(facing)>0.9 and speed>0.0 and (not _terrain_step_clear(actor.global_position, destination) or actor.test_move(actor.global_transform,heading*speed*delta)):
 			heading=_ordinary_pursuit_heading(threat,actor,heading,speed,delta)
 	actor.drive(heading, speed, delta)
 	if speed>ordinary: actor.running=actor.moving
@@ -2488,8 +2516,10 @@ func _launch_arrow(aim: Vector2, profile: Dictionary,piercing:=false,third:=fals
 	_shots.append(arrow)
 	hit_audio.trigger(CombatAudio.BOW_THIRD_RELEASE if third else CombatAudio.ARCHER_RELEASE)
 
-func _configure_arrow(_arrow: Projectile) -> void:
-	pass
+func _configure_arrow(arrow: Projectile) -> void:
+	if _uses_art_terrain(player.global_position):
+		arrow.art_terrain = art_terrain
+		arrow.launch_height = art_terrain.height_at(player.global_position) + Projectile.ART_HURT_HEIGHT
 
 # Take the eligible contact set before pushing anyone. Each target is
 # damaged once by the existing progression/armor path; no wall bonus.
@@ -2539,6 +2569,8 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 	actor.queue_redraw()
 
 func _try_combat_displacement(actor: Actor, motion: Vector2) -> bool:
+	if not _terrain_step_clear(actor.global_position, actor.global_position + motion):
+		return false
 	if actor.test_move(actor.global_transform, motion):
 		return false
 	actor.move_and_collide(motion)
@@ -2980,6 +3012,8 @@ func _spawn(threat: Dictionary) -> void:
 	if threat.region == Cave.REGION_ID: actor.enable_warning_contrast()
 	actor.global_position = threat.position
 	actor.home = threat.home
+	if threat.region == ArtTerrain.ID and art_terrain != null:
+		actor.ground_motion = art_terrain.drive
 	actor.reset_physics_interpolation()
 	threat.actor = actor
 	if actor.hp == 0:
@@ -2988,6 +3022,8 @@ func _spawn(threat: Dictionary) -> void:
 
 
 func _blocked(from: Vector2, to: Vector2) -> bool:
+	if (_uses_art_terrain(from) or _uses_art_terrain(to)) and not art_terrain.clear_reach(from, to):
+		return true
 	var ray := PhysicsRayQueryParameters2D.create(from, to, 1)
 	ray.hit_from_inside = true
 	return not player.get_world_2d().direct_space_state.intersect_ray(ray).is_empty()

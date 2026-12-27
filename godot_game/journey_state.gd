@@ -123,14 +123,14 @@ static func silver_gold(copper: int) -> String:
 static func _int(value: Variant, low: int, high: int) -> bool:
 	return value is int and value >= low and value <= high
 
-static func valid(data: Variant, modern := true) -> bool:
+static func valid(data: Variant, modern := true, points := POINTS, starting_rest := &"oak") -> bool:
 	if not data is Dictionary or data.size() != (16 if modern else 8) \
-		or data.get("v") != (2 if modern else 1) or not POINTS.has(data.get("last")): return false
+		or data.get("v") != (2 if modern else 1) or not points.has(data.get("last")): return false
 	for key in ["visited", "sources", "drop"]:
 		if not data.get(key) is Dictionary: return false
 	for id in data.visited:
-		if not POINTS.has(id) or not data.visited[id] is bool or not data.visited[id]: return false
-	if data.last != &"oak" and not data.visited.has(data.last): return false
+		if not points.has(id) or not data.visited[id] is bool or not data.visited[id]: return false
+	if data.last != starting_rest and not data.visited.has(data.last): return false
 	var issued := 0
 	for id in data.sources:
 		if not SOURCES.has(id) or not data.sources[id] is bool or not data.sources[id]: return false
