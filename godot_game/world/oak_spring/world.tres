@@ -27,6 +27,7 @@ script = ExtResource("1")
 id = &"carlos_oak_spring_01a"
 display_name = "عين السنديان"
 interface_theme = ExtResource("5")
+compact_gameplay_hud = true
 regions = Array[Resource]([ExtResource("2")])
 entry_region = &"oak_spring"
 entry_position = Vector2(4110, 4098)

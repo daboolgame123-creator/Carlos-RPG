@@ -271,6 +271,7 @@ func _ready() -> void:
 		return
 	if world_definition != null:
 		hud.appearance.theme = world_definition.interface_theme
+		hud.compact_gameplay = world_definition.compact_gameplay_hud
 		_pad_menu.focus_tint = hud.appearance.color(Hud.GOLD)
 		hud.legacy_world_panels = false
 		session_menu.world_title = world_definition.display_name
@@ -855,6 +856,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if world_definition != null and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
 		_restore_world_session.call_deferred()
+		return
+	if hud.compact_gameplay and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F6:
+		if not _modal_open(): _cycle_world_speed()
 		return
 	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F1:
 		if not _modal_open(): hud.toggle_help()

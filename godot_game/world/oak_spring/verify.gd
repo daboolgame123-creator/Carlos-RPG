@@ -88,6 +88,7 @@ func run() -> void:
 	if not game.session_started:
 		finish()
 		return
+	await verify_hud()
 	var terrain: Terrain = game.art_terrain
 	var region := game.world_definition.region(&"oak_spring")
 	var patch = game._authored_patches.get(region.id)
@@ -166,6 +167,7 @@ func run() -> void:
 		game.combat._damage(encounter, encounter.actor, int(encounter.hp), &"sword", game.player.position)
 		game._interact()
 	expect(game.trade.player[&"hide"] > hide and game.journey.state.essence > 0, "central combat grants collectable loot and souls")
+	expect(game.hud._pickup_receipt and game.hud._toast_card.visible and game.hud._carried_souls > 0, "minimal HUD still shows pickup notices and updates the soul counter")
 	place(Vector2(1110, 1098))
 	await frames(60)
 	game._interact()
@@ -241,6 +243,25 @@ func measure_frames(site: Dictionary) -> void:
 	samples.sort()
 	results[site.name] = {"samples": samples.size(), "median_ms": samples[90], "p95_ms": samples[170]}
 	await process_frame
+
+
+func verify_hud() -> void:
+	var hud := game.hud
+	expect(hud.compact_gameplay and hud._health.get_parent() == hud._chrome and hud._health.visible \
+		and hud._stamina_bar.visible and hud._mana_bar.visible, "resource bars render directly without a player panel")
+	expect(not hud._player_name.is_visible_in_tree() and not hud._balance.is_visible_in_tree() \
+		and not hud._weapon.is_visible_in_tree() and not hud._place.is_visible_in_tree() \
+		and not hud._clock.is_visible_in_tree() and not hud._speed_button.is_visible_in_tree(), "player and location cards are hidden")
+	hud.show_dodge(true)
+	hud.show_sword_guard(true, true, false)
+	expect(not hud._dodge_card.visible and not hud._guard_card.visible, "dodge and guard feedback cannot restore their HUD cards")
+	expect(hud._soul_card.visible and hud._soul_card.get_theme_stylebox("panel") is StyleBoxEmpty, "the soul counter stays visible without a panel")
+	hud.notify_discovery("اختبار الاكتشاف")
+	hud.update_discovery(0.1, true)
+	expect(hud._discovery_card.visible, "discovery notices remain visible")
+	for rate in [2, 4, 1]:
+		await tap(KEY_F6)
+		expect(game.clock.rate == rate, "the existing speed cycle remains accessible by shortcut")
 
 
 func verify_placement_edit(region: Resource) -> void:
