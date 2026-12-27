@@ -22,7 +22,8 @@ var _borders: Array[Dictionary] = []
 
 var _world: WorldDefinition
 
-func _init(world: WorldDefinition = null) -> void:
+func _init(initialize_authored := true, world: WorldDefinition = null) -> void:
+	if not initialize_authored: return
 	_world = world
 	if _world != null:
 		definitions.assign(_world.regions)

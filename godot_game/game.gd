@@ -99,7 +99,7 @@ var trade := Trade.new()
 var hud := Hud.new()
 var stream: Stream:
 	get:
-		if stream == null: stream = Stream.new(world_definition)
+		if stream == null: stream = Stream.new(true, world_definition)
 		return stream
 var combat: Combat:
 	get:
