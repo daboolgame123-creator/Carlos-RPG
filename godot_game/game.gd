@@ -97,8 +97,14 @@ const GATHER_SPOTS := [
 var clock := WorldClock.new()
 var trade := Trade.new()
 var hud := Hud.new()
-var stream: Stream
-var combat: Combat
+var stream: Stream:
+	get:
+		if stream == null: stream = Stream.new(world_definition)
+		return stream
+var combat: Combat:
+	get:
+		if combat == null: combat = Combat.new(world_definition != null)
+		return combat
 var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
 var armory: RefCounted
@@ -250,8 +256,6 @@ func _ready() -> void:
 		set_process_input(false)
 		push_error(load_result.error)
 		return
-	stream = Stream.new(world_definition)
-	combat = Combat.new(world_definition != null)
 	_snapshot = Snapshot.new(world_definition)
 	if world_definition != null:
 		_configure_world()
