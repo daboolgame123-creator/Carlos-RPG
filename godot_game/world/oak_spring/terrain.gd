@@ -2,23 +2,24 @@
 extends "res://world/art_identity/terrain.gd"
 
 const LAYOUT := "res://world/oak_spring/layout.json"
-const SIZE := Vector2(3200, 2400)
 
+var layout_size := Vector2.ZERO
 var river := PackedVector2Array()
 var river_half_width := 0.0
 
 
 func _init(definition: Resource = null) -> void:
 	super(definition)
-	bounds = Rect2(Vector2.ZERO, SIZE) if definition == null else definition.bounds
-	origin = bounds.get_center()
 	layout = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	layout_size = Vector2(layout.size[0], layout.size[1])
+	bounds = Rect2(Vector2.ZERO, layout_size) if definition == null else definition.bounds
+	origin = bounds.get_center()
 	river = smooth_line(layout.river)
 	river_half_width = float(layout.river_width) * 0.5
 
 
 func has_samples() -> bool:
-	return bounds.size == SIZE and river.size() > 2
+	return bounds.size == layout_size and river.size() > 2
 
 
 static func smooth_line(points: Array) -> PackedVector2Array:

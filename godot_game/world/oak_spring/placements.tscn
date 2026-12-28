@@ -112,10 +112,12 @@
 [ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_48.tscn" id="Grass_48"]
 
 [node name="OakSpringPlacements" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("Patch")
-editable_bounds = Rect2(0, 0, 3200, 2400)
+editable_bounds = Rect2(0, 0, 4800, 3600)
 allow_surface_decorations = true
 allow_circular_footprints = true
+projected_depth_cover = true
 
 [node name="EditorReference" type="Node2D" parent="."]
 metadata/_edit_lock_ = true
@@ -1227,3 +1229,1106 @@ rotation = -2.423
 [node name="Grass_53_339" parent="Props" instance=ExtResource("Grass_53")]
 position = Vector2(904, 49)
 rotation = -1.031
+
+[node name="EastHome01" parent="Props" instance=ExtResource("H02")]
+position = Vector2(4060, 850)
+
+[node name="EastHome02" parent="Props" instance=ExtResource("H05")]
+position = Vector2(4220, 850)
+
+[node name="EastHome03" parent="Props" instance=ExtResource("H06")]
+position = Vector2(4370, 870)
+
+[node name="EastHome04" parent="Props" instance=ExtResource("H01")]
+position = Vector2(4500, 930)
+
+[node name="EastHome05" parent="Props" instance=ExtResource("H08")]
+position = Vector2(4150, 1185)
+
+[node name="EastHome06" parent="Props" instance=ExtResource("H02")]
+position = Vector2(4350, 1220)
+
+[node name="OakWellEast" parent="Props" instance=ExtResource("OakWell")]
+position = Vector2(3980, 1120)
+
+[node name="SouthHome01" parent="Props" instance=ExtResource("H05")]
+position = Vector2(1180, 2775)
+
+[node name="SouthHome02" parent="Props" instance=ExtResource("H06")]
+position = Vector2(930, 2800)
+
+[node name="SouthHome03" parent="Props" instance=ExtResource("H01")]
+position = Vector2(1040, 3080)
+
+[node name="OakWellSouth" parent="Props" instance=ExtResource("OakWell")]
+position = Vector2(1085, 2857)
+
+[node name="SouthHome04" parent="Props" instance=ExtResource("H06")]
+position = Vector2(3190, 3330)
+
+[node name="SouthHome05" parent="Props" instance=ExtResource("H02")]
+position = Vector2(3400, 3220)
+
+[node name="Oak_39_340" parent="Props" instance=ExtResource("Oak_39")]
+position = Vector2(3405.8, 645)
+
+[node name="Oak_24_341" parent="Props" instance=ExtResource("Oak_24")]
+position = Vector2(3457.5, 425.5)
+
+[node name="Oak_28_342" parent="Props" instance=ExtResource("Oak_28")]
+position = Vector2(3478.8, 622.2)
+
+[node name="Oak_41_343" parent="Props" instance=ExtResource("Oak_41")]
+position = Vector2(3358.5, 574.6)
+
+[node name="Oak_19_344" parent="Props" instance=ExtResource("Oak_19")]
+position = Vector2(3282.2, 547.4)
+
+[node name="Oak_08_345" parent="Props" instance=ExtResource("Oak_08")]
+position = Vector2(3507.9, 389.8)
+
+[node name="Oak_01_346" parent="Props" instance=ExtResource("Oak_01")]
+position = Vector2(3506.4, 569.9)
+
+[node name="Oak_07_347" parent="Props" instance=ExtResource("Oak_07")]
+position = Vector2(3432.4, 578.2)
+
+[node name="Oak_16_348" parent="Props" instance=ExtResource("Oak_16")]
+position = Vector2(3348.3, 457.2)
+
+[node name="Oak_31_349" parent="Props" instance=ExtResource("Oak_31")]
+position = Vector2(3506.6, 499.8)
+
+[node name="Oak_37_350" parent="Props" instance=ExtResource("Oak_37")]
+position = Vector2(3631.5, 333.1)
+
+[node name="Oak_12_351" parent="Props" instance=ExtResource("Oak_12")]
+position = Vector2(3818.4, 321.1)
+
+[node name="Oak_21_352" parent="Props" instance=ExtResource("Oak_21")]
+position = Vector2(3825, 131.8)
+
+[node name="Oak_14_353" parent="Props" instance=ExtResource("Oak_14")]
+position = Vector2(3794.5, 169.8)
+
+[node name="Oak_10_354" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(3685.6, 284)
+
+[node name="Oak_33_355" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(3664.2, 136.5)
+
+[node name="Oak_34_356" parent="Props" instance=ExtResource("Oak_34")]
+position = Vector2(3757.1, 266.9)
+
+[node name="Oak_11_357" parent="Props" instance=ExtResource("Oak_11")]
+position = Vector2(3590.2, 244.3)
+
+[node name="Oak_16_358" parent="Props" instance=ExtResource("Oak_16")]
+position = Vector2(4582.8, 383.7)
+
+[node name="Oak_31_359" parent="Props" instance=ExtResource("Oak_31")]
+position = Vector2(4581.6, 282.9)
+
+[node name="Oak_40_360" parent="Props" instance=ExtResource("Oak_40")]
+position = Vector2(4674.8, 412)
+
+[node name="Oak_39_361" parent="Props" instance=ExtResource("Oak_39")]
+position = Vector2(4653.8, 243.9)
+
+[node name="Oak_24_362" parent="Props" instance=ExtResource("Oak_24")]
+position = Vector2(4661.8, 337.4)
+
+[node name="Oak_28_363" parent="Props" instance=ExtResource("Oak_28")]
+position = Vector2(4549.5, 378.9)
+
+[node name="Oak_41_364" parent="Props" instance=ExtResource("Oak_41")]
+position = Vector2(4513.5, 361)
+
+[node name="Oak_19_365" parent="Props" instance=ExtResource("Oak_19")]
+position = Vector2(4714.8, 416.4)
+
+[node name="Oak_13_366" parent="Props" instance=ExtResource("Oak_13")]
+position = Vector2(4672.1, 1643.7)
+
+[node name="Oak_42_367" parent="Props" instance=ExtResource("Oak_42")]
+position = Vector2(4695.5, 1487.8)
+
+[node name="Oak_20_368" parent="Props" instance=ExtResource("Oak_20")]
+position = Vector2(4705, 1608.5)
+
+[node name="Oak_29_369" parent="Props" instance=ExtResource("Oak_29")]
+position = Vector2(4630.2, 1654.6)
+
+[node name="Oak_18_370" parent="Props" instance=ExtResource("Oak_18")]
+position = Vector2(4726.4, 1781.2)
+
+[node name="Oak_35_371" parent="Props" instance=ExtResource("Oak_35")]
+position = Vector2(4558, 1715.2)
+
+[node name="Oak_02_372" parent="Props" instance=ExtResource("Oak_02")]
+position = Vector2(4635.2, 1568.5)
+
+[node name="Oak_15_373" parent="Props" instance=ExtResource("Oak_15")]
+position = Vector2(4571.7, 1611.6)
+
+[node name="Oak_44_374" parent="Props" instance=ExtResource("Oak_44")]
+position = Vector2(4586.5, 1541.8)
+
+[node name="Oak_18_375" parent="Props" instance=ExtResource("Oak_18")]
+position = Vector2(3483.6, 1782)
+
+[node name="Oak_35_376" parent="Props" instance=ExtResource("Oak_35")]
+position = Vector2(3457.1, 1811)
+
+[node name="Oak_02_377" parent="Props" instance=ExtResource("Oak_02")]
+position = Vector2(3629.9, 1739.7)
+
+[node name="Oak_15_378" parent="Props" instance=ExtResource("Oak_15")]
+position = Vector2(3629.4, 1778.4)
+
+[node name="Oak_44_379" parent="Props" instance=ExtResource("Oak_44")]
+position = Vector2(3553.7, 1584.8)
+
+[node name="Oak_06_380" parent="Props" instance=ExtResource("Oak_06")]
+position = Vector2(3691.2, 1632.5)
+
+[node name="Oak_27_381" parent="Props" instance=ExtResource("Oak_27")]
+position = Vector2(3664.4, 1777)
+
+[node name="Oak_13_382" parent="Props" instance=ExtResource("Oak_13")]
+position = Vector2(3599.5, 1781)
+
+[node name="Oak_09_383" parent="Props" instance=ExtResource("Oak_09")]
+position = Vector2(4396.9, 2579)
+
+[node name="Oak_32_384" parent="Props" instance=ExtResource("Oak_32")]
+position = Vector2(4241.3, 2507.8)
+
+[node name="Oak_25_385" parent="Props" instance=ExtResource("Oak_25")]
+position = Vector2(4219.9, 2577.4)
+
+[node name="Oak_38_386" parent="Props" instance=ExtResource("Oak_38")]
+position = Vector2(4289.8, 2636.5)
+
+[node name="Oak_23_387" parent="Props" instance=ExtResource("Oak_23")]
+position = Vector2(4559.2, 2496.3)
+
+[node name="Oak_36_388" parent="Props" instance=ExtResource("Oak_36")]
+position = Vector2(4367.9, 2521.6)
+
+[node name="Oak_04_389" parent="Props" instance=ExtResource("Oak_04")]
+position = Vector2(4511.8, 2574.7)
+
+[node name="Oak_05_390" parent="Props" instance=ExtResource("Oak_05")]
+position = Vector2(4421.4, 2393.7)
+
+[node name="Oak_17_391" parent="Props" instance=ExtResource("Oak_17")]
+position = Vector2(4740, 2463)
+
+[node name="Oak_30_392" parent="Props" instance=ExtResource("Oak_30")]
+position = Vector2(4561.1, 2397)
+
+[node name="Oak_03_393" parent="Props" instance=ExtResource("Oak_03")]
+position = Vector2(4701.1, 2316.3)
+
+[node name="Oak_37_394" parent="Props" instance=ExtResource("Oak_37")]
+position = Vector2(4718.5, 2425.3)
+
+[node name="Oak_12_395" parent="Props" instance=ExtResource("Oak_12")]
+position = Vector2(4640.2, 2360.4)
+
+[node name="Oak_21_396" parent="Props" instance=ExtResource("Oak_21")]
+position = Vector2(4742.8, 2532.3)
+
+[node name="Oak_05_397" parent="Props" instance=ExtResource("Oak_05")]
+position = Vector2(4549, 3214.6)
+
+[node name="Oak_22_398" parent="Props" instance=ExtResource("Oak_22")]
+position = Vector2(4603.3, 3260.6)
+
+[node name="Oak_26_399" parent="Props" instance=ExtResource("Oak_26")]
+position = Vector2(4744.6, 3069.6)
+
+[node name="Oak_43_400" parent="Props" instance=ExtResource("Oak_43")]
+position = Vector2(4571.2, 3230.7)
+
+[node name="Oak_09_401" parent="Props" instance=ExtResource("Oak_09")]
+position = Vector2(4706.7, 3252.6)
+
+[node name="Oak_32_402" parent="Props" instance=ExtResource("Oak_32")]
+position = Vector2(4562.6, 3174.3)
+
+[node name="Oak_25_403" parent="Props" instance=ExtResource("Oak_25")]
+position = Vector2(4766.9, 3169.7)
+
+[node name="Oak_38_404" parent="Props" instance=ExtResource("Oak_38")]
+position = Vector2(4768.4, 3308.2)
+
+[node name="Oak_10_405" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(210.9, 2671.3)
+
+[node name="Oak_33_406" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(423.6, 2627.1)
+
+[node name="Oak_34_407" parent="Props" instance=ExtResource("Oak_34")]
+position = Vector2(314.2, 2660.3)
+
+[node name="Oak_11_408" parent="Props" instance=ExtResource("Oak_11")]
+position = Vector2(250.2, 2653.3)
+
+[node name="Oak_17_409" parent="Props" instance=ExtResource("Oak_17")]
+position = Vector2(363.7, 2500.9)
+
+[node name="Oak_30_410" parent="Props" instance=ExtResource("Oak_30")]
+position = Vector2(167.6, 2660.9)
+
+[node name="Oak_03_411" parent="Props" instance=ExtResource("Oak_03")]
+position = Vector2(235.1, 2458.5)
+
+[node name="Oak_37_412" parent="Props" instance=ExtResource("Oak_37")]
+position = Vector2(286.3, 2451.4)
+
+[node name="Oak_24_413" parent="Props" instance=ExtResource("Oak_24")]
+position = Vector2(260.7, 3559.7)
+
+[node name="Oak_28_414" parent="Props" instance=ExtResource("Oak_28")]
+position = Vector2(156.4, 3448.6)
+
+[node name="Oak_41_415" parent="Props" instance=ExtResource("Oak_41")]
+position = Vector2(528.7, 3457.3)
+
+[node name="Oak_19_416" parent="Props" instance=ExtResource("Oak_19")]
+position = Vector2(273.4, 3442.7)
+
+[node name="Oak_08_417" parent="Props" instance=ExtResource("Oak_08")]
+position = Vector2(395.2, 3562.8)
+
+[node name="Oak_01_418" parent="Props" instance=ExtResource("Oak_01")]
+position = Vector2(498.7, 3406.9)
+
+[node name="Oak_07_419" parent="Props" instance=ExtResource("Oak_07")]
+position = Vector2(267, 3507.5)
+
+[node name="Oak_16_420" parent="Props" instance=ExtResource("Oak_16")]
+position = Vector2(203.3, 3558.8)
+
+[node name="Oak_31_421" parent="Props" instance=ExtResource("Oak_31")]
+position = Vector2(407.2, 3519.3)
+
+[node name="Oak_40_422" parent="Props" instance=ExtResource("Oak_40")]
+position = Vector2(257.6, 3482.8)
+
+[node name="Oak_12_423" parent="Props" instance=ExtResource("Oak_12")]
+position = Vector2(1466.4, 3188.7)
+
+[node name="Oak_21_424" parent="Props" instance=ExtResource("Oak_21")]
+position = Vector2(1434.6, 3270.8)
+
+[node name="Oak_14_425" parent="Props" instance=ExtResource("Oak_14")]
+position = Vector2(1497.8, 3088.1)
+
+[node name="Oak_10_426" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(1374.5, 3213)
+
+[node name="Oak_33_427" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(1512.3, 3154.8)
+
+[node name="Oak_34_428" parent="Props" instance=ExtResource("Oak_34")]
+position = Vector2(1442.9, 3165.4)
+
+[node name="Oak_11_429" parent="Props" instance=ExtResource("Oak_11")]
+position = Vector2(1259.7, 3147.6)
+
+[node name="Oak_44_430" parent="Props" instance=ExtResource("Oak_44")]
+position = Vector2(1796.3, 3327.4)
+
+[node name="Oak_06_431" parent="Props" instance=ExtResource("Oak_06")]
+position = Vector2(1575.4, 3367.3)
+
+[node name="Oak_27_432" parent="Props" instance=ExtResource("Oak_27")]
+position = Vector2(1720.4, 3400.7)
+
+[node name="Oak_13_433" parent="Props" instance=ExtResource("Oak_13")]
+position = Vector2(1835.2, 3420.6)
+
+[node name="Oak_42_434" parent="Props" instance=ExtResource("Oak_42")]
+position = Vector2(1715, 3346.1)
+
+[node name="Oak_20_435" parent="Props" instance=ExtResource("Oak_20")]
+position = Vector2(1760.3, 3408.1)
+
+[node name="Oak_29_436" parent="Props" instance=ExtResource("Oak_29")]
+position = Vector2(1838.6, 3373.8)
+
+[node name="Oak_17_437" parent="Props" instance=ExtResource("Oak_17")]
+position = Vector2(2233.9, 3563.7)
+
+[node name="Oak_30_438" parent="Props" instance=ExtResource("Oak_30")]
+position = Vector2(1946.8, 3477.4)
+
+[node name="Oak_03_439" parent="Props" instance=ExtResource("Oak_03")]
+position = Vector2(2146.1, 3504.5)
+
+[node name="Oak_37_440" parent="Props" instance=ExtResource("Oak_37")]
+position = Vector2(2173.8, 3568.5)
+
+[node name="Oak_12_441" parent="Props" instance=ExtResource("Oak_12")]
+position = Vector2(2202.5, 3492.4)
+
+[node name="Oak_21_442" parent="Props" instance=ExtResource("Oak_21")]
+position = Vector2(2008.6, 3539.5)
+
+[node name="Oak_14_443" parent="Props" instance=ExtResource("Oak_14")]
+position = Vector2(2050.8, 3400.9)
+
+[node name="Oak_10_444" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(2007.9, 3436.5)
+
+[node name="Oak_33_445" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(2279.5, 3492.8)
+
+[node name="Oak_12_446" parent="Props" instance=ExtResource("Oak_12")]
+position = Vector2(3427.7, 3517)
+
+[node name="Oak_21_447" parent="Props" instance=ExtResource("Oak_21")]
+position = Vector2(3503.4, 3397.1)
+
+[node name="Oak_14_448" parent="Props" instance=ExtResource("Oak_14")]
+position = Vector2(3528, 3488.3)
+
+[node name="Oak_10_449" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(3453.7, 3479.6)
+
+[node name="Oak_33_450" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(3495.2, 3484.9)
+
+[node name="Oak_10_451" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(4334.5, 3398)
+
+[node name="Oak_33_452" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(4288.3, 3498.8)
+
+[node name="Oak_34_453" parent="Props" instance=ExtResource("Oak_34")]
+position = Vector2(4426.3, 3522.7)
+
+[node name="Oak_11_454" parent="Props" instance=ExtResource("Oak_11")]
+position = Vector2(4481.3, 3326.5)
+
+[node name="Oak_17_455" parent="Props" instance=ExtResource("Oak_17")]
+position = Vector2(4347.6, 3260.5)
+
+[node name="Oak_30_456" parent="Props" instance=ExtResource("Oak_30")]
+position = Vector2(4217.2, 3459)
+
+[node name="Oak_03_457" parent="Props" instance=ExtResource("Oak_03")]
+position = Vector2(4451.4, 3462.7)
+
+[node name="Oak_37_458" parent="Props" instance=ExtResource("Oak_37")]
+position = Vector2(4350.3, 3294)
+
+[node name="Oak_24_459" parent="Props" instance=ExtResource("Oak_24")]
+position = Vector2(4666.2, 3450)
+
+[node name="Oak_28_460" parent="Props" instance=ExtResource("Oak_28")]
+position = Vector2(4755.9, 3529.8)
+
+[node name="Oak_41_461" parent="Props" instance=ExtResource("Oak_41")]
+position = Vector2(4698.9, 3534.2)
+
+[node name="Oak_19_462" parent="Props" instance=ExtResource("Oak_19")]
+position = Vector2(4701.6, 3436.4)
+
+[node name="Oak_08_463" parent="Props" instance=ExtResource("Oak_08")]
+position = Vector2(4638.3, 3521.8)
+
+[node name="Oak_35_464" parent="Props" instance=ExtResource("Oak_35")]
+position = Vector2(3457.3, 1698.5)
+
+[node name="Oak_02_465" parent="Props" instance=ExtResource("Oak_02")]
+position = Vector2(3411.4, 1591.2)
+
+[node name="Oak_15_466" parent="Props" instance=ExtResource("Oak_15")]
+position = Vector2(3362.4, 1570)
+
+[node name="Oak_44_467" parent="Props" instance=ExtResource("Oak_44")]
+position = Vector2(3298.7, 1686.5)
+
+[node name="Oak_06_468" parent="Props" instance=ExtResource("Oak_06")]
+position = Vector2(3362.1, 1723.5)
+
+[node name="Oak_27_469" parent="Props" instance=ExtResource("Oak_27")]
+position = Vector2(3515.9, 1608.9)
+
+[node name="Oak_20_470" parent="Props" instance=ExtResource("Oak_20")]
+position = Vector2(3721.9, 2688.2)
+
+[node name="Oak_19_471" parent="Props" instance=ExtResource("Oak_19")]
+position = Vector2(3354.9, 2721.8)
+
+[node name="Oak_12_472" parent="Props" instance=ExtResource("Oak_12")]
+position = Vector2(2463, 3337.1)
+
+[node name="Oak_26_473" parent="Props" instance=ExtResource("Oak_26")]
+position = Vector2(180, 3186.5)
+
+[node name="Oak_15_474" parent="Props" instance=ExtResource("Oak_15")]
+position = Vector2(2770.1, 3117.8)
+
+[node name="Oak_31_475" parent="Props" instance=ExtResource("Oak_31")]
+position = Vector2(4492.2, 242.5)
+
+[node name="Oak_34_476" parent="Props" instance=ExtResource("Oak_34")]
+position = Vector2(3844.2, 1519.2)
+
+[node name="Oak_38_477" parent="Props" instance=ExtResource("Oak_38")]
+position = Vector2(3530.4, 2594.2)
+
+[node name="Oak_42_478" parent="Props" instance=ExtResource("Oak_42")]
+position = Vector2(314.4, 3309.5)
+
+[node name="Oak_41_479" parent="Props" instance=ExtResource("Oak_41")]
+position = Vector2(4130.1, 1513.3)
+
+[node name="Oak_37_480" parent="Props" instance=ExtResource("Oak_37")]
+position = Vector2(3010.7, 2818.2)
+
+[node name="Oak_22_481" parent="Props" instance=ExtResource("Oak_22")]
+position = Vector2(4450.4, 3194.5)
+
+[node name="Oak_02_482" parent="Props" instance=ExtResource("Oak_02")]
+position = Vector2(2111.9, 3260.6)
+
+[node name="Oak_16_483" parent="Props" instance=ExtResource("Oak_16")]
+position = Vector2(3722.2, 833.5)
+
+[node name="Oak_33_484" parent="Props" instance=ExtResource("Oak_33")]
+position = Vector2(753.7, 3445.7)
+
+[node name="Oak_25_485" parent="Props" instance=ExtResource("Oak_25")]
+position = Vector2(4741.7, 2239.7)
+
+[node name="Oak_13_486" parent="Props" instance=ExtResource("Oak_13")]
+position = Vector2(2976.7, 3313.6)
+
+[node name="Oak_28_487" parent="Props" instance=ExtResource("Oak_28")]
+position = Vector2(3541.5, 3015)
+
+[node name="Oak_03_488" parent="Props" instance=ExtResource("Oak_03")]
+position = Vector2(2669.1, 2645.8)
+
+[node name="Oak_05_489" parent="Props" instance=ExtResource("Oak_05")]
+position = Vector2(2615.1, 3246.4)
+
+[node name="Oak_35_490" parent="Props" instance=ExtResource("Oak_35")]
+position = Vector2(3210.7, 2677)
+
+[node name="Oak_07_491" parent="Props" instance=ExtResource("Oak_07")]
+position = Vector2(3466.1, 692.3)
+
+[node name="Oak_10_492" parent="Props" instance=ExtResource("Oak_10")]
+position = Vector2(4218.3, 1947.8)
+
+[node name="Oak_32_493" parent="Props" instance=ExtResource("Oak_32")]
+position = Vector2(3513.5, 2469.1)
+
+[node name="Oak_27_494" parent="Props" instance=ExtResource("Oak_27")]
+position = Vector2(3623.2, 2381.4)
+
+[node name="Oak_24_495" parent="Props" instance=ExtResource("Oak_24")]
+position = Vector2(4272.7, 3130.8)
+
+[node name="Oak_30_496" parent="Props" instance=ExtResource("Oak_30")]
+position = Vector2(4742, 2905.5)
+
+[node name="Oak_04_497" parent="Props" instance=ExtResource("Oak_04")]
+position = Vector2(231.9, 3247.5)
+
+[node name="Oak_18_498" parent="Props" instance=ExtResource("Oak_18")]
+position = Vector2(1935.3, 2765.9)
+
+[node name="Oak_01_499" parent="Props" instance=ExtResource("Oak_01")]
+position = Vector2(288.1, 2913.2)
+
+[node name="Oak_14_500" parent="Props" instance=ExtResource("Oak_14")]
+position = Vector2(690.9, 3450.5)
+
+[node name="Oak_09_501" parent="Props" instance=ExtResource("Oak_09")]
+position = Vector2(2115.3, 2749)
+
+[node name="Oak_06_502" parent="Props" instance=ExtResource("Oak_06")]
+position = Vector2(74.7, 3255.1)
+
+[node name="Oak_39_503" parent="Props" instance=ExtResource("Oak_39")]
+position = Vector2(3711.8, 1966)
+
+[node name="Limestone_06_504" parent="Props" instance=ExtResource("Limestone_06")]
+position = Vector2(3474.5, 1983.8)
+
+[node name="Limestone_12_505" parent="Props" instance=ExtResource("Limestone_12")]
+position = Vector2(4357.5, 1897.9)
+
+[node name="Limestone_08_506" parent="Props" instance=ExtResource("Limestone_08")]
+position = Vector2(169, 2836.7)
+
+[node name="Limestone_02_507" parent="Props" instance=ExtResource("Limestone_02")]
+position = Vector2(2315, 3063.2)
+
+[node name="Limestone_11_508" parent="Props" instance=ExtResource("Limestone_11")]
+position = Vector2(2227.6, 3077.2)
+
+[node name="Limestone_04_509" parent="Props" instance=ExtResource("Limestone_04")]
+position = Vector2(3649.4, 2125.7)
+
+[node name="Limestone_07_510" parent="Props" instance=ExtResource("Limestone_07")]
+position = Vector2(1771.8, 3264.8)
+
+[node name="Limestone_10_511" parent="Props" instance=ExtResource("Limestone_10")]
+position = Vector2(3552.5, 2463)
+
+[node name="Limestone_01_512" parent="Props" instance=ExtResource("Limestone_01")]
+position = Vector2(85.7, 2933.7)
+
+[node name="Limestone_05_513" parent="Props" instance=ExtResource("Limestone_05")]
+position = Vector2(2291.1, 3452.2)
+
+[node name="Limestone_03_514" parent="Props" instance=ExtResource("Limestone_03")]
+position = Vector2(4013.3, 3230.3)
+
+[node name="Limestone_09_515" parent="Props" instance=ExtResource("Limestone_09")]
+position = Vector2(325.7, 3389)
+
+[node name="Limestone_06_516" parent="Props" instance=ExtResource("Limestone_06")]
+position = Vector2(4341.3, 2954.1)
+
+[node name="Limestone_12_517" parent="Props" instance=ExtResource("Limestone_12")]
+position = Vector2(4624.1, 376.4)
+
+[node name="Limestone_08_518" parent="Props" instance=ExtResource("Limestone_08")]
+position = Vector2(4036.5, 3364.7)
+
+[node name="Limestone_02_519" parent="Props" instance=ExtResource("Limestone_02")]
+position = Vector2(2859.9, 3451.5)
+
+[node name="Limestone_11_520" parent="Props" instance=ExtResource("Limestone_11")]
+position = Vector2(135.3, 2979.7)
+
+[node name="Limestone_04_521" parent="Props" instance=ExtResource("Limestone_04")]
+position = Vector2(3702.6, 426.3)
+
+[node name="Limestone_07_522" parent="Props" instance=ExtResource("Limestone_07")]
+position = Vector2(3990.5, 2056.6)
+
+[node name="Limestone_10_523" parent="Props" instance=ExtResource("Limestone_10")]
+position = Vector2(4366.1, 514)
+
+[node name="Limestone_01_524" parent="Props" instance=ExtResource("Limestone_01")]
+position = Vector2(4221.8, 3147.3)
+
+[node name="Limestone_05_525" parent="Props" instance=ExtResource("Limestone_05")]
+position = Vector2(3115.2, 2896.2)
+
+[node name="Limestone_03_526" parent="Props" instance=ExtResource("Limestone_03")]
+position = Vector2(1843.9, 2467.1)
+
+[node name="Limestone_09_527" parent="Props" instance=ExtResource("Limestone_09")]
+position = Vector2(3665.3, 2310.8)
+
+[node name="Limestone_06_528" parent="Props" instance=ExtResource("Limestone_06")]
+position = Vector2(2734.8, 3247.7)
+
+[node name="Limestone_12_529" parent="Props" instance=ExtResource("Limestone_12")]
+position = Vector2(4362.9, 2231.7)
+
+[node name="Limestone_08_530" parent="Props" instance=ExtResource("Limestone_08")]
+position = Vector2(544.2, 2932)
+
+[node name="Limestone_02_531" parent="Props" instance=ExtResource("Limestone_02")]
+position = Vector2(4351.9, 3458)
+
+[node name="Limestone_11_532" parent="Props" instance=ExtResource("Limestone_11")]
+position = Vector2(4704.2, 630.8)
+
+[node name="Limestone_04_533" parent="Props" instance=ExtResource("Limestone_04")]
+position = Vector2(4697.8, 2038.8)
+
+[node name="Limestone_07_534" parent="Props" instance=ExtResource("Limestone_07")]
+position = Vector2(88.1, 3170.5)
+
+[node name="Limestone_10_535" parent="Props" instance=ExtResource("Limestone_10")]
+position = Vector2(801.1, 3114.8)
+
+[node name="Limestone_01_536" parent="Props" instance=ExtResource("Limestone_01")]
+position = Vector2(668.1, 2840.6)
+
+[node name="Limestone_05_537" parent="Props" instance=ExtResource("Limestone_05")]
+position = Vector2(4284.7, 242.7)
+
+[node name="Limestone_03_538" parent="Props" instance=ExtResource("Limestone_03")]
+position = Vector2(3484.8, 284.6)
+
+[node name="Limestone_09_539" parent="Props" instance=ExtResource("Limestone_09")]
+position = Vector2(4132.5, 2980.6)
+
+[node name="Limestone_06_540" parent="Props" instance=ExtResource("Limestone_06")]
+position = Vector2(2228.8, 3309.6)
+
+[node name="Limestone_12_541" parent="Props" instance=ExtResource("Limestone_12")]
+position = Vector2(3553.5, 2908.4)
+
+[node name="Limestone_08_542" parent="Props" instance=ExtResource("Limestone_08")]
+position = Vector2(4676.7, 598.5)
+
+[node name="Limestone_02_543" parent="Props" instance=ExtResource("Limestone_02")]
+position = Vector2(2188.9, 3325.7)
+
+[node name="Limestone_11_544" parent="Props" instance=ExtResource("Limestone_11")]
+position = Vector2(3877.8, 1915)
+
+[node name="Limestone_04_545" parent="Props" instance=ExtResource("Limestone_04")]
+position = Vector2(4086.6, 2502.9)
+
+[node name="Limestone_07_546" parent="Props" instance=ExtResource("Limestone_07")]
+position = Vector2(3911.1, 2763.6)
+
+[node name="Limestone_10_547" parent="Props" instance=ExtResource("Limestone_10")]
+position = Vector2(435.5, 2962.4)
+
+[node name="Limestone_01_548" parent="Props" instance=ExtResource("Limestone_01")]
+position = Vector2(4534, 1202.6)
+
+[node name="Limestone_05_549" parent="Props" instance=ExtResource("Limestone_05")]
+position = Vector2(4277.4, 771.4)
+
+[node name="Limestone_03_550" parent="Props" instance=ExtResource("Limestone_03")]
+position = Vector2(2359.8, 2877.8)
+
+[node name="Limestone_09_551" parent="Props" instance=ExtResource("Limestone_09")]
+position = Vector2(4251.1, 354.5)
+
+[node name="Limestone_06_552" parent="Props" instance=ExtResource("Limestone_06")]
+position = Vector2(2404.6, 3419.3)
+
+[node name="Limestone_12_553" parent="Props" instance=ExtResource("Limestone_12")]
+position = Vector2(4069.1, 2075.1)
+
+[node name="Limestone_08_554" parent="Props" instance=ExtResource("Limestone_08")]
+position = Vector2(2521.9, 3298.9)
+
+[node name="Limestone_02_555" parent="Props" instance=ExtResource("Limestone_02")]
+position = Vector2(3953.8, 2241.8)
+
+[node name="Grass_51_556" parent="Props" instance=ExtResource("Grass_51")]
+position = Vector2(4548, 3145.3)
+rotation = 0.985
+
+[node name="Grass_36_557" parent="Props" instance=ExtResource("Grass_36")]
+position = Vector2(3572.3, 2306.1)
+rotation = -1.709
+
+[node name="Grass_56_558" parent="Props" instance=ExtResource("Grass_56")]
+position = Vector2(4006.5, 3536.3)
+rotation = -1.002
+
+[node name="Grass_47_559" parent="Props" instance=ExtResource("Grass_47")]
+position = Vector2(4129.7, 1919.9)
+rotation = -0.196
+
+[node name="Grass_02_560" parent="Props" instance=ExtResource("Grass_02")]
+position = Vector2(4674.3, 1384.1)
+rotation = -0.008
+
+[node name="Grass_29_561" parent="Props" instance=ExtResource("Grass_29")]
+position = Vector2(2192.9, 3289.4)
+rotation = -2.791
+
+[node name="Grass_03_562" parent="Props" instance=ExtResource("Grass_03")]
+position = Vector2(2449.6, 3156.9)
+rotation = 1.421
+
+[node name="Grass_31_563" parent="Props" instance=ExtResource("Grass_31")]
+position = Vector2(2980.3, 2440)
+rotation = 2.011
+
+[node name="Grass_49_564" parent="Props" instance=ExtResource("Grass_49")]
+position = Vector2(3515.8, 2447.3)
+rotation = 1.402
+
+[node name="Grass_38_565" parent="Props" instance=ExtResource("Grass_38")]
+position = Vector2(2980.8, 2644.4)
+rotation = -1.481
+
+[node name="Grass_54_566" parent="Props" instance=ExtResource("Grass_54")]
+position = Vector2(4221, 1503.5)
+rotation = 1.031
+
+[node name="Grass_23_567" parent="Props" instance=ExtResource("Grass_23")]
+position = Vector2(786.2, 2751.3)
+rotation = -2.366
+
+[node name="Grass_34_568" parent="Props" instance=ExtResource("Grass_34")]
+position = Vector2(3160, 2520.9)
+rotation = 1.580
+
+[node name="Grass_01_569" parent="Props" instance=ExtResource("Grass_01")]
+position = Vector2(4131.7, 2790.6)
+rotation = 2.267
+
+[node name="Grass_04_570" parent="Props" instance=ExtResource("Grass_04")]
+position = Vector2(3040.6, 3398.9)
+rotation = 0.439
+
+[node name="Grass_48_571" parent="Props" instance=ExtResource("Grass_48")]
+position = Vector2(3722.9, 410.4)
+rotation = 2.574
+
+[node name="Grass_14_572" parent="Props" instance=ExtResource("Grass_14")]
+position = Vector2(348.7, 2583.8)
+rotation = 1.135
+
+[node name="Grass_09_573" parent="Props" instance=ExtResource("Grass_09")]
+position = Vector2(2839, 3314.4)
+rotation = 0.897
+
+[node name="Grass_40_574" parent="Props" instance=ExtResource("Grass_40")]
+position = Vector2(3742.2, 2228.4)
+rotation = 1.962
+
+[node name="Grass_55_575" parent="Props" instance=ExtResource("Grass_55")]
+position = Vector2(4132.3, 652.4)
+rotation = -0.727
+
+[node name="Grass_57_576" parent="Props" instance=ExtResource("Grass_57")]
+position = Vector2(4560.3, 2557.5)
+rotation = -2.233
+
+[node name="Grass_42_577" parent="Props" instance=ExtResource("Grass_42")]
+position = Vector2(4591.4, 3530.6)
+rotation = -1.055
+
+[node name="Grass_08_578" parent="Props" instance=ExtResource("Grass_08")]
+position = Vector2(4147.3, 2628.3)
+rotation = -2.144
+
+[node name="Grass_53_579" parent="Props" instance=ExtResource("Grass_53")]
+position = Vector2(786.8, 3446.2)
+rotation = -1.716
+
+[node name="Grass_52_580" parent="Props" instance=ExtResource("Grass_52")]
+position = Vector2(3850.9, 2657.6)
+rotation = 0.683
+
+[node name="Grass_10_581" parent="Props" instance=ExtResource("Grass_10")]
+position = Vector2(487.6, 2690.2)
+rotation = -2.072
+
+[node name="Grass_11_582" parent="Props" instance=ExtResource("Grass_11")]
+position = Vector2(2545.5, 3219.7)
+rotation = -1.988
+
+[node name="Grass_18_583" parent="Props" instance=ExtResource("Grass_18")]
+position = Vector2(2810.2, 3241.2)
+rotation = -1.564
+
+[node name="Grass_12_584" parent="Props" instance=ExtResource("Grass_12")]
+position = Vector2(2336.9, 2693.3)
+rotation = 0.439
+
+[node name="Grass_39_585" parent="Props" instance=ExtResource("Grass_39")]
+position = Vector2(4041.7, 1775.7)
+rotation = -2.312
+
+[node name="Grass_50_586" parent="Props" instance=ExtResource("Grass_50")]
+position = Vector2(3384, 2349.1)
+rotation = -2.564
+
+[node name="Grass_16_587" parent="Props" instance=ExtResource("Grass_16")]
+position = Vector2(3792, 3066.3)
+rotation = -1.596
+
+[node name="Grass_32_588" parent="Props" instance=ExtResource("Grass_32")]
+position = Vector2(4515.3, 410.2)
+rotation = -0.115
+
+[node name="Grass_28_589" parent="Props" instance=ExtResource("Grass_28")]
+position = Vector2(3435.9, 1916.6)
+rotation = -0.770
+
+[node name="Grass_13_590" parent="Props" instance=ExtResource("Grass_13")]
+position = Vector2(3427.9, 2206.6)
+rotation = -0.650
+
+[node name="Grass_22_591" parent="Props" instance=ExtResource("Grass_22")]
+position = Vector2(3495.2, 2715.6)
+rotation = -1.535
+
+[node name="Grass_17_592" parent="Props" instance=ExtResource("Grass_17")]
+position = Vector2(4003, 3442.3)
+rotation = -0.194
+
+[node name="Grass_44_593" parent="Props" instance=ExtResource("Grass_44")]
+position = Vector2(4638.4, 1445.3)
+rotation = 0.224
+
+[node name="Grass_26_594" parent="Props" instance=ExtResource("Grass_26")]
+position = Vector2(4640.4, 3212)
+rotation = -0.479
+
+[node name="Grass_43_595" parent="Props" instance=ExtResource("Grass_43")]
+position = Vector2(2503.4, 2607.2)
+rotation = 2.407
+
+[node name="Grass_24_596" parent="Props" instance=ExtResource("Grass_24")]
+position = Vector2(118.9, 3256.8)
+rotation = -2.330
+
+[node name="Grass_51_597" parent="Props" instance=ExtResource("Grass_51")]
+position = Vector2(3758.6, 681.8)
+rotation = -1.163
+
+[node name="Grass_36_598" parent="Props" instance=ExtResource("Grass_36")]
+position = Vector2(4485, 2666.4)
+rotation = -2.192
+
+[node name="Grass_56_599" parent="Props" instance=ExtResource("Grass_56")]
+position = Vector2(4432.4, 2367.4)
+rotation = -0.857
+
+[node name="Grass_47_600" parent="Props" instance=ExtResource("Grass_47")]
+position = Vector2(3893.8, 1540.2)
+rotation = 1.566
+
+[node name="Grass_02_601" parent="Props" instance=ExtResource("Grass_02")]
+position = Vector2(4248.5, 599.4)
+rotation = 0.088
+
+[node name="Grass_29_602" parent="Props" instance=ExtResource("Grass_29")]
+position = Vector2(3280.2, 3330)
+rotation = -1.606
+
+[node name="Grass_03_603" parent="Props" instance=ExtResource("Grass_03")]
+position = Vector2(4635.5, 1903.7)
+rotation = 2.186
+
+[node name="Grass_31_604" parent="Props" instance=ExtResource("Grass_31")]
+position = Vector2(4470.4, 1525.8)
+rotation = 0.786
+
+[node name="Grass_49_605" parent="Props" instance=ExtResource("Grass_49")]
+position = Vector2(1854.3, 2677.2)
+rotation = 2.234
+
+[node name="Grass_38_606" parent="Props" instance=ExtResource("Grass_38")]
+position = Vector2(2098, 3379.7)
+rotation = 0.076
+
+[node name="Grass_54_607" parent="Props" instance=ExtResource("Grass_54")]
+position = Vector2(4366.6, 1588.4)
+rotation = -0.795
+
+[node name="Grass_23_608" parent="Props" instance=ExtResource("Grass_23")]
+position = Vector2(3874.5, 1693.3)
+rotation = 2.137
+
+[node name="Grass_34_609" parent="Props" instance=ExtResource("Grass_34")]
+position = Vector2(2323.6, 2516.2)
+rotation = 0.877
+
+[node name="Grass_01_610" parent="Props" instance=ExtResource("Grass_01")]
+position = Vector2(3314.5, 54.7)
+rotation = 0.364
+
+[node name="Grass_04_611" parent="Props" instance=ExtResource("Grass_04")]
+position = Vector2(3792.6, 2662.8)
+rotation = 0.148
+
+[node name="Grass_48_612" parent="Props" instance=ExtResource("Grass_48")]
+position = Vector2(3921, 3264.5)
+rotation = -1.914
+
+[node name="Grass_14_613" parent="Props" instance=ExtResource("Grass_14")]
+position = Vector2(2094, 2574.7)
+rotation = -0.307
+
+[node name="Grass_09_614" parent="Props" instance=ExtResource("Grass_09")]
+position = Vector2(4556.6, 2172.2)
+rotation = 2.027
+
+[node name="Grass_40_615" parent="Props" instance=ExtResource("Grass_40")]
+position = Vector2(3640.3, 2034.4)
+rotation = -0.072
+
+[node name="Grass_55_616" parent="Props" instance=ExtResource("Grass_55")]
+position = Vector2(3710, 2064.8)
+rotation = -0.675
+
+[node name="Grass_57_617" parent="Props" instance=ExtResource("Grass_57")]
+position = Vector2(3432.5, 2499.9)
+rotation = -1.363
+
+[node name="Grass_42_618" parent="Props" instance=ExtResource("Grass_42")]
+position = Vector2(1155.9, 2991.5)
+rotation = -1.499
+
+[node name="Grass_08_619" parent="Props" instance=ExtResource("Grass_08")]
+position = Vector2(873.6, 2977.3)
+rotation = 0.163
+
+[node name="Grass_53_620" parent="Props" instance=ExtResource("Grass_53")]
+position = Vector2(3186.3, 2956.7)
+rotation = -1.669
+
+[node name="Grass_52_621" parent="Props" instance=ExtResource("Grass_52")]
+position = Vector2(189.8, 3301.1)
+rotation = 0.424
+
+[node name="Grass_10_622" parent="Props" instance=ExtResource("Grass_10")]
+position = Vector2(2333.9, 2661.6)
+rotation = 2.528
+
+[node name="Grass_11_623" parent="Props" instance=ExtResource("Grass_11")]
+position = Vector2(4746.6, 1528.5)
+rotation = -0.546
+
+[node name="Grass_18_624" parent="Props" instance=ExtResource("Grass_18")]
+position = Vector2(2363.3, 2704.9)
+rotation = 1.123
+
+[node name="Grass_12_625" parent="Props" instance=ExtResource("Grass_12")]
+position = Vector2(4555.4, 2619.3)
+rotation = -1.001
+
+[node name="Grass_39_626" parent="Props" instance=ExtResource("Grass_39")]
+position = Vector2(4219.2, 67)
+rotation = -0.105
+
+[node name="Grass_50_627" parent="Props" instance=ExtResource("Grass_50")]
+position = Vector2(527.4, 2600.5)
+rotation = -0.762
+
+[node name="Grass_16_628" parent="Props" instance=ExtResource("Grass_16")]
+position = Vector2(705.5, 2820.2)
+rotation = -1.963
+
+[node name="Grass_32_629" parent="Props" instance=ExtResource("Grass_32")]
+position = Vector2(817.9, 2796.2)
+rotation = 0.497
+
+[node name="Grass_28_630" parent="Props" instance=ExtResource("Grass_28")]
+position = Vector2(2562.7, 2683.5)
+rotation = 1.551
+
+[node name="Grass_13_631" parent="Props" instance=ExtResource("Grass_13")]
+position = Vector2(2173.9, 3283.2)
+rotation = 1.732
+
+[node name="Grass_22_632" parent="Props" instance=ExtResource("Grass_22")]
+position = Vector2(4741.9, 2002.5)
+rotation = -2.571
+
+[node name="Grass_17_633" parent="Props" instance=ExtResource("Grass_17")]
+position = Vector2(3733.3, 3240.1)
+rotation = 2.468
+
+[node name="Grass_44_634" parent="Props" instance=ExtResource("Grass_44")]
+position = Vector2(2726, 3417.4)
+rotation = -2.232
+
+[node name="Grass_26_635" parent="Props" instance=ExtResource("Grass_26")]
+position = Vector2(4086.8, 1140.5)
+rotation = 2.186
+
+[node name="Grass_43_636" parent="Props" instance=ExtResource("Grass_43")]
+position = Vector2(4105.2, 3053.5)
+rotation = 2.500
+
+[node name="Grass_24_637" parent="Props" instance=ExtResource("Grass_24")]
+position = Vector2(1834.4, 2531.7)
+rotation = 1.516
+
+[node name="Grass_51_638" parent="Props" instance=ExtResource("Grass_51")]
+position = Vector2(392.3, 2455.6)
+rotation = 1.195
+
+[node name="Grass_36_639" parent="Props" instance=ExtResource("Grass_36")]
+position = Vector2(4357.7, 1616.6)
+rotation = -2.494
+
+[node name="Grass_56_640" parent="Props" instance=ExtResource("Grass_56")]
+position = Vector2(4095.5, 2731.4)
+rotation = -0.181
+
+[node name="Grass_47_641" parent="Props" instance=ExtResource("Grass_47")]
+position = Vector2(61.8, 3474.9)
+rotation = 1.038
+
+[node name="Grass_02_642" parent="Props" instance=ExtResource("Grass_02")]
+position = Vector2(4769.3, 926.4)
+rotation = -0.482
+
+[node name="Grass_29_643" parent="Props" instance=ExtResource("Grass_29")]
+position = Vector2(1429.3, 2990)
+rotation = -2.715
+
+[node name="Grass_03_644" parent="Props" instance=ExtResource("Grass_03")]
+position = Vector2(2264.9, 2429.7)
+rotation = -2.601
+
+[node name="Grass_31_645" parent="Props" instance=ExtResource("Grass_31")]
+position = Vector2(1501.3, 3199.4)
+rotation = -0.539
+
+[node name="Grass_49_646" parent="Props" instance=ExtResource("Grass_49")]
+position = Vector2(4313.1, 1586.4)
+rotation = -1.102
+
+[node name="Grass_38_647" parent="Props" instance=ExtResource("Grass_38")]
+position = Vector2(4616.9, 965)
+rotation = 1.231
+
+[node name="Grass_54_648" parent="Props" instance=ExtResource("Grass_54")]
+position = Vector2(3677.8, 2778.4)
+rotation = -1.606
+
+[node name="Grass_23_649" parent="Props" instance=ExtResource("Grass_23")]
+position = Vector2(2978.8, 3485.8)
+rotation = 1.945
+
+[node name="Grass_34_650" parent="Props" instance=ExtResource("Grass_34")]
+position = Vector2(4406.7, 2431.4)
+rotation = -1.362
+
+[node name="Grass_01_651" parent="Props" instance=ExtResource("Grass_01")]
+position = Vector2(4755.4, 511.2)
+rotation = -0.629
+
+[node name="Grass_04_652" parent="Props" instance=ExtResource("Grass_04")]
+position = Vector2(3367.8, 2207.5)
+rotation = 0.609
+
+[node name="Grass_48_653" parent="Props" instance=ExtResource("Grass_48")]
+position = Vector2(1214.8, 2689)
+rotation = 2.676
+
+[node name="Grass_14_654" parent="Props" instance=ExtResource("Grass_14")]
+position = Vector2(4291.2, 1441.4)
+rotation = 2.063
+
+[node name="Grass_09_655" parent="Props" instance=ExtResource("Grass_09")]
+position = Vector2(3842.8, 2260)
+rotation = -1.374
+
+[node name="Grass_40_656" parent="Props" instance=ExtResource("Grass_40")]
+position = Vector2(3890.8, 386.5)
+rotation = 1.998
+
+[node name="Grass_55_657" parent="Props" instance=ExtResource("Grass_55")]
+position = Vector2(4066.8, 1794.2)
+rotation = 1.349
+
+[node name="Grass_57_658" parent="Props" instance=ExtResource("Grass_57")]
+position = Vector2(4724.9, 1410.4)
+rotation = 0.261
+
+[node name="Grass_42_659" parent="Props" instance=ExtResource("Grass_42")]
+position = Vector2(4338.1, 2667.6)
+rotation = 0.770

@@ -1515,11 +1515,19 @@ func _region_activated(id: StringName) -> void:
 			_authored_patches[id] = patch
 			if projection != null and definition.show_projected_rest_fires:
 				var fires := Node2D.new()
+				fires.y_sort_enabled = patch.y_sort_enabled
 				for point in rest_points().values():
 					if point.region != id: continue
 					var fire := RestCampfire.new()
-					fire.position = projection.project(point.position)
-					fires.add_child(fire)
+					if patch.y_sort_enabled:
+						var foot := Node2D.new()
+						foot.position = point.position
+						fire.position = projection.project(point.position) - point.position
+						foot.add_child(fire)
+						fires.add_child(foot)
+					else:
+						fire.position = projection.project(point.position)
+						fires.add_child(fire)
 				_actors.add_child(fires)
 				_rest_fires[id] = fires
 			if id == &"central_west":

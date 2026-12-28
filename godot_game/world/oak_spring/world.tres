@@ -34,7 +34,9 @@ entry_position = Vector2(4110, 4098)
 starting_rest = &"oak_square"
 rest_points = {
 &"oak_square": {"region": &"oak_spring", "position": Vector2(4110, 4086), "label": "شعلة عين السنديان"},
-&"oak_ridge_rest": {"region": &"oak_spring", "position": Vector2(5550, 3442), "label": "شعلة حافة السنديان"}
+&"oak_ridge_rest": {"region": &"oak_spring", "position": Vector2(5550, 3442), "label": "شعلة حافة السنديان"},
+&"oak_east_rest": {"region": &"oak_spring", "position": Vector2(7245, 4085), "label": "نار كفر الشرق"},
+&"oak_valley_rest": {"region": &"oak_spring", "position": Vector2(4990, 5855), "label": "نار ممر الوادي"}
 }
 terrain_script = ExtResource("3")
 asset_catalog = SubResource("AssetCatalog")

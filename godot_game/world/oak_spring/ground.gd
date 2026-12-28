@@ -30,12 +30,22 @@ func _build() -> void:
 	var lawn := _batch(0)
 	var step := 48
 	var rim := 480
-	var outside := Terrain.SIZE + Vector2(rim, rim)
-	for y in range(-rim, int(outside.y), step):
-		for x in range(-rim, int(outside.x), step):
-			var a := Vector2(x, y)
-			var b := Vector2(mini(x + step, int(outside.x)), mini(y + step, int(outside.y)))
-			_quad(lawn, a, Vector2(b.x, a.y), b, Vector2(a.x, b.y), _grass(a), _grass(Vector2(b.x, a.y)), _grass(b), _grass(Vector2(a.x, b.y)))
+	var outside := _terrain.layout_size + Vector2(rim, rim)
+	var grid_width := ceili((outside.x + rim) / step)
+	var grid_height := ceili((outside.y + rim) / step)
+	var previous := _lawn_row(-rim, outside.x, rim, step, grid_width)
+	for row in range(1, grid_height + 1):
+		var y := minf(row * step - rim, outside.y)
+		var next := _lawn_row(y, outside.x, rim, step, grid_width)
+		for column in grid_width:
+			var right := column + 1
+			lawn.vertices.append_array(PackedVector2Array([previous.vertices[column], previous.vertices[right],
+				next.vertices[right], previous.vertices[column], next.vertices[right], next.vertices[column]]))
+			lawn.coords.append_array(PackedVector2Array([previous.coords[column], previous.coords[right],
+				next.coords[right], previous.coords[column], next.coords[right], next.coords[column]]))
+			lawn.colors.append_array(PackedColorArray([previous.colors[column], previous.colors[right],
+				next.colors[right], previous.colors[column], next.colors[right], next.colors[column]]))
+		previous = next
 	var tilled := _batch(1)
 	for field in _terrain.layout.fields:
 		var center := Vector2(field[0], field[1])
@@ -92,11 +102,22 @@ func _build() -> void:
 	_batches.clear()
 
 
+func _lawn_row(y: float, right: float, rim: int, step: int, width: int) -> Dictionary:
+	var row := {"vertices": PackedVector2Array(), "coords": PackedVector2Array(), "colors": PackedColorArray()}
+	for column in range(width + 1):
+		var point := Vector2(minf(column * step - rim, right), y)
+		var projected := _terrain.project(point)
+		row.vertices.append(projected)
+		row.coords.append(point)
+		row.colors.append(_grass(point))
+	return row
+
+
 func _grass(point: Vector2) -> Color:
 	var shade := 0.48 + sin(point.x / 164.0) * 0.19 + sin((point.x + point.y) / 201.0) * 0.19 + cos(point.y / 117.0) * 0.13
 	var rise := _terrain.height_at(point)
 	var grass := Color("#666f43").lerp(Color("#9c9a59"), shade)
-	var outside := point.distance_to(point.clamp(Vector2.ZERO, Terrain.SIZE))
+	var outside := point.distance_to(point.clamp(Vector2.ZERO, _terrain.layout_size))
 	return grass.lerp(Color("#85836c"), smoothstep(1.2, 4.1, rise) * 0.73).darkened(smoothstep(0.0, 400.0, outside) * 0.22)
 
 

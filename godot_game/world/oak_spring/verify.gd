@@ -92,16 +92,20 @@ func run() -> void:
 	var terrain: Terrain = game.art_terrain
 	var region := game.world_definition.region(&"oak_spring")
 	var patch = game._authored_patches.get(region.id)
-	expect(terrain.bounds.size == Vector2(3200, 2400) and patch != null and patch.authoring_area().size == terrain.bounds.size, "authoring and world dimensions agree")
+	expect(terrain.bounds.size == Vector2(4800, 3600) and patch != null and patch.authoring_area().size == terrain.bounds.size, "authoring and world dimensions agree")
 	expect(game.world_definition.authored_region_for(region.authored_scene.resource_path) == region, "editor can identify the active placement scene")
 	expect(game.world_definition.asset_catalog.entries().size() == 124, "approved production assets and blockout landmarks are available in the same authoring catalog")
 	verify_placement_edit(region)
 	expect(terrain.authored_shapes.size() > 200 and not terrain.clear_placement(ORIGIN + Vector2(780, 992), 7.0), "the house footprint is taken from Godot's authored scene")
+	await verify_cover(patch)
+	place(Vector2(1110, 1098))
+	await frames(2)
 	expect(game._near_rest() == &"oak_square" and is_instance_valid(game._rest_fires.get(region.id)), "the starting flame has a visual and is reachable")
 	expect(game._rest_here() and game.journey.state.visited.has(&"oak_square"), "resting at the starting flame registers the checkpoint")
 	expect(not game.stream.ensure_region(&"oak") and not game._cross_cave(true) and not game._travel_to_rest(&"oak"), "older landmarks and travel stay outside the active world")
 	expect(game.atlas._places.size() == region.places.size() + 1 and not game.atlas.legacy_cave_enabled, "the atlas presents only the new area")
 	expect(game.combat.threats.size() == 3 and game.combat.threats.all(func(threat: Dictionary) -> bool: return is_instance_valid(threat.actor)), "central combat spawned three authored wolves")
+	results.static_memory_mib = OS.get_static_memory_usage() / 1048576.0
 	results.placements = patch.get_node("Props").get_child_count()
 	results.footprints = terrain.authored_shapes.size()
 	results.activation_ms = game.stream.activation_max_ms
@@ -121,11 +125,14 @@ func run() -> void:
 	await frames(2)
 	await walk(&"move_right", 125)
 	expect(game.player.position.x < ORIGIN.x + terrain.river_x(935.0) - 35.0, "normal movement stops at the river bank")
-	for bridge in [Vector2(1545, 710), Vector2(1500, 1550)]:
+	for bridge in [Vector2(1545, 710), Vector2(1500, 1550), Vector2(1490, 2880)]:
+		expect(terrain.clear_walk(ORIGIN + bridge, ORIGIN + bridge + Vector2(240, 0)),
+			"navigation sees the same dry bridge at %s" % bridge.y)
 		place(bridge)
 		await frames(2)
 		var crossed := await walk(&"move_right", 160)
 		expect(crossed > 205.0 and game.player.position.x > ORIGIN.x + terrain.river_x(bridge.y) + 53.0, "normal movement crosses the bridge at %s" % bridge.y)
+	await verify_expansion(terrain)
 	place(Vector2(2224, 637))
 	await frames(2)
 	var climb_from := terrain.height_at(game.player.position)
@@ -147,6 +154,7 @@ func run() -> void:
 	var home: Vector2 = threat.actor.global_position
 	await frames(32)
 	expect(threat.actor.global_position.distance_to(home) > 2.0 or threat.windup > 0.0, "wolf AI pursues or winds up in the authored clearing")
+	await verify_pursuit_detour(threat)
 	game.combat.test_enemy_motion = true
 	game.combat.test_enemy_attacks = true
 	var point: Vector2 = threat.actor.global_position
@@ -175,7 +183,7 @@ func run() -> void:
 	expect(game.rest_panel.is_open() and game.buy_soul_level(level, game.journey.level_cost()), "earned souls purchase a level through the rest panel")
 	game.rest_panel.close()
 	expect(game.progression.spend_attribute(&"vitality"), "the progression ledger spends the earned attribute point")
-	place(Vector2(2550, 442))
+	place(Vector2(4245, 1085))
 	await frames(3)
 	var saved_position := game.player.position
 	var written: Dictionary = game.save_now()
@@ -194,6 +202,79 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless" and not output.is_empty():
 		await capture()
 	finish()
+
+
+func verify_cover(patch: Node2D) -> void:
+	var props := patch.get_node("Props") as Node2D
+	var house = props.get_node("Home01")
+	expect(game._actors.y_sort_enabled and patch.y_sort_enabled and props.y_sort_enabled,
+		"actors and authored props share the logical foot sort")
+	place(Vector2(780, 948))
+	await frames(20)
+	var cover = house._depth_cover
+	var behind: bool = game.player.position.y < house.global_position.y
+	var head := game.art_terrain.project(game.player.position) - Vector2(0, 16)
+	expect(behind and cover != null and cover.alpha_at(house._body.to_local(head)) < 0.65,
+		"the existing depth-cover mask fades the house above the hero behind it")
+	place(Vector2(780, 1078))
+	await frames(20)
+	expect(cover != null and cover.slots.is_empty() and house._body.material == null,
+		"front foot order settles the fade and restores the ordinary material")
+
+
+func verify_pursuit_detour(threat: Dictionary) -> void:
+	var actor: CharacterBody2D = threat.actor
+	var start := ORIGIN + Vector2(3500, 808)
+	var probe := threat.duplicate()
+	probe.home = start
+	var goal := start + Vector2(140, 0)
+	var wall := StaticBody2D.new()
+	wall.position = start + Vector2(70, 0)
+	var collider := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(36, 66)
+	collider.shape = box
+	wall.add_child(collider)
+	game.add_child(wall)
+	place(Vector2(1110, 1098))
+	await frames(3)
+	var original := actor.position
+	actor.position = start + Vector2(43, 0)
+	var initial := actor.global_position
+	var detour: Vector2 = game.combat._ordinary_pursuit_heading(probe, actor, Vector2.RIGHT, 90.0, 0.1, goal)
+	expect(actor.test_move(actor.global_transform, Vector2(9, 0)), "fixture directly blocks the wolf step")
+	expect(absf(detour.y) > 0.3 and not actor.test_move(actor.global_transform, detour * 9.0),
+		"projected pursuit selects a swept legal path around the wide blocker, heading %s" % detour)
+	var leash: float = game.combat.movement_leash(probe)
+	expect(initial.distance_to(start) < leash and actor.global_position == initial,
+		"choosing a detour keeps the actor in its region and does not teleport")
+	wall.free()
+	actor.position = original
+
+
+func verify_expansion(terrain: Terrain) -> void:
+	place(Vector2(2950, 697))
+	await frames(2)
+	var east := PackedVector2Array([Vector2(3230, 740), Vector2(3460, 800),
+		Vector2(3700, 900), Vector2(3940, 960), Vector2(4150, 1000),
+		Vector2(4245, 1020), Vector2(4245, 1085)])
+	results.east_highway_seconds = await walk_route(east) / 60.0
+	expect(game._near_rest() == &"oak_east_rest" and game._rest_here(), "east hamlet links to the existing checkpoint service")
+	place(Vector2(1430, 2424))
+	await frames(2)
+	var valley := PackedVector2Array([Vector2(1460, 2660), Vector2(1500, 2800),
+		Vector2(1540, 2880), Vector2(1700, 2880), Vector2(1850, 2880),
+		Vector2(1990, 2855)])
+	results.valley_road_seconds = await walk_route(valley) / 60.0
+	expect(game._near_rest() == &"oak_valley_rest" and game._rest_here(), "valley checkpoint is reachable beyond the third bridge")
+	expect(game.stream.loaded.size() == 1 and game.current_region == &"oak_spring",
+		"both expansion routes remain resident inside the existing region")
+	var watch := ORIGIN + Vector2(4150, 2225)
+	results.east_watch_m = terrain.height_at(watch)
+	expect(results.east_watch_m > 7.0 and terrain.unproject(terrain.project(watch)).distance_to(watch) < 0.08,
+		"the new high ground uses the original height projection and inverse")
+	expect(not terrain.clear_walk(ORIGIN + Vector2(4790, 1440), ORIGIN + Vector2(4804, 1440)),
+		"expanded boundaries still reject movement outside the world")
 
 
 func shot(name: String) -> void:
@@ -220,10 +301,17 @@ func capture() -> void:
 	await tap(KEY_M)
 	await shot("06-atlas")
 	game.atlas.close()
+	game.clock.hours = 10.0
+	place(Vector2(4245, 1065))
+	await shot("07-east-hamlet")
+	place(Vector2(1550, 2880))
+	await shot("08-valley-bridge")
 	for site in [{"name": "village_day", "point": Vector2(970, 1110), "hour": 10.0},
 			{"name": "mill_river", "point": Vector2(1505, 742), "hour": 10.0},
 			{"name": "village_night", "point": Vector2(970, 1110), "hour": 22.0},
-			{"name": "ridge_forest", "point": Vector2(2260, 620), "hour": 10.0}]:
+			{"name": "ridge_forest", "point": Vector2(2260, 620), "hour": 10.0},
+			{"name": "east_hamlet", "point": Vector2(4120, 1030), "hour": 10.0},
+			{"name": "valley_bridge", "point": Vector2(1530, 2880), "hour": 10.0}]:
 		await measure_frames(site)
 	results.renderer = RenderingServer.get_video_adapter_name()
 	results.logical_viewport = str(root.get_visible_rect().size)

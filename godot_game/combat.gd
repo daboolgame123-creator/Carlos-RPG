@@ -2033,8 +2033,40 @@ func _remember_pursuit(threat: Dictionary,target: Vector2) -> void:
 	# target position or future input is stored or used for steering.
 	pursuit_memory[threat.id]={"point":target,"left":float(PURSUIT_MEMORY_SECONDS[threat.kind])}
 
-func _ordinary_pursuit_heading(threat: Dictionary,actor: MonsterActor,heading: Vector2,speed: float,delta: float) -> Vector2:
+func _projected_detour_heading(threat: Dictionary,actor: MonsterActor,goal: Vector2,speed: float,delta: float) -> Vector2:
+	var step:=speed*delta
+	if step<=0.0 or not goal.is_finite(): return Vector2.ZERO
+	var leash := movement_leash(threat)
+	var home: Vector2=threat.home
+	var offset: Vector2=goal-home
+	var destination: Vector2=home+offset.normalized()*leash if offset.length()>leash else goal
+	var bounds := _projected_bounds(threat)
+	var allowed := func(point: Vector2) -> bool:
+		return bounds.has_point(point) and point.distance_squared_to(home) <= leash * leash + 0.01 \
+			and _terrain_allowed(threat, point)
+	if not bool(allowed.call(destination)): return Vector2.ZERO
+	# Reuse the bounded swept detour (one blocker, or two merged static
+	# blockers) so a wide footprint is rounded by its corner instead of
+	# stalling or oscillating on one-step diagonals.
+	var waypoint: Vector2=ReturnNavigation.waypoint(actor,destination,actor.body_radius,allowed)
+	if not waypoint.is_finite(): return Vector2.ZERO
+	var vector:=waypoint-actor.global_position
+	if vector.length_squared()<0.0001: return Vector2.ZERO
+	var heading:=vector.normalized()
+	var motion := heading * step
+	if _ranged_step_clear(threat,actor,motion): return heading
+	return Vector2.ZERO
+
+func _ordinary_pursuit_heading(threat: Dictionary,actor: MonsterActor,heading: Vector2,speed: float,delta: float,goal := Vector2.INF) -> Vector2:
 	if heading.is_zero_approx() or speed<=0.0: return Vector2.ZERO
+	# Projected regions route around the complete blocker when the direct
+	# step is obstructed. Legacy regions keep their original short probes.
+	if goal.is_finite() and _projected_bounds(threat).has_area():
+		var direct:=heading*speed*delta
+		if _pursuit_point_in_bounds(threat,actor.global_position+direct,_projected_bounds(threat)) and _ranged_step_clear(threat,actor,direct):
+			return heading
+		var detour:=_projected_detour_heading(threat,actor,goal,speed,delta)
+		if not detour.is_zero_approx(): return detour
 	# Keep a clear direct step exactly as before. Only when obstructed,
 	# try four short legal alternatives, in a deterministic order.
 	var side:=heading.orthogonal()
@@ -2076,7 +2108,7 @@ func _search_last_seen(threat: Dictionary,actor: MonsterActor,profile: Dictionar
 	if threat.kind==&"slime":
 		threat.step_clock=fposmod(threat.step_clock+delta,0.62)
 		speed=minf(90.0,offset.length()/maxf(delta,0.000001)) if threat.step_clock<0.21 else 0.0
-	var heading:=_ordinary_pursuit_heading(threat,actor,offset.normalized(),speed,delta) if offset.length()>2.0 else Vector2.ZERO
+	var heading:=_ordinary_pursuit_heading(threat,actor,offset.normalized(),speed,delta,goal) if offset.length()>2.0 else Vector2.ZERO
 	if GoblinTactics.is_melee_kind(threat.kind):
 		actor.show_guard(false)
 		actor.show_evade(-1.0)
@@ -2389,7 +2421,7 @@ func _approach(threat: Dictionary, actor: MonsterActor, profile: Dictionary, fac
 		if not _terrain_allowed(threat,destination) or destination.distance_squared_to(threat.home) > profile.leash * profile.leash:
 			heading = Vector2.ZERO
 		elif _ordinary_pursuit_supported(threat) and heading.dot(facing)>0.9 and speed>0.0 and (not _terrain_step_clear(actor.global_position, destination) or actor.test_move(actor.global_transform,heading*speed*delta)):
-			heading=_ordinary_pursuit_heading(threat,actor,heading,speed,delta)
+			heading=_ordinary_pursuit_heading(threat,actor,heading,speed,delta,player.global_position)
 	actor.drive(heading, speed, delta)
 	if speed>ordinary: actor.running=actor.moving
 	if threat.kind == &"archer" or (threat.kind==&"armored" and ranged_alerts.has(threat.id)):

@@ -9,6 +9,7 @@ const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
 @export var editable_bounds: Rect2
 @export var allow_surface_decorations := false
 @export var allow_circular_footprints := false
+@export var projected_depth_cover := false
 
 var _editor_time := 0.0
 var _shown_warnings := PackedStringArray()
@@ -17,6 +18,7 @@ var _shown_outside: Array[PackedVector2Array] = []
 var _projection: ArtTerrain
 var _catalog: AssetCatalog
 var _area := Rect2()
+var _projected_covers: Array[Node2D] = []
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -52,6 +54,9 @@ func configure_projection(terrain: ArtTerrain, catalog: AssetCatalog, region: Re
 func _bind_prop(prop: Node) -> void:
 	if prop.has_method("configure_projection"):
 		prop.configure_projection(_projection, _catalog)
+		if projected_depth_cover and not Engine.is_editor_hint() and prop.has_method("has_projected_cover") \
+				and prop.has_projected_cover() and not _projected_covers.has(prop):
+			_projected_covers.append(prop)
 
 
 func _process(delta: float) -> void:
@@ -192,6 +197,24 @@ func set_quality(tier: int) -> void:
 
 func update_cover(observer: Node2D, subjects: Array[Dictionary], delta: float) -> float:
 	var amount := 0.0
+	if _projection != null and projected_depth_cover:
+		if _projected_covers.is_empty():
+			return amount
+		var projected: Array[Dictionary] = []
+		for subject in subjects:
+			var point: Vector2 = subject.foot
+			var visual := _projection.project(point)
+			var sample := subject.duplicate()
+			sample.visual_foot = visual
+			sample.center = visual + (Vector2(subject.center) - point)
+			projected.append(sample)
+		var empty: Array[Dictionary] = []
+		for prop in _projected_covers:
+			if not is_instance_valid(prop):
+				continue
+			var nearby := observer.global_position.distance_squared_to(prop.global_position) < 390.0 * 390.0
+			prop.update_projected_cover(projected if nearby else empty, delta)
+		return amount
 	var player_key := str(observer.get_instance_id())
 	var head := observer.global_position - Vector2(0, 19)
 	for prop in get_node("Props").get_children():
