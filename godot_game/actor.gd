@@ -224,7 +224,7 @@ func sword_visual_progress() -> float:
 func render_combat_pose() -> Dictionary:
 	var pose:=combat_pose()
 	if sword_contact_visible():
-		pose= SwordCombo.sample_pose(_combo_move,_combo_aim,sword_visual_progress())
+		pose= SwordCombo.sample_pose(_combo_move,_combo_aim,sword_visual_progress(),_combo_version)
 	var recoil:=hit_feedback.offset()
 	pose.body+=recoil
 	pose.hand+=recoil

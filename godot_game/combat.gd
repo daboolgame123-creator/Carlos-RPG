@@ -9,6 +9,7 @@ var last_error: StringName = &""
 
 const Actor = preload("res://actor.gd")
 const MonsterActor = preload("res://monster_actor.gd")
+const TowerEncounter = preload("res://tower_enemy_encounter.gd")
 const Projectile = preload("res://projectile.gd")
 const WeaponEffect = preload("res://weapon_effect.gd")
 const HitFeedback = preload("res://hit_feedback.gd")
@@ -53,7 +54,7 @@ var _poise_last_contact: Dictionary={}
 func poise_debug_text() -> String:
 	var closest: Dictionary={}
 	var distance:=180.0
-	for threat in all_threats():
+	for threat in _combat_threats():
 		if not GoblinTactics.is_melee_kind(threat.kind) or threat.hp<=0 or not is_instance_valid(threat.actor) or road_claims.has(threat.id): continue
 		if not same_space(player.position,threat.actor.position): continue
 		var gap: float=player.position.distance_to(threat.actor.position)
@@ -212,6 +213,27 @@ var extra_threats: Array[Dictionary] = [
 var _west_wolf_home := Vector2.ZERO
 var _active_regions := {}
 
+var _tower_encounter := TowerEncounter.new()
+var tower_enemies: Array[Dictionary]:
+	get: return _tower_encounter.enemies
+
+
+func configure_tower_arena(bounds: Rect2, blockers: Array[Rect2]) -> void:
+	_tower_encounter.configure(bounds, blockers)
+
+
+func spawn_tower_enemy(role: StringName, point: Vector2) -> Dictionary:
+	return _tower_encounter.spawn(self, role, point)
+
+
+func clear_tower_enemies() -> void:
+	_tower_encounter.clear(self)
+
+
+func _combat_threats() -> Array[Dictionary]:
+	return tower_enemies if _tower_encounter.active() else all_threats()
+
+
 var enemy_shots: Array[Dictionary] = []
 var _enemy_view: Node2D
 
@@ -324,6 +346,7 @@ func _projected_bounds(threat: Dictionary) -> Rect2:
 	return art_terrain.bounds if art_terrain != null and threat.region == art_terrain.region_id else Rect2()
 
 func _terrain_allowed(threat: Dictionary, point: Vector2) -> bool:
+	if threat.has("tower_role"): return _tower_encounter.navigation.fits(point, 0.0)
 	if threat.region==Cave.REGION_ID: return TERRITORIES[threat.region].has_point(point)
 	var stream: Variant=_world_stream()
 	var projected := _projected_bounds(threat)
@@ -615,7 +638,7 @@ func assist_solution(heading: Vector2) -> Dictionary:
 	var best_angle:=INF
 	var best_distance:=INF
 	var best_id: StringName=&""
-	for threat in all_threats():
+	for threat in _combat_threats():
 		var actor: MonsterActor=threat.actor
 		if not is_instance_valid(actor) or actor.hp<=0 or threat.hp<=0 or road_claims.has(threat.id): continue
 		if not same_space(player.global_position,actor.global_position): continue
@@ -688,17 +711,19 @@ func attack(direction: Vector2 = Vector2.ZERO) -> void:
 	_attack_cooldown = weapon.cooldown
 	hammer_first_tail=weapon_id==&"axe"
 	spear_first_tail=weapon_id==&"spear"
-	player_attacked.emit()
 	_effect.begin(weapon_id, aim, weapon.animation, weapon.windup, weapon.range)
-	sync_combat_presentation()
-	if weapon.windup == 0.0:
-		player.strike(weapon.range)
-		_resolve_attack(weapon_id, aim)
-	else:
+	if weapon.windup > 0.0:
 		_pending_weapon = weapon_id
 		_pending_direction = aim
 		_pending_time = weapon.windup
-		if weapon_id==&"bow": hit_audio.trigger(CombatAudio.BOW_THIRD_DRAW if bow_cycle.third_next() else CombatAudio.ARCHER_CHARGE)
+	# Select the pose after the attack's own clock has entered preparation.
+	sync_combat_presentation()
+	player_attacked.emit()
+	if weapon.windup == 0.0:
+		player.strike(weapon.range)
+		_resolve_attack(weapon_id, aim)
+	elif weapon_id == &"bow":
+		hit_audio.trigger(CombatAudio.BOW_THIRD_DRAW if bow_cycle.third_next() else CombatAudio.ARCHER_CHARGE)
 
 
 func _start_sword_stroke(aim: Vector2) -> void:
@@ -1036,7 +1061,7 @@ func _resolve_spear_flurry(aim: Vector2,hits: Array) -> void:
 func clear_spear_bleed(id: StringName) -> void:
 	if not spear_bleeds.has(id): return
 	spear_bleeds.erase(id)
-	for threat in all_threats():
+	for threat in _combat_threats():
 		if threat.id==id and is_instance_valid(threat.actor):
 			threat.actor.show_spear_bleed(0.0)
 			break
@@ -1067,7 +1092,7 @@ func _advance_spear_bleed(threat: Dictionary,delta: float) -> void:
 func clear_hammer_stun(id: StringName) -> void:
 	if not hammer_stuns.has(id): return
 	hammer_stuns.erase(id)
-	for threat in all_threats():
+	for threat in _combat_threats():
 		if threat.id==id and is_instance_valid(threat.actor):
 			threat.actor.show_hammer_stun(0.0)
 			break
@@ -1096,7 +1121,7 @@ func _resolve_hammer_slam(aim: Vector2,profile: Dictionary) -> void:
 	var origin:=player.global_position
 	# Radial contact is centered on the actual collision-limited landing.
 	# Do not hit through walls or move the boss or guild-owned encounter.
-	for threat in all_threats():
+	for threat in _combat_threats():
 		var actor: MonsterActor=threat.actor
 		if not is_instance_valid(actor) or actor.hp<=0 or not same_space(origin,actor.global_position): continue
 		if origin.distance_squared_to(actor.global_position)>Hammer.RADIUS*Hammer.RADIUS or _blocked(origin,actor.global_position): continue
@@ -1160,7 +1185,7 @@ func _spell_effect(event: Dictionary) -> void:
 		var best: Dictionary={}
 		var before_wall:=origin.distance_to(end)
 		var nearest:=before_wall
-		for target in all_threats():
+		for target in _combat_threats():
 			var actor: MonsterActor=target.actor
 			if not is_instance_valid(actor) or actor.hp<=0 or road_claims.has(target.id) or not same_space(origin,actor.global_position): continue
 			var offset:=actor.global_position-origin
@@ -1236,7 +1261,7 @@ func tick(delta: float) -> bool:
 	balance.advance(&"player",delta)
 	bow_cycle.advance(delta)
 	player.advance_hit_feedback(delta)
-	for target in all_threats():
+	for target in _combat_threats():
 		if not balance.states.is_empty() and balance.states.has(target.id):
 			if target.hp<=0 or not is_instance_valid(target.actor) or road_claims.has(target.id):
 				balance.states.erase(target.id)
@@ -1265,7 +1290,7 @@ func tick(delta: float) -> bool:
 				goblin_poise.advance(target.id,delta)
 			if is_instance_valid(target.actor):
 				target.actor.show_stagger(goblin_poise.remaining(target.id) if goblin_poise.phase(target.id)==GoblinPoise.STAGGER else 0.0)
-	if lifecycle != null:
+	if lifecycle != null and not _tower_encounter.active():
 		lifecycle.advance(current_hour(), player.global_position)
 	if sword_combo.active(): _advance_sword_combo(delta)
 	else: _attack_cooldown = maxf(0.0, _attack_cooldown - delta)
@@ -1311,7 +1336,9 @@ func tick(delta: float) -> bool:
 		_enemy_view.queue_redraw()
 	var hurt := _step_enemy_shots(delta)
 
-	for threat in all_threats():
+	if _tower_encounter.active():
+		_tower_encounter.prepare_tick(self, delta)
+	for threat in _combat_threats():
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
@@ -1320,12 +1347,17 @@ func tick(delta: float) -> bool:
 				actor.show_guard(false)
 				actor.show_evade(-1.0)
 			continue
-		if hammer_stuns.has(threat.id) or balance.phase(threat.id)==Balance.STAGGER:
+		var tower_enemy := threat.has("tower_role")
+		var staggered := balance.phase(threat.id) == Balance.STAGGER or (tower_enemy and goblin_poise.phase(threat.id) == GoblinPoise.STAGGER)
+		if hammer_stuns.has(threat.id) or staggered:
+			if tower_enemy: _tower_encounter.stunned(threat)
 			actor.drive(Vector2.ZERO,0.0,delta)
 			threat.position=actor.global_position
 			continue
 		actor.test_freeze_movement=test_enemy_motion
-		if test_enemy_attacks:
+		if tower_enemy:
+			hurt = _tower_encounter.tick_enemy(self, threat, delta) or hurt
+		elif test_enemy_attacks:
 			_test_passive_enemy(threat,actor,delta)
 		else:
 			hurt = _tick_threat(threat, actor, delta) or hurt
@@ -2003,6 +2035,7 @@ func response_radius(threat: Dictionary) -> float:
 	return float(profile.leash)
 
 func movement_leash(threat: Dictionary) -> float:
+	if threat.has("tower_role"): return _tower_encounter.navigation.bounds.size.length()
 	return RANGED_RESPONSE_RADIUS if ranged_alerts.has(threat.id) else float(SPECIES[threat.kind].leash)
 
 func _response_target(threat: Dictionary,actor: MonsterActor,target: Vector2) -> bool:
@@ -2442,7 +2475,7 @@ func sync_weapon_view() -> void:
 	player.strike_reach = Dagger.normal_profile(profile).range if weapon_id==&"dagger" else profile.range
 
 func player_threatened() -> bool:
-	for threat in all_threats():
+	for threat in _combat_threats():
 		if threat.hp > 0 and threat.engaged and not road_claims.has(threat.id): return true
 	for shot in enemy_shots:
 		if shot.position.distance_squared_to(player.position + AIM_OFFSET) < 250.0 * 250.0: return true
@@ -2571,7 +2604,7 @@ func _configure_arrow(arrow: Projectile) -> void:
 func _resolve_sword_sweep(aim: Vector2,profile: Dictionary) -> void:
 	var targets: Array[Dictionary]=[]
 	var origin:=player.global_position
-	for threat in all_threats():
+	for threat in _combat_threats():
 		var actor: MonsterActor=threat.actor
 		if not is_instance_valid(actor) or actor.hp<=0 or not _can_contact_player(actor): continue
 		if SwordSweep.contains(actor.global_position-origin,aim,profile.range) and not _blocked(origin,actor.global_position):
@@ -2602,7 +2635,7 @@ func _push_sword_target(threat: Dictionary,actor: MonsterActor,direction: Vector
 		# Other monsters do not normally collide with each other. For
 		# shoves, avoid pushing their feet into another live actor.
 		var occupied:=false
-		for other in all_threats():
+		for other in _combat_threats():
 			if other.id==threat.id or not is_instance_valid(other.actor) or other.actor.hp<=0: continue
 			var gap: float=other.actor.global_position.distance_to(point)
 			if gap<actor.body_radius+other.actor.body_radius and gap<other.actor.global_position.distance_to(actor.global_position):
@@ -2640,7 +2673,7 @@ func _resolve_melee(id: StringName, aim: Vector2, weapon: Dictionary, pierce_gua
 	var confirmed:=false
 	var nearest: Dictionary = {}
 	var nearest_distance := INF
-	for threat in all_threats():
+	for threat in _combat_threats():
 		var actor: MonsterActor = threat.actor
 		if not is_instance_valid(actor) or actor.hp == 0:
 			continue
@@ -2710,7 +2743,7 @@ func _step_piercing_arrow(shot: Projectile,delta: float) -> void:
 	var remaining:=minf(shot.speed*delta,shot.range_left)
 	var excluded: Array[RID]=[]
 	if shot.pierced_id!=&"":
-		for threat in all_threats():
+		for threat in _combat_threats():
 			if threat.id==shot.pierced_id and is_instance_valid(threat.actor) and is_instance_valid(threat.actor._hurtbox):
 				excluded.append(threat.actor._hurtbox.get_rid())
 				break
@@ -2721,7 +2754,7 @@ func _step_piercing_arrow(shot: Projectile,delta: float) -> void:
 		remaining=maxf(0.0,remaining-before.distance_to(shot.global_position))
 		if not hit is MonsterActor: break
 		var found:=false
-		for threat in all_threats():
+		for threat in _combat_threats():
 			if threat.actor!=hit or hit.hp<=0: continue
 			if threat.id==shot.pierced_id: break
 			found=true
@@ -2747,7 +2780,7 @@ func _step_projectiles(delta: float) -> void:
 		else:
 			var hit := shot.advance(delta)
 			if hit is MonsterActor:
-				for threat in all_threats():
+				for threat in _combat_threats():
 					if threat.actor == hit and hit.hp > 0:
 						_arrow_damage(threat,hit,shot.damage,shot.direction,shot.speed==Projectile.FOCUSED_SPEED,shot.third)
 						break
@@ -2768,6 +2801,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 	if before <= 0 or amount <= 0:
 		return false
 	var armor_contact:=false
+	var tower_enemy := threat.has("tower_role")
 	if not pierce_guard and threat.kind == &"armored" and not HeavyPursuit.active(threat) and threat.windup <= 0.0 and threat.cooldown <= 0.35 and source.is_finite():
 		var position: Vector2 = actor.global_position if is_instance_valid(actor) else threat.position
 		var facing: Vector2 = actor.facing if is_instance_valid(actor) else threat.aim
@@ -2777,9 +2811,11 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 	# Club brace is weaker than armor: one point off a normal frontal
 	# melee hit, never total immunity. Heavy/flank/ranged hits stay effective.
 	# Guild/road simulation and unloaded threats keep their existing rules.
-	if not pierce_guard and amount>1 and weapon in [&"sword",&"dagger",&"spear"] and is_instance_valid(actor) and actor.guarding and not road_claims.has(threat.id) and source.is_finite() and GoblinTactics.mitigates(threat,source-target,heavy):
-		amount-=1
-		armor_contact=true
+	if not pierce_guard and amount > 1 and weapon in [&"sword", &"dagger", &"spear"] and is_instance_valid(actor) and actor.guarding and not road_claims.has(threat.id) and source.is_finite():
+		var guarded := TowerEncounter.mitigates(threat, source - target, heavy) if tower_enemy else GoblinTactics.mitigates(threat, source - target, heavy)
+		if guarded:
+			amount -= 1
+			armor_contact = true
 	var training_floor:=test_enemy_survive and weapon in Weapons.IDS and is_instance_valid(actor) and not road_claims.has(threat.id)
 	var after:=maxi(1 if training_floor else 0,before-amount)
 	if periodic and is_instance_valid(actor):
@@ -2851,7 +2887,7 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 				actor.show_stagger(GoblinPoise.STAGGER_TIME)
 				hit_audio.trigger_stagger()
 				_poise_last_contact[threat.id]="انكسر التوازن وأُلغي الهجوم."
-			elif not hammer_stuns.has(threat.id) and goblin_poise.phase(threat.id)!=GoblinPoise.STAGGER and GoblinTactics.can_remember_hit(threat.step_clock):
+			elif not tower_enemy and not hammer_stuns.has(threat.id) and goblin_poise.phase(threat.id)!=GoblinPoise.STAGGER and GoblinTactics.can_remember_hit(threat.step_clock):
 				threat.lunge=GoblinTactics.HIT_MEMORY
 	if after==0 and threat.kind==&"archer" and threat.region==Cave.REGION_ID:
 		threat.lunge=0.0
@@ -2859,6 +2895,11 @@ func damage_threat(threat: Dictionary, actor: MonsterActor, impact: Variant, wea
 	if threat.kind==&"guardian" and after==0:
 		threat.lunge=0.0
 		if is_instance_valid(actor): actor.show_guardian(threat.step_clock,-1.0,0.0)
+	if tower_enemy:
+		if after == 0 and is_instance_valid(actor):
+			actor.disable_collisions()
+			actor.velocity = Vector2.ZERO
+		return true
 	if threat.kind == &"guardian" and before > GUARDIAN_ESCALATION_HP and after > 0 and after <= GUARDIAN_ESCALATION_HP:
 		_notify("تصدع حارس الصخر! احذر اندفاعه وتحرك جانبًا.")
 	if progression != null:

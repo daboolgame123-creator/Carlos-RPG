@@ -68,9 +68,12 @@ static func ranger_row(a: Node2D, pose: Dictionary) -> int:
 	var action: String = str(pose.get("action",&"idle"))
 	var progress := clampf(float(pose.get("progress",0.0)),0.0,1.0)
 	var contact := 0.35
+	if pose.has("preparing"):
+		if pose.preparing: return 13 + Clip.phase_index(progress, 2)
+		return 15 + Clip.phase_index(progress, 3)
 	if action.begins_with("sword_combo_"):
 		var move := clampi(int(action.trim_prefix("sword_combo_")),1,SwordCombo.MOVES.size())
-		progress=clampf(float(pose.get("sweep_phase",a._combo_progress)),0.0,1.0)
+		progress=clampf(float(pose.get("sweep_phase", progress)),0.0,1.0)
 		contact=float(SwordCombo.MOVES[move-1].contact)
 	elif action=="sword":
 		progress=1.0-a.sword_time/maxf(0.001,a.sword_duration) if a.sword_time>0.0 else 1.0-a.swing/0.24
@@ -79,7 +82,7 @@ static func ranger_row(a: Node2D, pose: Dictionary) -> int:
 	return 15+Clip.phase_index((progress-contact)/maxf(0.01,1.0-contact),3)
 
 static func draw_ranger(a: Node2D, pose: Dictionary) -> void:
-	var col:=bearing(a.facing)
+	var col:=bearing(pose.get("aim", a.facing))
 	var action: StringName=pose.get("action",&"idle")
 	var committed:=action!=&"idle" or pose.has("dagger_pair")
 	var value: Color=a._p8b3_visibility_tint

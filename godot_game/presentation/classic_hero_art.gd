@@ -56,15 +56,16 @@ static func gait(cycle: float, weight: float, sprint: float, heading: Vector2) -
 
 static func draw(hero: Node2D, pose: Dictionary) -> void:
 	var ink := BodyInk.new()
-	var feet := gait(hero._hero_cycle, hero._hero_motion, hero._hero_sprint, hero._hero_heading)
+	var active: bool = pose.action != &"idle" or pose.has("dagger_pair")
 	var moving: float = hero._hero_motion
+	var gait_weight := moving * (0.42 if active else 1.0)
+	var feet := gait(hero._hero_cycle, gait_weight, hero._hero_sprint, hero._hero_heading)
 	var head_lift := -float(feet.rise) - float(hero._hero_breath) * (1.0 - moving)
 	var lean: float = feet.lean
 	var cloth: Color = hero.hit_color(hero.tint * hero._p8b3_visibility_tint)
 	var trim: Color = hero.hit_color(hero.light * hero._p8b3_visibility_tint)
 	var face: Color = hero.hit_color(LINEN)
-	var heading: Vector2 = hero.facing
-	var active: bool = pose.action != &"idle" or pose.has("dagger_pair")
+	var heading: Vector2 = pose.get("aim", hero.facing)
 	var inverse := Transform2D(pose.angle, pose.scale, 0.0, pose.body).affine_inverse()
 	var shoulder := Vector2(lean, -16 + head_lift)
 	var hip := Vector2(0, -8 + head_lift)
@@ -82,6 +83,13 @@ static func draw(hero: Node2D, pose: Dictionary) -> void:
 		left_foot += (lead if aim.x < 0.0 else brace).round()
 		right_foot += (brace if aim.x < 0.0 else lead).round()
 		shoulder += (-aim * load * 2.0 + aim * follow + Vector2(0.0, load)).round()
+	elif pose.has("preparing"):
+		# A two-handed attack shifts weight onto the lead leg even in place.
+		var weight_shift := clampf(Vector2(pose.body).dot(heading), -4.0, 6.0)
+		var lead := (heading * weight_shift).round()
+		var rear := (-lead * 0.5).round()
+		left_foot += lead if heading.x < 0.0 else rear
+		right_foot += rear if heading.x < 0.0 else lead
 	var hand: Vector2 = inverse * Vector2(pose.hand) if active else shoulder + Vector2(7, 7 + feet.arms)
 	if is_instance_valid(hero.held_weapon_view) and hero.held_weapon_view.visible:
 		var grip: Transform2D = hero.held_weapon_view.held_transform(pose)

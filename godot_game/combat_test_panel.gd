@@ -24,6 +24,10 @@ var _zoom_label: Label
 var _zoom_out: Button
 var _zoom_in: Button
 var _reset_button: Button
+var _tower: Node
+var _tower_access: Button
+var _tower_controls: Control
+var _tower_choice: OptionButton
 
 
 func _ready() -> void:
@@ -69,6 +73,51 @@ func is_open() -> bool:
 
 func toggle() -> void:
 	_card.visible = not _card.visible
+	if _card.visible and _tower != null:
+		_refresh_tower()
+
+
+func configure_tower(tower: Node) -> void:
+	if not tower.available():
+		return
+	_tower = tower
+	var skin: Hud = get_parent().hud
+	_tower_access = skin._button(_card, Rect2(8, 174, 252, 24),
+		"الذهاب إلى بوابة البرج", tower.quick_access)
+	_tower_controls = Control.new()
+	_tower_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(_tower_controls)
+	skin._label(_tower_controls, Rect2(112, 174, 148, 24), "سلاح التجربة", 12, Hud.MUTED)
+	var weapon_names := ["السيف", "الرمح", "المطرقة"]
+	var weapons: Array[StringName] = [&"sword", &"spear", &"axe"]
+	for index in weapons.size():
+		skin._button(_tower_controls, Rect2(8 + index * 84, 198, 82, 23),
+			weapon_names[index], tower.equip_weapon.bind(weapons[index]))
+	_tower_choice = OptionButton.new()
+	_tower_choice.position = Vector2(108, 226)
+	_tower_choice.size = Vector2(152, 24)
+	_tower_choice.focus_mode = Control.FOCUS_NONE
+	_tower_choice.add_theme_font_size_override("font_size", 12)
+	for title in ["وحش سريع", "محارب", "وحش ثقيل", "الحارس"]:
+		_tower_choice.add_item(title)
+	_tower_controls.add_child(_tower_choice)
+	skin._button(_tower_controls, Rect2(8, 226, 96, 24), "استدعاء", _spawn_selected)
+	skin._button(_tower_controls, Rect2(8, 256, 252, 24),
+		"إعادة المواجهة الحالية", tower.reset_encounter)
+	_refresh_tower()
+
+
+func _refresh_tower() -> void:
+	var inside: bool = _tower.active()
+	layer = 51 if inside else 39
+	_tower_access.visible = not inside
+	_tower_controls.visible = inside
+	_card.offset_bottom = 324 if inside else 241
+
+
+func _spawn_selected() -> void:
+	var roles: Array[StringName] = [&"fast", &"warrior", &"heavy", &"boss"]
+	_tower.spawn_enemy(roles[_tower_choice.selected])
 
 
 func close() -> void:

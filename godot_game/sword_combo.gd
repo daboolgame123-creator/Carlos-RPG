@@ -202,6 +202,12 @@ static func sample_pose(move: int, aim: Vector2, progress_value: float,version:=
 			angle_offset=-sweep*1.05*smoothstep(0.0,0.23,u)*(1.0-smoothstep(0.23,1.0,u))
 			reach=extension*(1.0-smoothstep(0.12,1.0,u))
 	result.action=StringName("sword_combo_%d"%move)
+	result.aim=d
+	result.progress=t
+	if move<FOCUS:
+		# The blade passes through contact whether or not anything was struck.
+		var passage := smoothstep(contact - 0.06, contact, t) * (1.0 - smoothstep(contact + 0.04, contact + 0.26, t))
+		result.blade_trail = Vector2(signf(sweep) * 0.75 * passage, 0.62 * passage)
 	result.body=d*(reach*0.38-2.0*load)+side*(angle_offset*1.6)
 	result.angle=angle_offset*0.12
 	result.hand=Vector2(0,-11)+Vector2.from_angle(d.angle()+angle_offset)*(9.0+reach)

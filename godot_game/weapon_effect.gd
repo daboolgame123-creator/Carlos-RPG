@@ -62,11 +62,10 @@ func held_transform(pose: Dictionary) -> Transform2D:
 			hand += actor.hit_feedback.offset()
 	elif time_left > 0.0 and _attack == &"sword":
 		angle += 1.1*sin(PI*(1.0-time_left/maxf(0.001,_duration)))
-	if not pose.has("axe_heavy") and time_left > 0.0 and _attack == &"axe" and (actor == null or not actor.has_method("combat_pose") or actor.special_family == &""):
+	if pose.is_empty() and time_left > 0.0 and _attack == &"axe":
 		var progress := 1.0-time_left/maxf(0.001,_duration)
 		angle += lerpf(-1.3,1.1,progress)*(1.0-progress)
 		hand = Vector2(0,-11)+Vector2.from_angle(angle)*9.0
-		if actor != null and actor.has_method("render_combat_pose"): hand += actor.hit_feedback.offset()
 	return Transform2D(angle, hand.round())
 
 func _draw() -> void:
@@ -90,6 +89,12 @@ func _draw() -> void:
 			_draw_sword_sweep(pose)
 	var grip := held_transform(pose)
 	draw_set_transform_matrix(grip)
+	if _weapon == &"sword" and pose.has("blade_trail"):
+		var trail: Vector2 = pose.blade_trail
+		if absf(trail.x) > 0.01 and trail.y > 0.01:
+			var ink := STEEL
+			ink.a = trail.y
+			draw_arc(Vector2.ZERO, sword_length() + 1.0, minf(0.0, trail.x), maxf(0.0, trail.x), 8, ink, 1.5)
 	match _weapon:
 		&"spear":
 			draw_line(Vector2(-13,0),Vector2(35,0),OUTLINE,4.0)

@@ -133,6 +133,9 @@ static func axe(action: StringName,aim: Vector2,progress: float) -> Dictionary:
 	var ease:=smoothstep(0.0,1.0,t)
 	var p:=sample(IDLE,d,0.0)
 	p.action=action
+	p.aim=d
+	p.progress=t
+	p.preparing=loading
 	p.axe_heavy=heavy
 	var arc: float
 	if loading:
@@ -167,6 +170,9 @@ static func hammer_finish(action: StringName,aim: Vector2,progress: float) -> Di
 	var p:=sample(IDLE,d,0.0)
 	p.action=action
 	p.axe_heavy=true
+	p.aim=d
+	p.progress=t
+	p.preparing=action==&"hammer_finish_load"
 	var arc:=0.0
 	var grip:=5.0
 	if action==&"hammer_finish_load":
@@ -196,6 +202,9 @@ static func hammer(action: StringName,aim: Vector2,progress: float) -> Dictionar
 	var p:=sample(IDLE,d,0.0)
 	p.action=action
 	p.axe_heavy=true
+	p.aim=d
+	p.progress=t
+	p.preparing=action!=&"hammer_land"
 	var arc:=0.0
 	if action==&"hammer_load":
 		var load:=smoothstep(0.0,1.0,t)
@@ -232,16 +241,22 @@ static func spear(action: StringName,aim: Vector2,progress: float) -> Dictionary
 	var loading:=action in [&"spear_load",&"spear_focus_load"]
 	var p:=sample(IDLE,d,0.0)
 	p.action=action
+	p.aim=d
+	p.progress=t
+	p.preparing=loading
 	p.spear_focused=focused
+	var contact_reach := 34.0 if focused else 23.0
+	var contact_shift := 4.0 if focused else 2.5
 	var extension: float
 	if loading:
-		var loaded:=smoothstep(0.0,1.0,t)
-		extension=lerpf(9.0,-3.0 if focused else 2.0,loaded)
-		p.body=-d*loaded*(3.0 if focused else 1.5)
+		var loaded := smoothstep(0.0, 0.58, t)
+		var thrust := smoothstep(0.64, 1.0, t)
+		extension = lerpf(lerpf(9.0, -3.0 if focused else 2.0, loaded), contact_reach, thrust)
+		p.body = d * lerpf(-loaded * (3.0 if focused else 1.5), contact_shift, thrust)
 	else:
 		var settle:=smoothstep(0.12,1.0,t)
-		extension=lerpf(34.0 if focused else 23.0,9.0,settle)
-		p.body=d*(4.0 if focused else 2.5)*(1.0-settle)
+		extension = lerpf(contact_reach, 9.0, settle)
+		p.body = d * contact_shift * (1.0 - settle)
 	p.hand=Vector2(0,-11)+d*extension
 	p.support_hand=p.hand-d*8.0
 	p.weapon_angle=d.angle()
@@ -254,6 +269,9 @@ static func spear_finish(action: StringName,aim: Vector2,progress: float) -> Dic
 	var t:=clampf(progress,0.0,1.0)
 	var p:=sample(IDLE,d,0.0)
 	p.action=action
+	p.aim=d
+	p.progress=t
+	p.preparing=action==&"spear_finish_load"
 	p.spear_focused=false
 	var extension:=9.0
 	var shift:=0.0

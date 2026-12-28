@@ -238,6 +238,7 @@ var developer_options: Dictionary={}
 var developer_busy:=false
 var _combat_test_enabled := false
 var _combat_test_panel: CanvasLayer
+var _tower: Node
 const DEVELOPER_HELP:="تؤثر الخيارات في اللعب الحالي فقط. إحياء الحارس المقتول سابقًا يجعل الجلسة دون حفظ."
 var guild: RefCounted
 var economic_recovery: RefCounted
@@ -477,6 +478,11 @@ func _ready() -> void:
 		_combat_test_panel = load("res://combat_test_panel.gd").new()
 		add_child(_combat_test_panel)
 		_combat_test_panel.settings_changed.connect(_apply_combat_test_settings)
+		if world_definition.id == &"carlos_oak_spring_01a":
+			_tower = load("res://combat_tower_session.gd").new()
+			add_child(_tower)
+			_tower.configure(self)
+			_combat_test_panel.configure_tower(_tower)
 	# Historical tests have exact timer and experimental-spend assertions.
 	# Their explicit editor-only compatibility mode cannot change exports.
 	momentum_default=not combat.legacy_momentum_contract
@@ -729,9 +735,10 @@ func _physics_process(delta: float) -> void:
 		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)
 	if stepping_this_frame and not dodge.active(): player.show_dodge(false)
-	mount.constrain_travel(previous_position)
-	mount.sync()
-	mount.advance(delta)
+	if not _in_tower():
+		mount.constrain_travel(previous_position)
+		mount.sync()
+		mount.advance(delta)
 	if _interact_pending:
 		_interact_pending = false
 		if not special_this_frame and not combat.axe_focus_recovering() and not combat.spear_focus_recovering() and not combat.dagger_focus_recovering() and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
@@ -753,6 +760,18 @@ func _physics_process(delta: float) -> void:
 		combat.discard_hammer_buffer()
 		combat.discard_spear_buffer()
 		combat.discard_dagger_buffer()
+
+	if _in_tower():
+		if combat.tick(delta):
+			_update_inventory()
+		if player.hp <= 0:
+			_tower.reset_encounter()
+			hud.notify("أُعيدت المواجهة من شعلة الاستراحة.")
+		combat.sync_guard_view()
+		_sync_camera_frame()
+		_sync_aim_marker()
+		_tower.refresh()
+		return
 
 	for step in clock.rate:
 		_world_step(delta, delta if step == 0 else 0.0)
@@ -823,6 +842,12 @@ func _process(delta: float) -> void:
 	if not session_started:
 		_slice_audio.suspend()
 		developer_panel.show_poise_readout(false,"")
+		return
+	if _in_tower():
+		if _combat_test_panel.is_open() and _modal_open():
+			_combat_test_panel.close()
+		hud.update_discovery(delta, false)
+		_slice_audio.suspend()
 		return
 	hud.update_discovery(delta, not _modal_open() and not _player_in_combat()
 		and not dodge.active() and combat.can_switch_weapon())
@@ -1185,7 +1210,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"developer_tools") and not event.is_echo():
-		if not developer_busy:
+		if not developer_busy and not _in_tower():
 			if developer_panel.is_open(): developer_panel.close()
 			elif session_started and not _modal_open(): _open_developer_panel()
 		get_viewport().set_input_as_handled()
@@ -1877,6 +1902,9 @@ func _inspect_wind_cache() -> bool:
 
 func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
+	if _tower != null and (_in_tower() or _tower.near_gate()):
+		_tower.interact()
+		return
 	if hero_kit.enabled and _recover_essence(): return
 	if not _modal_open() and combat.collect_loot(): return
 	if world_definition != null and _inspect_world_place(): return
@@ -1990,6 +2018,9 @@ func _update_inventory() -> void:
 	_refresh_livelihood()
 
 func _update_context(discover := true) -> void:
+	if _in_tower():
+		_tower.refresh()
+		return
 	if hero_kit.enabled and discover and stream.contains_loaded_point(player.position) and exploration.observe(player.position):
 		atlas._map.show_cells(exploration.cells)
 	var region: Resource = stream.region_at(player.position)
@@ -2077,7 +2108,7 @@ func _update_action_hints(hint: String) -> void:
 	hud.show_special(combat.special_title(),combat.special.active() or combat.focus_preparing(),combat.special.state.cooldown,Special.COOLDOWN,combat.resources.can_spend_stamina(Resources.focused_attack_cost(combat.weapon_id,armory.equipped_load())),combat.momentum.points if combat.momentum.enabled else -1)
 	_sync_momentum_meter()
 	hud.show_arcana_discovery(hero_kit.enabled and combat.arcana_enabled and not _modal_open() and not mount.state.mounted,combat.enhancements.equipped.size())
-	if hero_kit.enabled:
+	if hero_kit.enabled and not _in_tower():
 		_sync_essence_marker()
 		if _near_rest()!=&"" and not mount.state.mounted: hint="E · موقد الراحة والسفر"
 		if _essence_in_reach(): hint="E · استعد جوهر الأرواح"
@@ -2085,8 +2116,9 @@ func _update_action_hints(hint: String) -> void:
 		elif hint.is_empty():
 			var landmark := _reachable_slice_landmark()
 			if not landmark.is_empty(): hint = "E · تفحّص " + landmark.name
-	var ground_hint := combat.ground_loot_hint(not _modal_open() and not _essence_in_reach())
-	if not ground_hint.is_empty(): hint = ground_hint
+	if not _in_tower():
+		var ground_hint := combat.ground_loot_hint(not _modal_open() and not _essence_in_reach())
+		if not ground_hint.is_empty(): hint = ground_hint
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
 		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
@@ -2094,6 +2126,9 @@ func _update_action_hints(hint: String) -> void:
 		var quick:=PadBindings.label_for(_pad.bindings,&"quick_menu")
 		hint=hint.replace("G أو E","{interact}").replace("E أو H","{interact} أو {horse}").replace("E ","{interact} ").replace("T ","{talk} ").replace("H ","{horse} ").replace("N  أخبار","{quick}  أخبار")
 		hint=hint.replace("{interact}",interact).replace("{horse}",horse).replace("{talk}",talk).replace("{quick}",quick)
+	if _tower != null and _tower.near_gate():
+		var key := PadBindings.label_for(_pad.bindings, &"interact") if _pad.using_pad else "E"
+		hint = "%s · بوابة برج اختبار القتال" % key
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
@@ -2510,6 +2545,12 @@ func _lighting_hours() -> float:
 
 
 func _update_environment() -> void:
+	if _in_tower():
+		_light.color = Color("#9eabc7") if _combat_test_panel.light_mode == 2 else Color.WHITE
+		_cave_veil.hide()
+		_cave_player_light.enabled = false
+		_sync_camera_frame()
+		return
 	var inside := world_definition == null and CaveInterior.contains(player.position)
 	_light.color = CaveInterior.AMBIENT if inside else clock.daylight(_lighting_hours())
 	if not inside and hero_kit.enabled and Exploration.weather(clock.hours)==&"mist": _light.color=_light.color.lerp(Color("#b8c7c3"),0.15)
@@ -2551,6 +2592,9 @@ func _start_session() -> void:
 # outside-world pixels can be visible at the perimeter, never traversable.
 func _sync_camera_frame() -> void:
 	if not _camera_bounds.has_area() or not is_instance_valid(player): return
+	if _in_tower():
+		_camera.offset = Vector2.ZERO
+		_camera.zoom = Vector2.ONE * _combat_test_panel.zoom
 	if _on_art_ground():
 		var region := world_definition.region(art_terrain.region_id)
 		var focus := art_terrain.project(player.global_position, ArtTerrain.CAMERA_HEIGHT) \
@@ -2581,6 +2625,8 @@ func _activate_player_camera() -> void:
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions: bounds = bounds.merge(region.bounds)
 	if world_definition == null and CaveInterior.contains(player.position): bounds = CaveInterior.BOUNDS
+	if _in_tower():
+		bounds = Rect2(Vector2(16384, 16384), Vector2(568, 420))
 	_camera_bounds=bounds
 	_sync_camera_frame()
 	# A replacement session can enter the tree while the old camera is current.
@@ -2768,6 +2814,8 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	return replacement
 
 func save_now() -> Dictionary:
+	if _in_tower():
+		return {"ok": false, "error": "عُد إلى عين السنديان للحفظ."}
 	if cave_playtest or not persistence_enabled or not session_started:
 		return {"ok": false, "error": "لم تبدأ جلسة قابلة للحفظ."}
 	_finish_save()
@@ -2780,7 +2828,7 @@ func _save_milestone() -> void:
 		_save_milestone_pending = true
 
 func _save_async() -> void:
-	if cave_playtest or not persistence_enabled or not session_started:
+	if _in_tower() or cave_playtest or not persistence_enabled or not session_started:
 		return
 	var capture_started := Time.get_ticks_usec()
 	var state: Dictionary = _snapshot.capture(self)
@@ -3066,6 +3114,8 @@ func _save_error_text(error: String) -> String:
 func _request_quit() -> void:
 	if _quitting:
 		return
+	if _in_tower():
+		_tower.leave()
 	if persistence_enabled and session_started:
 		var result := save_now()
 		if not result.ok:
@@ -3099,6 +3149,10 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	_finish_save()
+
+
+func _in_tower() -> bool:
+	return is_instance_valid(_tower) and _tower.active()
 
 func rest_points() -> Dictionary:
 	return Journey.POINTS if world_definition == null else world_definition.rest_points

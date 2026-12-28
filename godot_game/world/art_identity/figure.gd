@@ -1,6 +1,7 @@
 extends Node2D
 ## Drive the approved 01R atlases from the real controller and wolf clocks.
 const Terrain = preload("res://world/art_identity/terrain.gd")
+const Combo = preload("res://sword_combo.gd")
 const HERO = preload("res://world/art_identity/C-player.png")
 const WOLF = preload("res://world/art_identity/C-wolf.png")
 const TINTS := [Color(0.99, 0.99, 0.97), Color(1.03, 0.90, 0.74), Color(0.78, 0.86, 1.00)]
@@ -38,20 +39,17 @@ func update_pose() -> void:
 	var frame := 0
 	if actor.moving:
 		frame = 1 + int(actor.stride / 6.0) % 4
+	var heading: Vector2 = actor.facing
 	if hero:
-		if actor.dodging:
-			frame = 10 + clampi(int(actor.roll_progress * 3.0), 0, 2)
-		elif actor.sword_contact_visible():
-			frame = int(poses.hit_frame)
-		elif actor.sword_time > 0.0 or actor.swing > 0.0:
-			frame = clampi(5 + int(actor.sword_visual_progress() * 5.0), 5, 9)
+		var pose: Dictionary = actor.render_combat_pose()
+		frame = hero_frame(actor, pose, frame)
+		heading = pose.get("aim", heading)
 	elif actor.hp <= 0:
 		frame = 9
 	elif actor._warn_time > 0.0:
 		frame = clampi(5 + int((1.0 - actor._warn_time / actor._warn_duration) * 3.0), 5, 7)
 	elif actor.swing > 0.0:
 		frame = int(poses.hit_frame)
-	var heading: Vector2 = actor.facing
 	var row := (1 if heading.x >= 0.0 else 3) if absf(heading.x) >= absf(heading.y) else (2 if heading.y > 0.0 else 0)
 	var cell := float(poses.cell)
 	position = terrain.project(actor.global_position) - actor.global_position
@@ -64,6 +62,31 @@ func update_pose() -> void:
 	tint = tint.lerp(Color(1.21, 1.03, 0.78), porch_fill)
 	_sprite.modulate = tint.lerp(Color(1.52, 0.89, 0.69), 0.46) if actor.flash > 0.0 else tint
 	queue_redraw()
+
+
+# The temporary atlas has one preparation frame and four frames from
+# contact through recovery. Read the same pose as the held weapon.
+static func hero_frame(hero: CharacterBody2D, pose: Dictionary, gait_frame: int) -> int:
+	if hero.dodging:
+		return 10 + clampi(int(hero.roll_progress * 3.0), 0, 2)
+	if pose.has("preparing"):
+		return 5 if pose.preparing else _recovery_frame(pose.progress)
+	if str(pose.action).begins_with("sword_combo_"):
+		var contact := float(Combo.MOVES[hero._combo_move - 1].contact)
+		var progress := float(pose.get("sweep_phase", pose.get("progress", 0.0)))
+		if progress < contact:
+			return 5
+		return _recovery_frame((progress - contact) / (1.0 - contact))
+	if pose.action == &"sword":
+		var recovery: float = 1.0 - hero.swing / 0.24
+		if hero.sword_time > 0.0:
+			recovery = 1.0 - hero.sword_time / maxf(0.001, hero.sword_duration)
+		return _recovery_frame(recovery)
+	return gait_frame
+
+
+static func _recovery_frame(progress: float) -> int:
+	return 6 + clampi(int(progress * 4.0), 0, 3)
 
 
 func _draw() -> void:
