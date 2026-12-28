@@ -23,10 +23,10 @@ func display_time() -> String:
 	@warning_ignore("integer_division")
 	return "%02d:%02d" % [minute / 60, minute % 60]
 
-func daylight() -> Color:
+func daylight(at_hours := INF) -> Color:
 	var night := Color(0.49, 0.56, 0.78)
 	var dusk := Color(0.88, 0.72, 0.64)
-	var local := hour
+	var local := fposmod(at_hours, 24.0) if is_finite(at_hours) else hour
 	if local >= 7.0 and local < 17.0:
 		return Color.WHITE
 	if local >= 17.0 and local < 19.0:

@@ -346,12 +346,12 @@ func face_aim(heading: Vector2) -> void:
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
-func drive(direction: Vector2, speed: float, delta: float, sprinting:=false) -> void:
+func drive(direction: Vector2, speed: float, delta: float, sprinting:=false, travel_scale := 1.0) -> void:
 	if test_freeze_movement:
 		direction=Vector2.ZERO
 		speed=0.0
 	var before := position
-	velocity = direction * speed
+	velocity = direction * speed * travel_scale
 	if not direction.is_zero_approx():
 		facing = direction.normalized()
 	if ground_motion.is_valid():
@@ -364,9 +364,9 @@ func drive(direction: Vector2, speed: float, delta: float, sprinting:=false) -> 
 	if moving != was_moving:
 		motion_changed.emit()
 	running = sprinting or speed >= RUN
-	stride = fposmod(stride + traveled, 24.0) if moving else 0.0
+	stride = fposmod(stride + traveled / travel_scale, 24.0) if moving else 0.0
 	if role == ROLE_PLAYER and not mounted and not _bridge_figure:
-		_advance_hero_art(position - before, delta)
+		_advance_hero_art((position - before) / travel_scale, delta)
 	var was_animated := swing > 0.0 or flash > 0.0
 	swing = maxf(0.0, swing - delta)
 	flash = maxf(0.0, flash - delta)

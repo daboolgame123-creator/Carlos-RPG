@@ -236,6 +236,8 @@ const DeveloperPanel=preload("res://developer_panel.gd")
 var developer_panel:=DeveloperPanel.new()
 var developer_options: Dictionary={}
 var developer_busy:=false
+var _combat_test_enabled := false
+var _combat_test_panel: CanvasLayer
 const DEVELOPER_HELP:="تؤثر الخيارات في اللعب الحالي فقط. إحياء الحارس المقتول سابقًا يجعل الجلسة دون حفظ."
 var guild: RefCounted
 var economic_recovery: RefCounted
@@ -254,6 +256,8 @@ var autosaves_completed := 0
 const AUTOSAVE_SECONDS := 60.0
 
 func _ready() -> void:
+	_combat_test_enabled = world_definition != null and (OS.has_feature("combat_test") \
+		or (OS.has_feature("editor") and "--combat-test" in OS.get_cmdline_user_args()))
 	if world_definition != null and (not world_definition.valid() or SaveStore.world_directory(world_definition.id).is_empty()):
 		load_result = {"ok": false, "error": "WORLD_DEFINITION_INVALID"}
 		set_process(false)
@@ -469,6 +473,10 @@ func _ready() -> void:
 	add_child(developer_panel)
 	developer_panel.option_requested.connect(_developer_option)
 	developer_panel.action_requested.connect(_developer_action)
+	if _combat_test_enabled:
+		_combat_test_panel = load("res://combat_test_panel.gd").new()
+		add_child(_combat_test_panel)
+		_combat_test_panel.settings_changed.connect(_apply_combat_test_settings)
 	# Historical tests have exact timer and experimental-spend assertions.
 	# Their explicit editor-only compatibility mode cannot change exports.
 	momentum_default=not combat.legacy_momentum_contract
@@ -704,7 +712,11 @@ func _physics_process(delta: float) -> void:
 	var previous_position := player.position
 	player.show_dodge(dodging_this_frame,dodge.state.direction if stepping_this_frame else Vector2.ZERO)
 	combat.sync_combat_presentation(dodge.progress())
-	player.drive(direction, speed, delta, sprinting)
+	var travel_scale := 1.0
+	if _combat_test_panel != null and not mount.state.mounted and not dodging_this_frame \
+			and not special_this_frame and not _attack_pending and combat.can_switch_weapon():
+		travel_scale = float(_combat_test_panel.speed)
+	player.drive(direction, speed, delta, sprinting, travel_scale)
 	if stepping_this_frame: player.face_aim(step_facing)
 	if guarding_this_frame: player.facing=combat.guard.state.direction
 	if sword_this_frame: player.facing=combat.sword_combo.state.aim
@@ -819,6 +831,8 @@ func _process(delta: float) -> void:
 	stream.update_position(player.position)
 	mount.sync()
 	if mount_panel.is_open(): mount_panel.refresh()
+	if _combat_test_panel != null and _combat_test_panel.is_open() and _modal_open():
+		_combat_test_panel.close()
 	_update_environment()
 	_update_p8_review_presentation(delta)
 	_slice_audio.update_scene(self, delta, not _modal_open())
@@ -854,7 +868,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_attack_direction = _art_pointer_heading(event.position, player.facing) if _on_art_ground() else (click_world - player.position - Combat.AIM_OFFSET).normalized()
 			_attack_pending = true
 		return
-	if world_definition != null and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
+	if world_definition != null and _combat_test_panel == null and event is InputEventKey \
+			and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
 		_restore_world_session.call_deferred()
 		return
 	if hud.compact_gameplay and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F6:
@@ -1142,6 +1157,12 @@ func _input(event: InputEvent) -> void:
 		_controller_event(event)
 		return
 	if _pad_session_pending:
+		get_viewport().set_input_as_handled()
+		return
+	if _combat_test_panel != null and event is InputEventKey and event.pressed and not event.is_echo() \
+			and event.physical_keycode == KEY_F10:
+		if _combat_test_panel.is_open() or (session_started and not _modal_open() and _cave_loading_phase == 0):
+			_combat_test_panel.toggle()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and _keyboard_review_action(event):
@@ -2478,9 +2499,19 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 		_cave_fade_tween.tween_property(_cave_fade,"modulate:a",0.0,0.22)
 	return true
 
+func _apply_combat_test_settings() -> void:
+	combat.resources.stamina_costs_paused = _combat_test_panel.free_stamina
+	_update_environment()
+	_camera.force_update_scroll()
+
+
+func _lighting_hours() -> float:
+	return clock.hours if _combat_test_panel == null else _combat_test_panel.lighting_hours(clock.hours)
+
+
 func _update_environment() -> void:
 	var inside := world_definition == null and CaveInterior.contains(player.position)
-	_light.color = CaveInterior.AMBIENT if inside else clock.daylight()
+	_light.color = CaveInterior.AMBIENT if inside else clock.daylight(_lighting_hours())
 	if not inside and hero_kit.enabled and Exploration.weather(clock.hours)==&"mist": _light.color=_light.color.lerp(Color("#b8c7c3"),0.15)
 	if _on_art_ground():
 		_light.color = Color.WHITE
@@ -2527,7 +2558,8 @@ func _sync_camera_frame() -> void:
 		_camera.offset = focus - player.global_position
 		var view := get_viewport_rect().size
 		var fit := maxf(view.x / ArtTerrain.PLATE_SIZE.x, view.y / ArtTerrain.PLATE_SIZE.y)
-		_camera.zoom = Vector2.ONE * fit
+		var zoom_scale: float = 1.0 if _combat_test_panel == null else _combat_test_panel.zoom
+		_camera.zoom = Vector2.ONE * fit * zoom_scale
 		_camera.limit_left = -10000000
 		_camera.limit_right = 10000000
 		_camera.limit_top = -10000000
@@ -3336,6 +3368,8 @@ func _configure_world() -> bool:
 	character_id = String(world_definition.id)
 	if not test_persistence_override or not save_directory.begins_with("user://saves/tests/"):
 		save_directory = SaveStore.world_directory(world_definition.id)
+		if _combat_test_enabled:
+			save_directory = save_directory.path_join("combat-test")
 	if controller_settings_path.is_empty():
 		controller_settings_path = save_directory + "/controller.cfg"
 	if slice_quality_path == SliceQuality.FILE:
@@ -3398,7 +3432,7 @@ func _art_figure(actor: Actor, wolf_index := -1) -> Node2D:
 
 
 func _update_art_identity_view() -> void:
-	var profile := art_terrain.profile(clock.hours)
+	var profile := art_terrain.profile(_lighting_hours())
 	if profile != _art_profile:
 		var patch: Node2D = _authored_patches.get(art_terrain.region_id)
 		var props := [] if patch == null else patch.get_node("Props").get_children()
