@@ -32,6 +32,7 @@ func set_caps(caps: Vector2) -> void:
 		if state[key] >= limit: state[key+"_delay"] = 0.0
 	if state.stamina >= capacity.x: state.guard_slow = 0.0
 var test_stamina:=false
+var stamina_costs_paused := false
 var test_mana:=false
 
 func refill_test_pools() -> void:
@@ -68,10 +69,11 @@ static func focused_attack_cost(family: StringName, load:=0) -> float:
 	return Weapons.action_cost(float(FOCUSED_ATTACK_COSTS.get(family,0.0)),load)
 
 func can_spend_stamina(cost: float) -> bool:
-	return is_finite(cost) and cost>0.0 and (test_stamina or state.stamina+EPS>=cost)
+	return is_finite(cost) and cost>0.0 and (stamina_costs_paused or test_stamina or state.stamina+EPS>=cost)
 
 func spend_stamina(cost: float) -> bool:
 	if not can_spend_stamina(cost): return false
+	if stamina_costs_paused: return true
 	if test_stamina:
 		refill_test_pools()
 		return true
@@ -86,6 +88,7 @@ func spend_block(amount: int) -> bool:
 
 func spend_guard_contact(cost: float) -> bool:
 	if not is_finite(cost) or cost<=0.0: return false
+	if stamina_costs_paused: return true
 	if test_stamina:
 		refill_test_pools()
 		return true

@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de, feature/godot-p9-world-independence-01a, feature/godot-p9-world-independence-01c, feature/godot-p9-oak-spring-01a, feature/godot-p9-oak-spring-01b]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de, feature/godot-p9-world-independence-01a, feature/godot-p9-world-independence-01c, feature/godot-p9-oak-spring-01a, feature/godot-p9-oak-spring-01b, feature/godot-p9-combat-01a]
   pull_request:
     branches: [integration/godot-p9-central]
   workflow_dispatch:
@@ -84,7 +84,12 @@ jobs:
           if (Test-Path godot_game/world/oak_spring/verify.gd) {
             Invoke-Gate oak-spring godot_game @('--fixed-fps','60','--quit-after','11000','--script','res://world/oak_spring/verify.gd') '^CARLOS_P9_OAK_SPRING PASS'
           }
-          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-oak-spring-01a', 'feature/godot-p9-oak-spring-01b')) {
+          if (Test-Path godot_game/verify_combat_test_mode.gd) {
+            $combatTest = @('--fixed-fps','60','--quit-after','2400','--script','res://verify_combat_test_mode.gd')
+            Invoke-Gate combat-test-release godot_game $combatTest '^CARLOS_P9_COMBAT_TEST_MODE PASS'
+            Invoke-Gate combat-test-owner godot_game ($combatTest + @('--','--combat-test')) '^CARLOS_P9_COMBAT_TEST_MODE PASS'
+          }
+          if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-oak-spring-01a', 'feature/godot-p9-oak-spring-01b', 'feature/godot-p9-combat-01a')) {
             $env:P9_TARGET_BRANCH = 'integration/godot-p9-central'
           }
           if ($env:P9_TARGET_BRANCH -in @('feature/godot-p9-world-village-integration-01', 'fix/p9-world-village-integration-01r', 'feature/godot-p9-world-village-perf-01', 'integration/godot-p9-central', 'feature/godot-p9-recon-de', 'feature/godot-p9-world-independence-01a', 'feature/godot-p9-world-independence-01c')) {
