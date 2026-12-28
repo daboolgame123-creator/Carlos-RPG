@@ -1,5 +1,9 @@
 # Carlos RPG — خارطة تطوير Godot المعتمدة مبدئيًا
 
+## حالة عين السنديان ومنطقة البداية
+
+وصلت المرحلة الرابعة إلى اعتماد وظيفي مشروط من المالك على رقعة 01B بأبعاد **4,800 × 3,600 وحدة**. يتضمن مرشح التكامل توزيع المالك المحفوظ في Godot. ارجع إلى [خارطة التطوير](DEVELOPMENT_ROADMAP.md#p9-oak-spring-close--المرحلة-الرابعة) و[سجل الإغلاق](p9-oak-spring/CLOSE-AR.md) لمراجعة نطاق القبول والتأجيل.
+
 **نقطة الاستئناف الحالية** في [خارطة تطوير P9](DEVELOPMENT_ROADMAP.md#نقطة-الاستئناف-الحالية--مصالحة-فروع-p9) على `integration/godot-p9-central`. يُراجع رأس الفرع وCI و[سياسة التكامل المركزي](P9-CENTRAL-INTEGRATION.md) قبل استئناف العمل. سجلات ديسمبر أدناه توثّق القرارات ومراحل اللعب السابقة، وترتيب العمل الحالي في [الخطة الستية](P9-REFERENCE-REVIEW-20261227.md#خطة-العمل-الستية).
 
 **قرار 18 ديسمبر 2026.** اعتمد المالك دورة المغامرة عند `1afc300b`. أغلق المالك [P9-ART-HOUSE-01](P9_ART_HOUSE_01.md) فنيًا عند [82150946](https://github.com/daboolgame123-creator/Carlos-RPG/commit/8215094699d1fe398f5c6f00bfdec92aa3cb09ea) واعتمد بيت الحصير C مرجعًا أساسيًا للعمارة مع الاحتفاظ بـA وB. الأبراج مؤجلة. اعتمد المالك النموذج C مرجعًا لفن الشخصيات عند [81c0bcf8](https://github.com/daboolgame123-creator/Carlos-RPG/commit/81c0bcf8a91f9f14c949864ae6240de226f5c8c0)، مع الاحتفاظ بـA وB. اعتمد المالك [P9-ART-CHARACTER-02](P9_ART_CHARACTER_02.md) تقنيًا عند [a91e052e](https://github.com/daboolgame123-creator/Carlos-RPG/commit/a91e052e3af5cd2ba223297db2253821fb80d4c4) بعد [CI 50294453877](https://github.com/daboolgame123-creator/Carlos-RPG/actions/runs/50294453877). رسوم الحركة مؤقتة، والنموذج C الأصلي مرجع الشخصية. أغلق المالك [مختبر أنميشن السيف](P9_ART_COMBAT_01.md) هندسيًا ضمن نطاقه عند `cc2160ea`، وتبقى رسوم الحركة والقتال مؤقتة. انتهت سلسلة المختبرات الحالية وعاد الإنتاج إلى [P9-CENTRAL-WEST-01C](P9_CENTRAL_WEST_01C_AR.md). راجع [الخارطة الحالية](DEVELOPMENT_ROADMAP.md) للأعمال اللاحقة. نقاط الاستئناف أدناه تاريخية.

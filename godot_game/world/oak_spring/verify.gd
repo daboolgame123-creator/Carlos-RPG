@@ -96,7 +96,9 @@ func run() -> void:
 	expect(game.world_definition.authored_region_for(region.authored_scene.resource_path) == region, "editor can identify the active placement scene")
 	expect(game.world_definition.asset_catalog.entries().size() == 124, "approved production assets and blockout landmarks are available in the same authoring catalog")
 	verify_placement_edit(region)
-	expect(terrain.authored_shapes.size() > 200 and not terrain.clear_placement(ORIGIN + Vector2(780, 992), 7.0), "the house footprint is taken from Godot's authored scene")
+	var house := patch.get_node("Props/Home01") as Node2D
+	var house_foot := house.position
+	expect(terrain.authored_shapes.size() > 200 and not terrain.clear_placement(ORIGIN + house_foot - Vector2(0, 10), 7.0), "the house footprint is taken from Godot's authored scene")
 	await verify_cover(patch)
 	place(Vector2(1110, 1098))
 	await frames(2)
@@ -117,10 +119,10 @@ func run() -> void:
 	var route := PackedVector2Array([Vector2(1290, 1020), Vector2(1460, 950), Vector2(1580, 755),
 		Vector2(1650, 710), Vector2(1760, 710), Vector2(1920, 710), Vector2(2180, 790)])
 	results.village_to_east_meadow_seconds = await walk_route(route) / 60.0
-	place(Vector2(780, 1078))
+	place(house_foot + Vector2(0, 76))
 	await frames(2)
 	await walk(&"move_up", 65)
-	expect(game.player.position.y > ORIGIN.y + 1032.0 and game.player.position.y < ORIGIN.y + 1070.0, "normal movement stops against the clay house footprint")
+	expect(game.player.position.y > ORIGIN.y + house_foot.y + 30.0 and game.player.position.y < ORIGIN.y + house_foot.y + 68.0, "normal movement stops against the clay house footprint")
 	place(Vector2(1589, 935))
 	await frames(2)
 	await walk(&"move_right", 125)
@@ -209,14 +211,15 @@ func verify_cover(patch: Node2D) -> void:
 	var house = props.get_node("Home01")
 	expect(game._actors.y_sort_enabled and patch.y_sort_enabled and props.y_sort_enabled,
 		"actors and authored props share the logical foot sort")
-	place(Vector2(780, 948))
+	var foot: Vector2 = house.position
+	place(foot - Vector2(0, 54))
 	await frames(20)
 	var cover = house._depth_cover
 	var behind: bool = game.player.position.y < house.global_position.y
 	var head := game.art_terrain.project(game.player.position) - Vector2(0, 16)
 	expect(behind and cover != null and cover.alpha_at(house._body.to_local(head)) < 0.65,
 		"the existing depth-cover mask fades the house above the hero behind it")
-	place(Vector2(780, 1078))
+	place(foot + Vector2(0, 76))
 	await frames(20)
 	expect(cover != null and cover.slots.is_empty() and house._body.material == null,
 		"front foot order settles the fade and restores the ordinary material")
