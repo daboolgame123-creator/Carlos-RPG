@@ -11,6 +11,7 @@ const FADE_OUT:=0.24
 const MAX_REDUCTION:=0.70
 var fade_region:=Rect2()
 var _tree_canopy := false
+var _projected_sprite := false
 var sprite: Sprite2D
 var ink: ShaderMaterial
 var idle_ink: ShaderMaterial
@@ -27,10 +28,11 @@ func configure(texture: Texture2D,foot_in_texture: Vector2,upper_cover: Rect2, t
 	add_child(art)
 	configure_sprite(art, upper_cover, tree_canopy)
 
-func configure_sprite(art: Sprite2D, upper_cover: Rect2, tree_canopy := false) -> void:
+func configure_sprite(art: Sprite2D, upper_cover: Rect2, tree_canopy := false, projected_sprite := false) -> void:
 	assert(sprite == null and upper_cover.has_area())
 	sprite = art
 	_tree_canopy = tree_canopy
+	_projected_sprite = projected_sprite
 	fade_region = upper_cover
 	ink=ShaderMaterial.new()
 	ink.shader=COVER_SHADER
@@ -39,6 +41,11 @@ func configure_sprite(art: Sprite2D, upper_cover: Rect2, tree_canopy := false) -
 	_publish()
 
 func _publish() -> void:
+	if _projected_sprite and slots.is_empty():
+		sprite.material = null
+		return
+	if _projected_sprite:
+		sprite.material = ink
 	if idle_ink != null:
 		if slots.is_empty():
 			sprite.material = null if _idle_static else idle_ink
@@ -62,18 +69,22 @@ func advance_subjects(subjects: Array,delta: float) -> void:
 	if ink==null: return
 	var candidates: Array[Dictionary]=[]
 	var inverse := global_transform.affine_inverse()
+	var visual_inverse := sprite.global_transform.affine_inverse() if _projected_sprite else inverse
+	var radius_scale := sprite.global_transform.x.length() if _projected_sprite else 1.0
 	for subject: Dictionary in subjects:
 		var foot: Vector2=inverse * Vector2(subject.foot)
-		var center: Vector2=inverse * Vector2(subject.center)
+		var center: Vector2 = visual_inverse * Vector2(subject.center)
 		var radius := float(subject.radius)
 		# The wolf's long, low body needs more room in the existing foliage mask.
 		if _tree_canopy and subject.has("wolf"):
-			center = inverse * (Vector2(subject.foot) - Vector2(0, 11))
+			var visual_foot: Vector2 = subject.get("visual_foot", subject.foot)
+			center = visual_inverse * (visual_foot - Vector2(0, 11))
 			radius = 29.0
 		if not foot.is_finite() or not center.is_finite() or not is_finite(radius) or radius<=0.0: continue
 		# Same foot-space ordering as the shared Y-sort root. Equal/forward
 		# feet never request a fade. Authoring uses unrotated unit-scale roots.
 		if foot.y>=0.0: continue
+		radius /= radius_scale
 		var extent:=Vector2(radius,radius*1.35)
 		if not fade_region.intersects(Rect2(center-extent,extent*2.0)): continue
 		candidates.append({"id":str(subject.id),"center":center,"radius":radius,"distance":center.distance_squared_to(fade_region.get_center())})

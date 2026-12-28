@@ -218,6 +218,12 @@ func _draw() -> void:
 	for region: Dictionary in _regions:
 		if not _known.has(region["id"]):
 			continue
+		for waterway: PackedVector2Array in region.get("waterways", []):
+			var water := PackedVector2Array()
+			for point in waterway:
+				water.append(_from_world(point))
+			if water.size() >= 2:
+				draw_polyline(water, appearance.color(Color("#79a7a4")), 4.0, true)
 		for route: PackedVector2Array in region.get("roads", []):
 			var path := PackedVector2Array()
 			for point in route:

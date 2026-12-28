@@ -7,6 +7,7 @@ const AUTHORING_SETTING := "carlos_authoring/world_definition"
 @export var id: StringName
 @export var display_name: String
 @export var interface_theme: Theme
+@export var compact_gameplay_hud := false
 @export var regions: Array[Resource] = []
 @export var entry_region: StringName
 @export var entry_position: Vector2

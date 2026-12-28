@@ -87,6 +87,7 @@ var _speed_button: Button
 
 func show_speed(rate: int) -> void:
 	_speed_button.text = "×%d" % rate
+var compact_gameplay := false
 var _copper := 0
 var _ore := 0
 var _hint_card: Panel
@@ -212,6 +213,7 @@ func set_slice_combat_focus(value: bool) -> void:
 	_slice_combat_focus = value
 
 func show_dodge(active: bool, affordable:=true) -> void:
+	if compact_gameplay: return
 	_dodge_card.visible=true
 	_dodge_card.modulate.a=1.0 if _slice_combat_focus or active or not affordable else 0.68
 	# No timer or countdown: only the action and whether stamina can fund it.
@@ -221,6 +223,7 @@ func show_dodge(active: bool, affordable:=true) -> void:
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
 func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=sword
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or broken or not affordable else 0.68
 	if not sword: return
@@ -231,6 +234,7 @@ func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true)
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=true
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or not ready or not affordable else 0.68
 	var key:=_pad_key(&"guard") if controller_mode else "F"
@@ -241,6 +245,7 @@ func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=true
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or not ready or not affordable else 0.68
 	var key:=_pad_key(&"guard") if controller_mode else "F"
@@ -251,6 +256,7 @@ func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_dagger_step(active: bool,ready: bool,affordable: bool) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=true
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or not ready or not affordable else 0.68
 	var key:=_pad_key(&"guard") if controller_mode else "F"
@@ -559,6 +565,34 @@ func _build_status() -> void:
 	_performance = _label(_performance_card, Rect2(6, 3, 220, 22), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_performance.text_direction = Control.TEXT_DIRECTION_AUTO
 	_performance_card.hide()
+	if compact_gameplay:
+		location.hide()
+		player.hide()
+		_guard_card.hide()
+		_dodge_card.hide()
+		_compact_bar(_health, Rect2(10, 10, 128, 7), Color("#df846d"))
+		_compact_bar(_stamina_bar, Rect2(10, 22, 107, 5), Color("#a6c778"))
+		_compact_bar(_mana_bar, Rect2(10, 32, 107, 5), Color("#80b0e7"))
+		_soul_card.position = Vector2(516, 7)
+		_soul_gain_card.position = Vector2(541, 29)
+		_soul_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		_soul_gain_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		for label: Label in [_soul_label, _soul_gain_label]:
+			label.add_theme_color_override("font_outline_color", Color("#111c21"))
+			label.add_theme_constant_override("outline_size", 4)
+
+func _compact_bar(bar: ProgressBar, bounds: Rect2, tone: Color) -> void:
+	bar.reparent(_chrome, false)
+	bar.position = bounds.position
+	bar.size = bounds.size
+	bar.fill_mode = ProgressBar.FILL_BEGIN_TO_END
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#192527cc")
+	track.set_corner_radius_all(2)
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = tone
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
 
 func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar:
 	var bar:=ProgressBar.new()

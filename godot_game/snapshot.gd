@@ -87,7 +87,7 @@ func _init(world: WorldDefinition = null) -> void:
 		# Keep the accounting baselines for player goods. There are no live
 		# residents, jobs or caravans in this world until they are authored.
 		_dormant_economy = _economy_record(economy, models)
-	var combat := Combat.new(_world != null)
+	var combat := Combat.new(_world != null, null if _world == null else _world.region(_world.entry_region))
 	for threat in combat.threats:
 		_threat_templates.append(_fields(threat, THREAT_FIELDS))
 	for threat in combat.extra_threats:
@@ -352,7 +352,8 @@ func validate(state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"pursuit_memory"):
 		var guild_memory_data: Variant=state.extensions.get(&"guild",{})
 		if not guild_memory_data is Dictionary or not guild_memory_data.get("enemy_ai",{}) is Dictionary: return _bad("SNAPSHOT_PURSUIT_MEMORY_INVALID")
-		if not Combat.valid_pursuit_memory(state.extensions[&"pursuit_memory"],all_threats,guild_memory_data.get("enemy_ai",{}),state.extensions.get(&"ranged_alerts",{})): return _bad("SNAPSHOT_PURSUIT_MEMORY_INVALID")
+		var projected: Rect2 = Rect2() if _world == null else _world.region(_world.entry_region).bounds
+		if not Combat.valid_pursuit_memory(state.extensions[&"pursuit_memory"],all_threats,guild_memory_data.get("enemy_ai",{}),state.extensions.get(&"ranged_alerts",{}),projected): return _bad("SNAPSHOT_PURSUIT_MEMORY_INVALID")
 	if state.extensions.has(&"spear_bleeds"):
 		if not preload("res://spear_action.gd").valid_bleeds(state.extensions[&"spear_bleeds"],all_threats):
 			return _bad("SNAPSHOT_SPEAR_BLEED_INVALID")
@@ -634,7 +635,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for id in Combat.REGION_IDS:
 		game.combat.set_region_active(id, false)
 	if game.art_terrain != null:
-		game.combat.set_region_active(Combat.ArtTerrain.ID, false)
+		game.combat.set_region_active(game.art_terrain.region_id, false)
 	game.combat._clear_attacks()
 	game.combat.enemy_shots.clear()
 	_restore(game.trade, state.trade)
@@ -752,7 +753,7 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	if state.extensions.has(&"lifecycle"): saved_threats.append_array(state.extensions[&"lifecycle"].extra)
 	for data in saved_threats:
 		if data.pose.is_empty(): continue
-		var physical:=Combat.position_region(data.region,data.position)
+		var physical:=Combat.position_region(data.region,data.position,_projected_bounds(data.region))
 		if physical not in pose_regions: pose_regions.append(physical)
 	if not game.stream.restore_saved_regions(region.id,pose_regions):
 		return _bad("SNAPSHOT_REGION_RESTORE_FAILED")
@@ -762,8 +763,8 @@ func apply_validated(game: Node, state: Dictionary) -> Dictionary:
 	for id in Combat.REGION_IDS:
 		if game.stream.loaded.has(id):
 			game.combat.set_region_active(id, true)
-	if game.art_terrain != null and game.stream.loaded.has(Combat.ArtTerrain.ID):
-		game.combat.set_region_active(Combat.ArtTerrain.ID, true)
+	if game.art_terrain != null and game.stream.loaded.has(game.art_terrain.region_id):
+		game.combat.set_region_active(game.art_terrain.region_id, true)
 	for data in state.combat.shots:
 		var shot := Projectile.new()
 		_restore(shot, data)
@@ -1107,7 +1108,7 @@ func _combat_valid(data: Variant) -> bool:
 		if shot.has("third"): fields.append("third")
 		if shot.has("launch_height"):
 			if _world == null or not _num(shot.launch_height, -2.0, 8.0): return false
-			if not shot.get("position") is Vector2 or not Combat.ArtTerrain.BOUNDS.has_point(shot.position - Projectile.ART_OFFSET): return false
+			if not shot.get("position") is Vector2 or not _inside(shot.position - Projectile.ART_OFFSET): return false
 			fields.append("launch_height")
 		if not _shape(shot,fields) or not shot.position is Vector2 or not (_inside(shot.position) or (_world == null and CaveInterior.contains(shot.position))) \
 			or not _direction(shot.direction) or shot.speed not in [Projectile.NORMAL_SPEED,Projectile.FOCUSED_SPEED] or shot.finished!=false:
@@ -1119,6 +1120,10 @@ func _combat_valid(data: Variant) -> bool:
 		if not _num(shot.range_left,0,306.0 if focused else 282.0) or not _integer(shot.damage,7 if focused else (6 if third else 5)) or shot.damage<(4 if focused else (3 if third else 2)):
 			return false
 	return _threats_valid(data.threats, _threat_templates)
+
+func _projected_bounds(region_id: StringName) -> Rect2:
+	var region: Resource = null if _world == null else _world.region(region_id)
+	return Rect2() if region == null else region.bounds
 
 func _valid_threat_home(threat: Dictionary, template: Dictionary) -> bool:
 	if threat.id == Combat.WestLayout.WOLF:
@@ -1137,7 +1142,7 @@ func _threats_valid(threats: Variant, templates: Array) -> bool:
 		if not _shape(threat, THREAT_FIELDS + ["pose"]) or threat.id != template.id or threat.region != template.region \
 			or threat.kind != template.kind or not threat.home is Vector2 or not threat.position is Vector2 \
 			or not _valid_threat_home(threat, template) \
-			or not Combat.valid_threat_position(threat) \
+			or not Combat.valid_threat_position(threat, _projected_bounds(threat.region)) \
 			or not _integer(threat.hp, Combat.SPECIES[threat.kind].hp) or not _direction(threat.aim) \
 			or not threat.engaged is bool or not threat.loot is bool or not threat.pose is Dictionary:
 			return false

@@ -1,0 +1,3160 @@
+[gd_scene format=3 uid="uid://djr815lu43oi2"]
+
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_01.tscn" id="Grass_01"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_02.tscn" id="Grass_02"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_03.tscn" id="Grass_03"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_04.tscn" id="Grass_04"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_08.tscn" id="Grass_08"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_09.tscn" id="Grass_09"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_10.tscn" id="Grass_10"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_11.tscn" id="Grass_11"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_12.tscn" id="Grass_12"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_13.tscn" id="Grass_13"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_14.tscn" id="Grass_14"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_16.tscn" id="Grass_16"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_17.tscn" id="Grass_17"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_18.tscn" id="Grass_18"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_22.tscn" id="Grass_22"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_23.tscn" id="Grass_23"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_24.tscn" id="Grass_24"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_26.tscn" id="Grass_26"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_28.tscn" id="Grass_28"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_29.tscn" id="Grass_29"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_31.tscn" id="Grass_31"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_32.tscn" id="Grass_32"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_34.tscn" id="Grass_34"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_36.tscn" id="Grass_36"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_38.tscn" id="Grass_38"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_39.tscn" id="Grass_39"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_40.tscn" id="Grass_40"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_42.tscn" id="Grass_42"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_43.tscn" id="Grass_43"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_44.tscn" id="Grass_44"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_47.tscn" id="Grass_47"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_48.tscn" id="Grass_48"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_49.tscn" id="Grass_49"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_50.tscn" id="Grass_50"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_51.tscn" id="Grass_51"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_52.tscn" id="Grass_52"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_53.tscn" id="Grass_53"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_54.tscn" id="Grass_54"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_55.tscn" id="Grass_55"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_56.tscn" id="Grass_56"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Grass_57.tscn" id="Grass_57"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/ground.tscn" id="Ground"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/H01.tscn" id="H01"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/H02.tscn" id="H02"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/H05.tscn" id="H05"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/H06.tscn" id="H06"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/H08.tscn" id="H08"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_01.tscn" id="Limestone_01"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_02.tscn" id="Limestone_02"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_03.tscn" id="Limestone_03"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_04.tscn" id="Limestone_04"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_05.tscn" id="Limestone_05"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_06.tscn" id="Limestone_06"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_07.tscn" id="Limestone_07"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_08.tscn" id="Limestone_08"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_09.tscn" id="Limestone_09"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_10.tscn" id="Limestone_10"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_11.tscn" id="Limestone_11"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Limestone_12.tscn" id="Limestone_12"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/props/cave.tscn" id="OakCave"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/props/gate.tscn" id="OakGate"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/props/jar.tscn" id="OakJar"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/props/mill.tscn" id="OakMill"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/props/smithy.tscn" id="OakSmithy"]
+[ext_resource type="PackedScene" path="res://world/oak_spring/props/well.tscn" id="OakWell"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_01.tscn" id="Oak_01"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_02.tscn" id="Oak_02"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_03.tscn" id="Oak_03"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_04.tscn" id="Oak_04"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_05.tscn" id="Oak_05"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_06.tscn" id="Oak_06"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_07.tscn" id="Oak_07"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_08.tscn" id="Oak_08"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_09.tscn" id="Oak_09"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_10.tscn" id="Oak_10"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_11.tscn" id="Oak_11"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_12.tscn" id="Oak_12"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_13.tscn" id="Oak_13"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_14.tscn" id="Oak_14"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_15.tscn" id="Oak_15"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_16.tscn" id="Oak_16"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_17.tscn" id="Oak_17"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_18.tscn" id="Oak_18"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_19.tscn" id="Oak_19"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_20.tscn" id="Oak_20"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_21.tscn" id="Oak_21"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_22.tscn" id="Oak_22"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_23.tscn" id="Oak_23"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_24.tscn" id="Oak_24"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_25.tscn" id="Oak_25"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_26.tscn" id="Oak_26"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_27.tscn" id="Oak_27"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_28.tscn" id="Oak_28"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_29.tscn" id="Oak_29"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_30.tscn" id="Oak_30"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_31.tscn" id="Oak_31"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_32.tscn" id="Oak_32"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_33.tscn" id="Oak_33"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_34.tscn" id="Oak_34"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_35.tscn" id="Oak_35"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_36.tscn" id="Oak_36"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_37.tscn" id="Oak_37"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_38.tscn" id="Oak_38"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_39.tscn" id="Oak_39"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_40.tscn" id="Oak_40"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_41.tscn" id="Oak_41"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_42.tscn" id="Oak_42"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_43.tscn" id="Oak_43"]
+[ext_resource type="PackedScene" path="res://world/art_identity/library/Oak_44.tscn" id="Oak_44"]
+[ext_resource type="Script" uid="uid://u16al7urdqub" path="res://world_authoring/authored_patch.gd" id="Patch"]
+
+[node name="OakSpringPlacements" type="Node2D" unique_id=74025717]
+y_sort_enabled = true
+script = ExtResource("Patch")
+editable_bounds = Rect2(0, 0, 4800, 3600)
+allow_surface_decorations = true
+allow_circular_footprints = true
+projected_depth_cover = true
+
+[node name="EditorReference" type="Node2D" parent="." unique_id=874478149]
+metadata/_edit_lock_ = true
+
+[node name="Ground" parent="EditorReference" unique_id=22404800 instance=ExtResource("Ground")]
+
+[node name="Props" type="Node2D" parent="." unique_id=451890054]
+y_sort_enabled = true
+
+[node name="Home01" parent="Props" unique_id=1929471574 instance=ExtResource("H01")]
+position = Vector2(699, 1026)
+porch_layers = PackedVector2Array()
+
+[node name="Home02" parent="Props" unique_id=415078960 instance=ExtResource("H02")]
+position = Vector2(1013, 776)
+porch_layers = PackedVector2Array()
+
+[node name="Home03" parent="Props" unique_id=1263588169 instance=ExtResource("H05")]
+position = Vector2(760, 849)
+
+[node name="Home04" parent="Props" unique_id=1010387089 instance=ExtResource("H06")]
+position = Vector2(1146, 971)
+
+[node name="Home05" parent="Props" unique_id=833265751 instance=ExtResource("H08")]
+position = Vector2(1531, 1330)
+
+[node name="Home06" parent="Props" unique_id=1793428363 instance=ExtResource("H02")]
+position = Vector2(711, 1228)
+porch_layers = PackedVector2Array()
+
+[node name="Home07" parent="Props" unique_id=2073709062 instance=ExtResource("H01")]
+position = Vector2(1849, 617)
+porch_layers = PackedVector2Array()
+
+[node name="Home08" parent="Props" unique_id=887023045 instance=ExtResource("H06")]
+position = Vector2(960, 995)
+
+[node name="Home09" parent="Props" unique_id=1408452548 instance=ExtResource("H08")]
+position = Vector2(917, 1383)
+
+[node name="Home10" parent="Props" unique_id=2048264516 instance=ExtResource("H05")]
+position = Vector2(1263, 939)
+
+[node name="Home11" parent="Props" unique_id=1042935122 instance=ExtResource("H06")]
+position = Vector2(875, 696)
+
+[node name="Home12" parent="Props" unique_id=2002500847 instance=ExtResource("H02")]
+position = Vector2(1388, 313)
+porch_layers = PackedVector2Array()
+
+[node name="OakMill" parent="Props" unique_id=1909239343 instance=ExtResource("OakMill")]
+position = Vector2(1580, 665)
+
+[node name="OakSmithy" parent="Props" unique_id=2019490871 instance=ExtResource("OakSmithy")]
+position = Vector2(1574, 1062)
+
+[node name="OakWell" parent="Props" unique_id=717598046 instance=ExtResource("OakWell")]
+position = Vector2(942, 1229)
+
+[node name="OakCave" parent="Props" unique_id=1471338804 instance=ExtResource("OakCave")]
+position = Vector2(2740, 256)
+
+[node name="OakGate" parent="Props" unique_id=837074315 instance=ExtResource("OakGate")]
+position = Vector2(2844, 597)
+
+[node name="OakJar" parent="Props" unique_id=1742397148 instance=ExtResource("OakJar")]
+position = Vector2(434, 2013)
+
+[node name="Oak_14_19" parent="Props" unique_id=375949769 instance=ExtResource("Oak_14")]
+position = Vector2(991, 1395)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_20" parent="Props" unique_id=721789309 instance=ExtResource("Oak_22")]
+position = Vector2(716, 681)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_21" parent="Props" unique_id=1613383654 instance=ExtResource("Oak_34")]
+position = Vector2(1468, 462)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_22" parent="Props" unique_id=1497589942 instance=ExtResource("Oak_02")]
+position = Vector2(1418, 897)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_23" parent="Props" unique_id=751850811 instance=ExtResource("Oak_01")]
+position = Vector2(1661, 495)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_24" parent="Props" unique_id=415115690 instance=ExtResource("Oak_04")]
+position = Vector2(544, 1275)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_26_25" parent="Props" unique_id=251990364 instance=ExtResource("Oak_26")]
+position = Vector2(1565, 1487)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_26" parent="Props" unique_id=1545238962 instance=ExtResource("Oak_10")]
+position = Vector2(1489, 803)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_27" parent="Props" unique_id=1036905409 instance=ExtResource("Oak_19")]
+position = Vector2(1635, 1293)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_28" parent="Props" unique_id=1630067687 instance=ExtResource("Oak_20")]
+position = Vector2(918, 1501)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_36_29" parent="Props" unique_id=229892821 instance=ExtResource("Oak_36")]
+position = Vector2(1130, 1365)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_18_30" parent="Props" unique_id=318178042 instance=ExtResource("Oak_18")]
+position = Vector2(1058, 560)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_31" parent="Props" unique_id=2026311671 instance=ExtResource("Oak_25")]
+position = Vector2(2930, 730)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_32" parent="Props" unique_id=1244016197 instance=ExtResource("Oak_11")]
+position = Vector2(398, 1996)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_33" parent="Props" unique_id=1760274094 instance=ExtResource("Oak_16")]
+position = Vector2(452, 1980)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_34" parent="Props" unique_id=1819233898 instance=ExtResource("Limestone_01")]
+position = Vector2(2650, 290)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_35" parent="Props" unique_id=613595100 instance=ExtResource("Limestone_04")]
+position = Vector2(2798, 294)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_36" parent="Props" unique_id=470467968 instance=ExtResource("Limestone_05")]
+position = Vector2(2755, 235)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_37" parent="Props" unique_id=978896638 instance=ExtResource("Limestone_10")]
+position = Vector2(2695, 227)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_38" parent="Props" unique_id=1780854295 instance=ExtResource("Limestone_02")]
+position = Vector2(2639, 248)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_39" parent="Props" unique_id=1061963835 instance=ExtResource("Limestone_07")]
+position = Vector2(2824, 255)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_40" parent="Props" unique_id=1981821000 instance=ExtResource("Limestone_03")]
+position = Vector2(407, 2014)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_41" parent="Props" unique_id=741045517 instance=ExtResource("Limestone_06")]
+position = Vector2(471, 1988)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_11_42" parent="Props" unique_id=1324049897 instance=ExtResource("Limestone_11")]
+position = Vector2(481, 2024)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_08_43" parent="Props" unique_id=1305539180 instance=ExtResource("Limestone_08")]
+position = Vector2(2670, 600)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_44" parent="Props" unique_id=197706443 instance=ExtResource("Limestone_05")]
+position = Vector2(2735, 600)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_45" parent="Props" unique_id=1978053233 instance=ExtResource("Limestone_04")]
+position = Vector2(834, 1251)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_46" parent="Props" unique_id=543656711 instance=ExtResource("Limestone_09")]
+position = Vector2(1313, 366)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_47" parent="Props" unique_id=2102528780 instance=ExtResource("Limestone_07")]
+position = Vector2(1294, 1146)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_48" parent="Props" unique_id=1998030738 instance=ExtResource("Limestone_10")]
+position = Vector2(1782, 635)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_49" parent="Props" unique_id=416762176 instance=ExtResource("Limestone_03")]
+position = Vector2(937, 663)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_11_50" parent="Props" unique_id=1515375861 instance=ExtResource("Limestone_11")]
+position = Vector2(1583, 821)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_51" parent="Props" unique_id=1292002000 instance=ExtResource("Limestone_01")]
+position = Vector2(1790, 762)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_52" parent="Props" unique_id=1588507991 instance=ExtResource("Limestone_12")]
+position = Vector2(1568, 1515)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_53" parent="Props" unique_id=644689872 instance=ExtResource("Limestone_10")]
+position = Vector2(1735, 1600)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_54" parent="Props" unique_id=788787444 instance=ExtResource("Limestone_02")]
+position = Vector2(2490, 1285)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_55" parent="Props" unique_id=995413165 instance=ExtResource("Limestone_02")]
+position = Vector2(2474, 1240)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_56" parent="Props" unique_id=402795555 instance=ExtResource("Limestone_07")]
+position = Vector2(2486, 1260)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_57" parent="Props" unique_id=1018514723 instance=ExtResource("Limestone_04")]
+position = Vector2(2510, 1300)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_58" parent="Props" unique_id=294277806 instance=ExtResource("Oak_02")]
+position = Vector2(339, 505)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_36_59" parent="Props" unique_id=44628271 instance=ExtResource("Oak_36")]
+position = Vector2(528, 273)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_60" parent="Props" unique_id=1883228894 instance=ExtResource("Oak_44")]
+position = Vector2(475, 693)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_61" parent="Props" unique_id=1518832826 instance=ExtResource("Oak_10")]
+position = Vector2(406, 332)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_62" parent="Props" unique_id=1495798104 instance=ExtResource("Oak_28")]
+position = Vector2(430, 455)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_63" parent="Props" unique_id=2087467497 instance=ExtResource("Oak_02")]
+position = Vector2(390, 217)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_64" parent="Props" unique_id=1479670908 instance=ExtResource("Oak_37")]
+position = Vector2(31, 409)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_13_65" parent="Props" unique_id=569467154 instance=ExtResource("Oak_13")]
+position = Vector2(239, 330)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_66" parent="Props" unique_id=1112175118 instance=ExtResource("Oak_34")]
+position = Vector2(541, 390)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_67" parent="Props" unique_id=133435358 instance=ExtResource("Oak_08")]
+position = Vector2(83, 442)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_68" parent="Props" unique_id=1639630733 instance=ExtResource("Oak_20")]
+position = Vector2(619, 415)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_69" parent="Props" unique_id=1623803640 instance=ExtResource("Oak_03")]
+position = Vector2(517, 540)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_70" parent="Props" unique_id=245744356 instance=ExtResource("Oak_29")]
+position = Vector2(352, 604)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_71" parent="Props" unique_id=2055301091 instance=ExtResource("Oak_34")]
+position = Vector2(296, 554)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_72" parent="Props" unique_id=1059900349 instance=ExtResource("Oak_27")]
+position = Vector2(78, 594)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_73" parent="Props" unique_id=2046543535 instance=ExtResource("Oak_09")]
+position = Vector2(243, 733)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_74" parent="Props" unique_id=1518833662 instance=ExtResource("Oak_12")]
+position = Vector2(275, 90)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_75" parent="Props" unique_id=35305670 instance=ExtResource("Oak_34")]
+position = Vector2(670, 329)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_76" parent="Props" unique_id=1113636983 instance=ExtResource("Oak_37")]
+position = Vector2(119, 367)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_77" parent="Props" unique_id=1112398803 instance=ExtResource("Oak_23")]
+position = Vector2(415, 586)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_78" parent="Props" unique_id=973734285 instance=ExtResource("Oak_25")]
+position = Vector2(688, 529)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_79" parent="Props" unique_id=297130242 instance=ExtResource("Oak_11")]
+position = Vector2(1225, 449)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_80" parent="Props" unique_id=1751582679 instance=ExtResource("Oak_25")]
+position = Vector2(473, 183)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_81" parent="Props" unique_id=1869650 instance=ExtResource("Oak_31")]
+position = Vector2(335, 436)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_82" parent="Props" unique_id=1050917212 instance=ExtResource("Oak_37")]
+position = Vector2(556, 473)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_83" parent="Props" unique_id=1605618625 instance=ExtResource("Oak_17")]
+position = Vector2(203, 176)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_84" parent="Props" unique_id=403535115 instance=ExtResource("Oak_03")]
+position = Vector2(1854, 498)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_85" parent="Props" unique_id=887715534 instance=ExtResource("Oak_21")]
+position = Vector2(1951, 632)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_86" parent="Props" unique_id=1450180365 instance=ExtResource("Oak_08")]
+position = Vector2(540, 141)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_87" parent="Props" unique_id=1911396198 instance=ExtResource("Oak_32")]
+position = Vector2(2277, 520)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_88" parent="Props" unique_id=2132920004 instance=ExtResource("Oak_17")]
+position = Vector2(2434, 463)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_89" parent="Props" unique_id=1203913559 instance=ExtResource("Oak_37")]
+position = Vector2(2420, 190)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_90" parent="Props" unique_id=450200841 instance=ExtResource("Oak_04")]
+position = Vector2(2327, 465)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_91" parent="Props" unique_id=1440590702 instance=ExtResource("Oak_01")]
+position = Vector2(2216, 237)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_40_92" parent="Props" unique_id=1327248633 instance=ExtResource("Oak_40")]
+position = Vector2(2091, 349)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_93" parent="Props" unique_id=743854163 instance=ExtResource("Oak_33")]
+position = Vector2(2484, 565)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_94" parent="Props" unique_id=637525103 instance=ExtResource("Oak_23")]
+position = Vector2(2261, 370)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_95" parent="Props" unique_id=676442477 instance=ExtResource("Oak_10")]
+position = Vector2(2263, 184)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_96" parent="Props" unique_id=899525881 instance=ExtResource("Oak_23")]
+position = Vector2(2341, 289)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_97" parent="Props" unique_id=2052743905 instance=ExtResource("Oak_06")]
+position = Vector2(2305, 85)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_98" parent="Props" unique_id=278186437 instance=ExtResource("Oak_02")]
+position = Vector2(2155, 298)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_99" parent="Props" unique_id=1971030566 instance=ExtResource("Oak_20")]
+position = Vector2(2183, 366)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_100" parent="Props" unique_id=1284353915 instance=ExtResource("Oak_39")]
+position = Vector2(2418, 568)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_101" parent="Props" unique_id=1031075176 instance=ExtResource("Oak_42")]
+position = Vector2(2348, 521)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_102" parent="Props" unique_id=1125179070 instance=ExtResource("Oak_31")]
+position = Vector2(2537, 240)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_43_103" parent="Props" unique_id=203752389 instance=ExtResource("Oak_43")]
+position = Vector2(2486, 294)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_104" parent="Props" unique_id=1034767239 instance=ExtResource("Oak_30")]
+position = Vector2(2325, 181)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_105" parent="Props" unique_id=1300341092 instance=ExtResource("Oak_11")]
+position = Vector2(2347, 371)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_106" parent="Props" unique_id=642397903 instance=ExtResource("Oak_10")]
+position = Vector2(2087, 272)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_107" parent="Props" unique_id=2012227104 instance=ExtResource("Oak_42")]
+position = Vector2(2151, 464)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_108" parent="Props" unique_id=1210091166 instance=ExtResource("Oak_14")]
+position = Vector2(2563, 424)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_109" parent="Props" unique_id=126315783 instance=ExtResource("Oak_17")]
+position = Vector2(2910, 1300)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_40_110" parent="Props" unique_id=664589088 instance=ExtResource("Oak_40")]
+position = Vector2(3081, 718)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_111" parent="Props" unique_id=1446217103 instance=ExtResource("Oak_23")]
+position = Vector2(3152, 1054)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_112" parent="Props" unique_id=1492760757 instance=ExtResource("Oak_03")]
+position = Vector2(2794, 1415)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_113" parent="Props" unique_id=1924924300 instance=ExtResource("Oak_31")]
+position = Vector2(2896, 1143)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_114" parent="Props" unique_id=107043723 instance=ExtResource("Oak_01")]
+position = Vector2(2962, 1472)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_115" parent="Props" unique_id=2064997439 instance=ExtResource("Oak_05")]
+position = Vector2(2978, 892)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_116" parent="Props" unique_id=1865977847 instance=ExtResource("Oak_38")]
+position = Vector2(3068, 1610)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_117" parent="Props" unique_id=1825984535 instance=ExtResource("Oak_24")]
+position = Vector2(3063, 803)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_18_118" parent="Props" unique_id=2022705478 instance=ExtResource("Oak_18")]
+position = Vector2(2819, 1088)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_119" parent="Props" unique_id=2032323459 instance=ExtResource("Oak_05")]
+position = Vector2(3004, 794)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_120" parent="Props" unique_id=2141109720 instance=ExtResource("Oak_17")]
+position = Vector2(3038, 1308)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_121" parent="Props" unique_id=308149022 instance=ExtResource("Oak_16")]
+position = Vector2(3056, 1404)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_122" parent="Props" unique_id=1094191909 instance=ExtResource("Oak_20")]
+position = Vector2(2806, 1305)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_123" parent="Props" unique_id=1919797723 instance=ExtResource("Oak_25")]
+position = Vector2(3065, 1186)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_124" parent="Props" unique_id=648660213 instance=ExtResource("Oak_25")]
+position = Vector2(2972, 625)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_125" parent="Props" unique_id=246396718 instance=ExtResource("Oak_23")]
+position = Vector2(2952, 1165)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_126" parent="Props" unique_id=1461794148 instance=ExtResource("Oak_29")]
+position = Vector2(3028, 1099)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_127" parent="Props" unique_id=772059766 instance=ExtResource("Oak_33")]
+position = Vector2(3070, 1509)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_128" parent="Props" unique_id=62375293 instance=ExtResource("Oak_03")]
+position = Vector2(3051, 1758)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_129" parent="Props" unique_id=1315938946 instance=ExtResource("Oak_25")]
+position = Vector2(2813, 1025)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_130" parent="Props" unique_id=905212104 instance=ExtResource("Oak_14")]
+position = Vector2(2916, 1779)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_131" parent="Props" unique_id=1209177237 instance=ExtResource("Oak_22")]
+position = Vector2(3112, 772)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_132" parent="Props" unique_id=1702739227 instance=ExtResource("Oak_38")]
+position = Vector2(2987, 995)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_133" parent="Props" unique_id=458847521 instance=ExtResource("Oak_24")]
+position = Vector2(2876, 1550)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_134" parent="Props" unique_id=846235410 instance=ExtResource("Oak_21")]
+position = Vector2(2748, 1325)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_135" parent="Props" unique_id=1101304560 instance=ExtResource("Oak_27")]
+position = Vector2(3059, 655)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_35_136" parent="Props" unique_id=772672852 instance=ExtResource("Oak_35")]
+position = Vector2(3000, 1365)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_137" parent="Props" unique_id=1393240149 instance=ExtResource("Oak_34")]
+position = Vector2(2984, 1709)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_138" parent="Props" unique_id=281720315 instance=ExtResource("Oak_16")]
+position = Vector2(2984, 1782)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_139" parent="Props" unique_id=1016927913 instance=ExtResource("Oak_37")]
+position = Vector2(2937, 1630)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_140" parent="Props" unique_id=720898153 instance=ExtResource("Oak_12")]
+position = Vector2(2933, 1248)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_141" parent="Props" unique_id=1640979666 instance=ExtResource("Oak_10")]
+position = Vector2(3094, 1038)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_142" parent="Props" unique_id=464504728 instance=ExtResource("Oak_31")]
+position = Vector2(3037, 910)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_143" parent="Props" unique_id=1855482786 instance=ExtResource("Oak_20")]
+position = Vector2(2748, 1264)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_144" parent="Props" unique_id=989435992 instance=ExtResource("Oak_22")]
+position = Vector2(2835, 1145)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_145" parent="Props" unique_id=1940589511 instance=ExtResource("Oak_32")]
+position = Vector2(2854, 1266)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_146" parent="Props" unique_id=1693054834 instance=ExtResource("Oak_25")]
+position = Vector2(2847, 1616)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_36_147" parent="Props" unique_id=2114786216 instance=ExtResource("Oak_36")]
+position = Vector2(3156, 1153)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_40_148" parent="Props" unique_id=684358493 instance=ExtResource("Oak_40")]
+position = Vector2(3136, 1502)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_149" parent="Props" unique_id=592526271 instance=ExtResource("Oak_06")]
+position = Vector2(3125, 1618)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_150" parent="Props" unique_id=1556936432 instance=ExtResource("Oak_41")]
+position = Vector2(3129, 1352)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_151" parent="Props" unique_id=746522821 instance=ExtResource("Oak_10")]
+position = Vector2(638, 1758)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_152" parent="Props" unique_id=2084055295 instance=ExtResource("Oak_14")]
+position = Vector2(378, 1807)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_43_153" parent="Props" unique_id=1129700124 instance=ExtResource("Oak_43")]
+position = Vector2(862, 1833)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_154" parent="Props" unique_id=1119020582 instance=ExtResource("Oak_09")]
+position = Vector2(307, 1908)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_155" parent="Props" unique_id=601725650 instance=ExtResource("Oak_37")]
+position = Vector2(691, 2158)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_156" parent="Props" unique_id=634810530 instance=ExtResource("Oak_34")]
+position = Vector2(955, 1998)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_157" parent="Props" unique_id=606816340 instance=ExtResource("Oak_23")]
+position = Vector2(550, 1931)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_158" parent="Props" unique_id=363698546 instance=ExtResource("Oak_10")]
+position = Vector2(788, 2080)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_159" parent="Props" unique_id=1620082472 instance=ExtResource("Oak_10")]
+position = Vector2(872, 2154)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_160" parent="Props" unique_id=1050249389 instance=ExtResource("Oak_29")]
+position = Vector2(1034, 2007)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_161" parent="Props" unique_id=321955073 instance=ExtResource("Oak_02")]
+position = Vector2(429, 1856)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_162" parent="Props" unique_id=269799552 instance=ExtResource("Oak_08")]
+position = Vector2(670, 2095)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_15_163" parent="Props" unique_id=981810722 instance=ExtResource("Oak_15")]
+position = Vector2(372, 2103)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_164" parent="Props" unique_id=832425722 instance=ExtResource("Oak_22")]
+position = Vector2(295, 1984)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_165" parent="Props" unique_id=1680381276 instance=ExtResource("Oak_24")]
+position = Vector2(499, 1852)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_166" parent="Props" unique_id=1234146818 instance=ExtResource("Oak_25")]
+position = Vector2(483, 2099)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_167" parent="Props" unique_id=1459827016 instance=ExtResource("Oak_12")]
+position = Vector2(1201, 980)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_168" parent="Props" unique_id=2009329134 instance=ExtResource("Oak_28")]
+position = Vector2(844, 1773)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_169" parent="Props" unique_id=574486615 instance=ExtResource("Oak_04")]
+position = Vector2(846, 2069)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_170" parent="Props" unique_id=999847399 instance=ExtResource("Oak_20")]
+position = Vector2(658, 2002)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_171" parent="Props" unique_id=100370936 instance=ExtResource("Oak_23")]
+position = Vector2(1057, 711)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_172" parent="Props" unique_id=997540547 instance=ExtResource("Oak_30")]
+position = Vector2(435, 2157)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_173" parent="Props" unique_id=800996998 instance=ExtResource("Oak_39")]
+position = Vector2(609, 1858)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_174" parent="Props" unique_id=1207797903 instance=ExtResource("Oak_22")]
+position = Vector2(624, 1698)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_175" parent="Props" unique_id=1236017943 instance=ExtResource("Oak_05")]
+position = Vector2(742, 2023)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_176" parent="Props" unique_id=1985709956 instance=ExtResource("Oak_37")]
+position = Vector2(970, 2105)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_177" parent="Props" unique_id=922425338 instance=ExtResource("Oak_14")]
+position = Vector2(363, 1914)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_178" parent="Props" unique_id=42424990 instance=ExtResource("Oak_27")]
+position = Vector2(733, 1905)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_179" parent="Props" unique_id=612906721 instance=ExtResource("Oak_37")]
+position = Vector2(2862, 1921)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_180" parent="Props" unique_id=1248006967 instance=ExtResource("Oak_03")]
+position = Vector2(2808, 1983)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_181" parent="Props" unique_id=1381269379 instance=ExtResource("Oak_14")]
+position = Vector2(2492, 1964)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_182" parent="Props" unique_id=582163086 instance=ExtResource("Oak_05")]
+position = Vector2(2525, 2098)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_183" parent="Props" unique_id=1826430212 instance=ExtResource("Oak_12")]
+position = Vector2(2282, 1975)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_184" parent="Props" unique_id=1716142317 instance=ExtResource("Oak_41")]
+position = Vector2(3047, 1897)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_185" parent="Props" unique_id=890449205 instance=ExtResource("Oak_22")]
+position = Vector2(2490, 2186)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_186" parent="Props" unique_id=113656274 instance=ExtResource("Oak_17")]
+position = Vector2(2631, 1745)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_187" parent="Props" unique_id=152083859 instance=ExtResource("Oak_32")]
+position = Vector2(2202, 1996)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_188" parent="Props" unique_id=1570224498 instance=ExtResource("Oak_28")]
+position = Vector2(2692, 2136)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_18_189" parent="Props" unique_id=619775210 instance=ExtResource("Oak_18")]
+position = Vector2(2613, 1679)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_190" parent="Props" unique_id=1455042430 instance=ExtResource("Oak_01")]
+position = Vector2(2463, 2030)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_191" parent="Props" unique_id=544103065 instance=ExtResource("Oak_02")]
+position = Vector2(2709, 1706)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_192" parent="Props" unique_id=925062785 instance=ExtResource("Oak_25")]
+position = Vector2(2946, 2138)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_193" parent="Props" unique_id=260352196 instance=ExtResource("Oak_22")]
+position = Vector2(2922, 2045)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_194" parent="Props" unique_id=675149023 instance=ExtResource("Oak_08")]
+position = Vector2(2748, 2270)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_43_195" parent="Props" unique_id=1744513262 instance=ExtResource("Oak_43")]
+position = Vector2(2822, 1818)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_07_196" parent="Props" unique_id=826659982 instance=ExtResource("Oak_07")]
+position = Vector2(2865, 2076)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_197" parent="Props" unique_id=1489700586 instance=ExtResource("Oak_33")]
+position = Vector2(2206, 1921)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_198" parent="Props" unique_id=579643596 instance=ExtResource("Oak_37")]
+position = Vector2(2260, 1861)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_199" parent="Props" unique_id=1507117546 instance=ExtResource("Oak_06")]
+position = Vector2(2633, 1848)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_200" parent="Props" unique_id=1474262865 instance=ExtResource("Oak_39")]
+position = Vector2(2501, 1834)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_201" parent="Props" unique_id=142648840 instance=ExtResource("Oak_27")]
+position = Vector2(272, 1481)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_202" parent="Props" unique_id=1955789302 instance=ExtResource("Oak_06")]
+position = Vector2(345, 1369)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_203" parent="Props" unique_id=33743474 instance=ExtResource("Oak_16")]
+position = Vector2(202, 1441)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_35_204" parent="Props" unique_id=1985012742 instance=ExtResource("Oak_35")]
+position = Vector2(466, 911)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_205" parent="Props" unique_id=147079383 instance=ExtResource("Oak_32")]
+position = Vector2(307, 1327)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_206" parent="Props" unique_id=675331848 instance=ExtResource("Oak_34")]
+position = Vector2(281, 1083)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_207" parent="Props" unique_id=1509347030 instance=ExtResource("Oak_08")]
+position = Vector2(327, 1120)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_208" parent="Props" unique_id=1803232149 instance=ExtResource("Oak_34")]
+position = Vector2(230, 1110)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_209" parent="Props" unique_id=1556968296 instance=ExtResource("Oak_44")]
+position = Vector2(627, 1280)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_210" parent="Props" unique_id=1450772424 instance=ExtResource("Oak_01")]
+position = Vector2(489, 1304)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_211" parent="Props" unique_id=2052610759 instance=ExtResource("Oak_09")]
+position = Vector2(94, 1320)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_212" parent="Props" unique_id=169869869 instance=ExtResource("Oak_22")]
+position = Vector2(415, 1566)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_213" parent="Props" unique_id=1170136753 instance=ExtResource("Oak_30")]
+position = Vector2(425, 1063)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_214" parent="Props" unique_id=319010277 instance=ExtResource("Oak_16")]
+position = Vector2(829, 985)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_07_215" parent="Props" unique_id=925776063 instance=ExtResource("Oak_07")]
+position = Vector2(1028, 1043)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_216" parent="Props" unique_id=752893659 instance=ExtResource("Oak_10")]
+position = Vector2(2137, 1842)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_217" parent="Props" unique_id=1816112078 instance=ExtResource("Oak_38")]
+position = Vector2(2143, 1936)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_218" parent="Props" unique_id=1913127851 instance=ExtResource("Oak_29")]
+position = Vector2(1867, 1966)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_219" parent="Props" unique_id=178078214 instance=ExtResource("Oak_14")]
+position = Vector2(1936, 1953)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_220" parent="Props" unique_id=1610166575 instance=ExtResource("Oak_42")]
+position = Vector2(1890, 1652)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_221" parent="Props" unique_id=1001534150 instance=ExtResource("Oak_08")]
+position = Vector2(1943, 1502)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_222" parent="Props" unique_id=1568997879 instance=ExtResource("Oak_29")]
+position = Vector2(2144, 1607)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_223" parent="Props" unique_id=650620661 instance=ExtResource("Oak_29")]
+position = Vector2(2063, 1770)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_224" parent="Props" unique_id=1815359640 instance=ExtResource("Oak_05")]
+position = Vector2(1938, 2199)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_225" parent="Props" unique_id=1958151961 instance=ExtResource("Oak_24")]
+position = Vector2(2034, 1674)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_226" parent="Props" unique_id=1787732604 instance=ExtResource("Oak_34")]
+position = Vector2(2144, 2188)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_227" parent="Props" unique_id=1676007119 instance=ExtResource("Oak_25")]
+position = Vector2(1927, 1599)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_228" parent="Props" unique_id=1577213065 instance=ExtResource("Oak_03")]
+position = Vector2(2188, 1784)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_229" parent="Props" unique_id=1228554379 instance=ExtResource("Oak_11")]
+position = Vector2(1863, 1715)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_230" parent="Props" unique_id=1934563500 instance=ExtResource("Oak_22")]
+position = Vector2(2023, 2227)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_231" parent="Props" unique_id=1776260170 instance=ExtResource("Oak_10")]
+position = Vector2(2034, 2105)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_232" parent="Props" unique_id=1569546132 instance=ExtResource("Oak_24")]
+position = Vector2(2237, 2087)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_233" parent="Props" unique_id=1156987689 instance=ExtResource("Oak_44")]
+position = Vector2(2025, 1597)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_234" parent="Props" unique_id=1305179977 instance=ExtResource("Oak_33")]
+position = Vector2(1511, 2264)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_235" parent="Props" unique_id=1906433654 instance=ExtResource("Oak_32")]
+position = Vector2(1258, 2365)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_236" parent="Props" unique_id=186018632 instance=ExtResource("Oak_23")]
+position = Vector2(1253, 2170)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_237" parent="Props" unique_id=1038102355 instance=ExtResource("Oak_04")]
+position = Vector2(1190, 2209)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_238" parent="Props" unique_id=1148584894 instance=ExtResource("Oak_24")]
+position = Vector2(946, 2360)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_239" parent="Props" unique_id=75258822 instance=ExtResource("Oak_39")]
+position = Vector2(1331, 2334)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_240" parent="Props" unique_id=693404279 instance=ExtResource("Oak_42")]
+position = Vector2(1067, 2236)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_07_241" parent="Props" unique_id=1389354618 instance=ExtResource("Oak_07")]
+position = Vector2(891, 2306)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_242" parent="Props" unique_id=1842085698 instance=ExtResource("Oak_20")]
+position = Vector2(1239, 2104)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_243" parent="Props" unique_id=1191804741 instance=ExtResource("Oak_17")]
+position = Vector2(880, 2250)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_244" parent="Props" unique_id=1472154505 instance=ExtResource("Oak_19")]
+position = Vector2(1177, 2341)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_245" parent="Props" unique_id=1195996374 instance=ExtResource("Oak_14")]
+position = Vector2(756, 2143)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_40_246" parent="Props" unique_id=1439317109 instance=ExtResource("Oak_40")]
+position = Vector2(1496, 2194)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_247" parent="Props" unique_id=623874168 instance=ExtResource("Oak_12")]
+position = Vector2(1359, 2250)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_248" parent="Props" unique_id=35936440 instance=ExtResource("Oak_31")]
+position = Vector2(1360, 2113)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_249" parent="Props" unique_id=296382800 instance=ExtResource("Oak_38")]
+position = Vector2(817, 2202)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_250" parent="Props" unique_id=949198013 instance=ExtResource("Oak_09")]
+position = Vector2(757, 2310)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_251" parent="Props" unique_id=1348369747 instance=ExtResource("Oak_27")]
+position = Vector2(1467, 2324)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_252" parent="Props" unique_id=137394727 instance=ExtResource("Oak_33")]
+position = Vector2(1143, 2171)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_253" parent="Props" unique_id=1060559230 instance=ExtResource("Oak_04")]
+position = Vector2(1156, 2105)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_254" parent="Props" unique_id=491298698 instance=ExtResource("Limestone_12")]
+position = Vector2(2302, 733)
+rotation = -0.184
+porch_layers = PackedVector2Array()
+
+[node name="Grass_28_255" parent="Props" unique_id=2042650795 instance=ExtResource("Grass_28")]
+position = Vector2(633, 58)
+rotation = 1.827
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_16_256" parent="Props" unique_id=1103951333 instance=ExtResource("Grass_16")]
+position = Vector2(1984, 661)
+rotation = -0.076
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_57_257" parent="Props" unique_id=328539193 instance=ExtResource("Grass_57")]
+position = Vector2(2820, 1859)
+rotation = 2.368
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_10_258" parent="Props" unique_id=15976024 instance=ExtResource("Grass_10")]
+position = Vector2(1299, 583)
+rotation = -0.501
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_10_259" parent="Props" unique_id=1306999934 instance=ExtResource("Grass_10")]
+position = Vector2(2334, 1530)
+rotation = -2.067
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_260" parent="Props" unique_id=1332370194 instance=ExtResource("Limestone_12")]
+position = Vector2(590, 134)
+rotation = 1.138
+porch_layers = PackedVector2Array()
+
+[node name="Grass_51_261" parent="Props" unique_id=534055096 instance=ExtResource("Grass_51")]
+position = Vector2(809, 624)
+rotation = 0.937
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_55_262" parent="Props" unique_id=1742940679 instance=ExtResource("Grass_55")]
+position = Vector2(124, 1756)
+rotation = 1.572
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_18_263" parent="Props" unique_id=837937641 instance=ExtResource("Grass_18")]
+position = Vector2(2741, 906)
+rotation = 1.107
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_36_264" parent="Props" unique_id=846438191 instance=ExtResource("Grass_36")]
+position = Vector2(3066, 1055)
+rotation = -0.391
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_53_265" parent="Props" unique_id=985917185 instance=ExtResource("Grass_53")]
+position = Vector2(2142, 1215)
+rotation = -2.031
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_266" parent="Props" unique_id=2048517217 instance=ExtResource("Limestone_05")]
+position = Vector2(641, 1290)
+rotation = 2.348
+porch_layers = PackedVector2Array()
+
+[node name="Grass_49_267" parent="Props" unique_id=98213821 instance=ExtResource("Grass_49")]
+position = Vector2(2832, 2001)
+rotation = 2.482
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_11_268" parent="Props" unique_id=586489706 instance=ExtResource("Grass_11")]
+position = Vector2(3077, 631)
+rotation = 2.445
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_10_269" parent="Props" unique_id=710122131 instance=ExtResource("Grass_10")]
+position = Vector2(2690, 1519)
+rotation = -1.539
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_34_270" parent="Props" unique_id=375253408 instance=ExtResource("Grass_34")]
+position = Vector2(172, 1257)
+rotation = 0.463
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_55_271" parent="Props" unique_id=1930609516 instance=ExtResource("Grass_55")]
+position = Vector2(1046, 527)
+rotation = 1.736
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_272" parent="Props" unique_id=1969248393 instance=ExtResource("Limestone_04")]
+position = Vector2(2751, 829)
+rotation = -0.039
+porch_layers = PackedVector2Array()
+
+[node name="Grass_31_273" parent="Props" unique_id=1985233252 instance=ExtResource("Grass_31")]
+position = Vector2(971, 1975)
+rotation = -1.445
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_29_274" parent="Props" unique_id=1103386162 instance=ExtResource("Grass_29")]
+position = Vector2(526, 896)
+rotation = 0.072
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_31_275" parent="Props" unique_id=827047710 instance=ExtResource("Grass_31")]
+position = Vector2(146, 1143)
+rotation = 1.186
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_24_276" parent="Props" unique_id=2080592101 instance=ExtResource("Grass_24")]
+position = Vector2(353, 1761)
+rotation = -1.606
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_04_277" parent="Props" unique_id=508484663 instance=ExtResource("Grass_04")]
+position = Vector2(1807, 231)
+rotation = -1.975
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_278" parent="Props" unique_id=398981756 instance=ExtResource("Limestone_04")]
+position = Vector2(1872, 1909)
+rotation = -1.267
+porch_layers = PackedVector2Array()
+
+[node name="Grass_26_279" parent="Props" unique_id=2112411628 instance=ExtResource("Grass_26")]
+position = Vector2(2705, 1650)
+rotation = -0.044
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_08_280" parent="Props" unique_id=790313995 instance=ExtResource("Grass_08")]
+position = Vector2(394, 1603)
+rotation = 0.451
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_38_281" parent="Props" unique_id=1491401268 instance=ExtResource("Grass_38")]
+position = Vector2(497, 771)
+rotation = 1.088
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_14_282" parent="Props" unique_id=839033810 instance=ExtResource("Grass_14")]
+position = Vector2(2658, 2131)
+rotation = -0.732
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_40_283" parent="Props" unique_id=1001149453 instance=ExtResource("Grass_40")]
+position = Vector2(654, 993)
+rotation = 2.099
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_284" parent="Props" unique_id=610469973 instance=ExtResource("Limestone_09")]
+position = Vector2(495, 712)
+rotation = 2.255
+porch_layers = PackedVector2Array()
+
+[node name="Grass_08_285" parent="Props" unique_id=675121046 instance=ExtResource("Grass_08")]
+position = Vector2(2752, 1214)
+rotation = 1.681
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_32_286" parent="Props" unique_id=751488228 instance=ExtResource("Grass_32")]
+position = Vector2(224, 1059)
+rotation = 0.167
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_02_287" parent="Props" unique_id=198686961 instance=ExtResource("Grass_02")]
+position = Vector2(2926, 1147)
+rotation = 1.512
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_56_288" parent="Props" unique_id=830325808 instance=ExtResource("Grass_56")]
+position = Vector2(150, 1840)
+rotation = 1.633
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_39_289" parent="Props" unique_id=2067680444 instance=ExtResource("Grass_39")]
+position = Vector2(587, 1695)
+rotation = 0.115
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_290" parent="Props" unique_id=732416532 instance=ExtResource("Limestone_07")]
+position = Vector2(876, 35)
+rotation = 0.432
+porch_layers = PackedVector2Array()
+
+[node name="Grass_47_291" parent="Props" unique_id=531467010 instance=ExtResource("Grass_47")]
+position = Vector2(107, 2074)
+rotation = -0.35
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_50_292" parent="Props" unique_id=2014563608 instance=ExtResource("Grass_50")]
+position = Vector2(1633, 459)
+rotation = -0.601
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_55_293" parent="Props" unique_id=981780784 instance=ExtResource("Grass_55")]
+position = Vector2(2868, 359)
+rotation = -1.599
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_40_294" parent="Props" unique_id=678726648 instance=ExtResource("Grass_40")]
+position = Vector2(1821, 1932)
+rotation = -2.462
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_38_295" parent="Props" unique_id=212362367 instance=ExtResource("Grass_38")]
+position = Vector2(367, 880)
+rotation = 2.423
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_296" parent="Props" unique_id=459031741 instance=ExtResource("Limestone_02")]
+position = Vector2(2729, 856)
+rotation = -1.161
+porch_layers = PackedVector2Array()
+
+[node name="Grass_09_297" parent="Props" unique_id=300721352 instance=ExtResource("Grass_09")]
+position = Vector2(879, 321)
+rotation = 2.413
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_44_298" parent="Props" unique_id=174538184 instance=ExtResource("Grass_44")]
+position = Vector2(2374, 964)
+rotation = 0.655
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_18_299" parent="Props" unique_id=1721912114 instance=ExtResource("Grass_18")]
+position = Vector2(604, 2189)
+rotation = 2.13
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_04_300" parent="Props" unique_id=1701518810 instance=ExtResource("Grass_04")]
+position = Vector2(2639, 631)
+rotation = 1.745
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_11_301" parent="Props" unique_id=362056392 instance=ExtResource("Grass_11")]
+position = Vector2(2847, 583)
+rotation = 0.348
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_302" parent="Props" unique_id=352647853 instance=ExtResource("Limestone_09")]
+position = Vector2(241, 1240)
+rotation = -0.239
+porch_layers = PackedVector2Array()
+
+[node name="Grass_54_303" parent="Props" unique_id=272264978 instance=ExtResource("Grass_54")]
+position = Vector2(677, 501)
+rotation = 2.182
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_17_304" parent="Props" unique_id=795100590 instance=ExtResource("Grass_17")]
+position = Vector2(2950, 1921)
+rotation = 2.453
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_42_305" parent="Props" unique_id=639262541 instance=ExtResource("Grass_42")]
+position = Vector2(1360, 830)
+rotation = 0.925
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_01_306" parent="Props" unique_id=498016390 instance=ExtResource("Grass_01")]
+position = Vector2(79, 538)
+rotation = 1.843
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_50_307" parent="Props" unique_id=1164717211 instance=ExtResource("Grass_50")]
+position = Vector2(1471, 1738)
+rotation = -1.131
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_308" parent="Props" unique_id=628936800 instance=ExtResource("Limestone_06")]
+position = Vector2(184, 1978)
+rotation = -0.797
+porch_layers = PackedVector2Array()
+
+[node name="Grass_23_309" parent="Props" unique_id=1529282752 instance=ExtResource("Grass_23")]
+position = Vector2(1905.0001, 1349)
+rotation = 0.598
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_32_310" parent="Props" unique_id=1656857934 instance=ExtResource("Grass_32")]
+position = Vector2(2045, 1359)
+rotation = 1.687
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_16_311" parent="Props" unique_id=321931132 instance=ExtResource("Grass_16")]
+position = Vector2(381, 510)
+rotation = -1.961
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_52_312" parent="Props" unique_id=718063730 instance=ExtResource("Grass_52")]
+position = Vector2(2343, 1456)
+rotation = -0.719
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_03_313" parent="Props" unique_id=1531997046 instance=ExtResource("Grass_03")]
+position = Vector2(395, 1331)
+rotation = 1.776
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_314" parent="Props" unique_id=798389928 instance=ExtResource("Limestone_10")]
+position = Vector2(139, 1294)
+rotation = -0.555
+porch_layers = PackedVector2Array()
+
+[node name="Grass_26_315" parent="Props" unique_id=353795833 instance=ExtResource("Grass_26")]
+position = Vector2(3002, 1619)
+rotation = -0.387
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_13_316" parent="Props" unique_id=863974716 instance=ExtResource("Grass_13")]
+position = Vector2(1069, 49)
+rotation = 1.241
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_18_317" parent="Props" unique_id=804060755 instance=ExtResource("Grass_18")]
+position = Vector2(843, 140)
+rotation = -2.107
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_38_318" parent="Props" unique_id=1908848803 instance=ExtResource("Grass_38")]
+position = Vector2(965, 407)
+rotation = -0.754
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_22_319" parent="Props" unique_id=733954457 instance=ExtResource("Grass_22")]
+position = Vector2(1147, 263)
+rotation = 1.47
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_320" parent="Props" unique_id=1040680033 instance=ExtResource("Limestone_03")]
+position = Vector2(2141, 2069)
+rotation = 0.227
+porch_layers = PackedVector2Array()
+
+[node name="Grass_36_321" parent="Props" unique_id=342784898 instance=ExtResource("Grass_36")]
+position = Vector2(2312, 2085)
+rotation = -1.733
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_02_322" parent="Props" unique_id=1571156815 instance=ExtResource("Grass_02")]
+position = Vector2(680, 900)
+rotation = -2.185
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_51_323" parent="Props" unique_id=1259665782 instance=ExtResource("Grass_51")]
+position = Vector2(1913, 1792)
+rotation = 2.368
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_40_324" parent="Props" unique_id=459085103 instance=ExtResource("Grass_40")]
+position = Vector2(2110, 1172)
+rotation = 1.586
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_16_325" parent="Props" unique_id=247426753 instance=ExtResource("Grass_16")]
+position = Vector2(2463, 2111)
+rotation = 0.298
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_326" parent="Props" unique_id=1646501955 instance=ExtResource("Limestone_06")]
+position = Vector2(818, 1844)
+rotation = -0.431
+porch_layers = PackedVector2Array()
+
+[node name="Grass_51_327" parent="Props" unique_id=852729886 instance=ExtResource("Grass_51")]
+position = Vector2(1401, 2312)
+rotation = 1.956
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_12_328" parent="Props" unique_id=1415382262 instance=ExtResource("Grass_12")]
+position = Vector2(1817, 198)
+rotation = 1.111
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_43_329" parent="Props" unique_id=402362768 instance=ExtResource("Grass_43")]
+position = Vector2(719, 660)
+rotation = 1.141
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_04_330" parent="Props" unique_id=290428486 instance=ExtResource("Grass_04")]
+position = Vector2(1886, 2021)
+rotation = -1.394
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_34_331" parent="Props" unique_id=1691761373 instance=ExtResource("Grass_34")]
+position = Vector2(2638, 1807)
+rotation = -0.7
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_332" parent="Props" unique_id=1363519832 instance=ExtResource("Limestone_06")]
+position = Vector2(746, 824)
+rotation = -1.01
+porch_layers = PackedVector2Array()
+
+[node name="Grass_48_333" parent="Props" unique_id=1009093046 instance=ExtResource("Grass_48")]
+position = Vector2(2231, 844)
+rotation = -0.602
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_10_334" parent="Props" unique_id=837281442 instance=ExtResource("Grass_10")]
+position = Vector2(1443, 1681)
+rotation = -2.07
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_36_335" parent="Props" unique_id=720192922 instance=ExtResource("Grass_36")]
+position = Vector2(2426, 723)
+rotation = -1.925
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_50_336" parent="Props" unique_id=955129265 instance=ExtResource("Grass_50")]
+position = Vector2(3160, 420)
+rotation = -0.068
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_42_337" parent="Props" unique_id=127708606 instance=ExtResource("Grass_42")]
+position = Vector2(1807, 138)
+rotation = -0.172
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_338" parent="Props" unique_id=1724480494 instance=ExtResource("Limestone_01")]
+position = Vector2(2247, 1347)
+rotation = -2.423
+porch_layers = PackedVector2Array()
+
+[node name="Grass_53_339" parent="Props" unique_id=1644921128 instance=ExtResource("Grass_53")]
+position = Vector2(904, 49)
+rotation = -1.031
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="EastHome01" parent="Props" unique_id=1380108856 instance=ExtResource("H02")]
+position = Vector2(4060, 850)
+porch_layers = PackedVector2Array()
+
+[node name="EastHome02" parent="Props" unique_id=1446620667 instance=ExtResource("H05")]
+position = Vector2(4220, 850)
+
+[node name="EastHome03" parent="Props" unique_id=2146860830 instance=ExtResource("H06")]
+position = Vector2(4370, 870)
+
+[node name="EastHome04" parent="Props" unique_id=363080104 instance=ExtResource("H01")]
+position = Vector2(4500, 930)
+porch_layers = PackedVector2Array()
+
+[node name="EastHome05" parent="Props" unique_id=1329538244 instance=ExtResource("H08")]
+position = Vector2(4150, 1185)
+
+[node name="EastHome06" parent="Props" unique_id=1539093530 instance=ExtResource("H02")]
+position = Vector2(4350, 1220)
+porch_layers = PackedVector2Array()
+
+[node name="OakWellEast" parent="Props" unique_id=1771550889 instance=ExtResource("OakWell")]
+position = Vector2(3980, 1120)
+
+[node name="SouthHome01" parent="Props" unique_id=565076791 instance=ExtResource("H05")]
+position = Vector2(1180, 2775)
+
+[node name="SouthHome02" parent="Props" unique_id=302227644 instance=ExtResource("H06")]
+position = Vector2(930, 2800)
+
+[node name="SouthHome03" parent="Props" unique_id=722259778 instance=ExtResource("H01")]
+position = Vector2(1040, 3080)
+porch_layers = PackedVector2Array()
+
+[node name="OakWellSouth" parent="Props" unique_id=772609515 instance=ExtResource("OakWell")]
+position = Vector2(1085, 2857)
+
+[node name="SouthHome04" parent="Props" unique_id=1956224961 instance=ExtResource("H06")]
+position = Vector2(3190, 3330)
+
+[node name="SouthHome05" parent="Props" unique_id=1330297350 instance=ExtResource("H02")]
+position = Vector2(3400, 3220)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_340" parent="Props" unique_id=733479058 instance=ExtResource("Oak_39")]
+position = Vector2(3405.8, 645)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_341" parent="Props" unique_id=1796463889 instance=ExtResource("Oak_24")]
+position = Vector2(3457.5, 425.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_342" parent="Props" unique_id=565438588 instance=ExtResource("Oak_28")]
+position = Vector2(3478.8, 622.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_343" parent="Props" unique_id=367092534 instance=ExtResource("Oak_41")]
+position = Vector2(3358.5, 574.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_344" parent="Props" unique_id=975693005 instance=ExtResource("Oak_19")]
+position = Vector2(3282.2, 547.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_345" parent="Props" unique_id=1730157110 instance=ExtResource("Oak_08")]
+position = Vector2(3507.9, 389.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_346" parent="Props" unique_id=100028203 instance=ExtResource("Oak_01")]
+position = Vector2(3506.4, 569.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_07_347" parent="Props" unique_id=35041717 instance=ExtResource("Oak_07")]
+position = Vector2(3432.4, 578.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_348" parent="Props" unique_id=347813302 instance=ExtResource("Oak_16")]
+position = Vector2(3348.3, 457.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_349" parent="Props" unique_id=469893132 instance=ExtResource("Oak_31")]
+position = Vector2(3506.6, 499.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_350" parent="Props" unique_id=1431533514 instance=ExtResource("Oak_37")]
+position = Vector2(3631.5, 333.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_351" parent="Props" unique_id=793757167 instance=ExtResource("Oak_12")]
+position = Vector2(3818.4, 321.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_352" parent="Props" unique_id=2094048832 instance=ExtResource("Oak_21")]
+position = Vector2(3825, 131.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_353" parent="Props" unique_id=315709241 instance=ExtResource("Oak_14")]
+position = Vector2(3794.5, 169.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_354" parent="Props" unique_id=1214604836 instance=ExtResource("Oak_10")]
+position = Vector2(3685.6, 284)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_355" parent="Props" unique_id=925189920 instance=ExtResource("Oak_33")]
+position = Vector2(3664.2, 136.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_356" parent="Props" unique_id=1152927954 instance=ExtResource("Oak_34")]
+position = Vector2(3757.1, 266.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_357" parent="Props" unique_id=1566752787 instance=ExtResource("Oak_11")]
+position = Vector2(3590.2, 244.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_358" parent="Props" unique_id=1802248337 instance=ExtResource("Oak_16")]
+position = Vector2(4582.8, 383.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_359" parent="Props" unique_id=813660935 instance=ExtResource("Oak_31")]
+position = Vector2(4581.6, 282.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_40_360" parent="Props" unique_id=1648109499 instance=ExtResource("Oak_40")]
+position = Vector2(4674.8, 412)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_361" parent="Props" unique_id=29075837 instance=ExtResource("Oak_39")]
+position = Vector2(4653.8, 243.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_362" parent="Props" unique_id=1872674317 instance=ExtResource("Oak_24")]
+position = Vector2(4661.8, 337.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_363" parent="Props" unique_id=2097039472 instance=ExtResource("Oak_28")]
+position = Vector2(4549.5, 378.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_364" parent="Props" unique_id=849633765 instance=ExtResource("Oak_41")]
+position = Vector2(4513.5, 361)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_365" parent="Props" unique_id=1547452692 instance=ExtResource("Oak_19")]
+position = Vector2(4714.8, 416.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_13_366" parent="Props" unique_id=1964112277 instance=ExtResource("Oak_13")]
+position = Vector2(4672.1, 1643.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_367" parent="Props" unique_id=1305875115 instance=ExtResource("Oak_42")]
+position = Vector2(4695.5, 1487.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_368" parent="Props" unique_id=1917998331 instance=ExtResource("Oak_20")]
+position = Vector2(4705, 1608.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_369" parent="Props" unique_id=1944682031 instance=ExtResource("Oak_29")]
+position = Vector2(4630.2, 1654.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_18_370" parent="Props" unique_id=1629320610 instance=ExtResource("Oak_18")]
+position = Vector2(4726.4, 1781.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_35_371" parent="Props" unique_id=1226289412 instance=ExtResource("Oak_35")]
+position = Vector2(4558, 1715.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_372" parent="Props" unique_id=1167719113 instance=ExtResource("Oak_02")]
+position = Vector2(4635.2, 1568.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_15_373" parent="Props" unique_id=1083942143 instance=ExtResource("Oak_15")]
+position = Vector2(4571.7, 1611.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_374" parent="Props" unique_id=1767737940 instance=ExtResource("Oak_44")]
+position = Vector2(4586.5, 1541.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_18_375" parent="Props" unique_id=742642058 instance=ExtResource("Oak_18")]
+position = Vector2(3483.6, 1782)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_35_376" parent="Props" unique_id=1116475832 instance=ExtResource("Oak_35")]
+position = Vector2(3457.1, 1811)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_377" parent="Props" unique_id=1193226178 instance=ExtResource("Oak_02")]
+position = Vector2(3629.9, 1739.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_15_378" parent="Props" unique_id=1741568897 instance=ExtResource("Oak_15")]
+position = Vector2(3629.4, 1778.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_379" parent="Props" unique_id=1948718147 instance=ExtResource("Oak_44")]
+position = Vector2(3553.7, 1584.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_380" parent="Props" unique_id=168429645 instance=ExtResource("Oak_06")]
+position = Vector2(3691.2, 1632.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_381" parent="Props" unique_id=1077937404 instance=ExtResource("Oak_27")]
+position = Vector2(3664.4, 1777)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_13_382" parent="Props" unique_id=1478023280 instance=ExtResource("Oak_13")]
+position = Vector2(3599.5, 1781)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_383" parent="Props" unique_id=2060139747 instance=ExtResource("Oak_09")]
+position = Vector2(4396.9, 2579)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_384" parent="Props" unique_id=28785308 instance=ExtResource("Oak_32")]
+position = Vector2(4241.3, 2507.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_385" parent="Props" unique_id=971490871 instance=ExtResource("Oak_25")]
+position = Vector2(4219.9, 2577.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_386" parent="Props" unique_id=1346673866 instance=ExtResource("Oak_38")]
+position = Vector2(4289.8, 2636.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_23_387" parent="Props" unique_id=55283381 instance=ExtResource("Oak_23")]
+position = Vector2(4559.2, 2496.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_36_388" parent="Props" unique_id=1026054741 instance=ExtResource("Oak_36")]
+position = Vector2(4367.9, 2521.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_389" parent="Props" unique_id=502761159 instance=ExtResource("Oak_04")]
+position = Vector2(4511.8, 2574.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_390" parent="Props" unique_id=2085733075 instance=ExtResource("Oak_05")]
+position = Vector2(4421.4, 2393.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_391" parent="Props" unique_id=2076304576 instance=ExtResource("Oak_17")]
+position = Vector2(4740, 2463)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_392" parent="Props" unique_id=1270184187 instance=ExtResource("Oak_30")]
+position = Vector2(4561.1, 2397)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_393" parent="Props" unique_id=636908722 instance=ExtResource("Oak_03")]
+position = Vector2(4701.1, 2316.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_394" parent="Props" unique_id=1466097040 instance=ExtResource("Oak_37")]
+position = Vector2(4718.5, 2425.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_395" parent="Props" unique_id=448145495 instance=ExtResource("Oak_12")]
+position = Vector2(4640.2, 2360.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_396" parent="Props" unique_id=1334092573 instance=ExtResource("Oak_21")]
+position = Vector2(4742.8, 2532.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_397" parent="Props" unique_id=1602795074 instance=ExtResource("Oak_05")]
+position = Vector2(4549, 3214.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_398" parent="Props" unique_id=751246825 instance=ExtResource("Oak_22")]
+position = Vector2(4603.3, 3260.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_26_399" parent="Props" unique_id=1554335829 instance=ExtResource("Oak_26")]
+position = Vector2(4744.6, 3069.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_43_400" parent="Props" unique_id=950801839 instance=ExtResource("Oak_43")]
+position = Vector2(4571.2, 3230.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_401" parent="Props" unique_id=2063738849 instance=ExtResource("Oak_09")]
+position = Vector2(4706.7, 3252.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_402" parent="Props" unique_id=1558130158 instance=ExtResource("Oak_32")]
+position = Vector2(4562.6, 3174.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_403" parent="Props" unique_id=1461870552 instance=ExtResource("Oak_25")]
+position = Vector2(4766.9, 3169.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_404" parent="Props" unique_id=1417025924 instance=ExtResource("Oak_38")]
+position = Vector2(4768.4, 3308.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_405" parent="Props" unique_id=27397510 instance=ExtResource("Oak_10")]
+position = Vector2(210.9, 2671.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_406" parent="Props" unique_id=2003755905 instance=ExtResource("Oak_33")]
+position = Vector2(423.6, 2627.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_407" parent="Props" unique_id=1825111623 instance=ExtResource("Oak_34")]
+position = Vector2(314.2, 2660.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_408" parent="Props" unique_id=1914795047 instance=ExtResource("Oak_11")]
+position = Vector2(250.2, 2653.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_409" parent="Props" unique_id=76821642 instance=ExtResource("Oak_17")]
+position = Vector2(363.7, 2500.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_410" parent="Props" unique_id=500930836 instance=ExtResource("Oak_30")]
+position = Vector2(167.6, 2660.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_411" parent="Props" unique_id=1579136328 instance=ExtResource("Oak_03")]
+position = Vector2(235.1, 2458.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_412" parent="Props" unique_id=1273129493 instance=ExtResource("Oak_37")]
+position = Vector2(286.3, 2451.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_413" parent="Props" unique_id=1590928119 instance=ExtResource("Oak_24")]
+position = Vector2(260.7, 3559.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_414" parent="Props" unique_id=2033965190 instance=ExtResource("Oak_28")]
+position = Vector2(156.4, 3448.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_415" parent="Props" unique_id=966623773 instance=ExtResource("Oak_41")]
+position = Vector2(528.7, 3457.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_416" parent="Props" unique_id=2033452200 instance=ExtResource("Oak_19")]
+position = Vector2(273.4, 3442.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_417" parent="Props" unique_id=1015700989 instance=ExtResource("Oak_08")]
+position = Vector2(395.2, 3562.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_418" parent="Props" unique_id=1952177696 instance=ExtResource("Oak_01")]
+position = Vector2(498.7, 3406.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_07_419" parent="Props" unique_id=1095834071 instance=ExtResource("Oak_07")]
+position = Vector2(267, 3507.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_420" parent="Props" unique_id=1030739934 instance=ExtResource("Oak_16")]
+position = Vector2(203.3, 3558.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_421" parent="Props" unique_id=2030341694 instance=ExtResource("Oak_31")]
+position = Vector2(407.2, 3519.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_40_422" parent="Props" unique_id=752762890 instance=ExtResource("Oak_40")]
+position = Vector2(257.6, 3482.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_423" parent="Props" unique_id=429636493 instance=ExtResource("Oak_12")]
+position = Vector2(1466.4, 3188.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_424" parent="Props" unique_id=2079848066 instance=ExtResource("Oak_21")]
+position = Vector2(1434.6, 3270.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_425" parent="Props" unique_id=2090802944 instance=ExtResource("Oak_14")]
+position = Vector2(1497.8, 3088.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_426" parent="Props" unique_id=412171065 instance=ExtResource("Oak_10")]
+position = Vector2(1374.5, 3213)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_427" parent="Props" unique_id=497133718 instance=ExtResource("Oak_33")]
+position = Vector2(1512.3, 3154.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_428" parent="Props" unique_id=1873007384 instance=ExtResource("Oak_34")]
+position = Vector2(1442.9, 3165.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_429" parent="Props" unique_id=385096159 instance=ExtResource("Oak_11")]
+position = Vector2(1259.7, 3147.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_430" parent="Props" unique_id=1855843105 instance=ExtResource("Oak_44")]
+position = Vector2(1796.3, 3327.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_431" parent="Props" unique_id=1345651353 instance=ExtResource("Oak_06")]
+position = Vector2(1575.4, 3367.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_432" parent="Props" unique_id=7138117 instance=ExtResource("Oak_27")]
+position = Vector2(1720.4, 3400.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_13_433" parent="Props" unique_id=1243908206 instance=ExtResource("Oak_13")]
+position = Vector2(1835.2, 3420.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_434" parent="Props" unique_id=964414186 instance=ExtResource("Oak_42")]
+position = Vector2(1715, 3346.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_435" parent="Props" unique_id=8374056 instance=ExtResource("Oak_20")]
+position = Vector2(1760.3, 3408.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_29_436" parent="Props" unique_id=1393343277 instance=ExtResource("Oak_29")]
+position = Vector2(1838.6, 3373.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_437" parent="Props" unique_id=939870316 instance=ExtResource("Oak_17")]
+position = Vector2(2233.9, 3563.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_438" parent="Props" unique_id=293294055 instance=ExtResource("Oak_30")]
+position = Vector2(1946.8, 3477.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_439" parent="Props" unique_id=625010770 instance=ExtResource("Oak_03")]
+position = Vector2(2146.1, 3504.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_440" parent="Props" unique_id=1343047177 instance=ExtResource("Oak_37")]
+position = Vector2(2173.8, 3568.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_441" parent="Props" unique_id=1576054120 instance=ExtResource("Oak_12")]
+position = Vector2(2202.5, 3492.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_442" parent="Props" unique_id=457348597 instance=ExtResource("Oak_21")]
+position = Vector2(2008.6, 3539.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_443" parent="Props" unique_id=1747864337 instance=ExtResource("Oak_14")]
+position = Vector2(2050.8, 3400.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_444" parent="Props" unique_id=624355542 instance=ExtResource("Oak_10")]
+position = Vector2(2007.9, 3436.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_445" parent="Props" unique_id=1699836525 instance=ExtResource("Oak_33")]
+position = Vector2(2279.5, 3492.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_446" parent="Props" unique_id=1299397051 instance=ExtResource("Oak_12")]
+position = Vector2(3427.7, 3517)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_21_447" parent="Props" unique_id=939556751 instance=ExtResource("Oak_21")]
+position = Vector2(3503.4, 3397.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_448" parent="Props" unique_id=1255132936 instance=ExtResource("Oak_14")]
+position = Vector2(3528, 3488.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_449" parent="Props" unique_id=1218142591 instance=ExtResource("Oak_10")]
+position = Vector2(3453.7, 3479.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_450" parent="Props" unique_id=1163225175 instance=ExtResource("Oak_33")]
+position = Vector2(3495.2, 3484.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_451" parent="Props" unique_id=871172375 instance=ExtResource("Oak_10")]
+position = Vector2(4334.5, 3398)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_452" parent="Props" unique_id=802840763 instance=ExtResource("Oak_33")]
+position = Vector2(4288.3, 3498.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_453" parent="Props" unique_id=1702649027 instance=ExtResource("Oak_34")]
+position = Vector2(4426.3, 3522.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_11_454" parent="Props" unique_id=205972269 instance=ExtResource("Oak_11")]
+position = Vector2(4481.3, 3326.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_17_455" parent="Props" unique_id=226906452 instance=ExtResource("Oak_17")]
+position = Vector2(4347.6, 3260.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_456" parent="Props" unique_id=342313802 instance=ExtResource("Oak_30")]
+position = Vector2(4217.2, 3459)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_457" parent="Props" unique_id=1962827612 instance=ExtResource("Oak_03")]
+position = Vector2(4451.4, 3462.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_458" parent="Props" unique_id=1148364391 instance=ExtResource("Oak_37")]
+position = Vector2(4350.3, 3294)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_459" parent="Props" unique_id=360515660 instance=ExtResource("Oak_24")]
+position = Vector2(4666.2, 3450)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_460" parent="Props" unique_id=1482534636 instance=ExtResource("Oak_28")]
+position = Vector2(4755.9, 3529.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_461" parent="Props" unique_id=149297648 instance=ExtResource("Oak_41")]
+position = Vector2(4698.9, 3534.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_462" parent="Props" unique_id=2045607089 instance=ExtResource("Oak_19")]
+position = Vector2(4701.6, 3436.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_08_463" parent="Props" unique_id=61869475 instance=ExtResource("Oak_08")]
+position = Vector2(4638.3, 3521.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_35_464" parent="Props" unique_id=2103375720 instance=ExtResource("Oak_35")]
+position = Vector2(3457.3, 1698.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_465" parent="Props" unique_id=4245091 instance=ExtResource("Oak_02")]
+position = Vector2(3411.4, 1591.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_15_466" parent="Props" unique_id=848266332 instance=ExtResource("Oak_15")]
+position = Vector2(3362.4, 1570)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_44_467" parent="Props" unique_id=103515911 instance=ExtResource("Oak_44")]
+position = Vector2(3298.7, 1686.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_468" parent="Props" unique_id=1230008627 instance=ExtResource("Oak_06")]
+position = Vector2(3362.1, 1723.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_469" parent="Props" unique_id=686033064 instance=ExtResource("Oak_27")]
+position = Vector2(3515.9, 1608.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_20_470" parent="Props" unique_id=1809980453 instance=ExtResource("Oak_20")]
+position = Vector2(3721.9, 2688.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_19_471" parent="Props" unique_id=669036188 instance=ExtResource("Oak_19")]
+position = Vector2(3354.9, 2721.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_12_472" parent="Props" unique_id=1802994020 instance=ExtResource("Oak_12")]
+position = Vector2(2463, 3337.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_26_473" parent="Props" unique_id=476277746 instance=ExtResource("Oak_26")]
+position = Vector2(180, 3186.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_15_474" parent="Props" unique_id=241508541 instance=ExtResource("Oak_15")]
+position = Vector2(2770.1, 3117.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_31_475" parent="Props" unique_id=2026779032 instance=ExtResource("Oak_31")]
+position = Vector2(4492.2, 242.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_34_476" parent="Props" unique_id=1756179642 instance=ExtResource("Oak_34")]
+position = Vector2(3844.2, 1519.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_38_477" parent="Props" unique_id=191786861 instance=ExtResource("Oak_38")]
+position = Vector2(3530.4, 2594.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_42_478" parent="Props" unique_id=2052011124 instance=ExtResource("Oak_42")]
+position = Vector2(314.4, 3309.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_41_479" parent="Props" unique_id=534068958 instance=ExtResource("Oak_41")]
+position = Vector2(4130.1, 1513.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_37_480" parent="Props" unique_id=467641334 instance=ExtResource("Oak_37")]
+position = Vector2(3010.7, 2818.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_22_481" parent="Props" unique_id=1112942917 instance=ExtResource("Oak_22")]
+position = Vector2(4450.4, 3194.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_02_482" parent="Props" unique_id=1574126623 instance=ExtResource("Oak_02")]
+position = Vector2(2111.9, 3260.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_16_483" parent="Props" unique_id=33676059 instance=ExtResource("Oak_16")]
+position = Vector2(3722.2, 833.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_33_484" parent="Props" unique_id=356577114 instance=ExtResource("Oak_33")]
+position = Vector2(753.7, 3445.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_25_485" parent="Props" unique_id=1609832711 instance=ExtResource("Oak_25")]
+position = Vector2(4741.7, 2239.7)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_13_486" parent="Props" unique_id=1126463636 instance=ExtResource("Oak_13")]
+position = Vector2(2976.7, 3313.6)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_28_487" parent="Props" unique_id=1410917726 instance=ExtResource("Oak_28")]
+position = Vector2(3541.5, 3015)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_03_488" parent="Props" unique_id=2138821859 instance=ExtResource("Oak_03")]
+position = Vector2(2669.1, 2645.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_05_489" parent="Props" unique_id=1465805473 instance=ExtResource("Oak_05")]
+position = Vector2(2615.1, 3246.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_35_490" parent="Props" unique_id=1715923243 instance=ExtResource("Oak_35")]
+position = Vector2(3210.7, 2677)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_07_491" parent="Props" unique_id=1029726923 instance=ExtResource("Oak_07")]
+position = Vector2(3466.1, 692.3)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_10_492" parent="Props" unique_id=120324521 instance=ExtResource("Oak_10")]
+position = Vector2(4218.3, 1947.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_32_493" parent="Props" unique_id=1904612281 instance=ExtResource("Oak_32")]
+position = Vector2(3513.5, 2469.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_27_494" parent="Props" unique_id=421846550 instance=ExtResource("Oak_27")]
+position = Vector2(3623.2, 2381.4)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_24_495" parent="Props" unique_id=805549940 instance=ExtResource("Oak_24")]
+position = Vector2(4272.7, 3130.8)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_30_496" parent="Props" unique_id=1535326882 instance=ExtResource("Oak_30")]
+position = Vector2(4742, 2905.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_04_497" parent="Props" unique_id=882085317 instance=ExtResource("Oak_04")]
+position = Vector2(231.9, 3247.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_18_498" parent="Props" unique_id=1897735629 instance=ExtResource("Oak_18")]
+position = Vector2(1935.3, 2765.9)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_01_499" parent="Props" unique_id=1958308421 instance=ExtResource("Oak_01")]
+position = Vector2(288.1, 2913.2)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_14_500" parent="Props" unique_id=1349089959 instance=ExtResource("Oak_14")]
+position = Vector2(690.9, 3450.5)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_09_501" parent="Props" unique_id=1002374246 instance=ExtResource("Oak_09")]
+position = Vector2(2115.3, 2749)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_06_502" parent="Props" unique_id=1987502181 instance=ExtResource("Oak_06")]
+position = Vector2(74.7, 3255.1)
+porch_layers = PackedVector2Array()
+
+[node name="Oak_39_503" parent="Props" unique_id=897706664 instance=ExtResource("Oak_39")]
+position = Vector2(3711.8, 1966)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_504" parent="Props" unique_id=1181109431 instance=ExtResource("Limestone_06")]
+position = Vector2(3474.5, 1983.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_505" parent="Props" unique_id=1805956418 instance=ExtResource("Limestone_12")]
+position = Vector2(4357.5, 1897.9)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_08_506" parent="Props" unique_id=464624477 instance=ExtResource("Limestone_08")]
+position = Vector2(169, 2836.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_507" parent="Props" unique_id=701788363 instance=ExtResource("Limestone_02")]
+position = Vector2(2315, 3063.2)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_11_508" parent="Props" unique_id=546933186 instance=ExtResource("Limestone_11")]
+position = Vector2(2227.6, 3077.2)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_509" parent="Props" unique_id=710491840 instance=ExtResource("Limestone_04")]
+position = Vector2(3649.4, 2125.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_510" parent="Props" unique_id=552201628 instance=ExtResource("Limestone_07")]
+position = Vector2(1771.8, 3264.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_511" parent="Props" unique_id=723636758 instance=ExtResource("Limestone_10")]
+position = Vector2(3552.5, 2463)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_512" parent="Props" unique_id=608856051 instance=ExtResource("Limestone_01")]
+position = Vector2(85.7, 2933.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_513" parent="Props" unique_id=551987710 instance=ExtResource("Limestone_05")]
+position = Vector2(2291.1, 3452.2)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_514" parent="Props" unique_id=1301921262 instance=ExtResource("Limestone_03")]
+position = Vector2(4013.3, 3230.3)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_515" parent="Props" unique_id=1666920005 instance=ExtResource("Limestone_09")]
+position = Vector2(325.7, 3389)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_516" parent="Props" unique_id=700731401 instance=ExtResource("Limestone_06")]
+position = Vector2(4341.3, 2954.1)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_517" parent="Props" unique_id=1346132288 instance=ExtResource("Limestone_12")]
+position = Vector2(4624.1, 376.4)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_08_518" parent="Props" unique_id=693372982 instance=ExtResource("Limestone_08")]
+position = Vector2(4036.5, 3364.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_519" parent="Props" unique_id=1520929166 instance=ExtResource("Limestone_02")]
+position = Vector2(2859.9, 3451.5)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_11_520" parent="Props" unique_id=279155431 instance=ExtResource("Limestone_11")]
+position = Vector2(135.3, 2979.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_521" parent="Props" unique_id=1078474771 instance=ExtResource("Limestone_04")]
+position = Vector2(3702.6, 426.3)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_522" parent="Props" unique_id=1369102588 instance=ExtResource("Limestone_07")]
+position = Vector2(3990.5, 2056.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_523" parent="Props" unique_id=892153487 instance=ExtResource("Limestone_10")]
+position = Vector2(4366.1, 514)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_524" parent="Props" unique_id=218568308 instance=ExtResource("Limestone_01")]
+position = Vector2(4221.8, 3147.3)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_525" parent="Props" unique_id=1529147345 instance=ExtResource("Limestone_05")]
+position = Vector2(3115.2, 2896.2)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_526" parent="Props" unique_id=732650665 instance=ExtResource("Limestone_03")]
+position = Vector2(1843.9, 2467.1)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_527" parent="Props" unique_id=1446950155 instance=ExtResource("Limestone_09")]
+position = Vector2(3665.3, 2310.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_528" parent="Props" unique_id=609831500 instance=ExtResource("Limestone_06")]
+position = Vector2(2734.8, 3247.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_529" parent="Props" unique_id=176629642 instance=ExtResource("Limestone_12")]
+position = Vector2(4362.9, 2231.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_08_530" parent="Props" unique_id=1201860173 instance=ExtResource("Limestone_08")]
+position = Vector2(544.2, 2932)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_531" parent="Props" unique_id=1811978778 instance=ExtResource("Limestone_02")]
+position = Vector2(4351.9, 3458)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_11_532" parent="Props" unique_id=971046621 instance=ExtResource("Limestone_11")]
+position = Vector2(4704.2, 630.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_533" parent="Props" unique_id=165496885 instance=ExtResource("Limestone_04")]
+position = Vector2(4697.8, 2038.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_534" parent="Props" unique_id=86779814 instance=ExtResource("Limestone_07")]
+position = Vector2(88.1, 3170.5)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_535" parent="Props" unique_id=1839619770 instance=ExtResource("Limestone_10")]
+position = Vector2(801.1, 3114.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_536" parent="Props" unique_id=2061945998 instance=ExtResource("Limestone_01")]
+position = Vector2(668.1, 2840.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_537" parent="Props" unique_id=372657101 instance=ExtResource("Limestone_05")]
+position = Vector2(4284.7, 242.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_538" parent="Props" unique_id=1601641058 instance=ExtResource("Limestone_03")]
+position = Vector2(3484.8, 284.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_539" parent="Props" unique_id=720514854 instance=ExtResource("Limestone_09")]
+position = Vector2(4132.5, 2980.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_540" parent="Props" unique_id=1943826300 instance=ExtResource("Limestone_06")]
+position = Vector2(2228.8, 3309.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_541" parent="Props" unique_id=688941957 instance=ExtResource("Limestone_12")]
+position = Vector2(3553.5, 2908.4)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_08_542" parent="Props" unique_id=514952863 instance=ExtResource("Limestone_08")]
+position = Vector2(4676.7, 598.5)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_543" parent="Props" unique_id=2068996496 instance=ExtResource("Limestone_02")]
+position = Vector2(2188.9, 3325.7)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_11_544" parent="Props" unique_id=1238068381 instance=ExtResource("Limestone_11")]
+position = Vector2(3877.8, 1915)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_04_545" parent="Props" unique_id=446753651 instance=ExtResource("Limestone_04")]
+position = Vector2(4086.6, 2502.9)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_07_546" parent="Props" unique_id=684123475 instance=ExtResource("Limestone_07")]
+position = Vector2(3911.1, 2763.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_10_547" parent="Props" unique_id=357529878 instance=ExtResource("Limestone_10")]
+position = Vector2(435.5, 2962.4)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_01_548" parent="Props" unique_id=1832540608 instance=ExtResource("Limestone_01")]
+position = Vector2(4534, 1202.6)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_05_549" parent="Props" unique_id=1487198561 instance=ExtResource("Limestone_05")]
+position = Vector2(4277.4, 771.4)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_03_550" parent="Props" unique_id=1370686011 instance=ExtResource("Limestone_03")]
+position = Vector2(2359.8, 2877.8)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_09_551" parent="Props" unique_id=740917960 instance=ExtResource("Limestone_09")]
+position = Vector2(4251.1, 354.5)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_06_552" parent="Props" unique_id=1972360100 instance=ExtResource("Limestone_06")]
+position = Vector2(2404.6, 3419.3)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_12_553" parent="Props" unique_id=483097908 instance=ExtResource("Limestone_12")]
+position = Vector2(4069.1, 2075.1)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_08_554" parent="Props" unique_id=800437696 instance=ExtResource("Limestone_08")]
+position = Vector2(2521.9, 3298.9)
+porch_layers = PackedVector2Array()
+
+[node name="Limestone_02_555" parent="Props" unique_id=1471558148 instance=ExtResource("Limestone_02")]
+position = Vector2(3953.8, 2241.8)
+porch_layers = PackedVector2Array()
+
+[node name="Grass_51_556" parent="Props" unique_id=1597601217 instance=ExtResource("Grass_51")]
+position = Vector2(4548, 3145.3)
+rotation = 0.985
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_36_557" parent="Props" unique_id=227369306 instance=ExtResource("Grass_36")]
+position = Vector2(3572.3, 2306.1)
+rotation = -1.709
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_56_558" parent="Props" unique_id=819679136 instance=ExtResource("Grass_56")]
+position = Vector2(4006.5, 3536.3)
+rotation = -1.002
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_47_559" parent="Props" unique_id=1348225370 instance=ExtResource("Grass_47")]
+position = Vector2(4129.7, 1919.9)
+rotation = -0.196
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_02_560" parent="Props" unique_id=1084684195 instance=ExtResource("Grass_02")]
+position = Vector2(4674.3, 1384.1)
+rotation = -0.008
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_29_561" parent="Props" unique_id=996341073 instance=ExtResource("Grass_29")]
+position = Vector2(2192.9, 3289.4)
+rotation = -2.791
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_03_562" parent="Props" unique_id=1338212788 instance=ExtResource("Grass_03")]
+position = Vector2(2449.6, 3156.9)
+rotation = 1.421
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_31_563" parent="Props" unique_id=1856989752 instance=ExtResource("Grass_31")]
+position = Vector2(2980.3, 2440)
+rotation = 2.011
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_49_564" parent="Props" unique_id=39328242 instance=ExtResource("Grass_49")]
+position = Vector2(3515.8, 2447.3)
+rotation = 1.402
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_38_565" parent="Props" unique_id=213156563 instance=ExtResource("Grass_38")]
+position = Vector2(2980.8, 2644.4)
+rotation = -1.481
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_54_566" parent="Props" unique_id=672622289 instance=ExtResource("Grass_54")]
+position = Vector2(4221, 1503.5)
+rotation = 1.031
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_23_567" parent="Props" unique_id=593333189 instance=ExtResource("Grass_23")]
+position = Vector2(786.2, 2751.3)
+rotation = -2.366
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_34_568" parent="Props" unique_id=1167547088 instance=ExtResource("Grass_34")]
+position = Vector2(3160, 2520.9)
+rotation = 1.58
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_01_569" parent="Props" unique_id=1914653364 instance=ExtResource("Grass_01")]
+position = Vector2(4131.7, 2790.6)
+rotation = 2.267
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_04_570" parent="Props" unique_id=1479422347 instance=ExtResource("Grass_04")]
+position = Vector2(3040.6, 3398.9)
+rotation = 0.439
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_48_571" parent="Props" unique_id=1452194170 instance=ExtResource("Grass_48")]
+position = Vector2(3722.9, 410.4)
+rotation = 2.574
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_14_572" parent="Props" unique_id=74899848 instance=ExtResource("Grass_14")]
+position = Vector2(348.7, 2583.8)
+rotation = 1.135
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_09_573" parent="Props" unique_id=1141090690 instance=ExtResource("Grass_09")]
+position = Vector2(2839, 3314.4)
+rotation = 0.897
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_40_574" parent="Props" unique_id=479068600 instance=ExtResource("Grass_40")]
+position = Vector2(3742.2, 2228.4)
+rotation = 1.962
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_55_575" parent="Props" unique_id=2057067985 instance=ExtResource("Grass_55")]
+position = Vector2(4132.3, 652.4)
+rotation = -0.727
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_57_576" parent="Props" unique_id=1808909779 instance=ExtResource("Grass_57")]
+position = Vector2(4560.3, 2557.5)
+rotation = -2.233
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_42_577" parent="Props" unique_id=172144991 instance=ExtResource("Grass_42")]
+position = Vector2(4591.4, 3530.6)
+rotation = -1.055
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_08_578" parent="Props" unique_id=1523421575 instance=ExtResource("Grass_08")]
+position = Vector2(4147.3, 2628.3)
+rotation = -2.144
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_53_579" parent="Props" unique_id=215581447 instance=ExtResource("Grass_53")]
+position = Vector2(786.8, 3446.2)
+rotation = -1.716
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_52_580" parent="Props" unique_id=1502812872 instance=ExtResource("Grass_52")]
+position = Vector2(3850.9, 2657.6)
+rotation = 0.683
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_10_581" parent="Props" unique_id=341956280 instance=ExtResource("Grass_10")]
+position = Vector2(487.6, 2690.2)
+rotation = -2.072
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_11_582" parent="Props" unique_id=726648841 instance=ExtResource("Grass_11")]
+position = Vector2(2545.5, 3219.7)
+rotation = -1.988
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_18_583" parent="Props" unique_id=1010254443 instance=ExtResource("Grass_18")]
+position = Vector2(2810.2, 3241.2)
+rotation = -1.564
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_12_584" parent="Props" unique_id=168988585 instance=ExtResource("Grass_12")]
+position = Vector2(2336.9, 2693.3)
+rotation = 0.439
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_39_585" parent="Props" unique_id=1824088794 instance=ExtResource("Grass_39")]
+position = Vector2(4041.7, 1775.7)
+rotation = -2.312
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_50_586" parent="Props" unique_id=1875750499 instance=ExtResource("Grass_50")]
+position = Vector2(3384, 2349.1)
+rotation = -2.564
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_16_587" parent="Props" unique_id=1027760853 instance=ExtResource("Grass_16")]
+position = Vector2(3792, 3066.3)
+rotation = -1.596
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_32_588" parent="Props" unique_id=1108843767 instance=ExtResource("Grass_32")]
+position = Vector2(4515.3, 410.2)
+rotation = -0.115
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_28_589" parent="Props" unique_id=1651173901 instance=ExtResource("Grass_28")]
+position = Vector2(3435.9, 1916.6)
+rotation = -0.77
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_13_590" parent="Props" unique_id=281475187 instance=ExtResource("Grass_13")]
+position = Vector2(3427.9, 2206.6)
+rotation = -0.65
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_22_591" parent="Props" unique_id=2023609773 instance=ExtResource("Grass_22")]
+position = Vector2(3495.2, 2715.6)
+rotation = -1.535
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_17_592" parent="Props" unique_id=1077151055 instance=ExtResource("Grass_17")]
+position = Vector2(4003, 3442.3)
+rotation = -0.194
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_44_593" parent="Props" unique_id=1743233524 instance=ExtResource("Grass_44")]
+position = Vector2(4638.4, 1445.3)
+rotation = 0.224
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_26_594" parent="Props" unique_id=1082426018 instance=ExtResource("Grass_26")]
+position = Vector2(4640.4, 3212)
+rotation = -0.479
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_43_595" parent="Props" unique_id=16999768 instance=ExtResource("Grass_43")]
+position = Vector2(2503.4, 2607.2)
+rotation = 2.407
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_24_596" parent="Props" unique_id=323209064 instance=ExtResource("Grass_24")]
+position = Vector2(118.9, 3256.8)
+rotation = -2.33
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_51_597" parent="Props" unique_id=662956631 instance=ExtResource("Grass_51")]
+position = Vector2(3758.6, 681.8)
+rotation = -1.163
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_36_598" parent="Props" unique_id=1850572454 instance=ExtResource("Grass_36")]
+position = Vector2(4485, 2666.4)
+rotation = -2.192
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_56_599" parent="Props" unique_id=1507061339 instance=ExtResource("Grass_56")]
+position = Vector2(4432.4, 2367.4)
+rotation = -0.857
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_47_600" parent="Props" unique_id=1729308143 instance=ExtResource("Grass_47")]
+position = Vector2(3893.8, 1540.2)
+rotation = 1.566
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_02_601" parent="Props" unique_id=1188174843 instance=ExtResource("Grass_02")]
+position = Vector2(4248.5, 599.4)
+rotation = 0.088
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_29_602" parent="Props" unique_id=1377294623 instance=ExtResource("Grass_29")]
+position = Vector2(3280.2, 3330)
+rotation = -1.606
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_03_603" parent="Props" unique_id=143769899 instance=ExtResource("Grass_03")]
+position = Vector2(4635.5, 1903.7)
+rotation = 2.186
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_31_604" parent="Props" unique_id=897357824 instance=ExtResource("Grass_31")]
+position = Vector2(4470.4, 1525.8)
+rotation = 0.786
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_49_605" parent="Props" unique_id=714461004 instance=ExtResource("Grass_49")]
+position = Vector2(1854.3, 2677.2)
+rotation = 2.234
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_38_606" parent="Props" unique_id=2082741723 instance=ExtResource("Grass_38")]
+position = Vector2(2098, 3379.7)
+rotation = 0.076
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_54_607" parent="Props" unique_id=1270115893 instance=ExtResource("Grass_54")]
+position = Vector2(4366.6, 1588.4)
+rotation = -0.795
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_23_608" parent="Props" unique_id=1637042690 instance=ExtResource("Grass_23")]
+position = Vector2(3874.5, 1693.3)
+rotation = 2.137
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_34_609" parent="Props" unique_id=336451791 instance=ExtResource("Grass_34")]
+position = Vector2(2323.6, 2516.2)
+rotation = 0.877
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_01_610" parent="Props" unique_id=1554680092 instance=ExtResource("Grass_01")]
+position = Vector2(3314.5, 54.7)
+rotation = 0.364
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_04_611" parent="Props" unique_id=480155898 instance=ExtResource("Grass_04")]
+position = Vector2(3792.6, 2662.8)
+rotation = 0.148
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_48_612" parent="Props" unique_id=1234930398 instance=ExtResource("Grass_48")]
+position = Vector2(3921, 3264.5)
+rotation = -1.914
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_14_613" parent="Props" unique_id=543350818 instance=ExtResource("Grass_14")]
+position = Vector2(2094, 2574.7)
+rotation = -0.307
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_09_614" parent="Props" unique_id=307751102 instance=ExtResource("Grass_09")]
+position = Vector2(4556.6, 2172.2)
+rotation = 2.027
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_40_615" parent="Props" unique_id=576691903 instance=ExtResource("Grass_40")]
+position = Vector2(3640.3, 2034.4)
+rotation = -0.072
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_55_616" parent="Props" unique_id=928826819 instance=ExtResource("Grass_55")]
+position = Vector2(3710, 2064.8)
+rotation = -0.675
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_57_617" parent="Props" unique_id=1873579368 instance=ExtResource("Grass_57")]
+position = Vector2(3432.5, 2499.9)
+rotation = -1.363
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_42_618" parent="Props" unique_id=89284994 instance=ExtResource("Grass_42")]
+position = Vector2(1155.9, 2991.5)
+rotation = -1.499
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_08_619" parent="Props" unique_id=1955074138 instance=ExtResource("Grass_08")]
+position = Vector2(873.6, 2977.3)
+rotation = 0.163
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_53_620" parent="Props" unique_id=111315452 instance=ExtResource("Grass_53")]
+position = Vector2(3186.3, 2956.7)
+rotation = -1.669
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_52_621" parent="Props" unique_id=910269494 instance=ExtResource("Grass_52")]
+position = Vector2(189.8, 3301.1)
+rotation = 0.424
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_10_622" parent="Props" unique_id=814602286 instance=ExtResource("Grass_10")]
+position = Vector2(2333.9, 2661.6)
+rotation = 2.528
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_11_623" parent="Props" unique_id=6680346 instance=ExtResource("Grass_11")]
+position = Vector2(4746.6, 1528.5)
+rotation = -0.546
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_18_624" parent="Props" unique_id=892408807 instance=ExtResource("Grass_18")]
+position = Vector2(2363.3, 2704.9)
+rotation = 1.123
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_12_625" parent="Props" unique_id=2092207777 instance=ExtResource("Grass_12")]
+position = Vector2(4555.4, 2619.3)
+rotation = -1.001
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_39_626" parent="Props" unique_id=1919284861 instance=ExtResource("Grass_39")]
+position = Vector2(4219.2, 67)
+rotation = -0.105
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_50_627" parent="Props" unique_id=788870051 instance=ExtResource("Grass_50")]
+position = Vector2(527.4, 2600.5)
+rotation = -0.762
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_16_628" parent="Props" unique_id=1683175054 instance=ExtResource("Grass_16")]
+position = Vector2(705.5, 2820.2)
+rotation = -1.963
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_32_629" parent="Props" unique_id=835303691 instance=ExtResource("Grass_32")]
+position = Vector2(817.9, 2796.2)
+rotation = 0.497
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_28_630" parent="Props" unique_id=2016838076 instance=ExtResource("Grass_28")]
+position = Vector2(2562.7, 2683.5)
+rotation = 1.551
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_13_631" parent="Props" unique_id=1401034320 instance=ExtResource("Grass_13")]
+position = Vector2(2173.9, 3283.2)
+rotation = 1.732
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_22_632" parent="Props" unique_id=1680571511 instance=ExtResource("Grass_22")]
+position = Vector2(4741.9, 2002.5)
+rotation = -2.571
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_17_633" parent="Props" unique_id=307408336 instance=ExtResource("Grass_17")]
+position = Vector2(3733.3, 3240.1)
+rotation = 2.468
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_44_634" parent="Props" unique_id=2107776184 instance=ExtResource("Grass_44")]
+position = Vector2(2726, 3417.4)
+rotation = -2.232
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_26_635" parent="Props" unique_id=479514027 instance=ExtResource("Grass_26")]
+position = Vector2(4086.8, 1140.5)
+rotation = 2.186
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_43_636" parent="Props" unique_id=1105490984 instance=ExtResource("Grass_43")]
+position = Vector2(4105.2, 3053.5)
+rotation = 2.5
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_24_637" parent="Props" unique_id=2040761864 instance=ExtResource("Grass_24")]
+position = Vector2(1834.4, 2531.7)
+rotation = 1.516
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_51_638" parent="Props" unique_id=1455664543 instance=ExtResource("Grass_51")]
+position = Vector2(392.3, 2455.6)
+rotation = 1.195
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_36_639" parent="Props" unique_id=220665511 instance=ExtResource("Grass_36")]
+position = Vector2(4357.7, 1616.6)
+rotation = -2.494
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_56_640" parent="Props" unique_id=1375400405 instance=ExtResource("Grass_56")]
+position = Vector2(4095.5, 2731.4)
+rotation = -0.181
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_47_641" parent="Props" unique_id=717244872 instance=ExtResource("Grass_47")]
+position = Vector2(61.8, 3474.9)
+rotation = 1.038
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_02_642" parent="Props" unique_id=1855859952 instance=ExtResource("Grass_02")]
+position = Vector2(4769.3, 926.4)
+rotation = -0.482
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_29_643" parent="Props" unique_id=239406345 instance=ExtResource("Grass_29")]
+position = Vector2(1429.3, 2990)
+rotation = -2.715
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_03_644" parent="Props" unique_id=842901256 instance=ExtResource("Grass_03")]
+position = Vector2(2264.9, 2429.7)
+rotation = -2.601
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_31_645" parent="Props" unique_id=1487198319 instance=ExtResource("Grass_31")]
+position = Vector2(1501.3, 3199.4)
+rotation = -0.539
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_49_646" parent="Props" unique_id=1595714994 instance=ExtResource("Grass_49")]
+position = Vector2(4313.1, 1586.4)
+rotation = -1.102
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_38_647" parent="Props" unique_id=989463997 instance=ExtResource("Grass_38")]
+position = Vector2(4616.9, 965)
+rotation = 1.231
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_54_648" parent="Props" unique_id=1507956082 instance=ExtResource("Grass_54")]
+position = Vector2(3677.8, 2778.4)
+rotation = -1.606
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_23_649" parent="Props" unique_id=667084548 instance=ExtResource("Grass_23")]
+position = Vector2(2978.8, 3485.8)
+rotation = 1.945
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_34_650" parent="Props" unique_id=314457576 instance=ExtResource("Grass_34")]
+position = Vector2(4406.7, 2431.4)
+rotation = -1.362
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_01_651" parent="Props" unique_id=1236996147 instance=ExtResource("Grass_01")]
+position = Vector2(4755.4, 511.2)
+rotation = -0.629
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_04_652" parent="Props" unique_id=1255079142 instance=ExtResource("Grass_04")]
+position = Vector2(3367.8, 2207.5)
+rotation = 0.609
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_48_653" parent="Props" unique_id=654012788 instance=ExtResource("Grass_48")]
+position = Vector2(1214.8, 2689)
+rotation = 2.676
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_14_654" parent="Props" unique_id=436528999 instance=ExtResource("Grass_14")]
+position = Vector2(4291.2, 1441.4)
+rotation = 2.063
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_09_655" parent="Props" unique_id=1757849309 instance=ExtResource("Grass_09")]
+position = Vector2(3842.8, 2260)
+rotation = -1.374
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_40_656" parent="Props" unique_id=77771295 instance=ExtResource("Grass_40")]
+position = Vector2(3890.8, 386.5)
+rotation = 1.998
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_55_657" parent="Props" unique_id=1325792461 instance=ExtResource("Grass_55")]
+position = Vector2(4066.8, 1794.2)
+rotation = 1.349
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_57_658" parent="Props" unique_id=1124241525 instance=ExtResource("Grass_57")]
+position = Vector2(4724.9, 1410.4)
+rotation = 0.261
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()
+
+[node name="Grass_42_659" parent="Props" unique_id=1751738199 instance=ExtResource("Grass_42")]
+position = Vector2(4338.1, 2667.6)
+rotation = 0.77
+shadow_offsets = PackedVector2Array()
+porch_layers = PackedVector2Array()

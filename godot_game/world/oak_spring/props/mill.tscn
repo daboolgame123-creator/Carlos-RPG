@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/oak_spring/landmark.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S01_body.png" id="Body"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S01_cast.png" id="Shadow"]
+[ext_resource type="Texture2D" path="res://world_authoring/lab_04b/buildings/S01_rotor.png" id="Wheel"]
+[ext_resource type="AudioStream" path="res://assets/p9_west/mill_drive.wav" id="Drive"]
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(107, 41)
+
+[node name="WaterMill" type="Node2D"]
+script = ExtResource("1")
+source_id = "OakMill"
+metadata/_edit_group_ = true
+
+[node name="Visual" type="Node2D" parent="."]
+texture_filter = 2
+[node name="Shadow" type="Sprite2D" parent="Visual"]
+z_index = -2
+centered = false
+offset = Vector2(-75, -149)
+texture = ExtResource("Shadow")
+[node name="Body" type="Sprite2D" parent="Visual"]
+z_index = 0
+centered = false
+offset = Vector2(-75, -149)
+texture = ExtResource("Body")
+[node name="Wheel" type="Sprite2D" parent="Visual"]
+position = Vector2(76, -39)
+texture = ExtResource("Wheel")
+
+[node name="WaterDrive" type="AudioStreamPlayer2D" parent="Visual"]
+position = Vector2(76, -39)
+stream = ExtResource("Drive")
+max_distance = 155.0
+volume_db = -19.0
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(0, -20.5)
+shape = SubResource("Footprint")

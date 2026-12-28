@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/oak_spring/landmark.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(109, 15)
+
+[node name="TutorialGate" type="Node2D"]
+script = ExtResource("1")
+source_id = "OakGate"
+metadata/_edit_group_ = true
+
+[node name="Visual" type="Node2D" parent="."]
+texture_filter = 2
+[node name="Shadow" type="Polygon2D" parent="Visual"]
+z_index = -2
+antialiased = true
+color = Color(0.2, 0.21, 0.16, 0.27)
+polygon = PackedVector2Array(-64, 3, -35, -16, 46, -12, 67, 3, 46, 12, -51, 12)
+[node name="Left" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.58, 0.56, 0.45, 1)
+polygon = PackedVector2Array(-54, 4, -52, -57, -46, -66, -31, -59, -31, 4, -42, 9)
+[node name="Right" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.48, 0.47, 0.39, 1)
+polygon = PackedVector2Array(30, 5, 32, -58, 45, -64, 54, -59, 54, 6, 44, 11)
+[node name="Lintel" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.67, 0.64, 0.51, 1)
+polygon = PackedVector2Array(-52, -56, -55, -72, -29, -85, 28, -85, 55, -68, 54, -51, 37, -58, 21, -66, -20, -66, -33, -60)
+[node name="Veil" type="Polygon2D" parent="Visual"]
+z_index = -1
+antialiased = true
+color = Color(0.24, 0.48, 0.56, 0.67)
+polygon = PackedVector2Array(-28, 5, -27, -50, -17, -62, 18, -62, 28, -48, 28, 5, 8, 11, -8, 11)
+[node name="Inscription" type="Polygon2D" parent="Visual"]
+z_index = 0
+antialiased = true
+color = Color(0.48, 0.78, 0.8, 0.84)
+polygon = PackedVector2Array(-10, -77, -2, -80, 9, -77, 5, -73, -5, -73)
+
+[node name="Solid" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Solid"]
+position = Vector2(0, -7.5)
+shape = SubResource("Footprint")

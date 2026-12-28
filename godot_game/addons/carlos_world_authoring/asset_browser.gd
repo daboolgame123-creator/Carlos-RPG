@@ -4,7 +4,8 @@ extends VBoxContainer
 const WorldDefinition = preload("res://world/world_definition.gd")
 const INDEX := "res://assets/p9_village/index.json"
 const CATEGORIES := {"all":"كل الأصول","nature":"الطبيعة","houses":"المنازل",
-	"services":"المباني الخدمية","fences":"الأسوار والبوابات","lighting":"الإضاءة","props":"الأثاث والملحقات"}
+	"services":"المباني الخدمية","fences":"الأسوار والبوابات","lighting":"الإضاءة","props":"الأثاث والملحقات",
+	"landmarks":"المعالم"}
 var _editor: EditorPlugin
 var _status: Label
 var _filter: OptionButton
@@ -70,7 +71,7 @@ func _refresh() -> void:
 			continue
 		var icon_key: String = row.png + str(row.get("crop", ""))
 		if not _icons.has(icon_key):
-			var preview := _load_thumbnail(row)
+			var preview := _load_thumbnail(row) if not row.png.is_empty() else null
 			if preview != null:
 				var factor := minf(40.0 / preview.get_width(),34.0 / preview.get_height())
 				preview.resize(maxi(1,roundi(preview.get_width()*factor)),

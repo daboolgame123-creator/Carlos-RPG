@@ -103,7 +103,9 @@ var stream: Stream:
 		return stream
 var combat: Combat:
 	get:
-		if combat == null: combat = Combat.new(world_definition != null)
+		if combat == null:
+			combat = Combat.new(world_definition != null,
+				null if world_definition == null else world_definition.region(world_definition.entry_region))
 		return combat
 var progression := Progression.new()
 var progression_panel := ProgressionPanel.new()
@@ -212,6 +214,7 @@ var art_terrain: ArtTerrain
 var _region_terrains := {}
 var _art_profile := -1
 var _art_ground: Node2D
+var _art_lamps: Array[Node2D] = []
 var _art_figure_script: Script
 var _read_world_on_start := false
 
@@ -268,6 +271,7 @@ func _ready() -> void:
 		return
 	if world_definition != null:
 		hud.appearance.theme = world_definition.interface_theme
+		hud.compact_gameplay = world_definition.compact_gameplay_hud
 		_pad_menu.focus_tint = hud.appearance.color(Hud.GOLD)
 		hud.legacy_world_panels = false
 		session_menu.world_title = world_definition.display_name
@@ -852,6 +856,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if world_definition != null and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
 		_restore_world_session.call_deferred()
+		return
+	if hud.compact_gameplay and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F6:
+		if not _modal_open(): _cycle_world_speed()
 		return
 	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode==KEY_F1:
 		if not _modal_open(): hud.toggle_help()
@@ -1506,6 +1513,23 @@ func _region_activated(id: StringName) -> void:
 			_actors.add_child(patch)
 			patch.set_quality(_slice_quality)
 			_authored_patches[id] = patch
+			if projection != null and definition.show_projected_rest_fires:
+				var fires := Node2D.new()
+				fires.y_sort_enabled = patch.y_sort_enabled
+				for point in rest_points().values():
+					if point.region != id: continue
+					var fire := RestCampfire.new()
+					if patch.y_sort_enabled:
+						var foot := Node2D.new()
+						foot.position = point.position
+						fire.position = projection.project(point.position) - point.position
+						foot.add_child(fire)
+						fires.add_child(foot)
+					else:
+						fire.position = projection.project(point.position)
+						fires.add_child(fire)
+				_actors.add_child(fires)
+				_rest_fires[id] = fires
 			if id == &"central_west":
 				_west_life = WestLife.new()
 				terrain.add_child(_west_life)
@@ -1834,6 +1858,7 @@ func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
 	if hero_kit.enabled and _recover_essence(): return
 	if not _modal_open() and combat.collect_loot(): return
+	if world_definition != null and _inspect_world_place(): return
 	if hero_kit.enabled:
 		if _discover_quiet_place(): return
 		if _discover_west_tally(): return
@@ -1965,12 +1990,15 @@ func _update_context(discover := true) -> void:
 		# The cache is revealed by examining the actual weathered stones,
 		# not by the normal landmark proximity radius.
 		if place.id==WindCache.ID: continue
-		if discover and place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
+		if discover and not place.get("inspect", false) and place.id not in discovered and player.position.distance_squared_to(place.position) < 92.0 * 92.0:
 			discovered.append(place.id)
 			hud.notify_discovery("اكتشاف · " + place.name)
 	var hint := ""
 	if world_definition == null:
 		hint = _legacy_interaction_hint(region)
+	else:
+		var place := _reachable_world_place(region)
+		if not place.is_empty(): hint = "E · " + place.name
 	_update_action_hints(hint)
 
 func _legacy_interaction_hint(region: Resource) -> String:
@@ -2493,7 +2521,10 @@ func _start_session() -> void:
 func _sync_camera_frame() -> void:
 	if not _camera_bounds.has_area() or not is_instance_valid(player): return
 	if _on_art_ground():
-		_camera.offset = art_terrain.camera_center() - player.global_position
+		var region := world_definition.region(art_terrain.region_id)
+		var focus := art_terrain.project(player.global_position, ArtTerrain.CAMERA_HEIGHT) \
+			if region.follow_projected_player else art_terrain.camera_center()
+		_camera.offset = focus - player.global_position
 		var view := get_viewport_rect().size
 		var fit := maxf(view.x / ArtTerrain.PLATE_SIZE.x, view.y / ArtTerrain.PLATE_SIZE.y)
 		_camera.zoom = Vector2.ONE * fit
@@ -3193,6 +3224,26 @@ func _discover_quiet_place() -> bool:
 	_save_milestone()
 	return true
 
+func _reachable_world_place(region: Resource) -> Dictionary:
+	if region == null or player.hp <= 0 or _modal_open() or _player_in_combat():
+		return {}
+	for place in region.places:
+		if place.get("inspect", false) and player.position.distance_squared_to(place.position) <= 32.0 * 32.0 \
+				and not combat._blocked(player.position, place.position):
+			return place
+	return {}
+
+func _inspect_world_place() -> bool:
+	var place := _reachable_world_place(stream.region_at(player.position))
+	if place.is_empty():
+		return false
+	if place.id not in discovered:
+		discovered.append(place.id)
+		atlas.update_player(player.position, discovered)
+		_save_milestone()
+	hud.notify(place.description)
+	return true
+
 func _reachable_slice_landmark() -> Dictionary:
 	if not _safe_to_gear() or _rest_wait_until > 0.0 or _modal_open() or combat.has_loot_nearby(): return {}
 	var region: Resource = stream.region_at(player.position)
@@ -3301,7 +3352,7 @@ func _restore_world_session() -> bool:
 	_finish_save()
 	var saved: Dictionary = _save_store.read()
 	if not saved.ok:
-		hud.notify("تعذّر استعادة حفظ قرية المصطبة")
+		hud.notify("تعذّر استعادة حفظ العالم")
 		return false
 	return _replace_session(&"resume", saved.state) != null
 
@@ -3348,14 +3399,18 @@ func _art_figure(actor: Actor, wolf_index := -1) -> Node2D:
 
 func _update_art_identity_view() -> void:
 	var profile := art_terrain.profile(clock.hours)
-	var patch: Node2D = _authored_patches.get(art_terrain.region_id)
-	var props := [] if patch == null else patch.get_node("Props").get_children()
 	if profile != _art_profile:
+		var patch: Node2D = _authored_patches.get(art_terrain.region_id)
+		var props := [] if patch == null else patch.get_node("Props").get_children()
+		_art_lamps.clear()
 		if is_instance_valid(_art_ground):
 			_art_ground.set_profile(profile)
 		for prop in props:
 			if prop.has_method("set_profile"):
 				prop.set_profile(profile)
+			var lamp: Variant = prop.get("porch_offset")
+			if lamp is Vector2 and lamp.is_finite():
+				_art_lamps.append(prop)
 		_art_profile = profile
 	_sync_camera_frame()
 	if is_instance_valid(combat._effect):
@@ -3363,31 +3418,33 @@ func _update_art_identity_view() -> void:
 		combat._effect.scale.y = ArtTerrain.SIN_PITCH
 	var figure := _art_figure(player)
 	figure.light_profile = profile
-	figure.porch_fill = _art_porch_fill(player.global_position, props, profile)
+	figure.porch_fill = _art_porch_fill(player.global_position, profile)
 	figure.update_pose()
-	for index in ArtTerrain.WOLF_STARTS.size():
-		var threat: Dictionary = combat.threats[combat.threats.size() - ArtTerrain.WOLF_STARTS.size() + index]
+	var wolf_index := 0
+	for threat: Dictionary in combat.threats:
+		if threat.region != art_terrain.region_id or threat.kind != &"wolf":
+			continue
+		var index := wolf_index % ArtTerrain.WOLF_STARTS.size()
+		wolf_index += 1
 		var actor: Combat.MonsterActor = threat.actor
 		if not is_instance_valid(actor):
 			continue
 		figure = _art_figure(actor, index)
 		figure.light_profile = profile
-		figure.porch_fill = _art_porch_fill(actor.global_position, props, profile)
+		figure.porch_fill = _art_porch_fill(actor.global_position, profile)
 		figure.update_pose()
 		if is_instance_valid(actor.ground_loot):
 			var point: Vector2 = actor.ground_loot.global_position
 			actor.ground_loot.set_projection_offset(art_terrain.project(point) - point)
 
 
-func _art_porch_fill(point: Vector2, props: Array, profile: int) -> float:
+func _art_porch_fill(point: Vector2, profile: int) -> float:
 	if profile == 0:
 		return 0.0
 	var amount := 0.0
-	for prop in props:
-		var offset: Variant = prop.get("porch_offset")
-		if not offset is Vector2 or not offset.is_finite():
-			continue
-		var lamp: Vector2 = prop.global_position + offset
+	for prop in _art_lamps:
+		if not is_instance_valid(prop): continue
+		var lamp: Vector2 = prop.global_position + prop.get("porch_offset")
 		var distance := point.distance_to(lamp) / ArtTerrain.UNITS
 		if distance < 2.75 and art_terrain.clear_reach(lamp, point):
 			amount = maxf(amount, 1.0 - smoothstep(0.35, 2.75, distance))

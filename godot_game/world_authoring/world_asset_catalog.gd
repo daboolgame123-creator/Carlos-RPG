@@ -6,6 +6,7 @@ extends Resource
 @export_dir var textures_directory: String
 @export var pixel_scale := 1.0
 @export var planar_yaw_prefixes: PackedStringArray = []
+@export var extra_scenes: Dictionary = {}
 
 func allows_yaw(source_id: String) -> bool:
 	var id := source_id.get_slice(":", source_id.get_slice_count(":") - 1)
@@ -17,7 +18,7 @@ func allows_yaw(source_id: String) -> bool:
 func owns_asset(prop: Node2D) -> bool:
 	var source: String = prop.get("source_id")
 	var id := source.get_slice(":", source.get_slice_count(":") - 1)
-	return not id.is_empty() and prop.scene_file_path == scenes_directory.path_join(id + ".tscn")
+	return not id.is_empty() and prop.scene_file_path == extra_scenes.get(id, scenes_directory.path_join(id + ".tscn"))
 
 
 func entries() -> Array[Dictionary]:
@@ -36,4 +37,6 @@ func entries() -> Array[Dictionary]:
 			row.png = textures_directory.path_join("props_%d_day.png" % int(asset.atlas[0]))
 			row.crop = Rect2i(int(asset.atlas[1]), int(asset.atlas[2]), int(asset.atlas[3]), int(asset.atlas[4]))
 		rows.append(row)
+	for id in extra_scenes:
+		rows.append({"id": id, "name": id, "category": "landmarks", "scene": extra_scenes[id], "png": "", "yaw": false})
 	return rows

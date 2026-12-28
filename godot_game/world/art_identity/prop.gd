@@ -1,6 +1,7 @@
 @tool
 extends Node2D
 
+const DepthCover = preload("res://presentation/depth_cover.gd")
 const Terrain = preload("res://world/art_identity/terrain.gd")
 const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
 
@@ -18,6 +19,7 @@ var _body: Sprite2D
 var _shadow: Sprite2D
 var _porch: Sprite2D
 var _profile := -1
+var _depth_cover: DepthCover
 
 
 func _ready() -> void:
@@ -110,6 +112,25 @@ func _update_registration() -> void:
 		_shadow.transform = anchor * _layer_transform(shadow_offsets[_profile], pixel_scale * 2.0)
 	if _porch != null and _profile > 0:
 		_porch.transform = anchor * _layer_transform(porch_layers[_profile - 1], pixel_scale)
+
+
+func has_projected_cover() -> bool:
+	# Grass and low rock scatter remain on the ground layer.
+	return not surface_scatter and image_rect.position.y < -60.0
+
+
+func update_projected_cover(subjects: Array[Dictionary], delta: float) -> void:
+	if _depth_cover == null:
+		if subjects.is_empty():
+			return
+		var area := _body.get_rect()
+		area.size.y = minf(area.size.y, -image_rect.position.y - 24.0)
+		if not area.has_area():
+			return
+		_depth_cover = DepthCover.new()
+		add_child(_depth_cover)
+		_depth_cover.configure_sprite(_body, area, source_id.contains("Oak_"), true)
+	_depth_cover.advance_subjects(subjects, delta)
 
 
 func _layer_transform(offset: Vector2, size: float) -> Transform2D:
