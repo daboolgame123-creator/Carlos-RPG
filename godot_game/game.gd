@@ -232,6 +232,10 @@ var session_menu := SessionMenu.new()
 const DeveloperPanel=preload("res://developer_panel.gd")
 var developer_panel:=DeveloperPanel.new()
 var developer_options: Dictionary={}
+var _tower: Node
+
+func _in_tower() -> bool:
+	return is_instance_valid(_tower) and _tower.active()
 var developer_busy:=false
 const DEVELOPER_HELP:="تؤثر الخيارات في اللعب الحالي فقط. إحياء الحارس المقتول سابقًا يجعل الجلسة دون حفظ."
 var guild: RefCounted
@@ -420,11 +424,18 @@ func _ready() -> void:
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions:
 		bounds = bounds.merge(region.bounds)
+	if _in_tower():
+		var arena_bounds: Rect2 = _tower.arena.AREA
+		bounds = Rect2(_tower.arena.ORIGIN + arena_bounds.position, arena_bounds.size)
 	_camera_bounds=bounds
 	_sync_camera_frame()
 	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	player.add_child(_camera)
 	var arguments := OS.get_cmdline_user_args()
+	if world_definition == null and (OS.has_feature("pixel_tower") or (OS.has_feature("editor") and "--pixel-tower" in arguments)):
+		_tower = load("res://combat_tower_session.gd").new()
+		add_child(_tower)
+		_tower.configure(self)
 	if "--benchmark" in arguments and "--benchmark-saves" in arguments:
 		test_persistence_override = true
 		save_directory = "user://saves/tests/benchmark-%d" % OS.get_process_id()
@@ -563,7 +574,7 @@ func _physics_process(delta: float) -> void:
 		_step_rest_wait()
 		return
 	if rest_panel.is_open(): return
-	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0:
+	if not session_started or session_menu.is_open() or developer_panel.is_open() or _cave_loading_phase!=0 or (_in_tower() and _tower.panel_open()):
 		_aim.clear()
 		_momentum_view.hide()
 		return
@@ -578,7 +589,7 @@ func _physics_process(delta: float) -> void:
 		direction = _pad.movement() if _pad.using_pad else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if mount.state.mounted:
 		speed = exploration.horse_predicted_speed(delta,wants_sprint and not direction.is_zero_approx()) if hero_kit.enabled else Mount.SPEED
-	elif hero_kit.enabled and exploration.horse_energy<100.0:
+	elif not _in_tower() and hero_kit.enabled and exploration.horse_energy<100.0:
 		exploration.horse_energy=minf(100.0,exploration.horse_energy+12.0*delta)
 	var dodge_allowed: bool = not _modal_open() and not mount.state.mounted and player.hp > 0 and economy.player_job.is_empty()
 	# Do not tear down an already committed dodge. New presses wait for balance.
@@ -713,9 +724,10 @@ func _physics_process(delta: float) -> void:
 		combat.resources.spend_stamina(run_cost)
 	dodge.advance(delta)
 	if stepping_this_frame and not dodge.active(): player.show_dodge(false)
-	mount.constrain_travel(previous_position)
-	mount.sync()
-	mount.advance(delta)
+	if not _in_tower():
+		mount.constrain_travel(previous_position)
+		mount.sync()
+		mount.advance(delta)
 	if _interact_pending:
 		_interact_pending = false
 		if not special_this_frame and not combat.axe_focus_recovering() and not combat.spear_focus_recovering() and not combat.dagger_focus_recovering() and not guarding_this_frame and not dodging_this_frame and not mount_panel.is_open() and not atlas.is_open() and not equipment.is_open() and not livelihood.is_open() and not news_panel.is_open() and not guild_panel.is_open() and not progression_panel.is_open():
@@ -737,6 +749,18 @@ func _physics_process(delta: float) -> void:
 		combat.discard_hammer_buffer()
 		combat.discard_spear_buffer()
 		combat.discard_dagger_buffer()
+
+	if _in_tower():
+		if combat.tick(delta):
+			_update_inventory()
+		if player.hp <= 0:
+			_tower.reset_encounter()
+			hud.notify("أُعيدت المواجهة من شعلة البرج.")
+		combat.sync_guard_view()
+		_sync_camera_frame()
+		_sync_aim_marker()
+		_tower.refresh()
+		return
 
 	for step in clock.rate:
 		_world_step(delta, delta if step == 0 else 0.0)
@@ -807,6 +831,10 @@ func _process(delta: float) -> void:
 	if not session_started:
 		_slice_audio.suspend()
 		developer_panel.show_poise_readout(false,"")
+		return
+	if _in_tower():
+		hud.update_discovery(delta, false)
+		_slice_audio.suspend()
 		return
 	hud.update_discovery(delta, not _modal_open() and not _player_in_combat()
 		and not dodge.active() and combat.can_switch_weapon())
@@ -928,6 +956,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # game actions, not a parallel combat implementation.
 # Select one visible UI scope; never navigate through a lower CanvasLayer.
 func _actual_menu_root() -> Control:
+	if _in_tower() and _tower.panel_open(): return _tower.panel_root()
 	if controller_settings.is_open(): return controller_settings._overlay
 	if developer_panel.is_open(): return developer_panel._overlay
 	if session_menu.is_open(): return session_menu._overlay
@@ -943,7 +972,7 @@ func _actual_menu_root() -> Control:
 	return null
 
 func _keyboard_review_panel(panel: Control) -> bool:
-	return panel != null and (world_definition != null or panel in [rest_panel.overlay, progression_panel._overlay, equipment._overlay])
+	return panel != null and ((_in_tower() and panel == _tower.panel_root()) or world_definition != null or panel in [rest_panel.overlay, progression_panel._overlay, equipment._overlay])
 
 func _sync_pad_menu() -> void:
 	if (not _pad.using_pad and not _keyboard_menu_focus) or not _pad_focus or _cave_loading_phase!=0 or developer_busy:
@@ -1156,6 +1185,14 @@ func _input(event: InputEvent) -> void:
 	if _cave_loading_phase!=0:
 		get_viewport().set_input_as_handled()
 		return
+	if _tower != null and session_started and event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_F10:
+		if _tower.panel_open() or not _modal_open():
+			_tower.toggle_panel()
+		get_viewport().set_input_as_handled()
+		return
+	if _in_tower() and (event.is_action_pressed(&"developer_tools") or event.is_action_pressed(&"save_game")):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"developer_tools") and not event.is_echo():
 		if not developer_busy:
 			if developer_panel.is_open(): developer_panel.close()
@@ -1172,6 +1209,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _dismiss_current() -> void:
+	if _in_tower() and _tower.panel_open():
+		_tower.close_panel()
+		return
 	if rest_panel.is_open():
 		rest_panel.close()
 		return
@@ -1832,6 +1872,9 @@ func _inspect_wind_cache() -> bool:
 
 func _interact(animated_crossing:=false) -> void:
 	if _cave_loading_phase!=0: return
+	if _tower != null and (_in_tower() or _tower.near_gate()):
+		_tower.interact()
+		return
 	if hero_kit.enabled and _recover_essence(): return
 	if not _modal_open() and combat.collect_loot(): return
 	if hero_kit.enabled:
@@ -2036,8 +2079,9 @@ func _update_action_hints(hint: String) -> void:
 		elif hint.is_empty():
 			var landmark := _reachable_slice_landmark()
 			if not landmark.is_empty(): hint = "E · تفحّص " + landmark.name
-	var ground_hint := combat.ground_loot_hint(not _modal_open() and not _essence_in_reach())
-	if not ground_hint.is_empty(): hint = ground_hint
+	if not _in_tower():
+		var ground_hint := combat.ground_loot_hint(not _modal_open() and not _essence_in_reach())
+		if not ground_hint.is_empty(): hint = ground_hint
 	if _pad.using_pad:
 		var interact:=PadBindings.label_for(_pad.bindings,&"interact")
 		var horse:=PadBindings.label_for(_pad.bindings,&"mount")
@@ -2045,6 +2089,9 @@ func _update_action_hints(hint: String) -> void:
 		var quick:=PadBindings.label_for(_pad.bindings,&"quick_menu")
 		hint=hint.replace("G أو E","{interact}").replace("E أو H","{interact} أو {horse}").replace("E ","{interact} ").replace("T ","{talk} ").replace("H ","{horse} ").replace("N  أخبار","{quick}  أخبار")
 		hint=hint.replace("{interact}",interact).replace("{horse}",horse).replace("{talk}",talk).replace("{quick}",quick)
+	if _tower != null and _tower.near_gate():
+		var key := PadBindings.label_for(_pad.bindings, &"interact") if _pad.using_pad else "E"
+		hint = "%s · بوابة برج اختبار القتال" % key
 	if hint != _hint:
 		_hint = hint
 		hud.set_hint(hint)
@@ -2205,11 +2252,11 @@ func world_audit() -> Dictionary:
 		"horse": {"source": &"finite_oak_horse", "count": 1, "owner": mount.state.owner}}
 
 func _modal_open() -> bool:
-	return rest_panel.is_open() or _pad_quick or controller_settings.is_open() or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
+	return (_in_tower() and _tower.panel_open()) or rest_panel.is_open() or _pad_quick or controller_settings.is_open() or developer_panel.is_open() or session_menu.is_open() or mount_panel.is_open() or progression_panel.is_open() or guild_panel.is_open() or hud.is_market_open() or atlas.is_open() or equipment.is_open() or livelihood.is_open() or news_panel.is_open()
 
 func _player_in_combat() -> bool:
 	if combat.player_threatened(): return true
-	if world_definition != null: return false
+	if _in_tower() or world_definition != null: return false
 	for enemy in guild.enemy_ai.values():
 		if enemy.target == &"player": return true
 	return false
@@ -2451,6 +2498,11 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 	return true
 
 func _update_environment() -> void:
+	if _in_tower():
+		_light.color = Color.WHITE
+		_cave_veil.hide()
+		_cave_player_light.enabled = false
+		return
 	var inside := world_definition == null and CaveInterior.contains(player.position)
 	_light.color = CaveInterior.AMBIENT if inside else clock.daylight()
 	if not inside and hero_kit.enabled and Exploration.weather(clock.hours)==&"mist": _light.color=_light.color.lerp(Color("#b8c7c3"),0.15)
@@ -2518,6 +2570,9 @@ func _activate_player_camera() -> void:
 	var bounds: Rect2 = stream.definitions[0].bounds
 	for region in stream.definitions: bounds = bounds.merge(region.bounds)
 	if world_definition == null and CaveInterior.contains(player.position): bounds = CaveInterior.BOUNDS
+	if _in_tower():
+		var arena_bounds: Rect2 = _tower.arena.AREA
+		bounds = Rect2(_tower.arena.ORIGIN + arena_bounds.position, arena_bounds.size)
 	_camera_bounds=bounds
 	_sync_camera_frame()
 	# A replacement session can enter the tree while the old camera is current.
@@ -2526,6 +2581,9 @@ func _activate_player_camera() -> void:
 	_camera.force_update_scroll()
 
 func _open_session_menu(message := "") -> void:
+	if _in_tower():
+		if not _tower.panel_open(): _tower.toggle_panel()
+		return
 	if _rest_wait_until>0.0: return
 	rest_panel.close()
 	_close_pad_quick()
@@ -2705,6 +2763,7 @@ func _replace_session(mode: StringName, state: Dictionary = {}, character_name :
 	return replacement
 
 func save_now() -> Dictionary:
+	if _in_tower(): return {"ok": false, "error": "TOWER_SESSION"}
 	if cave_playtest or not persistence_enabled or not session_started:
 		return {"ok": false, "error": "لم تبدأ جلسة قابلة للحفظ."}
 	_finish_save()
@@ -2713,10 +2772,12 @@ func save_now() -> Dictionary:
 	return _last_save_result
 
 func _save_milestone() -> void:
+	if _in_tower(): return
 	if _uses_profiles() and not character_id.is_empty() and session_started:
 		_save_milestone_pending = true
 
 func _save_async() -> void:
+	if _in_tower(): return
 	if cave_playtest or not persistence_enabled or not session_started:
 		return
 	var capture_started := Time.get_ticks_usec()
@@ -3002,6 +3063,9 @@ func _save_error_text(error: String) -> String:
 
 func _request_quit() -> void:
 	if _quitting:
+		return
+	if _in_tower():
+		_tower.request_leave(true)
 		return
 	if persistence_enabled and session_started:
 		var result := save_now()

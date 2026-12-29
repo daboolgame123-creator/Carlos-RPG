@@ -317,6 +317,7 @@ func show_dodge(value: bool,lateral:=Vector2.ZERO) -> void:
 	combat_pose_changed.emit()
 var stride := 0.0
 var swing := 0.0
+var tower_attack_speed := 1.0
 var attack_facing := Vector2.DOWN
 var flash := 0.0
 var max_hp := 5
@@ -368,7 +369,7 @@ func drive(direction: Vector2, speed: float, delta: float, sprinting:=false) -> 
 	if role == ROLE_PLAYER and not mounted and not _bridge_figure:
 		_advance_hero_art(position - before, delta)
 	var was_animated := swing > 0.0 or flash > 0.0
-	swing = maxf(0.0, swing - delta)
+	swing = maxf(0.0, swing - delta * tower_attack_speed)
 	flash = maxf(0.0, flash - delta)
 	if moving or was_moving or was_animated or not direction.is_zero_approx():
 		queue_redraw()
