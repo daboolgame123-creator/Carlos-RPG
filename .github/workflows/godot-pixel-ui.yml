@@ -1,0 +1,83 @@
+name: Carlos - Pixel UI (Windows)
+on:
+  push:
+    branches: [feature/carlos-pixel-ui-01]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pixel-ui:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check pixel-world HUD, controls, and save round-trip
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $editorZip = Join-Path $env:RUNNER_TEMP 'godot-editor.zip'
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'godot-editor'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'pixel-ui-test-roaming'
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'pixel-ui-test-local'
+          New-Item -ItemType Directory -Force evidence,$env:APPDATA,$env:LOCALAPPDATA | Out-Null
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o $editorZip
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $editorZip).Hash -ne '731980F9608D61333E5BAF54A2EF17210ACC7A538446C0CB9969F002ACA1E953') { throw 'Unexpected Godot editor archive' }
+          Expand-Archive -LiteralPath $editorZip -DestinationPath $editorRoot
+          $editor = (Get-ChildItem -LiteralPath $editorRoot -Recurse -Filter '*console.exe' | Select-Object -First 1).FullName
+          "GODOT_EDITOR=$editor" >> $env:GITHUB_ENV
+          & $editor --headless --path godot_game --import *> evidence/import.log
+          if ($LASTEXITCODE -ne 0) { throw 'Project import failed' }
+          $test = (Resolve-Path tools/carlos-lab/verify_pixel_ui.gd).Path
+          & $editor --headless --path godot_game --fixed-fps 60 --quit-after 1800 --script $test *> evidence/pixel-ui.log
+          $status = $LASTEXITCODE
+          $lines = Get-Content -LiteralPath evidence/pixel-ui.log
+          $lines | Select-Object -Last 20
+          $errors = @($lines | Where-Object { $_ -match '^(ERROR|SCRIPT ERROR|FATAL):' -and $_ -notmatch '^ERROR: Failed to read the root certificate store\.$' })
+          if ($status -ne 0 -or $errors.Count -or -not ($lines -match '^CARLOS_PIXEL_UI PASS')) { throw 'Pixel UI verification failed' }
+      - name: Export and smoke-test Windows
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $templateZip = Join-Path $env:RUNNER_TEMP 'godot-templates.tpz'
+          $stage = Join-Path $env:RUNNER_TEMP 'godot-template'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'pixel-ui-export-roaming'
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'pixel-ui-export-local'
+          $template = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
+          $package = Join-Path $PWD 'pixel-ui-windows'
+          New-Item -ItemType Directory -Force $stage,$template,$package,$env:LOCALAPPDATA | Out-Null
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $templateZip
+          if ($LASTEXITCODE -ne 0) { throw 'Godot template download failed' }
+          tar.exe -xf $templateZip -C $stage templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows template extraction failed' }
+          Copy-Item -LiteralPath "$stage/templates/windows_release_x86_64.exe" -Destination $template
+          $exe = Join-Path $package 'Carlos-Pixel-UI-01.exe'
+          & $env:GODOT_EDITOR --headless --path godot_game --export-release 'Windows Desktop' $exe *> evidence/windows-export.log
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Windows export failed' }
+          @('[application]','config/use_custom_user_dir=true','config/custom_user_dir_name="CarlosPixelUI-01"') |
+            Set-Content -LiteralPath "$package/override.cfg" -Encoding ascii
+          $log = Join-Path $PWD 'evidence/windows-boot.log'
+          $smoke = Start-Process -FilePath $exe -ArgumentList @('--headless','--fixed-fps','60','--quit-after','150','--log-file',$log) -WindowStyle Hidden -Wait -PassThru
+          if ($smoke.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log) -or -not (Test-Path -LiteralPath "$env:APPDATA/CarlosPixelUI-01")) { throw 'Isolated Windows boot did not pass' }
+          $errors = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^(ERROR|SCRIPT ERROR|FATAL):' -and $_ -notmatch '^ERROR: Failed to read the root certificate store\.$' })
+          if ($errors.Count) { throw "Windows boot diagnostics: $($errors -join ', ')" }
+          foreach ($name in 'LICENSE', 'COPYRIGHT') {
+            curl.exe -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/$name.txt" -o "$package/GODOT_$name.txt"
+            if ($LASTEXITCODE -ne 0) { throw "Godot license file download failed: $name" }
+          }
+          "Source: $env:GITHUB_SHA" | Set-Content -LiteralPath "$package/BUILD.txt" -Encoding ascii
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Carlos-Pixel-UI-01-Windows
+          path: pixel-ui-windows/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Carlos-Pixel-UI-01-evidence
+          path: evidence/
+          if-no-files-found: error

@@ -36,6 +36,7 @@ const MARKET_ICONS := {
 
 var appearance := Appearance.new()
 var legacy_world_panels := true
+var compact_gameplay := true
 
 var _font := SystemFont.new()
 var _root: Control
@@ -205,13 +206,15 @@ func _refresh_controller_help() -> void:
 	_dock_buttons[&"progression"].tooltip_text="تطور الشخصية · "+(_pad_key(&"progression") if controller_mode else "C")
 	if legacy_world_panels:
 		_dock_buttons[&"mount"].tooltip_text="الحصان والتنقل · "+(_pad_key(&"mount") if controller_mode else "H")
-		_dock_buttons[&"mount"].text=_pad_key(&"mount").replace("D-pad ","D") if controller_mode else "H"
+		if not compact_gameplay:
+			_dock_buttons[&"mount"].text=_pad_key(&"mount").replace("D-pad ","D") if controller_mode else "H"
 
 
 func set_slice_combat_focus(value: bool) -> void:
 	_slice_combat_focus = value
 
 func show_dodge(active: bool, affordable:=true) -> void:
+	if compact_gameplay: return
 	_dodge_card.visible=true
 	_dodge_card.modulate.a=1.0 if _slice_combat_focus or active or not affordable else 0.68
 	# No timer or countdown: only the action and whether stamina can fund it.
@@ -221,6 +224,7 @@ func show_dodge(active: bool, affordable:=true) -> void:
 	if _dodge_label.text!=caption: _dodge_label.text=caption
 
 func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=sword
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or broken or not affordable else 0.68
 	if not sword: return
@@ -231,6 +235,7 @@ func show_sword_guard(sword: bool, active: bool, broken: bool, affordable:=true)
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=true
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or not ready or not affordable else 0.68
 	var key:=_pad_key(&"guard") if controller_mode else "F"
@@ -241,6 +246,7 @@ func show_hammer_brace(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=true
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or not ready or not affordable else 0.68
 	var key:=_pad_key(&"guard") if controller_mode else "F"
@@ -251,6 +257,7 @@ func show_spear_intercept(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_dagger_step(active: bool,ready: bool,affordable: bool) -> void:
+	if compact_gameplay: return
 	_guard_card.visible=true
 	_guard_card.modulate.a=1.0 if _slice_combat_focus or active or not ready or not affordable else 0.68
 	var key:=_pad_key(&"guard") if controller_mode else "F"
@@ -261,6 +268,7 @@ func show_dagger_step(active: bool,ready: bool,affordable: bool) -> void:
 	if _guard_label.text!=caption: _guard_label.text=caption
 
 func show_special(title: String,active: bool,cooldown: float,maximum: float,affordable:=true,momentum:=-1) -> void:
+	if compact_gameplay: return
 	# The compact world-space view owns momentum presentation. Do not
 	# duplicate it in the HUD; conventional timer presentation is unchanged.
 	var key:=_pad_key(&"special") if controller_mode else "Q"
@@ -340,7 +348,7 @@ func show_place(place: String, day: int, time: String) -> void:
 
 func set_hint(message: String) -> void:
 	_hint.text = message
-	_hint_card.visible = not is_market_open() and not message.is_empty()
+	_hint_card.visible = not is_market_open() and not _help_card.visible and not message.is_empty()
 
 
 func notify_discovery(title: String) -> void:
@@ -368,8 +376,11 @@ func notify_pickup(message: String) -> void:
 func _show_notice(message: String, pickup: bool) -> void:
 	_pickup_receipt = pickup
 	_toast.text = message
+	_toast.tooltip_text = message
+	_position_toast()
 	_toast_card.show()
-	_toast_timer.start(1.8 if pickup else 3.2)
+	var brief := compact_gameplay and not _modal_toast and not is_market_open()
+	_toast_timer.start((1.5 if pickup else 2.0) if brief else (1.8 if pickup else 3.2))
 
 func reject(code: StringName) -> void:
 	notify(Feedback.message(code), true)
@@ -390,7 +401,7 @@ func close_market() -> void:
 	if _market == null: return
 	_market.hide()
 	_position_toast()
-	_hint_card.visible = not _hint.text.is_empty()
+	set_hint(_hint.text)
 
 
 func configure_market(title: String, item_name: String, merchant_name: String, buyer_name: String,
@@ -434,6 +445,18 @@ func show_performance(report: String) -> void:
 func _position_toast() -> void:
 	var market_open := is_market_open()
 	var compact := _inspection_toast and not market_open
+	if compact_gameplay and not market_open and not _modal_toast:
+		_toast_card.position = Vector2(214, 8)
+		_toast_card.size = Vector2(212, 17)
+		_toast.position = Vector2(5, 0)
+		_toast.size = Vector2(202, 17)
+		_toast.add_theme_font_size_override("font_size", 9)
+		return
+	_toast_card.position.x = 136
+	_toast_card.size.x = 368
+	_toast.position.x = 7
+	_toast.size.x = 354
+	_toast.add_theme_font_size_override("font_size", 11)
 	_toast_card.position.y = 1 if compact else (305 if market_open else (MODAL_TOAST_Y if _modal_toast else WORLD_TOAST_Y))
 	_toast_card.size.y = 16 if compact else 24
 	_toast.position.y = 0 if compact else 1
@@ -445,16 +468,18 @@ func set_modal_active(active: bool, inspection := false) -> void:
 	_position_toast()
 	if _chrome.visible == active:
 		_chrome.visible = not active
-	if active and _help_card.visible:
-		_help_card.hide()
+	if active:
+		close_help()
 
 func toggle_help() -> void:
-	_help_card.visible=not _help_card.visible
+	_help_card.visible = not _help_card.visible
+	set_hint(_hint.text)
 
 func close_help() -> bool:
 	if not _help_card.visible:
 		return false
 	_help_card.hide()
+	set_hint(_hint.text)
 	return true
 
 func _build_status() -> void:
@@ -462,9 +487,9 @@ func _build_status() -> void:
 	_rect(location, Rect2(139, 6, 2, 25), BRASS)
 	_place = _label(location, Rect2(7, 3, 126, 17), "", 12, GOLD)
 	_clock = _label(location, Rect2(7, 20, 97, 14), "", 9, MUTED)
-	_discovery_card = _panel(_chrome, Rect2(8, 79, 176, 19), INK, EDGE, false)
+	_discovery_card = _panel(_chrome, Rect2(8, 47 if compact_gameplay else 79, 176, 17 if compact_gameplay else 19), INK, EDGE, false)
 	_discovery_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_discovery = _label(_discovery_card, Rect2(5, 0, 166, 19), "", 10, MUTED)
+	_discovery = _label(_discovery_card, Rect2(5, 0, 166, _discovery_card.size.y), "", 9 if compact_gameplay else 10, MUTED)
 	_discovery.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_discovery_card.hide()
 	_speed_button = _button(location, Rect2(108, 20, 30, 14), "×1", func() -> void: speed_requested.emit())
@@ -559,6 +584,45 @@ func _build_status() -> void:
 	_performance = _label(_performance_card, Rect2(6, 3, 220, 22), "", 10, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	_performance.text_direction = Control.TEXT_DIRECTION_AUTO
 	_performance_card.hide()
+	if compact_gameplay:
+		location.hide()
+		player.hide()
+		_guard_card.hide()
+		_dodge_card.hide()
+		_special_card.hide()
+		_compact_resource(_health, _health_number, 8, Color("#df846d"))
+		_compact_resource(_stamina_bar, _stamina_number, 21, Color("#a6c778"))
+		_compact_resource(_mana_bar, _mana_number, 34, Color("#80b0e7"))
+		_soul_card.position = Vector2(516, 7)
+		_soul_gain_card.position = Vector2(541, 29)
+		for card: Panel in [_soul_card, _soul_gain_card]:
+			card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		for label: Label in [_soul_label, _soul_gain_label]:
+			label.add_theme_color_override("font_outline_color", Color("#111c21"))
+			label.add_theme_constant_override("outline_size", 4)
+
+
+func _compact_resource(bar: ProgressBar, value: Label, y: float, tone: Color) -> void:
+	bar.reparent(_chrome, false)
+	bar.position = Vector2(10, y + 3)
+	bar.size = Vector2(106, 6)
+	bar.fill_mode = ProgressBar.FILL_BEGIN_TO_END
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#192527cc")
+	track.set_corner_radius_all(2)
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = tone
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
+	value.reparent(_chrome, false)
+	value.position = Vector2(120, y)
+	value.size = Vector2(61, 13)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	value.add_theme_font_size_override("font_size", 9)
+	value.add_theme_color_override("font_outline_color", INK)
+	value.add_theme_constant_override("outline_size", 2)
+
 
 func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar:
 	var bar:=ProgressBar.new()
@@ -577,7 +641,7 @@ func _resource_bar(parent: Control,position: Vector2,tone: Color) -> ProgressBar
 
 func _build_controls() -> void:
 	var dock := _panel(_chrome, Rect2(356, 323, 276, 29), INK, EDGE)
-	if legacy_world_panels:
+	if legacy_world_panels and not compact_gameplay:
 		_build_legacy_dock(dock)
 	else:
 		_text_dock_item(dock, &"equipment", 4, "العتاد", func() -> void: equipment_requested.emit())
@@ -604,8 +668,23 @@ func _build_legacy_dock(dock: Control) -> void:
 	_dock_buttons[&"help"] = help
 
 
-func _text_dock_item(parent: Control, id: StringName, x: int, title: String, action: Callable) -> void:
-	_dock_buttons[id] = _button(parent, Rect2(x, 3, 51, 23), title, action)
+func _text_dock_item(parent: Control, id: StringName, x: int, title: String, action: Callable, y := 3) -> void:
+	_dock_buttons[id] = _button(parent, Rect2(x, y, 51, 23), title, action)
+
+
+func _open_guild_from_help() -> void:
+	close_help()
+	guild_requested.emit()
+
+
+func _open_news_from_help() -> void:
+	close_help()
+	news_requested.emit()
+
+
+func _open_mount_from_help() -> void:
+	close_help()
+	mount_requested.emit()
 
 
 func _build_help_and_hints() -> void:
@@ -617,10 +696,18 @@ func _build_help_and_hints() -> void:
 		var button:=_button(_arcana_quick,Rect2(4+i*54,27,52,30),titles[i],func(): get_parent()._queue_pad_arcana(index))
 		_arcana_buttons.append(button)
 	_arcana_quick.hide()
-	_help_card = _panel(_chrome, Rect2(399, 83, 233, 235), PANEL, BRASS)
+	_help_card = _panel(_chrome, Rect2(399, 56, 233, 262) if compact_gameplay else Rect2(399, 83, 233, 235), PANEL, BRASS)
 	_label(_help_card, Rect2(8, 4, 196, 16), "التحكم", 12, GOLD)
 	for i in KEY_HELP.size():
 		_help_rows.append(_label(_help_card,Rect2(8,23+i*16,217,15),KEY_HELP[i],10,TEXT))
+	if compact_gameplay:
+		if legacy_world_panels:
+			_text_dock_item(_help_card, &"guild", 6, "النقابة", _open_guild_from_help, 233)
+			_text_dock_item(_help_card, &"news", 62, "الأخبار", _open_news_from_help, 233)
+			_text_dock_item(_help_card, &"mount", 118, "الحصان", _open_mount_from_help, 233)
+		_speed_button.reparent(_help_card, false)
+		_speed_button.position = Vector2(177, 235)
+		_speed_button.size = Vector2(48, 19)
 	_help_card.hide()
 	_refresh_controller_help()
 
@@ -697,6 +784,7 @@ func _build_toast() -> void:
 	_toast = _label(
 		_toast_card, Rect2(7, 1, 354, 22), "", 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER
 	)
+	_toast.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_toast_card.hide()
 	_toast_timer = Timer.new()
 	_toast_timer.one_shot = true
