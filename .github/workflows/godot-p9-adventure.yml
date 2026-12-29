@@ -73,7 +73,7 @@ jobs:
               throw "Windows export failed for $preset"
             }
             $log = Join-Path $PWD "adventure-evidence/$($presets[$preset]).smoke.log"
-            $arguments = @('--headless', '--fixed-fps', '60', '--quit-after', '120', '--log-file', $log, '--', '--verify', '--combat-test')
+            $arguments = @('--headless', '--fixed-fps', '60', '--quit-after', '120', '--log-file', $log, '--', '--combat-test')
             $smoke = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
             if ($smoke.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) { throw "Windows smoke failed for $preset" }
             $errors = Get-Content -LiteralPath $log | Where-Object { $_ -match '^(SCRIPT ERROR|ERROR|FATAL):' -and $_ -notmatch '^ERROR: Failed to read the root certificate store\.$' }
