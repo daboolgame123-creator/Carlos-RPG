@@ -1,6 +1,7 @@
 @tool
 extends Node2D
 
+const PixelEnvironment = preload("res://world/oak_spring/pixel_environment.gd")
 const DepthCover = preload("res://presentation/depth_cover.gd")
 const Terrain = preload("res://world/art_identity/terrain.gd")
 const AssetCatalog = preload("res://world_authoring/world_asset_catalog.gd")
@@ -19,6 +20,7 @@ var _body: Sprite2D
 var _shadow: Sprite2D
 var _porch: Sprite2D
 var _profile := -1
+var _pixel_source: Texture2D
 var _depth_cover: DepthCover
 
 
@@ -76,6 +78,23 @@ func set_profile(index: int) -> void:
 	if _catalog == null or terrain == null or index == _profile or not is_instance_valid(_body):
 		return
 	_profile = index
+	var use_pixels := terrain.uses_pixel_art()
+	if use_pixels:
+		_pixel_source = PixelEnvironment.texture_for(source_id)
+	var filter := CanvasItem.TEXTURE_FILTER_NEAREST if use_pixels else CanvasItem.TEXTURE_FILTER_LINEAR
+	_body.texture_filter = filter
+	_shadow.texture_filter = filter
+	if _pixel_source != null:
+		_body.texture = _pixel_source
+		_body.region_enabled = false
+		_body.self_modulate = PixelEnvironment.LIGHT[index]
+		if _porch != null:
+			_porch.hide()
+		_shadow.hide()
+		_update_registration()
+		return
+	_body.self_modulate = Color.WHITE
+	_shadow.show()
 	var profile: String = Terrain.PROFILES[index]
 	var root := _catalog.textures_directory.trim_suffix("/") + "/"
 	if atlas_rect.has_area():
@@ -96,6 +115,10 @@ func set_profile(index: int) -> void:
 	_update_registration()
 
 
+func refresh_projection() -> void:
+	_update_registration()
+
+
 func _update_registration() -> void:
 	if terrain == null or _profile < 0:
 		return
@@ -105,8 +128,16 @@ func _update_registration() -> void:
 	# unprojected rotation, then project the layer transform at the foot.
 	var anchor := Transform2D(-rotation, Vector2.ZERO) * Transform2D(0.0, correction)
 	if supports_ground_yaw() and not is_zero_approx(rotation):
-		anchor *= Terrain.projected_yaw(rotation)
+		var plane := Transform2D(Vector2.RIGHT, Vector2(0.0, terrain.view_depth()), Vector2.ZERO)
+		anchor *= plane * Transform2D(rotation, Vector2.ZERO) * plane.affine_inverse()
 	var pixel_scale := _catalog.pixel_scale
+	if _pixel_source != null:
+		var size := _pixel_source.get_size()
+		var base_width := image_rect.size.x * pixel_scale
+		var fit := base_width / size.x
+		var offset := Vector2(-base_width * 0.5, image_rect.end.y * pixel_scale - size.y * fit)
+		_body.transform = anchor * Transform2D(Vector2(fit, 0), Vector2(0, fit), offset)
+		return
 	_body.transform = anchor * _layer_transform(image_rect.position, pixel_scale)
 	if not shadow_offsets.is_empty():
 		_shadow.transform = anchor * _layer_transform(shadow_offsets[_profile], pixel_scale * 2.0)
@@ -124,7 +155,10 @@ func update_projected_cover(subjects: Array[Dictionary], delta: float) -> void:
 		if subjects.is_empty():
 			return
 		var area := _body.get_rect()
-		area.size.y = minf(area.size.y, -image_rect.position.y - 24.0)
+		if _pixel_source != null:
+			area.size.y *= 0.72
+		else:
+			area.size.y = minf(area.size.y, -image_rect.position.y - 24.0)
 		if not area.has_area():
 			return
 		_depth_cover = DepthCover.new()

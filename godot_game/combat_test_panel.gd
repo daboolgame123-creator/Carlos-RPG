@@ -15,6 +15,13 @@ var speed := 1
 var free_stamina := false
 var light_mode := 0
 var zoom := 1.0
+var pixel_options := false
+var character_scale := 1.0
+var view_pitch := 40
+
+const CHARACTER_SCALES := [0.8, 1.0, 1.2]
+var _size_button: Button
+var _pitch_button: Button
 
 var _card: Panel
 var _speed_buttons: Array[Button] = []
@@ -58,7 +65,14 @@ func _ready() -> void:
 	_zoom_in = skin._button(_card, Rect2(61, 115, 49, 23), "تكبير", _adjust_zoom.bind(ZOOM_STEP))
 	skin._button(_card, Rect2(114, 115, 63, 23), "افتراضي", _reset_zoom)
 	_zoom_label = skin._label(_card, Rect2(182, 115, 78, 23), "", 12, Hud.MUTED)
-	_reset_button = skin._button(_card, Rect2(8, 144, 252, 24), "استعادة إعدادات اللعب الطبيعية", reset)
+	var reset_y := 144
+	if pixel_options:
+		_card.offset_bottom = 270
+		_size_button = skin._button(_card, Rect2(8, 144, 124, 23), "", _cycle_size)
+		_pitch_button = skin._button(_card, Rect2(136, 144, 124, 23), "", _toggle_pitch)
+		skin._button(_card, Rect2(8, 172, 252, 23), "إتاحة الأسلحة الخمسة", _grant_weapons)
+		reset_y = 202
+	_reset_button = skin._button(_card, Rect2(8, reset_y, 252, 24), "استعادة إعدادات اللعب الطبيعية", reset)
 	_refresh()
 	close()
 
@@ -84,6 +98,23 @@ func reset() -> void:
 	free_stamina = false
 	light_mode = 0
 	zoom = 1.0
+	character_scale = 1.0
+	view_pitch = 40
+	_publish()
+
+
+func _cycle_size() -> void:
+	var next := (CHARACTER_SCALES.find(character_scale) + 1) % CHARACTER_SCALES.size()
+	character_scale = CHARACTER_SCALES[next]
+	_publish()
+
+
+func _grant_weapons() -> void:
+	get_parent().armory.grant_test_weapons()
+
+
+func _toggle_pitch() -> void:
+	view_pitch = 52 if view_pitch == 40 else 40
 	_publish()
 
 
@@ -123,6 +154,9 @@ func _refresh() -> void:
 	for index in _light_buttons.size():
 		_light_buttons[index].disabled = light_mode == index
 	_stamina_button.text = "التحمّل: بلا استهلاك" if free_stamina else "التحمّل: استهلاك طبيعي"
+	if pixel_options:
+		_size_button.text = "الشخصية %d%%" % roundi(character_scale * 100.0)
+		_pitch_button.text = "المنظور %d°" % view_pitch
 	_zoom_label.text = "الكاميرا %d%%" % roundi(zoom * 100.0)
 	_zoom_out.disabled = is_equal_approx(zoom, MIN_ZOOM)
 	_zoom_in.disabled = is_equal_approx(zoom, MAX_ZOOM)

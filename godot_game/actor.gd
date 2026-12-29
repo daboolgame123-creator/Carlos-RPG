@@ -253,8 +253,33 @@ func clear_hit_feedback() -> void:
 	queue_redraw()
 	if role==ROLE_PLAYER: combat_pose_changed.emit()
 
+var _projected_pixel_view := false
+var _projected_pixel_offset := Vector2.ZERO
+var _projected_pixel_scale := 1.0
+
+
+func set_projected_pixel_view(offset: Vector2, size: float, color: Color) -> void:
+	_projected_pixel_view = true
+	_projected_pixel_offset = offset
+	_projected_pixel_scale = size
+	_p8b3_visibility_tint = color
+	queue_redraw()
+
+
+func set_projected_feedback(offset: Vector2) -> void:
+	if is_instance_valid(damage_numbers):
+		damage_numbers.position = offset
+	if is_instance_valid(_hit_spark_view):
+		_hit_spark_view.position = offset
+
+
+func paint_transform(origin := Vector2.ZERO, angle := 0.0, scale_value := Vector2.ONE) -> void:
+	draw_set_transform(_projected_pixel_offset + origin * _projected_pixel_scale,
+		angle, scale_value * _projected_pixel_scale)
+
+
 func body_transform(origin:=Vector2.ZERO,angle:=0.0,scale_value:=Vector2.ONE) -> void:
-	draw_set_transform(origin+hit_feedback.offset(),angle,scale_value)
+	paint_transform(origin+hit_feedback.offset(),angle,scale_value)
 
 # Lazily create one small local canvas per struck actor. The particles
 # alone are unshaded; neither the actor nor the cave lighting is changed.
@@ -454,10 +479,11 @@ func show_damage(actual: int) -> void:
 func _draw() -> void:
 	if authored_figure:
 		return
+	paint_transform()
 	draw_rect(Rect2(-10,-2,20,5),Color(0.05,0.09,0.1,0.38))
 	if role==ROLE_WOLF:
 		_draw_wolf()
-		draw_set_transform(Vector2.ZERO)
+		paint_transform(Vector2.ZERO)
 		return
 	if mounted:
 		HorseView.paint(self,facing,stride)
@@ -471,13 +497,13 @@ func _draw() -> void:
 			else:
 				_draw_roll(pose)
 		else:
-			draw_set_transform(pose.body,pose.angle,pose.scale)
+			paint_transform(pose.body,pose.angle,pose.scale)
 			if uses_classic_player_art(): ClassicHero.draw(self, pose)
 			else: _draw_person(pose)
 	else:
 		body_transform()
 		_draw_person()
-	draw_set_transform(Vector2.ZERO)
+	paint_transform(Vector2.ZERO)
 
 func _roll_limb(a: Vector2,b: Vector2,c: Vector2,shade: Color,width: float) -> void:
 	var outline:=Color("#222933")
@@ -492,7 +518,7 @@ func _draw_roll(pose: Dictionary) -> void:
 	var cloth:=hit_color(tint * _p8b3_visibility_tint)
 	var face:=hit_color(Color("#efbc89"))
 	var trousers:=hit_color(Color("#3c474f"))
-	draw_set_transform(pose.body,pose.angle,Vector2(pose.scale.x*pose.roll_side,pose.scale.y))
+	paint_transform(pose.body,pose.angle,Vector2(pose.scale.x*pose.roll_side,pose.scale.y))
 	# Separate silhouette of boots, bent knees, torso, arms and head.
 	_roll_limb(j.hip,j.back_knee,j.back_foot,trousers.darkened(0.15),3.0)
 	draw_rect(Rect2(j.back_foot+Vector2(-3,-1),Vector2(5,3)),outline)
@@ -510,7 +536,7 @@ func _draw_roll(pose: Dictionary) -> void:
 	draw_rect(Rect2(j.head-Vector2(6,6),Vector2(12,3)),Color("#5c3042"))
 	draw_rect(Rect2(j.head-Vector2(4,8),Vector2(8,2)),ClassicHero.BAND_LIGHT)
 	draw_rect(Rect2(j.head+Vector2(2,0),Vector2(1,2)),Color("#513540"))
-	draw_set_transform(Vector2.ZERO)
+	paint_transform(Vector2.ZERO)
 
 func _draw_person(pose: Dictionary = {}) -> void:
 	var phase := 0 if not moving else (1 if stride < 12.0 else -1)
@@ -590,7 +616,7 @@ func _draw_wolf() -> void:
 	_pix(14, -14, 7, 4, Color("#d0bdaf"))
 	_pix(19, -14, 2, 2, Color("#473747"))
 	_pix(14, -16, 2, 2, Color("#c35342"))
-	draw_set_transform(Vector2.ZERO)
+	paint_transform(Vector2.ZERO)
 	if hp < max_hp:
 		_pix(-13, -29, 26, 4, Color("#33252c"))
 		_pix(-12, -28, 24.0 * hp / max_hp, 2, Color("#da7759"))

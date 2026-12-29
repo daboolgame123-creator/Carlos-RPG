@@ -1,0 +1,46 @@
+{
+  "activation_ms": 1073.548,
+  "capture_pixels": "(1365, 768)",
+  "east_hamlet": {
+    "median_ms": 13.4759998321533,
+    "p95_ms": 15.2609996795654,
+    "samples": 180
+  },
+  "east_highway_seconds": 17.35,
+  "east_watch_m": 7.90060226118002,
+  "footprints": 500,
+  "logical_viewport": "(640.0, 360.0)",
+  "mill_river": {
+    "median_ms": 13.7589998245239,
+    "p95_ms": 24.9629993438721,
+    "samples": 180
+  },
+  "placements": 672,
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)",
+  "ridge_forest": {
+    "median_ms": 18.0869998931885,
+    "p95_ms": 24.632999420166,
+    "samples": 180
+  },
+  "ridge_rise_m": 3.84965133752357,
+  "ridge_walk_seconds": 3.86666666666667,
+  "static_memory_mib": 78.4719266891479,
+  "valley_bridge": {
+    "median_ms": 16.257999420166,
+    "p95_ms": 22.4440002441406,
+    "samples": 180
+  },
+  "valley_road_seconds": 8.43333333333333,
+  "village_day": {
+    "median_ms": 13.8599996566772,
+    "p95_ms": 15.6560001373291,
+    "samples": 180
+  },
+  "village_night": {
+    "median_ms": 14.5520000457764,
+    "p95_ms": 18.6840000152588,
+    "samples": 180
+  },
+  "village_to_east_meadow_seconds": 11.0166666666667,
+  "walk_1s": 107.98828125
+}

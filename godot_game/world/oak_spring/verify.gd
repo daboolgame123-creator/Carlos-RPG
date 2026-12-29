@@ -163,6 +163,8 @@ func run() -> void:
 	game.player.position = point - Vector2(19, 0)
 	game.player.reset_physics_interpolation()
 	await frames(2)
+	if DisplayServer.get_name() != "headless" and not output.is_empty():
+		await shot("09-wolf-encounter")
 	var hp: int = threat.hp
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -298,6 +300,8 @@ func capture() -> void:
 	await shot("03-fields")
 	place(Vector2(2580, 455))
 	await shot("04-ridge-path")
+	place(Vector2(2700, 669))
+	await shot("10-tutorial-entrance")
 	game.clock.hours = 22.0
 	place(Vector2(1090, 1115))
 	await shot("05-village-night")

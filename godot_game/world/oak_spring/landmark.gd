@@ -43,6 +43,14 @@ func _register_visual() -> void:
 	if terrain != null:
 		var foot := terrain.bounds.position + position
 		$Visual.position = terrain.project(foot) - foot
+		$Visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		for piece in $Visual.get_children():
+			if piece is Polygon2D:
+				piece.antialiased = false
+
+
+func refresh_projection() -> void:
+	_register_visual()
 
 
 func _process(delta: float) -> void:

@@ -475,6 +475,7 @@ func _ready() -> void:
 	developer_panel.action_requested.connect(_developer_action)
 	if _combat_test_enabled:
 		_combat_test_panel = load("res://combat_test_panel.gd").new()
+		_combat_test_panel.pixel_options = art_terrain != null and art_terrain.uses_pixel_art()
 		add_child(_combat_test_panel)
 		_combat_test_panel.settings_changed.connect(_apply_combat_test_settings)
 	# Historical tests have exact timer and experimental-spend assertions.
@@ -2501,8 +2502,26 @@ func _cross_cave(enter: bool, prepared:=false) -> bool:
 
 func _apply_combat_test_settings() -> void:
 	combat.resources.stamina_costs_paused = _combat_test_panel.free_stamina
+	if _combat_test_panel.pixel_options and art_terrain.call("set_view_pitch", _combat_test_panel.view_pitch):
+		_refresh_pixel_projection(_combat_test_panel.view_pitch)
 	_update_environment()
 	_camera.force_update_scroll()
+
+
+func _refresh_pixel_projection(pitch: int) -> void:
+	if is_instance_valid(_art_ground):
+		_art_ground.reproject(pitch)
+	var patch: Node2D = _authored_patches.get(art_terrain.region_id)
+	if is_instance_valid(patch):
+		for prop in patch.get_node("Props").get_children():
+			if prop.has_method("refresh_projection"):
+				prop.refresh_projection()
+	var fires: Node2D = _rest_fires.get(art_terrain.region_id)
+	if is_instance_valid(fires):
+		for foot in fires.get_children():
+			var fire: Node2D = foot.get_child(0)
+			var point: Vector2 = foot.position
+			fire.position = art_terrain.project(point) - point
 
 
 func _lighting_hours() -> float:
@@ -3378,7 +3397,8 @@ func _configure_world() -> bool:
 		_read_world_on_start = true
 		boot_mode = &"fresh"
 	combat.art_terrain = art_terrain
-	_art_figure_script = load(ArtTerrain.ROOT + "figure.gd")
+	_art_figure_script = load("res://world/oak_spring/pixel_figure.gd" if art_terrain.uses_pixel_art()
+		else ArtTerrain.ROOT + "figure.gd")
 	return true
 
 
@@ -3449,8 +3469,15 @@ func _update_art_identity_view() -> void:
 	_sync_camera_frame()
 	if is_instance_valid(combat._effect):
 		combat._effect.position = art_terrain.project(player.global_position) - player.global_position
-		combat._effect.scale.y = ArtTerrain.SIN_PITCH
+		if art_terrain.uses_pixel_art():
+			combat._effect.view_ground_depth = art_terrain.view_depth()
+			combat._effect.view_body_scale = 1.0 if _combat_test_panel == null else _combat_test_panel.character_scale
+			combat._effect.queue_redraw()
+		else:
+			combat._effect.scale.y = art_terrain.view_depth()
 	var figure := _art_figure(player)
+	if art_terrain.uses_pixel_art() and _combat_test_panel != null:
+		figure.character_scale = _combat_test_panel.character_scale
 	figure.light_profile = profile
 	figure.porch_fill = _art_porch_fill(player.global_position, profile)
 	figure.update_pose()

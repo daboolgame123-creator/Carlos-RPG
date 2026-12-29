@@ -68,6 +68,14 @@ static func ranger_row(a: Node2D, pose: Dictionary) -> int:
 	var action: String = str(pose.get("action",&"idle"))
 	var progress := clampf(float(pose.get("progress",0.0)),0.0,1.0)
 	var contact := 0.35
+	# Adapt the tower's load/recovery separation to this atlas. The live
+	# pose determines the row, including attacks that miss or get interrupted.
+	if a._projected_pixel_view:
+		if action.ends_with("_load") or action.ends_with("_draw") or action == "hammer_leap":
+			return 13 + Clip.phase_index(progress, 2)
+		if action.ends_with("_recover") or action.ends_with("_release") or action == "hammer_land" \
+				or action.ends_with("_strike") or action == "dagger_crosscut":
+			return 15 + Clip.phase_index(progress, 3)
 	if action.begins_with("sword_combo_"):
 		var move := clampi(int(action.trim_prefix("sword_combo_")),1,SwordCombo.MOVES.size())
 		progress=clampf(float(pose.get("sweep_phase",a._combo_progress)),0.0,1.0)
@@ -103,7 +111,7 @@ static func draw_ranger(a: Node2D, pose: Dictionary) -> void:
 static func draw_roll(a: Node2D, pose: Dictionary) -> void:
 	var j: Dictionary=pose.joints
 	var value: Color=a._p8b3_visibility_tint
-	a.draw_set_transform(pose.body,pose.angle,Vector2(pose.scale.x*pose.roll_side,pose.scale.y))
+	a.paint_transform(pose.body,pose.angle,Vector2(pose.scale.x*pose.roll_side,pose.scale.y))
 	# Preserve all inherited pose joints, foot position and rotation while
 	# carrying the new outfit materials and smaller, more natural head.
 	a._roll_limb(j.hip,j.back_knee,j.back_foot,WOOL.darkened(0.18),3.0)
@@ -123,7 +131,7 @@ static func draw_roll(a: Node2D, pose: Dictionary) -> void:
 	a.draw_rect(Rect2(head+Vector2(-2,-3),Vector2(5,6)),FACE)
 	a.draw_rect(Rect2(head+Vector2(-3,-4),Vector2(6,3)),FELT)
 	a.draw_rect(Rect2(head+Vector2(1,-1),Vector2(2,1)),LEATHER.darkened(0.4))
-	a.draw_set_transform(Vector2.ZERO)
+	a.paint_transform(Vector2.ZERO)
 
 static func draw_wolf(a: Node2D, cue: Dictionary) -> void:
 	var col:=bearing(cue.aim)
@@ -146,4 +154,4 @@ static func draw_wolf(a: Node2D, cue: Dictionary) -> void:
 		var mane: Vector2=WOLF_CUE_MANE[col]
 		a.draw_rect(Rect2(mane,Vector2(4,1)),accent.darkened(0.12))
 		a.draw_rect(Rect2(mane+Vector2(2,2),Vector2(2,1)),accent.darkened(0.25))
-	a.draw_set_transform(Vector2.ZERO)
+	a.paint_transform(Vector2.ZERO)

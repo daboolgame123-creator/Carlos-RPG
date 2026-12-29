@@ -1,7 +1,7 @@
 name: Carlos - P9 adventure progression (Windows)
 on:
   push:
-    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de, feature/godot-p9-world-independence-01a, feature/godot-p9-world-independence-01c, feature/godot-p9-oak-spring-01a, feature/godot-p9-oak-spring-01b, feature/godot-p9-combat-01a]
+    branches: [feature/godot-p9-adventure-01b, feature/godot-p9-adventure-01c, feature/godot-p9-adventure-01d, feature/godot-p9-art-house-01, feature/godot-p9-art-character-01, feature/godot-p9-art-character-02, feature/godot-p9-art-combat-01, feature/godot-p9-central-west-01c, feature/godot-p9-world-blockout-01, feature/godot-p9-world-blockout-02, feature/godot-p9-world-authoring-01, feature/godot-p9-world-authoring-01r, feature/godot-p9-world-assets-01a, feature/godot-p9-world-assets-01b-hybrid, feature/godot-p9-world-nature-integration-01, feature/godot-p9-world-village-integration-01, fix/p9-world-village-integration-01r, feature/godot-p9-world-village-perf-01, integration/godot-p9-central, feature/godot-p9-recon-de, feature/godot-p9-world-independence-01a, feature/godot-p9-world-independence-01c, feature/godot-p9-oak-spring-01a, feature/godot-p9-oak-spring-01b, feature/godot-p9-combat-01a, feature/carlos-pixel-return-r1]
   pull_request:
     branches: [integration/godot-p9-central]
   workflow_dispatch:
@@ -48,6 +48,52 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '01A extraction failed' }
           "CARLOS_BASELINE=$baseline" >> $env:GITHUB_ENV
           git rev-parse HEAD > adventure-evidence/commit.txt
+      - name: Export the R1 Windows review and ordinary builds
+        if: github.ref_name == 'feature/carlos-pixel-return-r1' && github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'carlos-r1-export-user'
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'carlos-r1-export-local'
+          $archive = Join-Path $env:RUNNER_TEMP 'godot-4.7.2-templates.tpz'
+          $templateRoot = Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
+          $package = Join-Path $PWD 'carlos-r1-windows'
+          New-Item -ItemType Directory -Force -Path $templateRoot, $package | Out-Null
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Godot template download failed' }
+          tar.exe -xf $archive --strip-components 1 -C $templateRoot templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows template extraction failed' }
+          & $env:GODOT_EDITOR --headless --path godot_game --editor --import *> adventure-evidence/r1-export-import.log
+          if ($LASTEXITCODE -ne 0) { throw 'R1 export import failed' }
+          $presets = [ordered]@{ 'Windows Desktop' = 'Carlos-RPG-R1.exe'; 'Windows Combat Test' = 'Carlos-RPG-R1-Review.exe' }
+          foreach ($preset in $presets.Keys) {
+            $exe = Join-Path $package $presets[$preset]
+            & $env:GODOT_EDITOR --headless --path godot_game --export-release $preset $exe *> "adventure-evidence/$($presets[$preset]).export.log"
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              throw "Windows export failed for $preset"
+            }
+            $log = Join-Path $PWD "adventure-evidence/$($presets[$preset]).smoke.log"
+            $arguments = @('--headless', '--fixed-fps', '60', '--quit-after', '120', '--log-file', $log, '--', '--verify', '--combat-test')
+            $smoke = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+            if ($smoke.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log)) { throw "Windows smoke failed for $preset" }
+            $errors = Get-Content -LiteralPath $log | Where-Object { $_ -match '^(SCRIPT ERROR|ERROR|FATAL):' -and $_ -notmatch '^ERROR: Failed to read the root certificate store\.$' }
+            if ($errors) { throw "Windows smoke errors in ${preset}: $($errors -join '; ')" }
+          }
+          foreach ($name in 'LICENSE', 'COPYRIGHT') {
+            curl.exe -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/$name.txt" -o "$package/GODOT_$name.txt"
+            if ($LASTEXITCODE -ne 0) { throw "Godot license file download failed: $name" }
+          }
+          Copy-Item -LiteralPath docs/CARLOS-PIXEL-RETURN-R1-PLAYTEST-AR.md -Destination "$package/PLAYTEST-AR.md"
+          "Source: $env:GITHUB_SHA" | Set-Content -LiteralPath "$package/BUILD.txt" -Encoding utf8
+          Get-ChildItem -LiteralPath $package -Filter '*.exe' | ForEach-Object {
+            "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content -LiteralPath "$package/SHA256SUMS.txt" -Encoding ascii
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: github.ref_name == 'feature/carlos-pixel-return-r1' && github.event_name == 'push'
+        with:
+          name: Carlos-RPG-R1-Windows
+          path: carlos-r1-windows/
+          if-no-files-found: error
       - name: Legacy bytes, integrated progression, and Windows regressions
         shell: pwsh
         run: |
@@ -193,4 +239,3 @@ jobs:
           name: p9-adventure-windows-evidence
           path: adventure-evidence/
           if-no-files-found: error
-

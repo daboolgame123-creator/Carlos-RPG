@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Game = preload("res://game.gd")
+const PixelActor = preload("res://presentation/p8b2_actor_art.gd")
 const PLAY = preload("res://world/oak_spring/play.tscn")
 const ORIGIN := Vector2(3000, 3000)
 const ROAD := Vector2(3500, 808)
@@ -58,9 +59,9 @@ func sword_sample() -> Dictionary:
 	game._attack_pending = true
 	await frames(6)
 	Input.action_release(&"move_right")
-	var figure := game.player.get_node("AuthoredFigure")
+	var pose := game.player.render_combat_pose()
 	return {"elapsed": game.combat.sword_combo.state.elapsed, "period": game.combat.sword_combo.state.period,
-		"distance": game.player.position.distance_to(start), "pose": figure._sprite.region_rect,
+		"distance": game.player.position.distance_to(start), "pose": PixelActor.ranger_row(game.player, pose),
 		"mana": game.combat.resources.state.mana, "stamina": game.combat.resources.state.stamina}
 
 
@@ -120,14 +121,20 @@ func run() -> void:
 	await verify_attack_and_resources(panel)
 	place(ROAD)
 	await frames(3)
+	await verify_pixel_options(panel)
 	await verify_light_camera_save(panel)
+	verify_available_weapons()
 
 	var capture := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture="):
 			capture = arg.trim_prefix("--capture=")
 	if not capture.is_empty() and DisplayServer.get_name() != "headless":
-		place(Vector2(1090, 1115))
+		place(Vector2(1550, 795))
+		var review_panel = game._combat_test_panel
+		review_panel._size_button.pressed.emit()
+		review_panel._pitch_button.pressed.emit()
+		review_panel._zoom_in.pressed.emit()
 		f10()
 		await frames(12)
 		await RenderingServer.frame_post_draw
@@ -195,6 +202,32 @@ func verify_attack_and_resources(panel: CanvasLayer) -> void:
 	expect(distance > 2.0 and distance < 46.0, "at ×8 the active wolf still pursues at ordinary speed")
 
 
+func verify_pixel_options(panel: CanvasLayer) -> void:
+	var terrain = game.art_terrain
+	var position := game.player.position
+	var target := position + Vector2(0, 90)
+	var high := Vector2(7150, 5225)
+	var before_height: float = terrain.height_at(high)
+	var old_projection: Vector2 = terrain.project(target, 0.62)
+	panel._size_button.pressed.emit()
+	panel._pitch_button.pressed.emit()
+	await frames(3)
+	var visual: Vector2 = terrain.project(target, 0.62)
+	var pointer: Vector2 = game.get_canvas_transform() * visual
+	expect(panel.view_pitch == 52 and not visual.is_equal_approx(old_projection), "alternate perspective changes scene projection")
+	expect(panel.character_scale == 1.2 and game.player._projected_pixel_scale == 1.2
+		and game.combat._effect.view_body_scale == 1.2, "the actor and held weapons share the view-only size")
+	expect(terrain.height_at(high) == before_height and terrain.unproject(terrain.project(high)).distance_to(high) < 0.08,
+		"the alternate view round-trips the same high ground")
+	expect(game._art_pointer_heading(pointer, Vector2.LEFT).dot(Vector2.DOWN) > 0.99,
+		"alternate view preserves projected pointer targeting")
+	expect(game.player.position.is_equal_approx(position), "camera test leaves the player's ground coordinate in place")
+	panel._pitch_button.pressed.emit()
+	panel._size_button.pressed.emit()
+	panel._size_button.pressed.emit()
+	expect(panel.character_scale == 1.0 and terrain.view_pitch == 40, "both options return to the initial review preset")
+
+
 func verify_light_camera_save(panel: CanvasLayer) -> void:
 	var base_zoom := game._camera.zoom
 	var start_hour := game.clock.hours
@@ -217,6 +250,8 @@ func verify_light_camera_save(panel: CanvasLayer) -> void:
 	panel._zoom_in.pressed.emit()
 	panel._light_buttons[2].pressed.emit()
 	panel._stamina_button.pressed.emit()
+	panel._pitch_button.pressed.emit()
+	panel._size_button.pressed.emit()
 	var saved: Dictionary = game.save_now()
 	var disk: Dictionary = game._save_store.read()
 	expect(saved.ok and disk.ok, "ordinary save stays valid with every test option active")
@@ -236,8 +271,18 @@ func verify_light_camera_save(panel: CanvasLayer) -> void:
 			game = replacement
 			panel = game._combat_test_panel
 			expect(not panel.is_open() and panel.speed == 1 and not panel.free_stamina
-				and panel.light_mode == 0 and panel.zoom == 1.0, "test settings are absent after loading the save")
+				and panel.light_mode == 0 and panel.zoom == 1.0 and panel.character_scale == 1.0
+				and panel.view_pitch == 40, "test settings are absent after loading the save")
 			await frames(2)
+
+
+func verify_available_weapons() -> void:
+	var panel = game._combat_test_panel
+	panel._grant_weapons()
+	for family in preload("res://weapons.gd").IDS:
+		expect(game.armory.preferred_item(family) != &"", "owner mode can try " + String(family))
+		game._equip(family)
+		expect(game.combat.weapon_id == family, "owner mode equips " + String(family))
 
 
 func finish() -> void:

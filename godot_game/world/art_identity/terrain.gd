@@ -62,6 +62,14 @@ func has_samples() -> bool:
 		and bounds.size.x <= coverage.x * UNITS and bounds.size.y <= coverage.y * UNITS
 
 
+func uses_pixel_art() -> bool:
+	return false
+
+
+func view_depth() -> float:
+	return SIN_PITCH
+
+
 func contains(point: Vector2) -> bool:
 	return bounds.has_point(point)
 

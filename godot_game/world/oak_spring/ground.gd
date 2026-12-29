@@ -3,9 +3,13 @@ extends Node2D
 
 const Terrain = preload("res://world/oak_spring/terrain.gd")
 const SURFACE = preload("res://world/oak_spring/surface.gdshader")
-const LIGHT := [Color.WHITE, Color("#d0a27a"), Color("#667893")]
+const LIGHT := [Color.WHITE, Color("#d7b59a"), Color("#899dbd")]
+const MEADOW = preload("res://assets/p9_nature/terrain/natural_meadow.png")
+const ROAD = preload("res://assets/p9_nature/terrain/used_dirt_road.png")
+const WATER = preload("res://assets/p9_nature/terrain/deep_water.png")
 
 var _terrain: Terrain
+var _profile := 0
 var _materials: Array[ShaderMaterial] = []
 var _batches: Array[Dictionary] = []
 
@@ -21,7 +25,19 @@ func configure_profiles(_directory: String) -> void:
 	set_profile(0)
 
 
+func reproject(pitch: int) -> void:
+	if not _terrain.set_view_pitch(pitch):
+		return
+	for layer in get_children():
+		remove_child(layer)
+		layer.queue_free()
+	_materials.clear()
+	_build()
+	set_profile(_profile)
+
+
 func set_profile(index: int) -> void:
+	_profile = index
 	for ink in _materials:
 		ink.set_shader_parameter("ambient", LIGHT[index])
 
@@ -125,6 +141,9 @@ func _batch(kind: int) -> Dictionary:
 	var ink := ShaderMaterial.new()
 	ink.shader = SURFACE
 	ink.set_shader_parameter("surface_kind", kind)
+	ink.set_shader_parameter("meadow", MEADOW)
+	ink.set_shader_parameter("road", ROAD)
+	ink.set_shader_parameter("water", WATER)
 	_materials.append(ink)
 	var batch := {"vertices": PackedVector2Array(), "coords": PackedVector2Array(), "colors": PackedColorArray(), "ink": ink}
 	_batches.append(batch)

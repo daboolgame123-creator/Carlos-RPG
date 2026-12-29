@@ -14,6 +14,8 @@ var _tell := 0.0
 var _duration := 0.0
 var _reach := 0.0
 var idle_reach := 39.0
+var view_body_scale := 1.0
+var view_ground_depth := 1.0
 
 func _ready() -> void:
 	name = "HeldWeapon"
@@ -83,12 +85,14 @@ func _draw() -> void:
 		special_prepare=actor.special_family!=&"" or (pose.has("sweep_phase") and pose.sweep_phase<pose.sweep_contact)
 		if pose.has("bow_pull"): bow_pose=pose
 		if pose.has("axe_heavy"): axe_pose=pose
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, view_ground_depth))
 		if pose.has("hammer_landing"): _draw_hammer_impact(float(pose.hammer_landing))
 		if pose.has("spear_focused"): spear_pose=pose
 		if pose.has("dagger_focused"): dagger_pose=pose
 		if pose.has("sweep_aim") and _weapon==&"sword":
 			_draw_sword_sweep(pose)
-	var grip := held_transform(pose)
+	var view := Transform2D(Vector2(view_body_scale, 0), Vector2(0, view_body_scale), Vector2.ZERO)
+	var grip := view * held_transform(pose)
 	draw_set_transform_matrix(grip)
 	match _weapon:
 		&"spear":
@@ -101,7 +105,7 @@ func _draw() -> void:
 			var blade_length:=clampf(idle_reach-14.0,11.0,17.0)
 			var tint: Color=GOLD if dagger_pose.get("dagger_focused",false) else STEEL
 			if dagger_pose.get("dagger_pair",false):
-				draw_set_transform(dagger_pose.support_hand.round(),dagger_pose.offhand_angle)
+				draw_set_transform_matrix(view * Transform2D(dagger_pose.offhand_angle, dagger_pose.support_hand.round()))
 				_draw_dagger_blade(blade_length,tint)
 				draw_set_transform_matrix(grip)
 			_draw_dagger_blade(blade_length,tint)

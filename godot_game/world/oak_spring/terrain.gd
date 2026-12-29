@@ -3,6 +3,12 @@ extends "res://world/art_identity/terrain.gd"
 
 const LAYOUT := "res://world/oak_spring/layout.json"
 
+const VIEW_PITCHES := [40, 52]
+
+var view_pitch := 40
+var _view_depth := SIN_PITCH
+var _height_scale := COS_PITCH * UNITS
+
 var layout_size := Vector2.ZERO
 var river := PackedVector2Array()
 var river_half_width := 0.0
@@ -16,6 +22,28 @@ func _init(definition: Resource = null) -> void:
 	origin = bounds.get_center()
 	river = smooth_line(layout.river)
 	river_half_width = float(layout.river_width) * 0.5
+
+
+func uses_pixel_art() -> bool:
+	return true
+
+
+func view_depth() -> float:
+	return _view_depth
+
+
+func set_view_pitch(pitch: int) -> bool:
+	if pitch == view_pitch or pitch not in VIEW_PITCHES:
+		return false
+	view_pitch = pitch
+	_view_depth = sin(deg_to_rad(pitch))
+	_height_scale = cos(deg_to_rad(pitch)) * UNITS
+	return true
+
+
+func project(point: Vector2, height_offset := 0.0) -> Vector2:
+	var y := origin.y + (point.y - origin.y) * _view_depth
+	return Vector2(point.x, y - (height_at(point) + height_offset) * _height_scale)
 
 
 func has_samples() -> bool:
