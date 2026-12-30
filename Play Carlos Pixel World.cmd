@@ -11,6 +11,8 @@ if "%CARLOS_WORLD_MODE%"=="river" (
 
 if "%CARLOS_TERRAIN_TRIAL%"=="1" set "SURFACE_ARGS=-- --terrain-trial"
 
+if "%CARLOS_WATER_TRIAL%"=="1" set "SURFACE_ARGS=-- --water-trial"
+
 if not exist "%PROJECT%\world_blockout\surface.tscn" (
     >&2 echo The Carlos world scene was not found beside this launcher.
     exit /b 1

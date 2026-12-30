@@ -7,6 +7,9 @@ const Nature = preload("nature.gd")
 const Terrain = preload("terrain.gd")
 const TerrainView = preload("terrain_view.gd")
 var relief := Terrain.new()
+const Water = preload("water.gd")
+const WaterView = preload("water_view.gd")
+var water := Water.new()
 var design := Design.new()
 var tiles := {}
 var mounted := {}
@@ -19,6 +22,9 @@ func _ready() -> void:
 	if "--terrain-trial" in OS.get_cmdline_user_args():
 		source = Terrain.TRIAL
 		preview_spawn = Terrain.SPAWN
+	if "--water-trial" in OS.get_cmdline_user_args():
+		source = Water.TRIAL
+		preview_spawn = Water.SPAWN
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--preview="):
 			var values := arg.trim_prefix("--preview=").split(",")
@@ -32,6 +38,13 @@ func _ready() -> void:
 		relief.load_state(design.data.get("terrain",{}))
 		if not relief.blocks.is_empty():
 			stream.plan.relief = relief
+		if design.data.has("waters"):
+			water.build(design.data.waters,relief,stream.plan)
+			stream.plan.water = water
+			var view := WaterView.new()
+			add_child(view)
+			view.configure(water)
+			water.mount_colliders(self)
 		tiles = Design.tile_index(design.data,relief)
 		stream.activated.connect(_mount_environment)
 		stream.deactivated.connect(_unmount_environment)

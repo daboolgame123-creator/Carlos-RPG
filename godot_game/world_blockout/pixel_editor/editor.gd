@@ -1,5 +1,12 @@
 extends Control
 ## Dedicated surface workspace opened by the existing Carlos editor dock.
+const Water = preload("water.gd")
+const WaterView = preload("water_view.gd")
+const WaterTools = preload("water_tools.gd")
+var water := Water.new()
+var water_view := WaterView.new()
+var water_tools := WaterTools.new()
+var water_trial := "--water-trial" in OS.get_cmdline_user_args()
 const Terrain = preload("terrain.gd")
 const TerrainView = preload("terrain_view.gd")
 var relief := Terrain.new()
@@ -12,7 +19,7 @@ const Atlas = preload("../surface_overview.gd")
 const Backdrop = preload("../surface_backdrop.gd")
 const PLAY := "res://world_blockout/pixel_editor/play.tscn"
 const MATERIALS := {"grass":"عشب", "soil":"تربة", "gravel":"حصى", "rock":"صخر", "bank":"خامة الضفة", "erase":"ممحاة"}
-const TOOLS := {"terrain":"تضاريس", "paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
+const TOOLS := {"water":"مياه", "terrain":"تضاريس", "paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
 const INK := Color("#e7ede2")
 const MINT := Color("#94e4c4")
 const GOLD := Color("#ffcf83")
@@ -161,8 +168,14 @@ func _finish_terrain() -> void:
 	next.items = next.items.duplicate()
 	var candidate := Terrain.new()
 	candidate.load_state(records,relief)
+	if plan.water != null:
+		var check := Water.new()
+		check.build(next.waters,candidate,plan)
+		if check.error:
+			_message(check.error,true)
+			return
 	plan.relief = candidate
-	var conflict := Nature.clear_cliffs(plan,next.items,Design.paths(next))
+	var conflict := Nature.clear_surface(plan,next.items,Design.paths(next))
 	plan.relief = relief if not relief.blocks.is_empty() else null
 	if conflict != Vector2.INF:
 		_message("تعذّر التشكيل قرب %d، %d · انقل العنصر المثبت أو المحصور أولًا" % [conflict.x,conflict.y],true)
@@ -215,6 +228,7 @@ func _ready() -> void:
 	var backdrop := Backdrop.new()
 	backdrop.plan = plan
 	world.add_child(backdrop)
+	world.add_child(water_view)
 	board.resized.connect(_transform_canvas)
 	board.gui_input.connect(_canvas_input)
 	overlay.draw.connect(_draw_handles)
@@ -225,18 +239,19 @@ func _ready() -> void:
 	_set_tool("paint")
 	_choose_material("grass")
 	_choose_asset("oak_mature")
-	if trial:
-		get_window().title += "  ·  تجربة التضاريس"
+	if trial or water_trial:
+		get_window().title += "  ·  تجربة المياه" if water_trial else "  ·  تجربة التضاريس"
 		pan = Terrain.CENTER
 		pointer = pan
 		zoom = .68
-		_set_tool("terrain")
-	if not design.read(Terrain.TRIAL if trial else Design.FILE):
+		_set_tool("water" if water_trial else "terrain")
+	var source := Terrain.TRIAL if trial else Design.FILE
+	if not design.read(Water.TRIAL if water_trial else source):
 		_message(design.error, true)
 		return
 	_refresh()
 	_pick_group(group)
-	if trial:
+	if trial or water_trial:
 		_message("رقعة تجريبية مستقلة  ·  الحفظ هنا لا يغيّر تصميمك الشخصي")
 	else:
 		_message("اسحب للرسم  ·  الزر الأوسط أو الأيمن للتحريك  ·  العجلة للتقريب")
@@ -365,12 +380,15 @@ func _build_ui() -> void:
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tool_row(side,["paint","path","nodes"])
 	_tool_row(side,["box","poly","select"])
-	_tool_row(side,["nature","place","terrain"])
+	_tool_row(side,["nature","place"])
+	_tool_row(side,["terrain","water"])
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_font_size_override("font_size",14)
 	side.add_child(hint)
 	side.add_child(HSeparator.new())
+	side.add_child(water_tools)
+	water_tools.setup(self)
 	_build_terrain(side)
 	_build_brush(side)
 	_build_nature(side)
@@ -656,6 +674,7 @@ func _set_tool(key: String) -> void:
 	for id in tools:
 		tools[id].set_pressed_no_signal(id == key)
 	mode.text = "أداة  /  " + TOOLS[key]
+	water_tools.visible = key=="water"
 	terrain_panel.visible = key == "terrain"
 	ground_panel.visible = key in ["paint","path","nodes"]
 	nature_panel.visible = key in ["box","poly"]
@@ -670,6 +689,7 @@ func _set_tool(key: String) -> void:
 	if key == "nodes" and path_index >= 0:
 		_show_style(design.data.strokes[path_index])
 	hint.text = {
+		"water":"",
 		"terrain":"",
 		"paint":"اسحب للرسم، أو انقر لوضع بصمة. الممحاة تعيد لون الأرض الأساسي.",
 		"path":"اسحب لرسم الممر. تنتقل العناصر الحرة إلى جانبيه ويظهر تنبيه عند تعارض المثبّتات.",
@@ -681,6 +701,8 @@ func _set_tool(key: String) -> void:
 		"nature":"اختر الأنواع والوضع ثم اسحب. التخفيف يزيل جزءًا من النوع المحدد، والإزالة تمسح عناصره الحرة داخل الفرشاة.",
 		"play":"انقر موضع البداية. تُفتح مسودة اللعب في نافذة مستقلة، وEsc للعودة."
 	}[key]
+	if key == "water":
+		water_tools.refresh()
 	if key == "terrain":
 		_terrain_options()
 	if key == "place":
@@ -731,6 +753,7 @@ func _update_coords() -> void:
 	overlay.queue_redraw()
 
 func _toggle_layers() -> void:
+	water_view.visible = show_ground
 	for layer in layers.values():
 		layer.ground.visible = show_ground
 		layer.terrain.visible = show_ground
@@ -774,6 +797,9 @@ func _update_visible() -> void:
 func _refresh() -> void:
 	relief.load_state(design.data.get("terrain",{}))
 	plan.relief = relief if not relief.blocks.is_empty() else null
+	water.build(design.data.get("waters",[]),relief,plan)
+	plan.water = water if not water.bodies.is_empty() else null
+	water_view.configure(water)
 	tile_data = Design.tile_index(design.data,relief)
 	zone_picker.clear()
 	for zone in design.data.zones:
@@ -797,6 +823,7 @@ func _commit(next: Dictionary, action: String) -> void:
 func _history(forward: bool) -> void:
 	_cancel()
 	if design.history(forward):
+		water_tools.select_body(-1)
 		selected = -1
 		path_index = -1
 		_refresh()
@@ -816,6 +843,9 @@ func _save() -> void:
 		_message(design.error,true)
 
 func _preview(at: Vector2) -> void:
+	if water.hit(at,7.)>=0:
+		_message("اختر أرضًا خارج الماء",true)
+		return
 	if not relief.clear_placement(at,7.):
 		_message("اختر سطحًا صالحًا للمشي بعيدًا عن الجرف",true)
 		return
@@ -1067,6 +1097,8 @@ func _canvas_input(event: InputEvent) -> void:
 					polygon_points.append(pointer)
 				if brush_timer.is_stopped():
 					brush_timer.start()
+			elif tool == "water":
+				water_tools.motion()
 			elif tool == "terrain" and shape.selected == Terrain.BRUSH:
 				if polygon_points[-1].distance_to(pointer) >= maxf(6.,controls["size"].value*.16):
 					polygon_points.append(pointer)
@@ -1096,6 +1128,7 @@ func _canvas_input(event: InputEvent) -> void:
 				if tool in ["paint","path"] and pointer != polygon_points[-1]:
 					polygon_points.append(pointer)
 				_finish_stroke()
+			"water": water_tools.release()
 			"terrain": _finish_terrain()
 			"nature": _finish_brush()
 			"select":
@@ -1106,10 +1139,11 @@ func _canvas_input(event: InputEvent) -> void:
 func _press() -> void:
 	if tool == "nodes":
 		handle = -1
-	if tool in ["paint","nodes","path","terrain"] and not show_ground or tool in ["place","box","poly","select","nature"] and not show_nature:
+	if tool in ["paint","nodes","path","terrain","water"] and not show_ground or tool in ["place","box","poly","select","nature"] and not show_nature:
 		_message("أظهر الطبقة أولًا",true)
 		return
 	match tool:
+		"water": water_tools.press()
 		"terrain":
 			if shape.selected == Terrain.POLYGON:
 				if polygon_points.size() >= 3 and polygon_points[0].distance_to(pointer)*zoom < 12:
@@ -1174,6 +1208,8 @@ func _input(event: InputEvent) -> void:
 	match key:
 		KEY_ESCAPE: _cancel()
 		KEY_ENTER,KEY_KP_ENTER:
+			if tool=="water" and water_tools.mode.selected==1:
+				water_tools.finish()
 			if tool == "terrain" and shape.selected == Terrain.POLYGON and polygon_points.size() >= 3:
 				_finish_terrain()
 			if tool == "poly" and polygon_points.size() >= 3:
@@ -1181,9 +1217,10 @@ func _input(event: InputEvent) -> void:
 		KEY_R:
 			if tool == "select": _edit("rotate")
 		KEY_DELETE:
+			if tool=="water": water_tools.remove()
 			if tool == "select": _edit("delete")
 			if tool == "nodes": _remove_path()
-		KEY_HOME: _focus(Terrain.CENTER if trial else SAMPLE)
+		KEY_HOME: _focus(Terrain.CENTER if trial or water_trial else SAMPLE)
 		KEY_M: _open_atlas()
 		KEY_P: _preview(pointer)
 
@@ -1199,6 +1236,8 @@ func _draw_handles() -> void:
 	overlay.draw_set_transform(world.position,0,Vector2.ONE*zoom)
 	if tool == "terrain":
 		_terrain_handles()
+	if tool=="water":
+		water_tools.draw_handles()
 	if lines:
 		var rect := Rect2(-world.position/zoom,board.size/zoom)
 		var first := Plan.tile_at(rect.position)

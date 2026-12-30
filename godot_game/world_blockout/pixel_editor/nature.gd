@@ -210,6 +210,8 @@ static func allowed(plan: RefCounted, id: String, at: Vector2) -> bool:
 		return false
 	# The circumradius protects the same footprint at any user-defined angle.
 	var radius := footprint(id).length() * 0.5
+	if plan.water != null and plan.water.hit(at,maxf(4.,radius))>=0:
+		return false
 	if plan.relief != null and not plan.relief.clear_placement(at,maxf(4.0,radius)):
 		return false
 	var tile := Plan.tile_at(at)
@@ -228,6 +230,8 @@ static func allowed(plan: RefCounted, id: String, at: Vector2) -> bool:
 
 static func _near_water(plan: RefCounted, at: Vector2) -> bool:
 	const BANK_WIDTH := 135.0
+	if plan.water != null and plan.water.hit(at,BANK_WIDTH)>=0:
+		return true
 	var first := Plan.tile_at(at - Vector2.ONE * BANK_WIDTH)
 	var last := Plan.tile_at(at + Vector2.ONE * BANK_WIDTH)
 	for y in range(first.y, last.y + 1):
@@ -634,13 +638,15 @@ func _add_play_sprite(id: String, bounds: Rect2, pose: Transform2D, body: Static
 
 # Relocate free plants only within the neighbourhood. A pin or a crowded
 # cliff cancels the entire edit, including any provisional relocations.
-static func clear_cliffs(plan: RefCounted, items: Array, paths: Array) -> Vector2:
+static func clear_surface(plan: RefCounted, items: Array, paths: Array, flooding := false) -> Vector2:
 	var occupied := {}
 	var conflicts := []
 	for i in items.size():
 		var item: Dictionary = items[i]
 		var at := Vector2(item.x,item.y)
-		if plan.relief.clear_placement(at,maxf(4.,footprint(item.id).length()*.5)):
+		var radius := maxf(4.,footprint(item.id).length()*.5)
+		var clear: bool = plan.water.hit(at,radius)<0 if flooding else plan.relief.clear_placement(at,radius)
+		if clear:
 			_remember(occupied,128.,item.id,at)
 		elif item.pinned:
 			return at
@@ -650,7 +656,8 @@ static func clear_cliffs(plan: RefCounted, items: Array, paths: Array) -> Vector
 		var item: Dictionary = items[i]
 		var at := Vector2(item.x,item.y)
 		var found := false
-		for radius in range(12,157,12):
+		var start: int = plan.water.first_shore_ring(at) if flooding else 12
+		for radius in range(start,start+157,12):
 			for side in 16:
 				var target := (at+Vector2.from_angle(side*TAU/16.)*radius).round()
 				if not allowed(plan,item.id,target) or on_path(target,paths,item.id):

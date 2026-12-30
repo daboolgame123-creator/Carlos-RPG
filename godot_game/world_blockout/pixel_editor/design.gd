@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Plan = preload("../surface_plan.gd")
+const Water = preload("water.gd")
 const Terrain = preload("terrain.gd")
 const Nature = preload("nature.gd")
 const FILE := "res://world_blockout/pixel_editor/surface_design.json"
@@ -24,6 +25,9 @@ func read(source := FILE) -> bool:
 	var parsed = JSON.parse_string(raw)
 	if not parsed is Dictionary or parsed.get("version") != 1:
 		error = "تعذر قراءة إصدار التصميم"
+		return false
+	if not Water.valid(parsed.get("waters",[])):
+		error = "تعذّر قراءة بيانات المياه"
 		return false
 	if not Terrain.valid(parsed.get("terrain",{})):
 		error = "تعذّر قراءة بيانات الارتفاع"
