@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كارلوس | مقارنة التضاريس</title>
+<style>
+* {box-sizing:border-box}
+body {max-width:1100px;margin:auto;padding:1.4rem;background:#101f21;color:#f3f1dc;font:17px/1.6 Tahoma,Arial,sans-serif}
+h1 {font-size:1.55rem;margin:0}
+p {color:#bed4ce;margin:.3rem 0 1.1rem}
+nav {display:flex;flex-wrap:wrap;gap:.45rem}
+button {color:inherit;font:inherit;font-size:1rem;cursor:pointer;background:#263b3d;border:1px solid #426260;border-radius:.4rem;padding:.35rem .9rem}
+button[aria-pressed=true] {background:#95e1c3;color:#102826}
+figure {margin:1rem 0}
+#scene {position:relative;overflow:hidden;aspect-ratio:968/620;--split:50%;background:#1c2e2b}
+img {position:absolute;left:0;top:-9.03226%;width:132.231405%;user-select:none;pointer-events:none}
+#new {clip-path:inset(0 0 0 calc(var(--split) * .75625))}
+#line {position:absolute;height:100%;width:2px;background:#fff8d4;left:var(--split);pointer-events:none}
+b {position:absolute;top:2%;background:#0c2121df;padding:2px 14px;border-radius:5px;font-size:.96rem}
+#left {left:1.5%} #right {right:1.5%}
+input {display:block;width:100%;margin:.7rem 0;accent-color:#95e1c3;cursor:ew-resize}
+a {color:#95e1c3}
+footer {display:flex;gap:1.5rem}
+</style>
+<h1>كارلوس · مقارنة التضاريس</h1>
+<p>حرّك الفاصل عبر الصورة لمقارنة الموضع نفسه. اختر مشهدًا من الأزرار أدناه.</p>
+<nav>
+<button>الجرف والممر</button>
+<button>الهضبة</button>
+<button>التدوير ودمج المنحدر</button>
+</nav>
+<figure>
+<div id="scene" dir="ltr">
+<img id="old" alt="اللقطة اليسرى"><img id="new" alt="اللقطة اليمنى">
+<div id="line"></div><b id="left"></b><b id="right"></b>
+</div>
+<input aria-label="موضع الفاصل" type="range" dir="ltr" min="0" max="100" value="50">
+<figcaption></figcaption>
+</figure>
+<footer><a id="first">اللقطة اليسرى كاملة</a><a id="second">اللقطة اليمنى كاملة</a></footer>
+<script>
+const pairs = [
+ ["before1","after1","ممر الهضبة الجنوبي عند تقريب 155٪. بقيت الارتفاعات والأشجار والتصادم كما هي."],
+ ["before0","after0","نظرة عامة عند تقريب 68٪. اللقطتان من ملف التجربة المحفوظ نفسه."],
+ ["shape0","shape1","تجربة مؤقتة في النسخة الجديدة عند تقريب 104٪. رُسم المضلع والمنحدر بالنقاط والعرض نفسيهما مع تغيير التدوير والدمج معًا."]
+];
+const get = id => document.getElementById(id);
+const stage = get("scene"), slider = document.querySelector("input");
+const buttons = [...document.querySelectorAll("button")];
+function draw() { stage.style.setProperty("--split", slider.value + "%"); }
+function show(i) {
+ buttons.forEach((button,k)=>button.setAttribute("aria-pressed",k===i));
+ const [a,b,text] = pairs[i];
+ get("first").href = get("old").src = a+".png";
+ get("second").href = get("new").src = b+".png";
+ get("left").textContent = i===2 ? "حاد · 0٪" : "قبل";
+ get("right").textContent = i===2 ? "مدوّر · 92٪" : "بعد";
+ document.querySelector("figcaption").textContent = text;
+ slider.value=50;
+ draw();
+}
+buttons.forEach((button,i)=>button.onclick=()=>show(i));
+slider.oninput=draw;
+stage.style.touchAction="pan-y";
+stage.style.cursor="ew-resize";
+function drag(e) {
+ const rect=stage.getBoundingClientRect();
+ slider.value=(e.clientX-rect.left)*100/rect.width;
+ draw();
+}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag(e)};
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)) drag(e)};
+show(0);
+</script>
+</html>

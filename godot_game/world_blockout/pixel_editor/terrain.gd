@@ -18,6 +18,7 @@ const RAISE := 0
 const LOWER := 1
 const LEVEL := 2
 const SMOOTH := 3
+const EDGE := 4
 
 var blocks := {}
 var walls := {}
@@ -170,14 +171,70 @@ func _smooth(cell: Vector2i) -> float:
 			total += vertex(cell+Vector2i(x,y)) * (3-absi(x)) * (3-absi(y))
 	return total/81.0
 
+# Smooth along the contour, not across the entire height difference. A
+# straight cliff keeps its grade, while outlying ledges move toward neighbours.
+func _smooth_edge(cell: Vector2i) -> float:
+	var at := Vector2(cell*STEP)
+	var normal := Vector2(vertex(cell+Vector2i.RIGHT)-vertex(cell+Vector2i.LEFT),
+		vertex(cell+Vector2i.DOWN)-vertex(cell+Vector2i.UP))
+	if normal.is_zero_approx():
+		# Limit isolated peaks or pits to their immediate neighbourhood.
+		return (vertex(cell)*2.+vertex(cell+Vector2i.RIGHT)+vertex(cell+Vector2i.DOWN))*.25
+	var along := normal.normalized().orthogonal()*STEP
+	var value := vertex(cell)*2.
+	for side in [-1.,1.]:
+		var delta: Vector2 = along*side
+		value += 2.*height_at(at+delta)+height_at(at+delta*2.)
+	return value/8.
+
+# Round each join locally. Keep the exact outline at zero and preserve the
+# endpoints of a freehand stroke. Clip the cut to half of adjacent segments.
+static func rounded_trace(points: PackedVector2Array, closed: bool, distance: float) -> PackedVector2Array:
+	if distance <= 0. or points.size() < 3:
+		return points
+	var result := PackedVector2Array()
+	for i in points.size():
+		var corner := points[i]
+		if not closed and (i == 0 or i == points.size()-1):
+			result.append(corner)
+			continue
+		var prev := points[i-1]
+		var after := points[(i+1)%points.size()]
+		var cut := minf(distance,.5*minf(corner.distance_to(prev),corner.distance_to(after)))
+		if cut < 2. or corner.direction_to(prev).dot(corner.direction_to(after)) < -.997:
+			result.append(corner)
+			continue
+		var a := corner.move_toward(prev,cut)
+		var b := corner.move_toward(after,cut)
+		var steps := clampi(ceili(cut/12.),2,8)
+		for j in steps+1:
+			var t := float(j)/steps
+			var point := a.lerp(corner,t).lerp(corner.lerp(b,t),t)
+			if result.is_empty() or not result[-1].is_equal_approx(point):
+				result.append(point)
+	return result
+
+# Integrate a trapezoidal grade profile. Flat ends approach the existing
+# surfaces tangentially; limit the peak grade on short, steep climbs.
+static func _ramp_progress(t: float, ease: float) -> float:
+	if ease <= 0.:
+		return t
+	if t < ease:
+		return t*t/(2.*ease*(1.-ease))
+	if t > 1.-ease:
+		return 1.-(1.-t)*(1.-t)/(2.*ease*(1.-ease))
+	return (t-.5*ease)/(1.-ease)
+
 # Each stroke reads one immutable field and copies only modified blocks.
 func sculpt(trace: PackedVector2Array, shape: int, operation: int, radius: float,
-		amount: float, strength: float, soft: float, width: float) -> Dictionary:
+		amount: float, strength: float, soft: float, width: float, rounding := 0.0) -> Dictionary:
 	error = ""
 	if trace.is_empty():
 		return source
 	var ramp := shape == RAMP
 	var closed := shape == BOX or shape == POLYGON
+	if not ramp:
+		trace = rounded_trace(trace,closed,radius*rounding)
 	var start := trace[0]
 	var finish := trace[-1]
 	var run := start.distance_to(finish)
@@ -190,11 +247,13 @@ func sculpt(trace: PackedVector2Array, shape: int, operation: int, radius: float
 		if absf(h1-h0)/run > 0.55:
 			error = "أطل المنحدر ليصبح صالحًا للعبور"
 			return source
+	var shoulder := minf(width*.55,80.)*rounding if ramp else 0.
+	var ease := minf(.28*rounding,1.-absf(h1-h0)/(run*.60)) if ramp else 0.
 	var bounds := Rect2(start,Vector2.ZERO)
 	for point in trace:
 		bounds = bounds.expand(point)
 	var feather := maxf(STEP,soft*radius)
-	bounds = bounds.grow(width*0.5+STEP if ramp else radius+STEP)
+	bounds = bounds.grow(width*0.5+shoulder+STEP if ramp else radius+STEP)
 	if bounds.get_area() > 12000000:
 		error = "قسّم هذه المساحة إلى ضربات أصغر"
 		return source
@@ -210,9 +269,12 @@ func sculpt(trace: PackedVector2Array, shape: int, operation: int, radius: float
 			if ramp:
 				var closest := Geometry2D.get_closest_point_to_segment(at,start,finish)
 				var dist := at.distance_to(closest)
-				if dist > width*0.5:
+				var beyond := dist-width*.5
+				if beyond > shoulder:
 					continue
-				target = lerpf(h0,h1,start.distance_to(closest)/run)
+				var t := _ramp_progress(start.distance_to(closest)/run,ease)
+				var blend := 1.-smoothstep(0.,shoulder,beyond) if beyond > 0. else 1.
+				target = lerpf(old,lerpf(h0,h1,t),blend)
 			else:
 				var distance := _distance(at,trace,closed)
 				var weight: float
@@ -228,6 +290,7 @@ func sculpt(trace: PackedVector2Array, shape: int, operation: int, radius: float
 					LOWER: target = old-amount
 					LEVEL: target = amount
 					SMOOTH: target = _smooth(cell)
+					EDGE: target = _smooth_edge(cell)
 				target = lerpf(old,target,weight*strength)
 			target = roundf(clampf(target,-LIMIT,LIMIT))
 			if target == old:

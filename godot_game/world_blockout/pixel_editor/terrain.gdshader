@@ -1,9 +1,15 @@
 shader_type canvas_item;
 render_mode unshaded;
+// Heights and the collision overlay are read-only inputs supplied by TerrainView.
 uniform sampler2D heights : filter_linear, repeat_disable;
 uniform vec2 origin;
 uniform float span;
+uniform float step_size;
 uniform bool contours;
+uniform vec4 shale : source_color;
+uniform vec4 sandstone : source_color;
+uniform vec4 turf : source_color;
+uniform sampler2D detail : filter_linear, repeat_enable;
 varying vec2 world;
 
 void vertex() {
@@ -11,84 +17,76 @@ void vertex() {
 }
 
 float height(vec2 p) {
-	return texture(heights,(p-origin+8.0)/span).r*255.0-128.0;
+	return texture(heights,(p-origin+step_size*.5)/span).r*255.0-128.0;
 }
 
-float grain(vec2 p) {
-	vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
-	q += dot(q,q.yzx+33.33);
-	return fract((q.x+q.y)*q.z);
+vec3 noise_at(vec2 p) {
+	return texture(detail,p/256.).rgb-.5;
 }
 
-// A broken seam runs between adjacent stones. The two planes catch different light.
-vec3 stone(vec2 p, float face, float dust) {
-	vec2 q = p*vec2(.034,.054);
-	vec2 k = floor(q);
-	vec2 f = fract(q);
-	float nearest = 4.0;
-	float next = 4.0;
-	vec2 plane = vec2(0.);
-	float hue = 0.0;
-	for (int y=-1; y<=1; y++) {
-		for (int x=-1; x<=1; x++) {
-			vec2 n = vec2(float(x),float(y));
-			float r = grain(k+n);
-			vec2 d = f-n-.12-.76*vec2(r,grain(k+n+107.0));
-			float dist = dot(d,d);
-			if (dist<nearest) {
-				next = nearest;
-				nearest = dist;
-				plane = d;
-				hue = r;
-			} else {
-				next = min(next,dist);
-			}
-		}
-	}
-	float seam = next-nearest;
-	float light = dot(plane,vec2(-.62,-.8));
-	float facet = floor(4.0*(light+dust*.09))*.037;
-	vec3 rock = mix(vec3(.32,.30,.255),vec3(.57,.52,.42),hue*.6+face*.4);
-	rock += facet+dust*.065;
-	if (seam < .15+dust*.06) {
-		rock += light>0.0 ? .075 : -.078;
-	}
-	if (seam < .04+dust*.024) {
-		rock *= .62;
-	}
+// Tilted beds cut by occasional vertical fractures. The cut varies in scale
+// across the rock mass, without outlining individual blocks.
+vec3 outcrop(vec2 p, float h, vec3 mass, vec3 flakes, float grain, float light, float rim) {
+	vec2 q = p + mass.xy*23. + flakes.xy*4.;
+	float bed = q.y*.046+q.x*.009+h*.017+mass.z*.8;
+	float face = q.x*.021-q.y*.006+mass.y*.4;
+	vec3 chips = noise_at(vec2(q.x*.062,bed*2.7));
+	float cut = fract(bed+chips.x*.28);
+	float split = fract(face+chips.z*.065);
+	float shelf = smoothstep(-.2,.29,chips.y+mass.y*.68);
+	float joint = smoothstep(.01,.31,mass.x+flakes.z*.6);
+	float plane = mass.x*.76+chips.y*.58+flakes.z*.15+(split-.5)*.24;
+	float value = .66+floor(plane*5.)/5.+light*.32-clamp(rim,-1.,1.)*.28;
+	vec3 rock = mix(shale.rgb,sandstone.rgb,clamp(value,0.,1.));
+	rock += flakes.y*.068 + grain*.094 + chips.z*.04;
+	rock += (cut < .145 ? .128 : cut > .91 ? -.12 : -.024)*shelf;
+	rock += (split < .035 ? -.145 : split < .086 ? -.065 : split > .94 ? .07 : 0.)*joint;
 	return rock;
 }
 
 void fragment() {
 	vec2 p = floor(world)+.5;
-	float dust = grain(p)-.5;
-	float chip = grain(floor(p/3.0))-.5;
-	float lump = grain(floor(p/9.0))-.5;
-	vec2 w = p+vec2(chip*2.0+dust,lump*2.0+chip+dust);
+	vec3 speck = noise_at(p+.5);
+	vec3 flakes = noise_at(p/4.);
+	vec3 mass = noise_at(p*vec2(.024,.036));
+	vec2 w = p + mass.xy*9. + flakes.xy*3. + speck.xy;
 	float h = height(p);
-	vec2 dx = vec2(9.0,0.0);
-	vec2 grad = vec2(height(w+dx)-height(w-dx),height(w+dx.yx)-height(w-dx.yx))/18.;
+	vec2 dx = vec2(10.,0.);
+	vec2 grad = vec2(height(w+dx)-height(w-dx),height(w+dx.yx)-height(w-dx.yx))/20.;
 	float grade = length(grad);
 	float light = dot(grad,vec2(.56,.83));
-	float occlusion = max((height(p-vec2(10.,14.))-h)*.024,(height(p-vec2(21.,30.))-h)*.012);
-	float tone = clamp(light*.51-occlusion+h*.0012,-.58,.35);
+	float near_drop = height(p-vec2(10.,14.))-h;
+	float far_drop = height(p-vec2(24.,34.))-h;
+	float occlusion = max(near_drop*.015,far_drop*.009);
+	// Broad illumination changes along the ramp. Preserve painted trail detail.
+	float ramp = smoothstep(.04,.23,grade)*(1.-smoothstep(.42,.69,grade));
+	float tone = clamp(light*.52-occlusion+h*.0014+ramp*clamp((h-32.)*.004,-.1,.15),-.64,.36);
 	vec4 result = vec4(tone>0.0 ? vec3(.99,.90,.52) : vec3(.095,.106,.08),abs(tone));
-	float edge = grade+chip*.14+lump*.17+dust*.085;
-	if (edge>.48) {
+	float edge = grade+flakes.z*.15+mass.y*.18+speck.x*.08;
+	if (edge>.41) {
 		vec2 normal = grad/max(.01,grade);
-		float rim = (height(w+normal*20.)+height(w-normal*20.)-2.*height(w))*.045;
-		vec3 rock = stone(w+vec2(lump*2.,h*.19+chip),.5+.5*light/grade,dust);
-		rock += clamp(light*.075-rim*.12,-.14,.145);
-		if (rim<-.22 && edge<.93+chip*.35) {
-			rock = mix(vec3(.26,.285,.125),vec3(.64,.65,.295),clamp(-rim+chip+dust*.42,0.,1.));
-		}
-		// Foreshorten the sun-facing back slope with an irregular grassy lip.
-		float back = smoothstep(.22,.95,normal.y);
-		float weight = smoothstep(.48,.78,edge)*(1.-back*smoothstep(-.42,.58,-rim+chip*.5)*.92);
-		result = mix(result,vec4(rock,1.),weight);
+		float up = height(w+normal*24.);
+		float down = height(w-normal*24.);
+		float drop = max(0.,up-down);
+		float rim = (up+down-2.*height(w))*.044;
+		float exposure = smoothstep(24.,77.,drop);
+		float back = smoothstep(.14,.93,normal.y);
+		float rockiness = edge + exposure*.27 - back*.13;
+		float weight = smoothstep(.48,.81,rockiness);
+		weight *= 1.-back*smoothstep(-.76,.44,-rim+flakes.x*.52)*.93;
+		float fringe = -rim+mass.z*.7+flakes.x*.54+speck.z*.31;
+		float grass = smoothstep(.09,.52,fringe+back*.28)*smoothstep(.08,.46,-rim+.12);
+		vec3 rock = outcrop(p,h,mass,flakes,speck.x,light/grade,rim);
+		rock -= exposure*.038+clamp(rim,0.,1.)*.115;
+		vec3 moss = turf.rgb + .034 + flakes.y*.25+speck.r*.11+mass.x*.10;
+		rock = mix(rock,moss,grass*.88);
+		weight *= 1.-smoothstep(.34,.9,fringe+back*.26)*.85;
+		// Alpha-composite rock over the slope instead of erasing its shadow.
+		float alpha = weight+result.a*(1.-weight);
+		result = vec4(mix(result.rgb,rock,weight/max(alpha,.001)),alpha);
 	}
 	if (contours) {
-		vec2 cell = floor((p-origin)/16.)*16.+8.;
+		vec2 cell = (floor((p-origin)/step_size)+.5)*step_size;
 		bool wall = texture(heights,cell/span).g>.5;
 		if (wall || abs(h)>.4 || grade>.05) {
 			float band = floor(h/12.);

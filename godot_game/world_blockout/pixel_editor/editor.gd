@@ -89,7 +89,7 @@ func _build_terrain(side: Control) -> void:
 	var row := _line(terrain_panel)
 	for label in ["فرشاة","مستطيل","مضلع","منحدر"]:
 		shape.add_item(label)
-	for label in ["رفع","خفض","تسوية","تنعيم"]:
+	for label in ["رفع","خفض","تسوية","تنعيم","تنعيم الحواف"]:
 		operation.add_item(label)
 	for picker in [shape,operation]:
 		picker.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -100,7 +100,9 @@ func _build_terrain(side: Control) -> void:
 	_slider(terrain_panel,"level","المستوى",-120,120,0)
 	_slider(terrain_panel,"power","الشدة",1,100,100)
 	_slider(terrain_panel,"feather","النعومة",0,100,65)
+	_slider(terrain_panel,"rounding","التدوير",0,100,55)
 	_slider(terrain_panel,"width","العرض",64,280,112)
+	_slider(terrain_panel,"blend","الدمج",0,100,75)
 	_toggle(terrain_panel,"خطوط الارتفاع  ·  الأحمر جرف",false,func(v):
 		contours = v
 		_update_visible())
@@ -110,6 +112,8 @@ func _terrain_options(_index := 0) -> void:
 	var ramp := shape.selected == Terrain.RAMP
 	operation.visible = not ramp
 	controls.width.get_parent().visible = ramp
+	controls.blend.get_parent().visible = ramp
+	controls.rounding.get_parent().visible = not ramp and operation.selected != Terrain.EDGE
 	controls.level.get_parent().visible = not ramp and operation.selected == Terrain.LEVEL
 	controls.rise.get_parent().visible = not ramp and operation.selected < Terrain.LEVEL
 	for key in ["size","power","feather"]:
@@ -118,8 +122,22 @@ func _terrain_options(_index := 0) -> void:
 		"انقر أو اسحب ثم أفلت. زد النعومة لتلّ تدريجي وقلّلها لجرف صخري.",
 		"اسحب بين زاويتين. يتحكم الحجم والنعومة في عرض الحافة.",
 		"انقر لتحديد الرؤوس ثم أغلق بأول نقطة أو Enter. اضغط Esc للإلغاء.",
-		"اسحب من أرض مستوية إلى سطح آخر. يحدد السهم الاتجاه، وأطِل المسافة لتخفيف الميل."
+		"اسحب باتجاه الصعود أو النزول. الدمج يلين الجانبين والطرفين، والصفر يبقي القطع حادًا."
 	][shape.selected]
+	if ramp:
+		return
+	if operation.selected == Terrain.EDGE:
+		if shape.selected == Terrain.BRUSH:
+			hint.text = "مرّر الفرشاة على حافة موجودة واضبط الشدة لتخفيف التكسّر مع إبقاء الجرف."
+		else:
+			hint.text += " اضبط الشدة لتنعيم الحواف داخل التحديد."
+	else:
+		hint.text += " صفّر التدوير للزوايا الحادة."
+
+func _rounding() -> float:
+	if shape.selected == Terrain.RAMP:
+		return controls.blend.value/100.
+	return 0. if operation.selected == Terrain.EDGE else controls.rounding.value/100.
 
 func _finish_terrain() -> void:
 	var trace := polygon_points.duplicate()
@@ -132,7 +150,8 @@ func _finish_terrain() -> void:
 				trace.append(pointer)
 	var amount: float = controls.level.value if operation.selected == Terrain.LEVEL else controls.rise.value
 	var records := relief.sculpt(trace,shape.selected,operation.selected,controls["size"].value,
-		amount,controls.power.value/100.,controls.feather.value/100.,controls.width.value)
+		amount,controls.power.value/100.,controls.feather.value/100.,controls.width.value,
+		_rounding())
 	_cancel()
 	if records == relief.source:
 		_message(relief.error if relief.error else "لم يتغير الارتفاع",true)
@@ -158,19 +177,24 @@ func _terrain_handles() -> void:
 		Terrain.BRUSH:
 			var radius: float = controls["size"].value
 			if drawing:
-				overlay.draw_polyline(trace,Color(MINT,.23),radius*2.)
+				overlay.draw_polyline(Terrain.rounded_trace(trace,false,radius*_rounding()),Color(MINT,.23),radius*2.)
 			overlay.draw_arc(pointer,radius,0,TAU,64,MINT,1.6/zoom,true)
 			overlay.draw_arc(pointer,radius*(1.-controls.feather.value/100.),0,TAU,64,Color(INK,.6),1./zoom,true)
 		Terrain.BOX:
 			if drawing:
-				overlay.draw_rect(Rect2(trace[0],pointer-trace[0]).abs(),MINT,false,2./zoom)
+				var box := Plan.rect_poly(Rect2(trace[0],pointer-trace[0]).abs())
+				_outline(Terrain.rounded_trace(box,true,controls["size"].value*_rounding()),MINT,true)
 		Terrain.POLYGON:
-			_outline(trace,MINT,true)
+			_outline(Terrain.rounded_trace(trace,true,controls["size"].value*_rounding()),MINT,true)
 			for point in trace:
 				overlay.draw_circle(point,4./zoom,GOLD)
 		Terrain.RAMP:
 			if drawing and trace[0] != pointer:
-				overlay.draw_polyline(trace,Color(GOLD,.35),controls.width.value)
+				var width: float = controls.width.value
+				var shoulder := minf(width*.55,80.)*_rounding()
+				if shoulder > 0.:
+					overlay.draw_polyline(trace,Color(GOLD,.15),width+2.*shoulder)
+				overlay.draw_polyline(trace,Color(GOLD,.35),width)
 				_outline(trace,INK,false)
 				var back := pointer.direction_to(trace[0])*18./zoom
 				for angle in [-.5,.5]:

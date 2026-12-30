@@ -2,15 +2,29 @@ extends Polygon2D
 ## Each tile samples its neighbours, in world coordinates, including the shadow penumbra.
 const Terrain = preload("terrain.gd")
 const Plan = preload("../surface_plan.gd")
-const ROCK = preload("terrain.gdshader")
+const STYLE = preload("terrain_style.tres")
 const PAD := 4
 const SIZE := Plan.CHUNK / Terrain.STEP + 1 + PAD*2
 var snapshot: Dictionary
-var rock := ShaderMaterial.new()
+static var _detail: Texture2D
+var rock: ShaderMaterial = STYLE.duplicate()
+
+# A style may supply its own tiling detail map. Share the fallback across
+# all streamed tiles and never consume the world's random sequence.
+static func _detail_map() -> Texture2D:
+	if _detail == null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 42019
+		var bytes := PackedByteArray()
+		bytes.resize(256*256*4)
+		for i in 256*256:
+			bytes.encode_u32(i*4,rng.randi())
+		_detail = ImageTexture.create_from_image(Image.create_from_data(256,256,false,Image.FORMAT_RGBA8,bytes))
+	return _detail
 
 func _init() -> void:
 	z_index = -2
-	rock.shader = ROCK
+	rock.set_shader_parameter("step_size",float(Terrain.STEP))
 	material = rock
 
 func configure(field: RefCounted, bounds: Rect2, blocks: Array, contours := false) -> void:
@@ -23,6 +37,8 @@ func configure(field: RefCounted, bounds: Rect2, blocks: Array, contours := fals
 	if blocks.is_empty():
 		rock.set_shader_parameter("heights",null)
 		return
+	if rock.get_shader_parameter("detail") == null:
+		rock.set_shader_parameter("detail",_detail_map())
 	var origin := Vector2i(bounds.position / Terrain.STEP) - Vector2i.ONE*PAD
 	var bytes := PackedByteArray()
 	bytes.resize(SIZE*SIZE*2)
