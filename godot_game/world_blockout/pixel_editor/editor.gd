@@ -1,5 +1,9 @@
 extends Control
 ## Dedicated surface workspace opened by the existing Carlos editor dock.
+const Terrain = preload("terrain.gd")
+const TerrainView = preload("terrain_view.gd")
+var relief := Terrain.new()
+var trial := "--terrain-trial" in OS.get_cmdline_user_args()
 const Design = preload("design.gd")
 const Nature = preload("nature.gd")
 const Ground = preload("ground.gd")
@@ -8,7 +12,7 @@ const Atlas = preload("../surface_overview.gd")
 const Backdrop = preload("../surface_backdrop.gd")
 const PLAY := "res://world_blockout/pixel_editor/play.tscn"
 const MATERIALS := {"grass":"عشب", "soil":"تربة", "gravel":"حصى", "rock":"صخر", "bank":"خامة الضفة", "erase":"ممحاة"}
-const TOOLS := {"paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
+const TOOLS := {"terrain":"تضاريس", "paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
 const INK := Color("#e7ede2")
 const MINT := Color("#94e4c4")
 const GOLD := Color("#ffcf83")
@@ -75,6 +79,104 @@ var tile_data := {}
 var grab_offset := Vector2.ZERO
 var atlas_marker := Node2D.new()
 
+var terrain_panel := VBoxContainer.new()
+var shape := OptionButton.new()
+var operation := OptionButton.new()
+var contours := false
+
+func _build_terrain(side: Control) -> void:
+	side.add_child(terrain_panel)
+	var row := _line(terrain_panel)
+	for label in ["فرشاة","مستطيل","مضلع","منحدر"]:
+		shape.add_item(label)
+	for label in ["رفع","خفض","تسوية","تنعيم"]:
+		operation.add_item(label)
+	for picker in [shape,operation]:
+		picker.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(picker)
+		picker.item_selected.connect(_terrain_options)
+	_slider(terrain_panel,"size","الحجم",24,320,112)
+	_slider(terrain_panel,"rise","المقدار",1,120,40)
+	_slider(terrain_panel,"level","المستوى",-120,120,0)
+	_slider(terrain_panel,"power","الشدة",1,100,100)
+	_slider(terrain_panel,"feather","النعومة",0,100,65)
+	_slider(terrain_panel,"width","العرض",64,280,112)
+	_toggle(terrain_panel,"خطوط الارتفاع  ·  الأحمر جرف",false,func(v):
+		contours = v
+		_update_visible())
+
+func _terrain_options(_index := 0) -> void:
+	_cancel()
+	var ramp := shape.selected == Terrain.RAMP
+	operation.visible = not ramp
+	controls.width.get_parent().visible = ramp
+	controls.level.get_parent().visible = not ramp and operation.selected == Terrain.LEVEL
+	controls.rise.get_parent().visible = not ramp and operation.selected < Terrain.LEVEL
+	for key in ["size","power","feather"]:
+		controls[key].get_parent().visible = not ramp
+	hint.text = [
+		"انقر أو اسحب ثم أفلت. زد النعومة لتلّ تدريجي وقلّلها لجرف صخري.",
+		"اسحب بين زاويتين. يتحكم الحجم والنعومة في عرض الحافة.",
+		"انقر لتحديد الرؤوس ثم أغلق بأول نقطة أو Enter. اضغط Esc للإلغاء.",
+		"اسحب من أرض مستوية إلى سطح آخر. يحدد السهم الاتجاه، وأطِل المسافة لتخفيف الميل."
+	][shape.selected]
+
+func _finish_terrain() -> void:
+	var trace := polygon_points.duplicate()
+	match shape.selected:
+		Terrain.BOX:
+			trace = Plan.rect_poly(Rect2(trace[0],pointer-trace[0]).abs())
+		Terrain.RAMP: trace.append(pointer)
+		Terrain.BRUSH:
+			if trace[-1] != pointer:
+				trace.append(pointer)
+	var amount: float = controls.level.value if operation.selected == Terrain.LEVEL else controls.rise.value
+	var records := relief.sculpt(trace,shape.selected,operation.selected,controls["size"].value,
+		amount,controls.power.value/100.,controls.feather.value/100.,controls.width.value)
+	_cancel()
+	if records == relief.source:
+		_message(relief.error if relief.error else "لم يتغير الارتفاع",true)
+		return
+	var next := design.data.duplicate()
+	next.terrain = records
+	next.items = next.items.duplicate()
+	var candidate := Terrain.new()
+	candidate.load_state(records,relief)
+	plan.relief = candidate
+	var conflict := Nature.clear_cliffs(plan,next.items,Design.paths(next))
+	plan.relief = relief if not relief.blocks.is_empty() else null
+	if conflict != Vector2.INF:
+		_message("تعذّر التشكيل قرب %d، %d · انقل العنصر المثبت أو المحصور أولًا" % [conflict.x,conflict.y],true)
+		return
+	relief = candidate
+	_commit(next,"تم تشكيل الأرض")
+
+func _terrain_handles() -> void:
+	var trace := polygon_points.duplicate()
+	trace.append(pointer)
+	match shape.selected:
+		Terrain.BRUSH:
+			var radius: float = controls["size"].value
+			if drawing:
+				overlay.draw_polyline(trace,Color(MINT,.23),radius*2.)
+			overlay.draw_arc(pointer,radius,0,TAU,64,MINT,1.6/zoom,true)
+			overlay.draw_arc(pointer,radius*(1.-controls.feather.value/100.),0,TAU,64,Color(INK,.6),1./zoom,true)
+		Terrain.BOX:
+			if drawing:
+				overlay.draw_rect(Rect2(trace[0],pointer-trace[0]).abs(),MINT,false,2./zoom)
+		Terrain.POLYGON:
+			_outline(trace,MINT,true)
+			for point in trace:
+				overlay.draw_circle(point,4./zoom,GOLD)
+		Terrain.RAMP:
+			if drawing and trace[0] != pointer:
+				overlay.draw_polyline(trace,Color(GOLD,.35),controls.width.value)
+				_outline(trace,INK,false)
+				var back := pointer.direction_to(trace[0])*18./zoom
+				for angle in [-.5,.5]:
+					overlay.draw_line(pointer,pointer+back.rotated(angle),INK,3./zoom)
+			overlay.draw_circle(pointer,5./zoom,GOLD)
+
 func _ready() -> void:
 	get_window().content_scale_size = Vector2i.ZERO
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -99,12 +201,21 @@ func _ready() -> void:
 	_set_tool("paint")
 	_choose_material("grass")
 	_choose_asset("oak_mature")
-	if not design.read():
+	if trial:
+		get_window().title += "  ·  تجربة التضاريس"
+		pan = Terrain.CENTER
+		pointer = pan
+		zoom = .68
+		_set_tool("terrain")
+	if not design.read(Terrain.TRIAL if trial else Design.FILE):
 		_message(design.error, true)
 		return
 	_refresh()
 	_pick_group(group)
-	_message("اسحب للرسم  ·  الزر الأوسط أو الأيمن للتحريك  ·  العجلة للتقريب")
+	if trial:
+		_message("رقعة تجريبية مستقلة  ·  الحفظ هنا لا يغيّر تصميمك الشخصي")
+	else:
+		_message("اسحب للرسم  ·  الزر الأوسط أو الأيمن للتحريك  ·  العجلة للتقريب")
 
 func _style(color: Color, radius := 5, margin := 6) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -230,12 +341,13 @@ func _build_ui() -> void:
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tool_row(side,["paint","path","nodes"])
 	_tool_row(side,["box","poly","select"])
-	_tool_row(side,["nature","place"])
+	_tool_row(side,["nature","place","terrain"])
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_font_size_override("font_size",14)
 	side.add_child(hint)
 	side.add_child(HSeparator.new())
+	_build_terrain(side)
 	_build_brush(side)
 	_build_nature(side)
 	_build_objects(side)
@@ -476,7 +588,7 @@ func _save_template() -> void:
 	if name.is_empty() or not _valid_mix(zone_mix):
 		_message("أدخل اسمًا واختر نوعًا له حصة وكثافة", true)
 		return
-	var next := design.data.duplicate(true)
+	var next := design.copy_for_edit()
 	if not next.has("presets"):
 		next.presets = {}
 	if next.presets.has(name):
@@ -520,6 +632,7 @@ func _set_tool(key: String) -> void:
 	for id in tools:
 		tools[id].set_pressed_no_signal(id == key)
 	mode.text = "أداة  /  " + TOOLS[key]
+	terrain_panel.visible = key == "terrain"
 	ground_panel.visible = key in ["paint","path","nodes"]
 	nature_panel.visible = key in ["box","poly"]
 	object_panel.visible = key == "select"
@@ -533,6 +646,7 @@ func _set_tool(key: String) -> void:
 	if key == "nodes" and path_index >= 0:
 		_show_style(design.data.strokes[path_index])
 	hint.text = {
+		"terrain":"",
 		"paint":"اسحب للرسم، أو انقر لوضع بصمة. الممحاة تعيد لون الأرض الأساسي.",
 		"path":"اسحب لرسم الممر. تنتقل العناصر الحرة إلى جانبيه ويظهر تنبيه عند تعارض المثبّتات.",
 		"nodes":"اسحب نقطة على الممر. اختر خامة أو عرضًا ثم طبّق التغيير.",
@@ -543,6 +657,8 @@ func _set_tool(key: String) -> void:
 		"nature":"اختر الأنواع والوضع ثم اسحب. التخفيف يزيل جزءًا من النوع المحدد، والإزالة تمسح عناصره الحرة داخل الفرشاة.",
 		"play":"انقر موضع البداية. تُفتح مسودة اللعب في نافذة مستقلة، وEsc للعودة."
 	}[key]
+	if key == "terrain":
+		_terrain_options()
 	if key == "place":
 		asset_name.text = Nature.LABELS[active_asset]
 	overlay.queue_redraw()
@@ -586,11 +702,14 @@ func _transform_canvas() -> void:
 func _update_coords() -> void:
 	var tile := Plan.tile_at(pointer)
 	coords.text = "X %d    Y %d     [%02d, %02d]    %d%%" % [pointer.x,pointer.y,tile.x,tile.y,roundi(zoom*100)]
+	if tool == "terrain" or not relief.blocks.is_empty():
+		coords.text += "    ارتفاع %d" % roundi(relief.height_at(pointer))
 	overlay.queue_redraw()
 
 func _toggle_layers() -> void:
 	for layer in layers.values():
 		layer.ground.visible = show_ground
+		layer.terrain.visible = show_ground
 		layer.nature.visible = show_nature
 	overlay.queue_redraw()
 
@@ -599,7 +718,7 @@ func _update_visible() -> void:
 	var retention := view.grow(512.0)
 	for tile in layers.keys():
 		if not tile_data.has(tile) or not plan.tile_bounds(tile).intersects(retention):
-			for object in [layers[tile].ground,layers[tile].nature]:
+			for object in [layers[tile].ground,layers[tile].nature,layers[tile].terrain]:
 				world.remove_child(object)
 				object.queue_free()
 			layers.erase(tile)
@@ -611,22 +730,27 @@ func _update_visible() -> void:
 		if not layers.has(tile):
 			var ground := Ground.new()
 			var nature := Nature.new()
+			var terrain := TerrainView.new()
 			world.add_child(ground)
+			world.add_child(terrain)
 			world.add_child(nature)
-			layers[tile] = {"ground":ground,"nature":nature,"strokes":null,"items":null}
+			layers[tile] = {"terrain":terrain,"ground":ground,"nature":nature,"strokes":null,"items":null}
 		var layer: Dictionary = layers[tile]
 		var mask := Ground.neighbors(tile_data,tile)
 		if layer.strokes != entry.strokes or layer.get("mask",-1) != mask:
 			layer.ground.configure(plan,rect,entry.strokes,mask)
 			layer.mask = mask
 			layer.strokes = entry.strokes
+		layer.terrain.configure(relief,rect,entry.get("blocks",[]),contours)
 		if layer.items != entry.items:
 			layer.nature.configure(entry.items,false)
 			layer.items = entry.items
 	_toggle_layers()
 
 func _refresh() -> void:
-	tile_data = Design.tile_index(design.data)
+	relief.load_state(design.data.get("terrain",{}))
+	plan.relief = relief if not relief.blocks.is_empty() else null
+	tile_data = Design.tile_index(design.data,relief)
 	zone_picker.clear()
 	for zone in design.data.zones:
 		var title: String = {"meadow":"المرج","river":"الضفة","custom":"توزيع مخصص"}.get(zone.preset,"")
@@ -668,6 +792,9 @@ func _save() -> void:
 		_message(design.error,true)
 
 func _preview(at: Vector2) -> void:
+	if not relief.clear_placement(at,7.):
+		_message("اختر سطحًا صالحًا للمشي بعيدًا عن الجرف",true)
+		return
 	var token := Time.get_ticks_usec() + OS.get_process_id() * 1000000000
 	var filename := "user://pixel-preview-%d.json" % token
 	var file := FileAccess.open(filename,FileAccess.WRITE)
@@ -737,7 +864,7 @@ func _remove_path() -> void:
 	if path_index < 0:
 		_message("حدد نقطة على الممر أولًا")
 		return
-	var next := design.data.duplicate(true)
+	var next := design.copy_for_edit()
 	next.strokes.remove_at(path_index)
 	path_index = -1
 	_commit(next,"حُذف الممر")
@@ -761,7 +888,7 @@ func _finish_zone(poly: PackedVector2Array) -> void:
 		_message("ارسم مضلّعًا مغلقًا غير متقاطع",true)
 		_cancel()
 		return
-	var next := design.data.duplicate(true)
+	var next := design.copy_for_edit()
 	var uid := 1
 	for record in next.zones:
 		uid = maxi(uid, int(record.uid)+1)
@@ -783,7 +910,7 @@ func _reroll() -> void:
 	if preset.selected == 2 and not _valid_mix(zone_mix):
 		_message("اختر أنواع التوزيع من المكتبة", true)
 		return
-	var next := design.data.duplicate(true)
+	var next := design.copy_for_edit()
 	var old: Dictionary = next.zones[group]
 	var zone := _zone_settings(int(old.uid), int(old.seed)+1, old.points)
 	next.zones[group] = zone
@@ -794,7 +921,7 @@ func _reroll() -> void:
 func _remove_zone() -> void:
 	if group < 0:
 		return
-	var next := design.data.duplicate(true)
+	var next := design.copy_for_edit()
 	var uid := int(next.zones[group].uid)
 	next.zones.remove_at(group)
 	next.items = next.items.filter(func(i): return i.zone != uid or i.pinned)
@@ -828,11 +955,11 @@ func _select_item() -> void:
 	overlay.queue_redraw()
 
 func _edit(action: String) -> void:
-	var next := design.data.duplicate(true)
+	var next := design.copy_for_edit()
 	if action == "place":
 		var record := {"id":active_asset,"x":pointer.x,"y":pointer.y,"angle":0.0,"pinned":true,"zone":0}
 		if not Design.item_allowed(plan,next,record,pointer):
-			_message("الموضع يتداخل مع طريق أو ماء أو عائق أو حد رقعة",true)
+			_message("الموضع يتداخل مع جرف أو طريق أو ماء أو عائق أو حد رقعة",true)
 			return
 		next.items.append(record)
 		selected = next.items.size()-1
@@ -916,6 +1043,9 @@ func _canvas_input(event: InputEvent) -> void:
 					polygon_points.append(pointer)
 				if brush_timer.is_stopped():
 					brush_timer.start()
+			elif tool == "terrain" and shape.selected == Terrain.BRUSH:
+				if polygon_points[-1].distance_to(pointer) >= maxf(6.,controls["size"].value*.16):
+					polygon_points.append(pointer)
 			elif tool == "nodes" and handle >= 0:
 				polygon_points[handle] = pointer
 	if not event is InputEventMouseButton:
@@ -942,6 +1072,7 @@ func _canvas_input(event: InputEvent) -> void:
 				if tool in ["paint","path"] and pointer != polygon_points[-1]:
 					polygon_points.append(pointer)
 				_finish_stroke()
+			"terrain": _finish_terrain()
 			"nature": _finish_brush()
 			"select":
 				if pointer.distance_to(polygon_points[0]) > 2:
@@ -951,10 +1082,19 @@ func _canvas_input(event: InputEvent) -> void:
 func _press() -> void:
 	if tool == "nodes":
 		handle = -1
-	if tool in ["paint","nodes","path"] and not show_ground or tool in ["place","box","poly","select","nature"] and not show_nature:
+	if tool in ["paint","nodes","path","terrain"] and not show_ground or tool in ["place","box","poly","select","nature"] and not show_nature:
 		_message("أظهر الطبقة أولًا",true)
 		return
 	match tool:
+		"terrain":
+			if shape.selected == Terrain.POLYGON:
+				if polygon_points.size() >= 3 and polygon_points[0].distance_to(pointer)*zoom < 12:
+					_finish_terrain()
+				elif not polygon_points.has(pointer):
+					polygon_points.append(pointer)
+			else:
+				drawing = true
+				polygon_points = PackedVector2Array([pointer])
 		"play": _preview(pointer)
 		"place": _edit("place")
 		"select": _select_item()
@@ -1010,6 +1150,8 @@ func _input(event: InputEvent) -> void:
 	match key:
 		KEY_ESCAPE: _cancel()
 		KEY_ENTER,KEY_KP_ENTER:
+			if tool == "terrain" and shape.selected == Terrain.POLYGON and polygon_points.size() >= 3:
+				_finish_terrain()
 			if tool == "poly" and polygon_points.size() >= 3:
 				_finish_zone(polygon_points)
 		KEY_R:
@@ -1017,7 +1159,7 @@ func _input(event: InputEvent) -> void:
 		KEY_DELETE:
 			if tool == "select": _edit("delete")
 			if tool == "nodes": _remove_path()
-		KEY_HOME: _focus(SAMPLE)
+		KEY_HOME: _focus(Terrain.CENTER if trial else SAMPLE)
 		KEY_M: _open_atlas()
 		KEY_P: _preview(pointer)
 
@@ -1031,6 +1173,8 @@ func _outline(points: PackedVector2Array, color: Color, closed: bool) -> void:
 
 func _draw_handles() -> void:
 	overlay.draw_set_transform(world.position,0,Vector2.ONE*zoom)
+	if tool == "terrain":
+		_terrain_handles()
 	if lines:
 		var rect := Rect2(-world.position/zoom,board.size/zoom)
 		var first := Plan.tile_at(rect.position)

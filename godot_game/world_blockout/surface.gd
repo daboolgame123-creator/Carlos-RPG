@@ -437,6 +437,8 @@ func _refresh_ui() -> void:
 	if not preview_spawn.is_finite():
 		controls += " · F5 للحفظ"
 	var text := "%s%s\n%s\n%s" % [region, site_label, controls, message]
+	if stream.plan.relief != null:
+		text += "  ·  ارتفاع %d" % roundi(stream.plan.relief.height_at(at))
 	if developer_mode:
 		text += "\nوضع التطوير · ×%.1f · اختر السرعة بالمفاتيح 1–4" % developer_multiplier()
 	if _diagnostics:

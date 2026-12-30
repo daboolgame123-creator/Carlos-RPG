@@ -24,6 +24,7 @@ const SITE_COLORS := {
 }
 
 var source: Dictionary = JSON.parse_string(PlanData.DATA)
+var relief: RefCounted
 var bounds := Rect2()
 var sites: Dictionary = {}
 var regions: Dictionary = {}
@@ -189,6 +190,8 @@ func opens_gate(towers: Array) -> bool:
 	return optional >= gate_optional_count
 
 func is_clear(at: Vector2, towers: Array) -> bool:
+	if relief != null and not relief.clear_placement(at,7.0):
+		return false
 	if not bounds.has_point(at):
 		return false
 	for index in indices(tile_at(at)):

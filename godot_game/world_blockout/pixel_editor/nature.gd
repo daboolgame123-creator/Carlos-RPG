@@ -210,6 +210,8 @@ static func allowed(plan: RefCounted, id: String, at: Vector2) -> bool:
 		return false
 	# The circumradius protects the same footprint at any user-defined angle.
 	var radius := footprint(id).length() * 0.5
+	if plan.relief != null and not plan.relief.clear_placement(at,maxf(4.0,radius)):
+		return false
 	var tile := Plan.tile_at(at)
 	if radius > 0.0 and not plan.tile_bounds(tile).grow(-radius).has_point(at):
 		return false
@@ -562,6 +564,16 @@ class MeshBatch:
 
 var _bands := {}
 
+var relief: RefCounted
+var crowns: Array[Sprite2D] = []
+
+func reveal_player(feet: Vector2, depth: int) -> void:
+	# Only soften a foreground crown when it actually covers the actor.
+	for tree in crowns:
+		var front := tree.z_index > depth or (tree.z_index == depth and tree.position.y >= feet.y)
+		var head := tree.to_local(feet-Vector2(0,13))
+		tree.self_modulate.a = .42 if front and tree.get_rect().has_point(head) else 1.0
+
 func configure(items: Array, collision: bool) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if collision:
@@ -606,6 +618,10 @@ func _add_play_sprite(id: String, bounds: Rect2, pose: Transform2D, body: Static
 	sprite.centered = false
 	sprite.offset = bounds.position
 	sprite.transform = pose
+	if relief != null:
+		sprite.z_index = relief.depth(pose.origin)
+		if _record(id).category == "trees":
+			crowns.append(sprite)
 	add_child(sprite)
 	var size := footprint(id)
 	if size != Vector2.ZERO:
@@ -615,3 +631,41 @@ func _add_play_sprite(id: String, bounds: Rect2, pose: Transform2D, body: Static
 		collider.shape = shape
 		collider.transform = pose
 		body.add_child(collider)
+
+# Relocate free plants only within the neighbourhood. A pin or a crowded
+# cliff cancels the entire edit, including any provisional relocations.
+static func clear_cliffs(plan: RefCounted, items: Array, paths: Array) -> Vector2:
+	var occupied := {}
+	var conflicts := []
+	for i in items.size():
+		var item: Dictionary = items[i]
+		var at := Vector2(item.x,item.y)
+		if plan.relief.clear_placement(at,maxf(4.,footprint(item.id).length()*.5)):
+			_remember(occupied,128.,item.id,at)
+		elif item.pinned:
+			return at
+		else:
+			conflicts.append(i)
+	for i in conflicts:
+		var item: Dictionary = items[i]
+		var at := Vector2(item.x,item.y)
+		var found := false
+		for radius in range(12,157,12):
+			for side in 16:
+				var target := (at+Vector2.from_angle(side*TAU/16.)*radius).round()
+				if not allowed(plan,item.id,target) or on_path(target,paths,item.id):
+					continue
+				if not _separated(occupied,128.,10.,item.id,target):
+					continue
+				var moved := item.duplicate()
+				moved.x = target.x
+				moved.y = target.y
+				items[i] = moved
+				_remember(occupied,128.,item.id,target)
+				found = true
+				break
+			if found:
+				break
+		if not found:
+			return at
+	return Vector2.INF

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Plan = preload("../surface_plan.gd")
+const Terrain = preload("terrain.gd")
 const Nature = preload("nature.gd")
 const FILE := "res://world_blockout/pixel_editor/surface_design.json"
 const SAMPLE := Vector2(28480, 37265)
@@ -23,6 +24,9 @@ func read(source := FILE) -> bool:
 	var parsed = JSON.parse_string(raw)
 	if not parsed is Dictionary or parsed.get("version") != 1:
 		error = "تعذر قراءة إصدار التصميم"
+		return false
+	if not Terrain.valid(parsed.get("terrain",{})):
+		error = "تعذّر قراءة بيانات الارتفاع"
 		return false
 	for key in ["strokes", "items", "zones"]:
 		if not parsed.get(key) is Array:
@@ -82,6 +86,14 @@ func save() -> bool:
 	if not ok:
 		DirAccess.remove_absolute(temp)
 	return ok
+
+func copy_for_edit() -> Dictionary:
+	# Only sculpt() changes heights, by copying the affected blocks.
+	var next := data.duplicate()
+	for key in ["strokes","zones","items","presets"]:
+		if next.has(key):
+			next[key] = data[key].duplicate(true)
+	return next
 
 func apply(next: Dictionary) -> void:
 	if next == data:
@@ -165,8 +177,12 @@ static func brush_changes(plan: RefCounted, state: Dictionary, trace: PackedVect
 			changes.removed[index] = true
 	return changes
 
-static func tile_index(state: Dictionary) -> Dictionary:
+static func tile_index(state: Dictionary, field: RefCounted = null) -> Dictionary:
 	var result := {}
+	if field != null:
+		var blocks: Dictionary = field.tile_blocks()
+		for tile in blocks:
+			result[tile] = {"strokes":[],"items":[],"blocks":blocks[tile]}
 	for kind in ["strokes", "zones", "items"]:
 		for record in state[kind]:
 			if kind == "items":
