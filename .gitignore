@@ -7,3 +7,5 @@ pixel_game/.test-tools/
 
 # Local Windows progression review editor and isolated user data.
 /.qa-review/
+
+/references/world-authoring/
