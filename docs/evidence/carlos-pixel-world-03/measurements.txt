@@ -1,0 +1,38 @@
+qa-final
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WORLD03_AUTHORING 50 passed, failures: []
+
+cursor-final
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WORLD03_CURSOR true position (28670.0, 37382.0) unsaved items 340
+
+world03-walk
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (NVIDIA) - ANGLE (NVIDIA, NVIDIA GeForce 820M (0x00001140) Direct3D11 vs_5_0 ps_5_0, D3D11-23.21.13.9135)
+PIXEL_BENCH before {"frames":240,"max":44.845,"max_activation_ms":1.719,"mean":16.7717375,"memory_mib":44.78564453125,"p50":16.672,"p95":18.018,"peak_tiles":9,"size":"(1280, 720)","travel":2160.17749023438}
+PIXEL_BENCH after {"frames":240,"max":52.617,"max_activation_ms":29.913,"mean":17.2578625,"memory_mib":46.7882328033447,"p50":16.873,"p95":20.364,"peak_tiles":9,"size":"(1280, 720)","travel":2160.17749023438}
+PIXEL_COLLISION 32 missed=0
+PIXEL_WALK PASS[]
+
+world03-repeat
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (NVIDIA) - ANGLE (NVIDIA, NVIDIA GeForce 820M (0x00001140) Direct3D11 vs_5_0 ps_5_0, D3D11-23.21.13.9135)
+PIXEL_BENCH before {"frames":240,"max":40.306,"max_activation_ms":0.724,"mean":16.7073541666667,"memory_mib":44.7854423522949,"p50":16.68,"p95":17.782,"peak_tiles":9,"size":"(1280, 720)","travel":2160.17749023438}
+PIXEL_BENCH after {"frames":240,"max":36.765,"max_activation_ms":17.382,"mean":17.3320791666667,"memory_mib":46.7879695892334,"p50":16.74,"p95":21.478,"peak_tiles":9,"size":"(1280, 720)","travel":2160.17749023438}
+PIXEL_COLLISION 32 missed=0
+PIXEL_WALK PASS[]
+
+surface-regression
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+CARLOS_P9_SURFACE PASS {"activations":1898,"blocked_sites":["natural_07","farm_15"],"checks":3144,"engine_memory_end_bytes":44429237,"engine_memory_peak_bytes":44509537,"engine_memory_start_bytes":44310629,"errors":[],"evictions":1896,"mount_worst_ms":5.124,"path_units":274527,"physical_regions":["west","central","east","south","north"],"physical_road_units":249153,"resident_peak":9,"scan_ms":459.113,"startup_ms":72.78,"tiles":1369,"update_with_mount_p95_ms":0.389,"update_worst_ms":8.936}
+
+survey-regression
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+CARLOS_P9_SURVEY PASS {"active_tiles_peak":11,"blocked_by_pending_tiles":0,"checks":74,"errors":[],"fast_frames":3513,"fast_units":210149,"fast_wall_ms":2042.741,"loads":486,"max_builds":2,"max_tile_mount_ms":14.65,"memory_peak_bytes":45410713,"memory_start_bytes":45026033,"regions":["west","central","east","south","north"],"step_max_ms":23.399,"step_p95_ms":0.394,"unloads":480}
+
+hud-window
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (NVIDIA) - ANGLE (NVIDIA, NVIDIA GeForce 820M (0x00001140) Direct3D11 vs_5_0 ps_5_0, D3D11-23.21.13.9135)
+WARNING: The Viewport was previously notified that the mouse is in its area. There is no need to notify it at this time.
+WARNING: The Viewport was previously notified that the mouse is in its area. There is no need to notify it at this time.
+CARLOS_SURFACE_HUD PASS {"checks":59,"errors":[],"measurements":[{"case":"1366-default","logical":"(640.0, 360.0)","panel":"[P: (8.0, 8.0), S: (294.4, 249.0)]","screen":"(1366, 768)","scrollable":false},{"case":"1366-scroll-top","logical":"(640.0, 360.0)","panel":"[P: (8.0, 8.0), S: (294.4, 344.0)]","screen":"(1366, 768)","scrollable":true},{"case":"1280x720","logical":"(640.0, 360.0)","panel":"[P: (8.0, 8.0), S: (294.4, 344.0)]","screen":"(1280, 720)","scrollable":true},{"case":"1024x768","logical":"(640.0, 480.0)","panel":"[P: (8.0, 8.0), S: (294.4, 464.0)]","screen":"(1024, 768)","scrollable":true},{"case":"1600x540","logical":"(1066.0, 360.0)","panel":"[P: (8.0, 8.0), S: (325.0, 344.0)]","screen":"(1600, 540)","scrollable":true},{"case":"640x224","logical":"(640.0, 224.0)","panel":"[P: (8.0, 8.0), S: (294.4, 208.0)]","screen":"(640, 224)","scrollable":true},{"case":"320x240","logical":"(320.0, 240.0)","panel":"[P: (8.0, 47.0), S: (190.0, 185.0)]","screen":"(320, 240)","scrollable":true},{"case":"240x160","logical":"(240.0, 160.0)","panel":"[P: (8.0, 47.0), S: (190.0, 105.0)]","screen":"(240, 160)","scrollable":true},{"case":"176x144","logical":"(176.0, 144.0)","panel":"[P: (8.0, 82.0), S: (160.0, 54.0)]","screen":"(176, 144)","scrollable":true},{"case":"1366-restored","logical":"(640.0, 360.0)","panel":"[P: (8.0, 8.0), S: (294.4, 249.0)]","screen":"(1366, 768)","scrollable":false},{"case":"1366-full-frame","logical":"(640.0, 360.0)","panel":"[P: (8.0, 8.0), S: (294.4, 249.0)]","screen":"(1366, 768)","scrollable":false},{"case":"1366-full-scroll","logical":"(640.0, 360.0)","panel":"[P: (8.0, 8.0), S: (294.4, 344.0)]","screen":"(1366, 768)","scrollable":true}]}
