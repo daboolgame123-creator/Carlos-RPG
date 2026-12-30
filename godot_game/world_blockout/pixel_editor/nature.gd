@@ -32,6 +32,8 @@ static var _records: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _atlas: ImageTexture
 static var _atlas_regions := {}
+static var _atlas_textures := {}
+static var _clearance := {}
 
 static func library() -> Dictionary:
 	return LABELS.duplicate()
@@ -80,19 +82,113 @@ static func footprint(id: String) -> Vector2:
 	var dims = _record(id).get("footprint")
 	return Plan.point(dims) if dims is Array and dims.size() == 2 else Vector2.ZERO
 
-static func on_path(at: Vector2, paths: Array) -> bool:
-	for path: Dictionary in paths:
-		if not path.get("path", false) or path.kind == "erase":
+const PATH_GAP := 8.0
+
+static func path_clearance(id: String) -> float:
+	if id.is_empty():
+		return PATH_GAP
+	if not _clearance.has(id):
+		# A circle enclosing the collision rectangle remains safe after rotation.
+		_clearance[id] = PATH_GAP + maxf(footprint(id).length(), visual_rect(id).size.x) * 0.5
+	return _clearance[id]
+
+static func prepare_paths(strokes: Array) -> Array:
+	var paths := []
+	for stroke in strokes:
+		if not stroke.get("path", false) or stroke.kind == "erase" or stroke.points.is_empty():
 			continue
-		var points: Array = path.points
-		var margin := float(path.radius) + 8.0
-		for i in points.size():
-			var first := Plan.point(points[i])
-			var second := Plan.point(points[mini(i + 1, points.size() - 1)])
-			var nearest := first if first == second else Geometry2D.get_closest_point_to_segment(at, first, second)
-			if at.distance_squared_to(nearest) <= margin * margin:
-				return true
+		var points := Plan.points(stroke.points)
+		var bounds := Rect2(points[0], Vector2.ZERO)
+		for point in points:
+			bounds = bounds.expand(point)
+		paths.append({"line":points, "radius":stroke.radius, "bounds":bounds.grow(stroke.radius)})
+	return paths
+
+static func on_path(at: Vector2, paths: Array, id := "") -> bool:
+	var gap := path_clearance(id)
+	for path in paths:
+		if not path.bounds.grow(gap + 1.0).has_point(at):
+			continue
+		if brush_hits(at, path.line, path.radius + gap):
+			return true
 	return false
+
+# Only the changed corridor can displace existing placements. Candidate
+# positions must also clear every other path, obstacle and terrain exclusion.
+static func clear_paths(plan: RefCounted, items: Array, changed: Array, paths: Array) -> Dictionary:
+	var result := {"moved":0, "pinned":0, "blocked":0, "first_pin":Vector2.ZERO}
+	var occupied := {}
+	var conflicts := []
+	for index in items.size():
+		var item: Dictionary = items[index]
+		var at := Vector2(item.x, item.y)
+		if on_path(at, changed, item.id):
+			if item.pinned:
+				if result.pinned == 0:
+					result.first_pin = at
+				result.pinned += 1
+			else:
+				conflicts.append(index)
+				continue
+		_remember(occupied, 128.0, item.id, at)
+	# Give the largest footprints first choice of the limited clear ground.
+	conflicts.sort_custom(func(a,b):
+		var left := _extent(items[a].id)
+		var right := _extent(items[b].id)
+		return a < b if left == right else left > right)
+	for index in conflicts:
+		var item: Dictionary = items[index]
+		var at := Vector2(item.x, item.y)
+		var target := _find_shoulder(plan, item.id, at, changed, paths, occupied)
+		if not target.is_finite():
+			result.blocked += 1
+			target = at
+		else:
+			var moved := item.duplicate()
+			moved.x = target.x
+			moved.y = target.y
+			items[index] = moved
+			result.moved += 1
+		_remember(occupied, 128.0, item.id, target)
+	return result
+
+static func _find_shoulder(plan: RefCounted, id: String, at: Vector2,
+		changed: Array, paths: Array, occupied: Dictionary) -> Vector2:
+	var gap := path_clearance(id)
+	var nearest := INF
+	var anchor := at
+	var normal := Vector2.UP
+	var reach := 0.0
+	for path in changed:
+		if not path.bounds.grow(gap + 1.0).has_point(at):
+			continue
+		var points: PackedVector2Array = path.line
+		for i in range(1, points.size()):
+			var a := points[i - 1]
+			var b := points[i]
+			if a == b:
+				continue
+			var point := Geometry2D.get_closest_point_to_segment(at, a, b)
+			var distance := at.distance_to(point)
+			if distance < nearest and distance <= path.radius + gap:
+				nearest = distance
+				anchor = point
+				normal = a.direction_to(b).orthogonal()
+				reach = path.radius + gap + 2.0
+	if normal.dot(at - anchor) < 0:
+		normal = -normal
+	# Alternate banks before expanding the local search along the tangent.
+	# Search up to about a quarter tile for large trees in dense groves.
+	for ring in range(34):
+		for offset in range(-ring, ring + 1):
+			for side in [1.0, -1.0]:
+				var across: float = (reach + (ring - absi(offset)) * 14.0) * side
+				var candidate := (anchor + normal * across + normal.orthogonal() * (offset * 16.0)).round()
+				if not _separated(occupied, 128.0, 12.0, id, candidate):
+					continue
+				if not on_path(candidate, paths, id) and allowed(plan, id, candidate):
+					return candidate
+	return Vector2.INF
 
 static func _near_feature(at: Vector2, feature: Dictionary, margin: float) -> bool:
 	if not feature.bounds.grow(margin).has_point(at):
@@ -216,7 +312,7 @@ static func generate(plan: RefCounted, zone: Dictionary, obstacles: Array) -> Ar
 	var trials := mini(MAX_TRIALS, ceili(2.6 * density * rect.get_area() / (spacing * spacing)))
 	for trial in trials:
 		var at := (rect.position + rect.size * Vector2(rng.randf(), rng.randf())).round()
-		if not Geometry2D.is_point_in_polygon(at, polygon) or on_path(at, paths):
+		if not Geometry2D.is_point_in_polygon(at, polygon):
 			continue
 		var shore := river and _near_water(plan, at)
 		var coverage := 0.38 + 0.85 * field.get_noise_2dv(at)
@@ -225,7 +321,7 @@ static func generate(plan: RefCounted, zone: Dictionary, obstacles: Array) -> Ar
 		if rng.randf() > clampf(coverage, 0.05, 0.96):
 			continue
 		var id := _choose(rng, shore, river, diversity)
-		if not _separated(grid, cell_size, spacing, id, at) or not allowed(plan, id, at):
+		if on_path(at, paths, id) or not _separated(grid, cell_size, spacing, id, at) or not allowed(plan, id, at):
 			continue
 		result.append({"id": id, "x": at.x, "y": at.y, "angle": 0.0, "pinned": false, "zone": int(zone.uid)})
 		_remember(grid, cell_size, id, at)
@@ -314,7 +410,7 @@ static func generate_mix(plan: RefCounted, settings: Dictionary, obstacles: Arra
 			at = (rect.position + rect.size * Vector2(rng.randf(), rng.randf())).round()
 			if not Geometry2D.is_point_in_polygon(at, polygon):
 				continue
-		if not plan.bounds.has_point(at) or on_path(at, settings.paths):
+		if not plan.bounds.has_point(at):
 			continue
 		var id := choices[mini(weights.bsearch(rng.randf() * total), choices.size() - 1)]
 		var entry: Dictionary = recipe[id]
@@ -322,7 +418,7 @@ static func generate_mix(plan: RefCounted, settings: Dictionary, obstacles: Arra
 		if rng.randf() > clampf(float(entry.density), 0.0, 1.0) * lerpf(0.82, clump, diversity):
 			continue
 		var gap := clampf(float(entry.spacing), 0.0, 140.0)
-		if not _separated(grid, CELL_SIZE, spacing, id, at):
+		if on_path(at, settings.paths, id) or not _separated(grid, CELL_SIZE, spacing, id, at):
 			continue
 		if gap > spacing and not _separated(species[id], CELL_SIZE, gap, id, at):
 			continue
@@ -361,16 +457,22 @@ static func _build_atlas() -> void:
 		atlas.blit_rect(images[id], Rect2i(Vector2i.ZERO, region.size), region.position)
 	_atlas = ImageTexture.create_from_image(atlas)
 
-func _configure_editor(items: Array) -> void:
+func _configure_batches(items: Array, gameplay: bool) -> void:
 	if items.is_empty():
 		return
 	if _atlas == null:
 		_build_atlas()
 	var shadows := MeshBatch.new()
 	var sprites := MeshBatch.new()
+	var body := StaticBody2D.new() if gameplay else null
+	if body:
+		y_sort_enabled = true
+		body.collision_mask = 0
+		add_child(body)
 	var order := range(items.size())
-	order.sort_custom(func(a, b):
-		return a < b if items[a].y == items[b].y else float(items[a].y) < float(items[b].y))
+	if not gameplay:
+		order.sort_custom(func(a, b):
+			return a < b if items[a].y == items[b].y else float(items[a].y) < float(items[b].y))
 	var atlas_size := _atlas.get_size()
 	for index in order:
 		var item: Dictionary = items[index]
@@ -382,7 +484,10 @@ func _configure_editor(items: Array) -> void:
 		var region: Rect2 = Rect2(_atlas_regions[id])
 		var uv := Rect2(region.position / atlas_size, region.size / atlas_size)
 		var pose := Transform2D(float(item.angle), pos)
-		sprites.quad(bounds, uv, pose, Color.WHITE)
+		if gameplay:
+			_add_play_sprite(id, bounds, pose, body)
+		else:
+			sprites.quad(bounds, uv, pose, Color.WHITE)
 		var small: bool = _record(id).category in ["grassland", "riparian"]
 		var shade := Color(SHADOW, 0.17) if small else SHADOW
 		var projection := Transform2D(Vector2(0.87, -0.05), Vector2(-0.46, -0.29), pos)
@@ -390,7 +495,7 @@ func _configure_editor(items: Array) -> void:
 		if not small:
 			var radius := clampf(visual_rect(id).size.x * 0.23, 7.0, 21.0)
 			shadows.contact(pos, Vector2(radius, radius * 0.28), Vector2(0.5, 0.5) / atlas_size)
-	for batch in [shadows, sprites]:
+	for batch in [shadows] if gameplay else [shadows, sprites]:
 		var layer := MeshInstance2D.new()
 		layer.mesh = batch.mesh()
 		layer.texture = _atlas
@@ -412,19 +517,36 @@ class MeshBatch:
 		for index in [0, 1, 2, 0, 2, 3]:
 			indices.append(base + index)
 
+	const SIDES := 64
+	static var disc := PackedVector2Array()
+	static var disc_colors := PackedColorArray()
+	static var disc_uvs := PackedVector2Array()
+	static var disc_indices := {}
+
 	func contact(at: Vector2, radius: Vector2, texel: Vector2) -> void:
-		const SIDES := 64
+		if disc.is_empty():
+			disc.append(Vector2.ZERO)
+			for side in SIDES:
+				disc.append(Vector2.from_angle(side * TAU / SIDES))
+			disc_colors.resize(disc.size())
+			disc_colors.fill(CONTACT)
+			disc_uvs.resize(disc.size())
+			disc_uvs.fill(texel)
 		var base := positions.size()
-		positions.append(at)
-		uvs.append(texel)
-		colors.append(CONTACT)
-		for side in SIDES:
-			positions.append(at + Vector2.from_angle(side * TAU / SIDES) * radius)
-			uvs.append(texel)
-			colors.append(CONTACT)
-			indices.append(base)
-			indices.append(base + side + 1)
-			indices.append(base + ((side + 1) % SIDES) + 1)
+		if not disc_indices.has(base):
+			# Limit the index cache across repeated edits and tile reloads.
+			if disc_indices.size() >= 4096:
+				disc_indices.clear()
+			var triangles := PackedInt32Array()
+			for side in SIDES:
+				triangles.append(base)
+				triangles.append(base + side + 1)
+				triangles.append(base + ((side + 1) % SIDES) + 1)
+			disc_indices[base] = triangles
+		positions.append_array(Transform2D(0.0, radius, 0.0, at) * disc)
+		uvs.append_array(disc_uvs)
+		colors.append_array(disc_colors)
+		indices.append_array(disc_indices[base])
 
 	func mesh() -> ArrayMesh:
 		var data := []
@@ -438,59 +560,58 @@ class MeshBatch:
 			result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
 		return result
 
-func configure(items: Array, collision: bool) -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if not collision:
-		_configure_editor(items)
-		return
-	y_sort_enabled = true
-	var shadows := Node2D.new()
-	shadows.z_index = -1
-	shadows.draw.connect(_draw_shadows.bind(shadows, items))
-	add_child(shadows)
-	var body := StaticBody2D.new() if collision else null
-	if body:
-		body.collision_mask = 0
-		add_child(body)
-	for item: Dictionary in items:
-		if not LABELS.has(item.id):
-			continue
-		var sprite := Sprite2D.new()
-		sprite.texture = texture(item.id)
-		sprite.centered = false
-		sprite.offset = visual_rect(item.id).position
-		sprite.rotation = float(item.angle)
-		sprite.position = Vector2(item.x, item.y)
-		add_child(sprite)
-		var size := footprint(item.id)
-		if body and size != Vector2.ZERO:
-			var shape := RectangleShape2D.new()
-			shape.size = size
-			var collider := CollisionShape2D.new()
-			collider.shape = shape
-			collider.transform = sprite.transform
-			body.add_child(collider)
+var _bands := {}
 
-func _draw_shadows(layer: Node2D, items: Array) -> void:
-	for item: Dictionary in items:
-		if not LABELS.has(item.id):
-			continue
-		var id: String = item.id
-		var at := Vector2(item.x, item.y)
-		var category: String = _record(id).category
-		var is_small := category in ["grassland", "riparian"]
-		var tint := SHADOW
-		if is_small:
-			tint.a = 0.17
-		# Project the sprite silhouette from its original pixel anchor, in one light direction.
-		var light := Transform2D(Vector2(0.87, -0.05), Vector2(-0.46, -0.29), at)
-		layer.draw_set_transform_matrix(light * Transform2D(float(item.angle), Vector2.ZERO))
-		layer.draw_texture(texture(id), visual_rect(id).position, tint)
-		if not is_small:
-			var contact := clampf(visual_rect(id).size.x * 0.23, 7.0, 21.0)
-			layer.draw_set_transform(at, 0.0, Vector2(1.0, 0.28))
-			layer.draw_circle(Vector2.ZERO, contact, CONTACT)
-	layer.draw_set_transform(Vector2.ZERO)
+func configure(items: Array, collision: bool) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if collision:
+		_configure_batches(items, true)
+		return
+	# Horizontal strips preserve depth order and let a local stroke reuse
+	# the rest of a dense tile. Keep both passes per strip in the same order.
+	var groups := {}
+	for item in items:
+		var row := floori(item.y / 160.0)
+		if not groups.has(row):
+			groups[row] = []
+		groups[row].append(item)
+	for row in _bands.keys():
+		if not groups.has(row) or groups[row] != _bands[row].items:
+			for node in _bands[row].nodes:
+				remove_child(node)
+				node.queue_free()
+			_bands.erase(row)
+	var rows := groups.keys()
+	rows.sort()
+	var index := 0
+	for row in rows:
+		if not _bands.has(row):
+			var first := get_child_count()
+			_configure_batches(groups[row], false)
+			_bands[row] = {"items":groups[row],"nodes":get_children().slice(first)}
+		for node in _bands[row].nodes:
+			move_child(node, index)
+			index += 1
+
+# Share the atlas across depth-sorted sprites so the player can pass behind
+# individual trees. Collision still uses the original anchor and rotation.
+func _add_play_sprite(id: String, bounds: Rect2, pose: Transform2D, body: StaticBody2D) -> void:
+	if not _atlas_textures.has(id):
+		var region := AtlasTexture.new()
+		region.atlas = _atlas
+		region.region = Rect2(_atlas_regions[id])
+		_atlas_textures[id] = region
+	var sprite := Sprite2D.new()
+	sprite.texture = _atlas_textures[id]
+	sprite.centered = false
+	sprite.offset = bounds.position
+	sprite.transform = pose
+	add_child(sprite)
+	var size := footprint(id)
+	if size != Vector2.ZERO:
+		var shape := RectangleShape2D.new()
+		shape.size = size
+		var collider := CollisionShape2D.new()
+		collider.shape = shape
+		collider.transform = pose
+		body.add_child(collider)

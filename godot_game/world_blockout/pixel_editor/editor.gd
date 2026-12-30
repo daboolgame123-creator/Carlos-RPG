@@ -298,6 +298,7 @@ func _build_brush(side: Control) -> void:
 	_slider(ground_panel,"softness","النعومة",0,100,57)
 	_button(ground_panel,"تطبيق خصائص الممر",_restyle_path)
 	_button(ground_panel,"حذف الممر المحدد",_remove_path)
+	_button(ground_panel,"إعادة فحص جميع الممرات",_recheck_paths)
 
 func _build_nature(side: Control) -> void:
 	side.add_child(nature_panel)
@@ -533,7 +534,7 @@ func _set_tool(key: String) -> void:
 		_show_style(design.data.strokes[path_index])
 	hint.text = {
 		"paint":"اسحب للرسم، أو انقر لوضع بصمة. الممحاة تعيد لون الأرض الأساسي.",
-		"path":"اسحب لرسم ممر محلي. تحميه أداة التوزيع وتحافظ على شبكة الطرق الأصلية.",
+		"path":"اسحب لرسم الممر. تنتقل العناصر الحرة إلى جانبيه ويظهر تنبيه عند تعارض المثبّتات.",
 		"nodes":"اسحب نقطة على الممر. اختر خامة أو عرضًا ثم طبّق التغيير.",
 		"box":"اسحب من زاوية إلى أخرى. يظهر التوزيع عند الإفلات.",
 		"poly":"انقر لرسم الرؤوس ثم اضغط Enter أو انقر أول نقطة للإغلاق.",
@@ -595,15 +596,16 @@ func _toggle_layers() -> void:
 
 func _update_visible() -> void:
 	var view := Rect2(-world.position / zoom, board.size / zoom).grow(160)
+	var retention := view.grow(512.0)
 	for tile in layers.keys():
-		if not tile_data.has(tile) or not plan.tile_bounds(tile).intersects(view):
+		if not tile_data.has(tile) or not plan.tile_bounds(tile).intersects(retention):
 			for object in [layers[tile].ground,layers[tile].nature]:
 				world.remove_child(object)
 				object.queue_free()
 			layers.erase(tile)
 	for tile in tile_data:
 		var rect: Rect2 = plan.tile_bounds(tile)
-		if not rect.intersects(view):
+		if not rect.intersects(view) and not layers.has(tile):
 			continue
 		var entry: Dictionary = tile_data[tile]
 		if not layers.has(tile):
@@ -696,14 +698,33 @@ func _finish_stroke() -> void:
 		_message("اختر خامة وارسم مسارًا بنقطتين على الأقل",true)
 		_cancel()
 		return
-	var next := design.data.duplicate(true)
+	var next := design.data.duplicate()
+	next.strokes = design.data.strokes.duplicate()
 	if tool == "nodes":
 		next.strokes[path_index] = stroke
 	else:
 		next.strokes.append(stroke)
-	if stroke.path and tool == "path":
+	if not stroke.path:
+		_commit(next,"تم تعديل الأرضية")
+		return
+	if tool == "path":
 		path_index = next.strokes.size()-1
-	_commit(next,"تم تعديل الأرضية")
+	_clear_corridor(next, Nature.prepare_paths([stroke]))
+
+func _recheck_paths() -> void:
+	_clear_corridor(design.data.duplicate(), Design.paths(design.data))
+
+func _clear_corridor(next: Dictionary, changed: Array) -> void:
+	next.items = design.data.items.duplicate()
+	var result := Nature.clear_paths(plan, next.items, changed, Design.paths(next))
+	var message := "أُعيد توزيع %d عنصرًا" % result.moved
+	_commit(next, message)
+	if result.pinned or result.blocked:
+		var warning := "تعارض الممر مع %d مثبّت · تعذّر نقل %d · نُقل %d" % [
+			result.pinned, result.blocked, result.moved]
+		if result.pinned:
+			warning += "   X %d  Y %d" % [result.first_pin.x, result.first_pin.y]
+		_message(warning, true)
 
 func _restyle_path() -> void:
 	if path_index < 0:
@@ -867,7 +888,7 @@ func _finish_brush() -> void:
 		_cancel()
 		_message("لم تتغير عناصر الطبيعة في هذا الموضع")
 		return
-	var next := design.data.duplicate(true)
+	var next := design.data.duplicate()
 	var kept := []
 	for index in next.items.size():
 		if not changes.removed.has(index):

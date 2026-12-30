@@ -123,6 +123,67 @@ func _check_nature_tools() -> void:
 	check(model.data.items.size() == before.items.size()+2, "explicit removal clears remaining selected free items")
 	check(model.data.items.has(retained) and model.data.items.has(other), "removal protects pin and other type")
 
+func _check_corridors() -> void:
+	var original: Dictionary = ui.design.data
+	var a := Vector2(32425, 37407)
+	var b := Vector2(33115, 37407)
+	var fixture := original.duplicate(true)
+	var tree := {"id":"oak_mature","x":32755.0,"y":37407.0,"angle":0.4,"pinned":false,"zone":0}
+	var edge := {"id":"moss_boulder","x":32890.0,"y":37465.0,"angle":0.0,"pinned":false,"zone":0}
+	var far := {"id":"wild_daisy","x":32890.0,"y":37960.0,"angle":0.0,"pinned":false,"zone":0}
+	fixture.items.append_array([tree, edge, far])
+	ui.design.apply(fixture)
+	ui._refresh()
+	ui._set_tool("path")
+	ui._choose_material("soil")
+	ui.controls.radius.value = 20
+	drag(a,b)
+	var narrow: Dictionary = ui.design.data
+	check(narrow.items[-3]!=tree and narrow.items[-2]==edge and narrow.items[-1]==far,"only corridor conflicts relocated")
+	check(narrow.items.size()==fixture.items.size(),"placements conserved at seam")
+	ui._set_tool("nodes")
+	ui.controls.radius.value = 56
+	ui._restyle_path()
+	var wide: Dictionary = ui.design.data
+	var stroke: Dictionary = wide.strokes[-1]
+	var paths := Nature.prepare_paths([stroke])
+	check(wide.items[-2]!=edge and wide.items[-1]==far,"widening rechecks footprint and safety margin")
+	check(wide.items.all(func(item): return not Nature.on_path(Design.position(item),paths,item.id)),
+		"expanded path clear on both tiles")
+	ui.controls.radius.value = 12
+	ui._restyle_path()
+	check(ui.design.data.items==wide.items,"narrowing preserves unaffected positions")
+	ui._history(false)
+	check(ui.design.data==wide,"undo narrower path")
+	ui._history(false)
+	check(ui.design.data==narrow,"undo widening with placements")
+	ui._history(true)
+	check(ui.design.data==wide,"redo widening with placements")
+	var snapshot := Design.new()
+	snapshot.path = test_file + ".road"
+	snapshot.apply(wide)
+	var readback := Design.new()
+	check(snapshot.save() and readback.read(snapshot.path) and readback.data==wide,"save and reopen relocated items")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(snapshot.path))
+
+	var box := [[32430,37200],[33100,37200],[33100,37630],[32430,37630]]
+	var polygon := [[32430,37200],[33100,37200],[33050,37630],[32640,37590],[32430,37630]]
+	var mix := {"moss_boulder":{"weight":1.0,"density":1.0,"spacing":16.0}}
+	var settings := {"uid":20,"seed":317,"preset":"custom","density":1.0,"diversity":0.45,
+		"spacing":18.0,"points":box,"mix":mix,"paths":paths}
+	for shape in [box,polygon]:
+		settings.points = shape
+		for placements in [Nature.generate_mix(ui.plan,settings,[]),Nature.generate(ui.plan,settings,[])]:
+			check(not placements.is_empty() and placements.all(func(item):
+				return not Nature.on_path(Design.position(item),paths,item.id)), "zone avoids corridor including footprint")
+	var changes := Design.brush_changes(ui.plan,wide,PackedVector2Array([a,b]),settings,0,170.0)
+	check(not changes.added.is_empty() and changes.added.all(func(item):
+		return not Nature.on_path(Design.position(item),paths,item.id)), "brush excludes path and margins")
+	check(not Design.item_allowed(ui.plan,wide,tree,Vector2(32600,37470)), "manual placement rejects footprint overlap")
+	ui.design.apply(original)
+	ui.path_index = -1
+	ui._refresh()
+
 func _run() -> void:
 	ui = EditorScene.instantiate()
 	root.add_child(ui)
@@ -165,7 +226,9 @@ func _run() -> void:
 	var untouched: Array = model.data.items.duplicate(true)
 	drag(start,end)
 	check(model.data.strokes[-1].path and model.data.strokes[-1].kind == "bank","bank path")
-	check(model.data.items == untouched,"path leaves free and pinned nature intact")
+	check(model.data.items[-1] == untouched[-1] and ui.status.text.contains("مثبّت"),"pinned conflict warned")
+	check(model.data.items[-2] != untouched[-2],"free conflict moved")
+	check(not Nature.on_path(Design.position(model.data.items[-2]),Design.paths(model.data),"red_clover"),"free item clears path")
 	ui.tools.nodes.pressed.emit()
 	drag(start,start+Vector2.DOWN*20)
 	check(Plan.point(model.data.strokes[-1].points[0])==start+Vector2.DOWN*20,"edit path")
@@ -225,6 +288,7 @@ func _run() -> void:
 		if not Nature.allowed(ui.plan,item.id,Design.position(item)) or Nature.on_path(Design.position(item),Design.paths(model.data)):
 			protected = false
 	check(protected,"all placements clear")
+	_check_corridors()
 	_check_nature_tools()
 	var saved := Design.new()
 	saved.path = test_file

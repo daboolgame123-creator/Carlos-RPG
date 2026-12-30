@@ -111,10 +111,10 @@ static func extent(record: Dictionary) -> Rect2:
 	return rect.grow(record.radius + 26.0) if record.has("radius") else rect
 
 static func paths(state: Dictionary) -> Array:
-	return state.strokes.filter(func(s): return s.path)
+	return Nature.prepare_paths(state.strokes)
 
 static func item_allowed(plan: RefCounted, state: Dictionary, item: Dictionary, point: Vector2, omit := -1) -> bool:
-	if not Nature.allowed(plan, item.id, point) or Nature.on_path(point, paths(state)):
+	if not Nature.allowed(plan, item.id, point) or Nature.on_path(point, paths(state), item.id):
 		return false
 	var footprint := Nature.footprint(item.id)
 	if footprint == Vector2.ZERO:
@@ -142,7 +142,11 @@ static func brush_changes(plan: RefCounted, state: Dictionary, trace: PackedVect
 		return changes
 	if mode == 0:
 		settings = settings.duplicate()
-		settings.paths = paths(state)
+		var area := Rect2(trace[0], Vector2.ZERO)
+		for point in trace:
+			area = area.expand(point)
+		area = area.grow(radius + 256.0)
+		settings.paths = paths(state).filter(func(path): return path.bounds.intersects(area))
 		changes.added = Nature.generate_mix(plan, settings, state.items, trace, radius)
 		return changes
 	var rect := Rect2(trace[0], Vector2.ZERO)
@@ -165,7 +169,13 @@ static func tile_index(state: Dictionary) -> Dictionary:
 	var result := {}
 	for kind in ["strokes", "zones", "items"]:
 		for record in state[kind]:
-			var rect := Rect2(position(record), Vector2.ZERO) if kind == "items" else extent(record)
+			if kind == "items":
+				var key := Plan.tile_at(position(record))
+				if not result.has(key):
+					result[key] = {"strokes": [], "items": []}
+				result[key].items.append(record)
+				continue
+			var rect := extent(record)
 			var first := Plan.tile_at(rect.position)
 			var last := Plan.tile_at(rect.end)
 			for x in range(first.x, last.x + 1):
