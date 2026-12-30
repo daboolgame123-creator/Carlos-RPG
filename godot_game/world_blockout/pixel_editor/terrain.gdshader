@@ -4,6 +4,7 @@ render_mode unshaded;
 uniform sampler2D heights : filter_linear, repeat_disable;
 uniform vec2 origin;
 uniform float span;
+uniform vec4 sun = vec4(.46,.29,1.,-1.);
 uniform float step_size;
 uniform bool contours;
 uniform vec4 shale : source_color;
@@ -54,10 +55,18 @@ void fragment() {
 	vec2 dx = vec2(10.,0.);
 	vec2 grad = vec2(height(w+dx)-height(w-dx),height(w+dx.yx)-height(w-dx.yx))/20.;
 	float grade = length(grad);
-	float light = dot(grad,vec2(.56,.83));
-	float near_drop = height(p-vec2(10.,14.))-h;
-	float far_drop = height(p-vec2(24.,34.))-h;
+	vec2 cast = sun.xy/max(.001,length(sun.xy));
+	float light = dot(grad,sun.w<0. ? vec2(.56,.83) : cast);
+	float reach = min(43.,length(sun.xy)*50.);
+	float near_drop = height(p-(sun.w<0. ? vec2(10.,14.) : cast*reach*.43))-h;
+	float far_drop = height(p-(sun.w<0. ? vec2(24.,34.) : cast*reach))-h;
 	float occlusion = max(near_drop*.015,far_drop*.009);
+	if (sun.w>.01) {
+		vec2 blur = vec2(cast.y,-cast.x)*sun.w*9.;
+		float side = height(p-cast*reach+blur)+height(p-cast*reach-blur)-2.*h;
+		occlusion = mix(occlusion,side*.0045,sun.w*.74);
+	}
+	occlusion *= sun.z;
 	// Broad illumination changes along the ramp. Preserve painted trail detail.
 	float ramp = smoothstep(.04,.23,grade)*(1.-smoothstep(.42,.69,grade));
 	float tone = clamp(light*.52-occlusion+h*.0014+ramp*clamp((h-32.)*.004,-.1,.15),-.64,.36);

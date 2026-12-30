@@ -463,6 +463,8 @@ static func _build_atlas() -> void:
 		atlas.blit_rect(images[id], Rect2i(Vector2i.ZERO, region.size), region.position)
 	_atlas = ImageTexture.create_from_image(atlas)
 
+var sky: ColorRect
+
 func _configure_batches(items: Array, gameplay: bool) -> void:
 	if items.is_empty():
 		return
@@ -490,14 +492,15 @@ func _configure_batches(items: Array, gameplay: bool) -> void:
 		var region: Rect2 = Rect2(_atlas_regions[id])
 		var uv := Rect2(region.position / atlas_size, region.size / atlas_size)
 		var pose := Transform2D(float(item.angle), pos)
+		var plant: bool = _record(id).category != "rocks"
 		if gameplay:
 			_add_play_sprite(id, bounds, pose, body)
 		else:
-			sprites.quad(bounds, uv, pose, Color.WHITE)
+			sprites.quad(bounds, uv, pose, Color.WHITE, 1 if sky and plant else 0, item.angle)
 		var small: bool = _record(id).category in ["grassland", "riparian"]
 		var shade := Color(SHADOW, 0.17) if small else SHADOW
 		var projection := Transform2D(Vector2(0.87, -0.05), Vector2(-0.46, -0.29), pos)
-		shadows.quad(bounds, uv, projection * Transform2D(float(item.angle), Vector2.ZERO), shade)
+		shadows.quad(bounds, uv, projection * Transform2D(float(item.angle), Vector2.ZERO), shade, 2 if sky else 0, item.angle)
 		if not small:
 			var radius := clampf(visual_rect(id).size.x * 0.23, 7.0, 21.0)
 			shadows.contact(pos, Vector2(radius, radius * 0.28), Vector2(0.5, 0.5) / atlas_size)
@@ -505,6 +508,8 @@ func _configure_batches(items: Array, gameplay: bool) -> void:
 		var layer := MeshInstance2D.new()
 		layer.mesh = batch.mesh()
 		layer.texture = _atlas
+		if sky:
+			layer.material = sky.shadows if batch == shadows else sky.canopy
 		layer.z_index = -1 if batch == shadows else 0
 		add_child(layer)
 
@@ -514,12 +519,18 @@ class MeshBatch:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 
-	func quad(rect: Rect2, uv: Rect2, pose: Transform2D, tint: Color) -> void:
+	func quad(rect: Rect2, uv: Rect2, pose: Transform2D, tint: Color, mode := 0, angle := 0.) -> void:
 		var base := positions.size()
 		for corner in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
 			positions.append(pose * (rect.position + rect.size * corner))
 			uvs.append(uv.position + uv.size * corner)
-			colors.append(tint)
+			var color := tint
+			if mode==2:
+				var local: Vector2 = (rect.position+rect.size*corner).rotated(angle)
+				color = Color(.5+local.x/256.,.5+local.y/256.,1.,tint.a)
+			elif mode==1:
+				color.r = clampf(-(rect.position.y+rect.size.y*corner.y)*.0114,0.,.98)
+			colors.append(color)
 		for index in [0, 1, 2, 0, 2, 3]:
 			indices.append(base + index)
 
@@ -622,6 +633,8 @@ func _add_play_sprite(id: String, bounds: Rect2, pose: Transform2D, body: Static
 	sprite.centered = false
 	sprite.offset = bounds.position
 	sprite.transform = pose
+	if sky and _record(id).category != "rocks":
+		sprite.material = sky.canopy
 	if relief != null:
 		sprite.z_index = relief.depth(pose.origin)
 		if _record(id).category == "trees":

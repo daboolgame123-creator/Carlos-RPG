@@ -1,5 +1,9 @@
 extends Control
 ## Dedicated surface workspace opened by the existing Carlos editor dock.
+const Atmos = preload("sky.gd")
+var sky := Atmos.new()
+var sky_tools := preload("sky_tools.gd").new()
+var sky_trial := "--sky-trial" in OS.get_cmdline_user_args()
 const Water = preload("water.gd")
 const WaterView = preload("water_view.gd")
 const WaterTools = preload("water_tools.gd")
@@ -19,7 +23,7 @@ const Atlas = preload("../surface_overview.gd")
 const Backdrop = preload("../surface_backdrop.gd")
 const PLAY := "res://world_blockout/pixel_editor/play.tscn"
 const MATERIALS := {"grass":"عشب", "soil":"تربة", "gravel":"حصى", "rock":"صخر", "bank":"خامة الضفة", "erase":"ممحاة"}
-const TOOLS := {"water":"مياه", "terrain":"تضاريس", "paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
+const TOOLS := {"sky":"أجواء", "water":"مياه", "terrain":"تضاريس", "paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
 const INK := Color("#e7ede2")
 const MINT := Color("#94e4c4")
 const GOLD := Color("#ffcf83")
@@ -239,19 +243,19 @@ func _ready() -> void:
 	_set_tool("paint")
 	_choose_material("grass")
 	_choose_asset("oak_mature")
-	if trial or water_trial:
-		get_window().title += "  ·  تجربة المياه" if water_trial else "  ·  تجربة التضاريس"
+	if trial or water_trial or sky_trial:
+		get_window().title += "  ·  تجربة الأجواء" if sky_trial else "  ·  تجربة المياه" if water_trial else "  ·  تجربة التضاريس"
 		pan = Terrain.CENTER
 		pointer = pan
 		zoom = .68
-		_set_tool("water" if water_trial else "terrain")
+		_set_tool("sky" if sky_trial else "water" if water_trial else "terrain")
 	var source := Terrain.TRIAL if trial else Design.FILE
-	if not design.read(Water.TRIAL if water_trial else source):
+	if not design.read(Atmos.Trial if sky_trial else Water.TRIAL if water_trial else source):
 		_message(design.error, true)
 		return
 	_refresh()
 	_pick_group(group)
-	if trial or water_trial:
+	if trial or water_trial or sky_trial:
 		_message("رقعة تجريبية مستقلة  ·  الحفظ هنا لا يغيّر تصميمك الشخصي")
 	else:
 		_message("اسحب للرسم  ·  الزر الأوسط أو الأيمن للتحريك  ·  العجلة للتقريب")
@@ -359,6 +363,8 @@ func _build_ui() -> void:
 	world.z_index = 6
 	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	board.add_child(world)
+	board.add_child(sky)
+	sky.z_index = 20
 	board.add_child(overlay)
 	overlay.mouse_filter = MOUSE_FILTER_IGNORE
 	overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -381,12 +387,14 @@ func _build_ui() -> void:
 	_tool_row(side,["paint","path","nodes"])
 	_tool_row(side,["box","poly","select"])
 	_tool_row(side,["nature","place"])
-	_tool_row(side,["terrain","water"])
+	_tool_row(side,["terrain","water","sky"])
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_font_size_override("font_size",14)
 	side.add_child(hint)
 	side.add_child(HSeparator.new())
+	side.add_child(sky_tools)
+	sky_tools.setup(self)
 	side.add_child(water_tools)
 	water_tools.setup(self)
 	_build_terrain(side)
@@ -530,6 +538,7 @@ func _build_library(side: Control) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		sky_tools.commit()
 		if design.changed():
 			confirm.popup_centered()
 		else:
@@ -670,7 +679,9 @@ func _cancel() -> void:
 
 func _set_tool(key: String) -> void:
 	_cancel()
+	sky_tools.commit()
 	tool = key
+	sky_tools.visible = key=="sky"
 	for id in tools:
 		tools[id].set_pressed_no_signal(id == key)
 	mode.text = "أداة  /  " + TOOLS[key]
@@ -689,6 +700,7 @@ func _set_tool(key: String) -> void:
 	if key == "nodes" and path_index >= 0:
 		_show_style(design.data.strokes[path_index])
 	hint.text = {
+		"sky":"",
 		"water":"",
 		"terrain":"",
 		"paint":"اسحب للرسم، أو انقر لوضع بصمة. الممحاة تعيد لون الأرض الأساسي.",
@@ -701,6 +713,10 @@ func _set_tool(key: String) -> void:
 		"nature":"اختر الأنواع والوضع ثم اسحب. التخفيف يزيل جزءًا من النوع المحدد، والإزالة تمسح عناصره الحرة داخل الفرشاة.",
 		"play":"انقر موضع البداية. تُفتح مسودة اللعب في نافذة مستقلة، وEsc للعودة."
 	}[key]
+	if key == "sky" and sky_tools._data().get("regions",{}).has(plan.region_at(pan)):
+		sky_tools.local = true
+	if key == "sky" or sky.active:
+		sky_tools.reload_data()
 	if key == "water":
 		water_tools.refresh()
 	if key == "terrain":
@@ -742,6 +758,10 @@ func _focus(point: Vector2) -> void:
 func _transform_canvas() -> void:
 	world.scale = Vector2.ONE * zoom
 	world.position = (board.size * 0.5 - pan * zoom).round()
+	sky.frame((board.size*.5-world.position)/zoom,board.size/zoom)
+	if (sky.active or design.data.has("sky")) and plan.region_at(pan)!=sky_tools.region:
+		sky_tools.commit()
+		sky_tools.reload_data()
 	_update_visible()
 	_update_coords()
 
@@ -777,7 +797,9 @@ func _update_visible() -> void:
 		if not layers.has(tile):
 			var ground := Ground.new()
 			var nature := Nature.new()
+			nature.sky = sky
 			var terrain := TerrainView.new()
+			sky.attach(terrain)
 			world.add_child(ground)
 			world.add_child(terrain)
 			world.add_child(nature)
@@ -811,6 +833,8 @@ func _refresh() -> void:
 		group = design.data.zones.size()-1
 	zone_picker.select(group)
 	_refresh_templates()
+	if sky.active or tool=="sky" or design.data.has("sky"):
+		sky_tools.reload_data()
 	dirty.text = "●  مسودة" if design.changed() else "محفوظ"
 	_transform_canvas()
 
@@ -821,6 +845,7 @@ func _commit(next: Dictionary, action: String) -> void:
 	_message(action + "   ·   %d عنصرًا" % design.data.items.size())
 
 func _history(forward: bool) -> void:
+	sky_tools.commit()
 	_cancel()
 	if design.history(forward):
 		water_tools.select_body(-1)
@@ -833,6 +858,7 @@ func _history(forward: bool) -> void:
 		_message("لا توجد عملية أخرى")
 
 func _save() -> void:
+	sky_tools.commit()
 	if drawing or not polygon_points.is_empty():
 		_message("أكمل الرسم أو ألغِه أولًا",true)
 		return
@@ -843,6 +869,7 @@ func _save() -> void:
 		_message(design.error,true)
 
 func _preview(at: Vector2) -> void:
+	sky_tools.commit()
 	if water.hit(at,7.)>=0:
 		_message("اختر أرضًا خارج الماء",true)
 		return
@@ -1099,6 +1126,8 @@ func _canvas_input(event: InputEvent) -> void:
 					brush_timer.start()
 			elif tool == "water":
 				water_tools.motion()
+			elif tool == "sky":
+				sky_tools.move()
 			elif tool == "terrain" and shape.selected == Terrain.BRUSH:
 				if polygon_points[-1].distance_to(pointer) >= maxf(6.,controls["size"].value*.16):
 					polygon_points.append(pointer)
@@ -1143,6 +1172,7 @@ func _press() -> void:
 		_message("أظهر الطبقة أولًا",true)
 		return
 	match tool:
+		"sky": sky_tools.press()
 		"water": water_tools.press()
 		"terrain":
 			if shape.selected == Terrain.POLYGON:
@@ -1192,7 +1222,7 @@ func _press() -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or confirm.visible:
 		return
-	if template_name.has_focus() and not event.ctrl_pressed:
+	if (template_name.has_focus() or sky_tools.title.has_focus()) and not event.ctrl_pressed:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
 	if atlas.visible:
@@ -1217,10 +1247,11 @@ func _input(event: InputEvent) -> void:
 		KEY_R:
 			if tool == "select": _edit("rotate")
 		KEY_DELETE:
-			if tool=="water": water_tools.remove()
+			if tool=="sky": sky_tools.delete_lamp()
+			elif tool=="water": water_tools.remove()
 			if tool == "select": _edit("delete")
 			if tool == "nodes": _remove_path()
-		KEY_HOME: _focus(Terrain.CENTER if trial or water_trial else SAMPLE)
+		KEY_HOME: _focus(Terrain.CENTER if trial or water_trial or sky_trial else SAMPLE)
 		KEY_M: _open_atlas()
 		KEY_P: _preview(pointer)
 
@@ -1238,6 +1269,8 @@ func _draw_handles() -> void:
 		_terrain_handles()
 	if tool=="water":
 		water_tools.draw_handles()
+	if tool=="sky":
+		sky_tools.handles()
 	if lines:
 		var rect := Rect2(-world.position/zoom,board.size/zoom)
 		var first := Plan.tile_at(rect.position)

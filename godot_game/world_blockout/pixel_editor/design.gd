@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Plan = preload("../surface_plan.gd")
+const Atmos = preload("sky.gd")
 const Water = preload("water.gd")
 const Terrain = preload("terrain.gd")
 const Nature = preload("nature.gd")
@@ -25,6 +26,9 @@ func read(source := FILE) -> bool:
 	var parsed = JSON.parse_string(raw)
 	if not parsed is Dictionary or parsed.get("version") != 1:
 		error = "تعذر قراءة إصدار التصميم"
+		return false
+	if not Atmos.valid(parsed.get("sky",{})):
+		error = "بيانات الإضاءة أو الطقس غير صالحة"
 		return false
 	if not Water.valid(parsed.get("waters",[])):
 		error = "تعذّر قراءة بيانات المياه"
