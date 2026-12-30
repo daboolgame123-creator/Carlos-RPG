@@ -7,8 +7,8 @@ const Plan = preload("../surface_plan.gd")
 const Atlas = preload("../surface_overview.gd")
 const Backdrop = preload("../surface_backdrop.gd")
 const PLAY := "res://world_blockout/pixel_editor/play.tscn"
-const MATERIALS := {"grass":"عشب", "soil":"تربة", "gravel":"حصى", "rock":"صخر", "bank":"ضفة", "erase":"ممحاة"}
-const TOOLS := {"paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
+const MATERIALS := {"grass":"عشب", "soil":"تربة", "gravel":"حصى", "rock":"صخر", "bank":"خامة الضفة", "erase":"ممحاة"}
+const TOOLS := {"paint":"رسم", "path":"ممرّ", "nodes":"تعديل ممر", "box":"مستطيل", "poly":"مضلع", "nature":"فرشاة الطبيعة", "place":"غرس", "select":"تحديد", "play":"تجربة من نقطة"}
 const INK := Color("#e7ede2")
 const MINT := Color("#94e4c4")
 const GOLD := Color("#ffcf83")
@@ -27,6 +27,13 @@ var pointer := SAMPLE
 var tool := "paint"
 var kind := "grass"
 var active_asset := ""
+var brush_mix := {}
+var zone_mix := {}
+var mix_asset := ""
+var mix_loading := false
+var brush_seed := 0
+var brush_changes := {"added": [], "removed": {}}
+var brush_timer := Timer.new()
 var group := -1
 var selected := -1
 var path_index := -1
@@ -54,6 +61,15 @@ var confirm := ConfirmationDialog.new()
 var ground_panel := VBoxContainer.new()
 var nature_panel := VBoxContainer.new()
 var object_panel := VBoxContainer.new()
+var brush_panel := VBoxContainer.new()
+var library_panel := VBoxContainer.new()
+var species_panel := VBoxContainer.new()
+var species_picker := OptionButton.new()
+var species_share := Label.new()
+var template_panel := VBoxContainer.new()
+var template_name := LineEdit.new()
+var template_picker := OptionButton.new()
+var brush_mode := OptionButton.new()
 const TerrainSource = preload("../authoring/terrain_source.gd")
 var tile_data := {}
 var grab_offset := Vector2.ZERO
@@ -76,6 +92,10 @@ func _ready() -> void:
 	board.resized.connect(_transform_canvas)
 	board.gui_input.connect(_canvas_input)
 	overlay.draw.connect(_draw_handles)
+	brush_timer.wait_time = 0.12
+	brush_timer.one_shot = true
+	brush_timer.timeout.connect(_preview_brush)
+	add_child(brush_timer)
 	_set_tool("paint")
 	_choose_material("grass")
 	_choose_asset("oak_mature")
@@ -209,7 +229,8 @@ func _build_ui() -> void:
 	mode.add_theme_font_size_override("font_size",18)
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tool_row(side,["paint","path","nodes"])
-	_tool_row(side,["box","poly","place","select"])
+	_tool_row(side,["box","poly","select"])
+	_tool_row(side,["nature","place"])
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_font_size_override("font_size",14)
@@ -218,6 +239,8 @@ func _build_ui() -> void:
 	_build_brush(side)
 	_build_nature(side)
 	_build_objects(side)
+	_build_nature_brush(side)
+	_build_library(side)
 	side.add_child(HSeparator.new())
 	_text(side,"طبقات المعاينة",MINT,16)
 	var toggles := _line(side)
@@ -282,8 +305,20 @@ func _build_nature(side: Control) -> void:
 	_text(nature_panel,"قالب البيئة",MINT,16)
 	preset.add_item("المرج الطبيعي")
 	preset.add_item("ضفة النهر")
+	preset.add_item("توزيع من المكتبة")
 	nature_panel.add_child(preset)
-	_slider(nature_panel,"density","الكثافة",1,100,72)
+	preset.item_selected.connect(func(_index): _update_library())
+	nature_panel.add_child(template_panel)
+	template_picker.add_item("تحميل قالب محفوظ")
+	template_picker.item_selected.connect(_load_template)
+	template_panel.add_child(template_picker)
+	var template_row := _line(template_panel)
+	template_name.placeholder_text = "اسم قالب جديد"
+	template_name.max_length = 48
+	template_name.size_flags_horizontal = SIZE_EXPAND_FILL
+	template_row.add_child(template_name)
+	_button(template_row,"حفظ القالب",_save_template,false)
+	_slider(nature_panel,"density","الكثافة",0,100,72)
 	_slider(nature_panel,"spacing","التباعد",12,140,30)
 	_slider(nature_panel,"diversity","التنويع",0,100,90)
 	nature_panel.add_child(zone_picker)
@@ -297,21 +332,46 @@ func _build_objects(side: Control) -> void:
 	_button(actions,"تثبيت / فك",_edit.bind("pin"))
 	_button(actions,"تدوير",_edit.bind("rotate"))
 	_button(actions,"حذف",_edit.bind("delete"))
-	object_panel.add_child(asset_name)
+func _build_nature_brush(side: Control) -> void:
+	side.add_child(brush_panel)
+	for label in ["إضافة","تخفيف","إزالة"]:
+		brush_mode.add_item(label)
+	brush_panel.add_child(brush_mode)
+	brush_mode.item_selected.connect(func(_index): _update_library())
+	_slider(brush_panel,"brush_radius","الحجم",12,200,72)
+	_slider(brush_panel,"brush_density","الكثافة",0,100,72)
+	_slider(brush_panel,"brush_spacing","التباعد",8,140,20)
+	_slider(brush_panel,"brush_diversity","التنوع",0,100,70)
+
+func _build_library(side: Control) -> void:
+	side.add_child(library_panel)
+	library_panel.add_child(asset_name)
 	asset_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	asset_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var grid := GridContainer.new()
-	grid.columns = 4
-	object_panel.add_child(grid)
+	grid.columns = 6
+	library_panel.add_child(grid)
 	var labels := Nature.library()
 	for key in labels:
 		var button := _button(grid,"",_choose_asset.bind(key))
 		button.tooltip_text = labels[key]
-		button.custom_minimum_size = Vector2(54,38)
+		button.custom_minimum_size = Vector2(42,35)
 		button.icon = Nature.texture(key)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.expand_icon = true
 		button.toggle_mode = true
 		library[key] = button
+	library_panel.add_child(species_panel)
+	species_panel.add_child(species_picker)
+	species_picker.item_selected.connect(func(index):
+		mix_asset = species_picker.get_item_metadata(index)
+		_update_library())
+	species_panel.add_child(species_share)
+	_slider(species_panel,"weight","وزن الحصة",0,100,100)
+	_slider(species_panel,"species_density","كثافة النوع",0,100,100)
+	_slider(species_panel,"species_spacing","تباعد النوع",0,140,0)
+	for key in ["weight","species_density","species_spacing"]:
+		controls[key].value_changed.connect(func(_value): _change_species())
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -330,17 +390,127 @@ func _choose_material(key: String) -> void:
 	for id in palette:
 		palette[id].set_pressed_no_signal(id == key)
 
+func _mix() -> Dictionary:
+	return brush_mix if tool == "nature" else zone_mix
+
+func _chooses_mix() -> bool:
+	return tool == "nature" or (tool in ["box","poly"] and preset.selected == 2)
+
 func _choose_asset(key: String) -> void:
-	active_asset = key
+	if not _chooses_mix():
+		active_asset = key
+		_update_library()
+		return
+	var mix := _mix()
+	if mix.has(key):
+		mix.erase(key)
+		if mix_asset == key:
+			mix_asset = ""
+	else:
+		if not mix.has(key):
+			mix[key] = {"weight":100.0,"density":1.0,"spacing":0.0}
+		mix_asset = key
+	_update_library()
+
+func _update_library() -> void:
+	var multi := _chooses_mix()
+	library_panel.visible = multi or tool in ["place","select"]
+	template_panel.visible = preset.selected == 2
+	var mix := _mix()
+	if not mix.has(mix_asset):
+		mix_asset = str(mix.keys()[0]) if not mix.is_empty() else ""
 	for id in library:
-		library[id].set_pressed_no_signal(id == key)
-	asset_name.text = Nature.LABELS[key]
+		library[id].set_pressed_no_signal(mix.has(id) if multi else id == active_asset)
+	species_panel.visible = multi and not mix_asset.is_empty() and (tool != "nature" or brush_mode.selected == 0)
+	if multi:
+		species_picker.clear()
+		for id in library:
+			if mix.has(id):
+				species_picker.add_item(Nature.LABELS[id])
+				var index := species_picker.item_count - 1
+				species_picker.set_item_metadata(index,id)
+				if id == mix_asset:
+					species_picker.select(index)
+		asset_name.text = "اختر الأنواع من المكتبة" if mix_asset.is_empty() else "%s  ·  %d أنواع محددة" % [Nature.LABELS[mix_asset],mix.size()]
+		if not mix_asset.is_empty():
+			var entry: Dictionary = mix[mix_asset]
+			mix_loading = true
+			controls.weight.value = entry.weight
+			controls.species_density.value = entry.density * 100.0
+			controls.species_spacing.value = entry.spacing
+			mix_loading = false
+			_update_species_share()
+	elif tool == "place" and Nature.LABELS.has(active_asset):
+		asset_name.text = Nature.LABELS[active_asset]
+
+func _change_species() -> void:
+	if not mix_loading and _mix().has(mix_asset):
+		_mix()[mix_asset] = {"weight":controls.weight.value,"density":controls.species_density.value/100.0,
+			"spacing":controls.species_spacing.value}
+		_update_species_share()
+
+func _update_species_share() -> void:
+	var mix := _mix()
+	var weight := 0.0
+	for entry in mix.values():
+		if entry.density > 0.0:
+			weight += entry.weight
+	var chosen: Dictionary = mix[mix_asset]
+	var share := float(chosen.weight) / weight if weight > 0.0 and chosen.density > 0.0 else 0.0
+	species_share.text = "الحصة المقترحة: %d%%" % roundi(share * 100.0)
+
+func _valid_mix(mix: Dictionary) -> bool:
+	return mix.values().any(func(entry): return entry.weight > 0 and entry.density > 0)
+
+func _refresh_templates() -> void:
+	template_picker.clear()
+	template_picker.add_item("تحميل قالب محفوظ")
+	var names: Array = design.data.get("presets", {}).keys()
+	names.sort()
+	for name in names:
+		template_picker.add_item(name)
+
+func _save_template() -> void:
+	var name := template_name.text.strip_edges()
+	if name.is_empty() or not _valid_mix(zone_mix):
+		_message("أدخل اسمًا واختر نوعًا له حصة وكثافة", true)
+		return
+	var next := design.data.duplicate(true)
+	if not next.has("presets"):
+		next.presets = {}
+	if next.presets.has(name):
+		_message("الاسم مستخدم. أدخل اسمًا جديدًا.", true)
+		return
+	var settings := _zone_settings(0, 0, [])
+	next.presets[name] = {"mix":settings.mix,"density":settings.density,
+		"spacing":settings.spacing,"diversity":settings.diversity}
+	_commit(next,"حُفظ القالب في مسودة التصميم")
+	template_name.clear()
+
+func _load_template(index: int) -> void:
+	if index <= 0:
+		return
+	var name := template_picker.get_item_text(index)
+	_load_distribution(design.data.presets[name])
+	template_picker.select(0)
+	_message("حُمّل القالب: " + name)
+
+func _load_distribution(settings: Dictionary) -> void:
+	var key: String = settings.get("preset","custom")
+	preset.select(["meadow","river","custom"].find(key))
+	zone_mix = settings.get("mix", {}).duplicate(true)
+	controls.density.value = settings.density * 100.0
+	controls.spacing.value = settings.spacing
+	controls.diversity.value = settings.diversity * 100.0
+	_update_library()
 
 func _cancel() -> void:
 	polygon_points.clear()
 	handle = -1
 	drawing = false
 	dragging_view = false
+	brush_timer.stop()
+	brush_changes = {"added": [], "removed": {}}
 	overlay.queue_redraw()
 
 func _set_tool(key: String) -> void:
@@ -351,7 +521,9 @@ func _set_tool(key: String) -> void:
 	mode.text = "أداة  /  " + TOOLS[key]
 	ground_panel.visible = key in ["paint","path","nodes"]
 	nature_panel.visible = key in ["box","poly"]
-	object_panel.visible = key in ["place","select"]
+	object_panel.visible = key == "select"
+	brush_panel.visible = key == "nature"
+	_update_library()
 	for child in ground_panel.get_children():
 		if child is Button:
 			child.visible = key == "nodes"
@@ -367,6 +539,7 @@ func _set_tool(key: String) -> void:
 		"poly":"انقر لرسم الرؤوس ثم اضغط Enter أو انقر أول نقطة للإغلاق.",
 		"place":"اختر أصلًا وانقر على أرض خالية. تُثبّت العناصر اليدوية تلقائيًا.",
 		"select":"انقر لتحديد عنصر واسحبه لتثبيته. R للتدوير وDelete للحذف.",
+		"nature":"اختر الأنواع والوضع ثم اسحب. التخفيف يزيل جزءًا من النوع المحدد، والإزالة تمسح عناصره الحرة داخل الفرشاة.",
 		"play":"انقر موضع البداية. تُفتح مسودة اللعب في نافذة مستقلة، وEsc للعودة."
 	}[key]
 	if key == "place":
@@ -382,11 +555,7 @@ func _show_style(stroke: Dictionary) -> void:
 func _pick_group(index: int) -> void:
 	group = index
 	if index >= 0:
-		var zone: Dictionary = design.data.zones[index]
-		preset.select(1 if zone.preset == "river" else 0)
-		controls.density.value = zone.density * 100.0
-		controls.spacing.value = zone.spacing
-		controls.diversity.value = zone.diversity * 100.0
+		_load_distribution(design.data.zones[index])
 		overlay.queue_redraw()
 
 func _open_atlas() -> void:
@@ -458,13 +627,14 @@ func _refresh() -> void:
 	tile_data = Design.tile_index(design.data)
 	zone_picker.clear()
 	for zone in design.data.zones:
-		var title := "المرج" if zone.preset == "meadow" else "الضفة"
+		var title: String = {"meadow":"المرج","river":"الضفة","custom":"توزيع مخصص"}.get(zone.preset,"")
 		zone_picker.add_item("نطاق %d  ·  %s" % [zone.uid,title])
 	if group >= design.data.zones.size():
 		group = -1
 	if group == -1 and not design.data.zones.is_empty():
 		group = design.data.zones.size()-1
 	zone_picker.select(group)
+	_refresh_templates()
 	dirty.text = "●  مسودة" if design.changed() else "محفوظ"
 	_transform_canvas()
 
@@ -531,16 +701,8 @@ func _finish_stroke() -> void:
 		next.strokes[path_index] = stroke
 	else:
 		next.strokes.append(stroke)
-	if stroke.path:
-		for item in next.items:
-			if item.pinned and Nature.on_path(Design.position(item),[stroke]):
-				_message("الممر يتقاطع مع عنصر مثبّت. انقله أولًا.",true)
-				_cancel()
-				return
-		selected = -1
-		next.items = next.items.filter(func(i): return not Nature.on_path(Design.position(i),[stroke]))
-		if tool == "path":
-			path_index = next.strokes.size()-1
+	if stroke.path and tool == "path":
+		path_index = next.strokes.size()-1
 	_commit(next,"تم تعديل الأرضية")
 
 func _restyle_path() -> void:
@@ -560,10 +722,17 @@ func _remove_path() -> void:
 	_commit(next,"حُذف الممر")
 
 func _zone_settings(uid: int, seed_value: int, points: Array) -> Dictionary:
-	return {"uid":uid,"points":points,"seed":seed_value,"preset":"river" if preset.selected else "meadow",
+	var settings := {"uid":uid,"points":points,"seed":seed_value,"preset":["meadow","river","custom"][preset.selected],
 		"density":controls.density.value/100.0,"spacing":controls.spacing.value,"diversity":controls.diversity.value/100.0}
+	if preset.selected == 2:
+		settings.mix = zone_mix.duplicate(true)
+	return settings
 
 func _finish_zone(poly: PackedVector2Array) -> void:
+	if preset.selected == 2 and not _valid_mix(zone_mix):
+		_message("اختر أنواع التوزيع من المكتبة", true)
+		_cancel()
+		return
 	var points := []
 	for point in poly:
 		points.append([point.x,point.y])
@@ -589,6 +758,9 @@ func _finish_zone(poly: PackedVector2Array) -> void:
 func _reroll() -> void:
 	if group < 0:
 		_message("ارسم نطاقًا أولًا")
+		return
+	if preset.selected == 2 and not _valid_mix(zone_mix):
+		_message("اختر أنواع التوزيع من المكتبة", true)
 		return
 	var next := design.data.duplicate(true)
 	var old: Dictionary = next.zones[group]
@@ -672,6 +844,39 @@ func _edit(action: String) -> void:
 		asset_name.text = Nature.LABELS[active.id] + ("   •   مثبّت" if active.pinned else "   •   حر")
 	_commit(next,"تم تحديث الطبيعة")
 
+func _preview_brush() -> void:
+	if not drawing or tool != "nature":
+		return
+	var trace := polygon_points.duplicate()
+	if pointer != trace[-1]:
+		trace.append(pointer)
+	brush_changes = _brush_delta(trace, 600)
+	overlay.queue_redraw()
+
+func _brush_delta(trace: PackedVector2Array, trial_limit := Nature.MAX_TRIALS) -> Dictionary:
+	var settings := {"uid":0,"points":[],"seed":brush_seed,"mix":brush_mix,"trial_limit":trial_limit,
+		"density":controls.brush_density.value/100.0,"spacing":controls.brush_spacing.value,
+		"diversity":controls.brush_diversity.value/100.0}
+	return Design.brush_changes(plan,design.data,trace,settings,brush_mode.selected,controls.brush_radius.value)
+
+func _finish_brush() -> void:
+	if pointer != polygon_points[-1]:
+		polygon_points.append(pointer)
+	var changes := _brush_delta(polygon_points)
+	if changes.added.is_empty() and changes.removed.is_empty():
+		_cancel()
+		_message("لم تتغير عناصر الطبيعة في هذا الموضع")
+		return
+	var next := design.data.duplicate(true)
+	var kept := []
+	for index in next.items.size():
+		if not changes.removed.has(index):
+			kept.append(next.items[index])
+	kept.append_array(changes.added)
+	next.items = kept
+	selected = -1
+	_commit(next,"الطبيعة: +%d / −%d" % [changes.added.size(),changes.removed.size()])
+
 func _canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		pointer = ((event.position - world.position) / zoom).round().clamp(Vector2.ZERO,plan.bounds.end-Vector2.ONE)
@@ -685,6 +890,11 @@ func _canvas_input(event: InputEvent) -> void:
 				var gap := 26.0 if tool == "path" else maxf(3.0,controls.radius.value*0.25)
 				if polygon_points[-1].distance_to(pointer) >= gap:
 					polygon_points.append(pointer)
+			elif tool == "nature":
+				if polygon_points[-1].distance_to(pointer) >= maxf(4.0,controls.brush_radius.value * 0.34):
+					polygon_points.append(pointer)
+				if brush_timer.is_stopped():
+					brush_timer.start()
 			elif tool == "nodes" and handle >= 0:
 				polygon_points[handle] = pointer
 	if not event is InputEventMouseButton:
@@ -711,6 +921,7 @@ func _canvas_input(event: InputEvent) -> void:
 				if tool in ["paint","path"] and pointer != polygon_points[-1]:
 					polygon_points.append(pointer)
 				_finish_stroke()
+			"nature": _finish_brush()
 			"select":
 				if pointer.distance_to(polygon_points[0]) > 2:
 					_edit("move")
@@ -719,13 +930,21 @@ func _canvas_input(event: InputEvent) -> void:
 func _press() -> void:
 	if tool == "nodes":
 		handle = -1
-	if tool in ["paint","nodes","path"] and not show_ground or tool in ["place","box","poly","select"] and not show_nature:
+	if tool in ["paint","nodes","path"] and not show_ground or tool in ["place","box","poly","select","nature"] and not show_nature:
 		_message("أظهر الطبقة أولًا",true)
 		return
 	match tool:
 		"play": _preview(pointer)
 		"place": _edit("place")
 		"select": _select_item()
+		"nature":
+			if brush_mix.is_empty() or (brush_mode.selected == 0 and not _valid_mix(brush_mix)):
+				_message("اختر نوعًا من المكتبة أولًا",true)
+				return
+			brush_seed = randi_range(1,2000000000)
+			drawing = true
+			polygon_points = PackedVector2Array([pointer])
+			_preview_brush()
 		"paint","path","box":
 			drawing = true
 			polygon_points = PackedVector2Array([pointer])
@@ -753,6 +972,8 @@ func _press() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or confirm.visible:
+		return
+	if template_name.has_focus() and not event.ctrl_pressed:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
 	if atlas.visible:
@@ -818,6 +1039,20 @@ func _draw_handles() -> void:
 			preview.append(pointer)
 			overlay.draw_polyline(preview,Color(GOLD,0.45),radius*2.0)
 		overlay.draw_arc(pointer,radius,0,TAU,64,INK,1.5/zoom,true)
+	elif tool == "nature":
+		var radius: float = controls.brush_radius.value
+		if drawing:
+			var view := Rect2(-world.position/zoom,board.size/zoom).grow(200)
+			for item in brush_changes.added:
+				var at := Design.position(item)
+				if view.has_point(at):
+					var art := Nature.visual_rect(item.id)
+					overlay.draw_texture(Nature.texture(item.id),at + art.position,Color(1,1,1,0.74))
+			for index in brush_changes.removed:
+				var at := Design.position(design.data.items[index])
+				if view.has_point(at):
+					overlay.draw_circle(at,5.0/zoom,GOLD)
+		overlay.draw_arc(pointer,radius,0,TAU,64,MINT if brush_mode.selected == 0 else GOLD,1.5/zoom,true)
 	elif tool == "box" and drawing:
 		var rect := Rect2(polygon_points[0],pointer-polygon_points[0]).abs()
 		overlay.draw_rect(rect,Color(MINT,0.18))

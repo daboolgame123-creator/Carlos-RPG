@@ -139,10 +139,29 @@ func _path(points: PackedVector2Array, kind: int, radius: float,
 		var padding := 26.0 if kind == RIVER else 6.0
 		rect = rect.grow(radius + padding).intersection(_bounds)
 		if rect.has_area():
-			_layer(Plan.rect_poly(rect), kind, segment, radius, strength, softness)
+			_path_layer(rect, kind, segment, radius, padding, strength, softness)
 		if end == points.size():
 			break
 		first = end - 1
+
+func _path_layer(rect: Rect2, kind: int, points: PackedVector2Array, radius: float,
+		padding: float, strength: float, softness: float) -> void:
+	var clip := Plan.rect_poly(rect)
+	if points.size() == 1:
+		_layer(clip, kind, points, radius, strength, softness)
+		return
+	# The shader still computes the exact feather and shoreline from the same
+	# control points. Bound its fragments to a conservative corridor.
+	var shape := Geometry2D.offset_polyline(points, radius + padding + 4.0,
+		Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND)
+	if shape.is_empty():
+		_layer(clip, kind, points, radius, strength, softness)
+		return
+	for outline in shape:
+		if Geometry2D.is_polygon_clockwise(outline):
+			continue
+		for piece in Geometry2D.intersect_polygons(outline, clip):
+			_layer(piece, kind, points, radius, strength, softness)
 
 func _layer(shape: PackedVector2Array, kind: int, points := PackedVector2Array(),
 		radius := 1.0, strength := 1.0, softness := 0.0) -> void:

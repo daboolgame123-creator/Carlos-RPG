@@ -132,7 +132,34 @@ static func populate(plan: RefCounted, state: Dictionary, zone: Dictionary) -> v
 	state.items = state.items.filter(func(item): return item.pinned or item.zone != zone.uid)
 	var settings := zone.duplicate()
 	settings.paths = paths(state)
-	state.items.append_array(Nature.generate(plan, settings, state.items))
+	var generated := Nature.generate_mix(plan, settings, state.items) if zone.preset == "custom" else Nature.generate(plan, settings, state.items)
+	state.items.append_array(generated)
+
+static func brush_changes(plan: RefCounted, state: Dictionary, trace: PackedVector2Array,
+		settings: Dictionary, mode: int, radius: float) -> Dictionary:
+	var changes := {"added": [], "removed": {}}
+	if trace.is_empty() or settings.mix.is_empty():
+		return changes
+	if mode == 0:
+		settings = settings.duplicate()
+		settings.paths = paths(state)
+		changes.added = Nature.generate_mix(plan, settings, state.items, trace, radius)
+		return changes
+	var rect := Rect2(trace[0], Vector2.ZERO)
+	for point in trace:
+		rect = rect.expand(point)
+	rect = rect.grow(radius + 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(settings.seed)
+	for index in state.items.size():
+		var item: Dictionary = state.items[index]
+		var at := position(item)
+		if item.pinned or not settings.mix.has(item.id) or not rect.has_point(at):
+			continue
+		var remove := mode == 2 or rng.randf() < float(settings.density)
+		if remove and Nature.brush_hits(at, trace, radius):
+			changes.removed[index] = true
+	return changes
 
 static func tile_index(state: Dictionary) -> Dictionary:
 	var result := {}
