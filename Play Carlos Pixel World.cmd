@@ -2,6 +2,12 @@
 setlocal EnableExtensions DisableDelayedExpansion
 set "PROJECT=%~dp0godot_game"
 set "SURFACE=res://world_blockout/surface.tscn"
+set "SURFACE_ARGS="
+if "%CARLOS_WORLD_MODE%"=="editor" set "SURFACE=res://world_blockout/pixel_editor/editor.tscn"
+if "%CARLOS_WORLD_MODE%"=="river" (
+    set "SURFACE=res://world_blockout/pixel_editor/play.tscn"
+    set "SURFACE_ARGS=-- --river-sample"
+)
 
 if not exist "%PROJECT%\world_blockout\surface.tscn" (
     >&2 echo The Carlos world scene was not found beside this launcher.
@@ -26,7 +32,7 @@ if exist "%PROJECT%\.godot\global_script_class_cache.cfg" goto play
 if errorlevel 1 exit /b 1
 
 :play
-"%GODOT_EDITOR%" --path "%PROJECT%" --windowed --scene "%SURFACE%" %*
+"%GODOT_EDITOR%" --path "%PROJECT%" --windowed --scene "%SURFACE%" %* %SURFACE_ARGS%
 exit /b %errorlevel%
 
 :missing_editor

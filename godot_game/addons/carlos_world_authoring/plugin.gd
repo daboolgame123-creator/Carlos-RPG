@@ -30,6 +30,7 @@ func _enter_tree() -> void:
 	var controls := VBoxContainer.new()
 	controls.custom_minimum_size.x = 216
 	_dock.add_child(controls)
+	_button(controls, "السطح البكسلي الكبير · تحرير", _open_pixel_surface)
 	var legacy := String(ProjectSettings.get_setting(WorldDefinition.AUTHORING_SETTING, "")).is_empty()
 	_world = WorldDefinition.editor_world() as WorldDefinition
 	if legacy:
@@ -49,6 +50,12 @@ func _enter_tree() -> void:
 		add_tool_menu_item(_menu_label, func() -> void: EditorInterface.open_scene_from_path(_legacy_catalog.OAK))
 	else:
 		add_tool_menu_item(_menu_label, _open_world_region)
+
+func _open_pixel_surface() -> void:
+	if EditorInterface.is_playing_scene():
+		_status.text = "أوقف التجربة الحالية قبل فتح محرر السطح."
+		return
+	EditorInterface.play_custom_scene("res://world_blockout/pixel_editor/editor.tscn")
 
 func _setup_legacy_tools(controls: VBoxContainer) -> void:
 	_legacy_catalog = load("res://world_blockout/authoring/catalog.gd")

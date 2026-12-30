@@ -43,9 +43,10 @@ func _ready() -> void:
 	_plot.draw.connect(_draw_map)
 	_plot.gui_input.connect(_handle_plot)
 	var title := Label.new()
-	title.position = Vector2(12, 7)
 	title.text = "خريطة السطح"
 	add_child(title)
+	title.reset_size()
+	title.position = Vector2(12, 7)
 	_button("إغلاق", -66, close_requested.emit)
 	_button("إعادة العرض", -172, reset_view)
 	_footer = Label.new()
@@ -70,6 +71,7 @@ func _button(text: String, right: float, callback: Callable) -> void:
 func _layout() -> void:
 	_clip.position = Vector2(10, 38)
 	_clip.size = (size - Vector2(20, 70)).max(Vector2.ONE)
+	_footer.size.x = maxf(size.x - 24.0, 1.0)
 	_footer.position = Vector2(12, size.y - 26)
 	refresh()
 
