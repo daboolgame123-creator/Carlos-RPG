@@ -495,6 +495,8 @@ func _configure_batches(items: Array, gameplay: bool) -> void:
 		var plant: bool = _record(id).category != "rocks"
 		if gameplay:
 			_add_play_sprite(id, bounds, pose, body)
+			if sky:
+				sprites.quad(bounds, uv, pose, Color.WHITE)
 		else:
 			sprites.quad(bounds, uv, pose, Color.WHITE, 1 if sky and plant else 0, item.angle)
 		var small: bool = _record(id).category in ["grassland", "riparian"]
@@ -510,8 +512,12 @@ func _configure_batches(items: Array, gameplay: bool) -> void:
 		layer.texture = _atlas
 		if sky:
 			layer.material = sky.shadows if batch == shadows else sky.canopy
+		if sky and batch==sprites:
+			sky.field.foliage(layer,layer.mesh,_atlas)
 		layer.z_index = -1 if batch == shadows else 0
 		add_child(layer)
+	if gameplay and sky:
+		sky.field.foliage(self,sprites.mesh(),_atlas)
 
 class MeshBatch:
 	var positions := PackedVector2Array()

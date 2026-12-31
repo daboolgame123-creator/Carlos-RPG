@@ -30,6 +30,10 @@ func read(source := FILE) -> bool:
 	if not Atmos.valid(parsed.get("sky",{})):
 		error = "بيانات الإضاءة أو الطقس غير صالحة"
 		return false
+	for key in ["regions","presets"]:
+		var profiles: Dictionary = parsed.get("sky",{}).get(key,{})
+		for id in profiles:
+			profiles[id] = Atmos.DEFAULT.merged(profiles[id],true)
 	if not Water.valid(parsed.get("waters",[])):
 		error = "تعذّر قراءة بيانات المياه"
 		return false

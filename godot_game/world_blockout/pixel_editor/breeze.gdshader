@@ -7,6 +7,9 @@ void vertex() {
 	// Mesh vertices store crown displacement in red. Individual play sprites
 	// use their local contact point, and only vegetation gets this material.
 	float reach = COLOR.r<.998 ? COLOR.r*5. : clamp(-VERTEX.y*.057,0.,5.);
-	VERTEX += wind*gust(point)*reach;
+	float pulse = gust(point);
+	float flutter = sin(art02_breeze.x*4.4+point.x*.067+point.y*.026);
+	vec2 crosswind = vec2(-wind.y,wind.x);
+	VERTEX += (wind*(pulse+.18*flutter)+crosswind*flutter*.12)*reach*(.42+.18*reach);
 	COLOR.rgb = vec3(1.);
 }

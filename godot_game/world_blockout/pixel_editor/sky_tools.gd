@@ -1,12 +1,14 @@
 extends VBoxContainer
 const Atmos = preload("sky.gd")
 const Surface = preload("../surface.gd")
-const LABELS := {"energy":"الشدة","contrast":"التباين","saturation":"التشبّع","warmth":"الحرارة",
+const LABELS := {"rays":"الشدة","spread":"الانتشار","blur":"النعومة","spark":"اللمعان",
+	"snow_cap":"التراكم","pack":"الكثافة","build":"تراكم ث","melt":"ذوبان ث","dry":"جفاف ث","sheen":"البلل","energy":"الشدة","contrast":"التباين","saturation":"التشبّع","warmth":"الحرارة",
 	"angle":"الزاوية","length":"الطول","shade":"القوة","softness":"النعومة",
 	"density":"الكثافة","speed":"السرعة","direction":"الاتجاه","wind":"الرياح","fade":"انتقال ث"}
 var ui
 var scope := OptionButton.new()
 var presets := OptionButton.new()
+var quality := OptionButton.new()
 var tab := OptionButton.new()
 var weather := OptionButton.new()
 var follow := CheckBox.new()
@@ -55,7 +57,7 @@ func setup(editor) -> void:
 	controls.minute = hour
 	hour.value_changed.connect(func(v): change("minute",v))
 	time_text = ui._text(row,"12:00",ui.MINT)
-	_picker(self,tab,["الطقس والرياح","الضوء والألوان","الظلال","مصادر محلية","القوالب واللعب"],_page)
+	_picker(self,tab,["الطقس والرياح","الضوء والألوان","الظلال","مصادر محلية","القوالب واللعب","أشعة الشمس والماء","الثلج والبلل","درجة الجودة"],_page)
 	for i in tab.item_count:
 		var section := VBoxContainer.new()
 		add_child(section)
@@ -99,6 +101,19 @@ func setup(editor) -> void:
 	ui._button(sections[4],"حفظ قالب جديد",store_preset)
 	play_button = ui._button(sections[4],"",set_start)
 	inherit_button = ui._button(sections[4],"استعادة أجواء العالم للإقليم",inherit_world)
+	var row_color: HBoxContainer = ui._line(sections[5])
+	ui._text(row_color,"لون الأشعة")
+	var beam := ColorPickerButton.new()
+	beam.custom_minimum_size = Vector2(84,34)
+	beam.edit_alpha = false
+	row_color.add_child(beam)
+	controls.beam = beam
+	beam.color_changed.connect(func(c): change("beam",c.to_html(false)))
+	for key in ["rays","spread","blur","spark"]:
+		_slider(sections[5],key)
+	for key in ["snow_cap","pack","build","melt","sheen","dry"]:
+		_slider(sections[6],key)
+	_picker(sections[7],quality,["أساسية · إيقاف المؤثرات الثقيلة","متوازنة","عالية"],func(i): change("quality",i))
 	var actions: HBoxContainer = ui._line(self)
 	ui._button(actions,"تطبيق",commit)
 	ui._button(actions,"إلغاء المعاينة",reload_data)
@@ -114,7 +129,10 @@ func _page(i: int) -> void:
 			"لون الشمس والضوء المحيط يؤثران في الأرض والماء.",
 			"أوقف التتبّع لتحديد الزاوية يدويًا.",
 			"انقر لإضافة ضوء أو تحديده. اسحب المركز لنقله ثم طبّق.",
-			"وقت المعاينة مستقل. زر بدء اللعب يغيّر ساعة البداية للعالم."
+			"وقت المعاينة مستقل. زر بدء اللعب يغيّر ساعة البداية للعالم.",
+			"اختر وقتًا مشمسًا. اللمعان يضبط انعكاس الشمس على الماء.",
+			"اختر الثلج أو المطر ثم غيّر الطقس لمشاهدة الذوبان والجفاف. الأزمنة بالثواني.",
+			"تعطّل الأساسية الأشعة والانعكاسات وآثار الأسطح مع إبقاء الطقس والظلال."
 		][i]
 	ui.overlay.queue_redraw()
 
@@ -155,9 +173,9 @@ func reload_data() -> void:
 	syncing = false
 	_sync()
 	if ui.tool!="sky" and not Atmos.configured(data,region):
-		ui.sky.disable()
+		ui.sky.disable(previous!=region)
 	else:
-		ui.sky.set_profile(profile,lamps)
+		ui.sky.set_profile(profile,lamps,false,previous!=region)
 	_page(tab.selected)
 	ui.dirty.text = "●  مسودة" if ui.design.changed() else "محفوظ"
 
@@ -174,13 +192,14 @@ func _sync() -> void:
 	follow.button_pressed = profile.follow
 	controls.angle.editable = not profile.follow
 	weather.select(profile.weather)
+	quality.select(profile.quality)
 	time_text.text = _time(profile.minute)
 	syncing = false
 
 func choose(i: int) -> void:
 	if i<=0: return
 	presets.select(i)
-	profile = Atmos.sample(i-1) if i<=Atmos.NAMES.size() else _data().presets[presets.get_item_text(i)].duplicate()
+	profile = Atmos.sample(i-1) if i<=Atmos.NAMES.size() else Atmos.DEFAULT.merged(_data().presets[presets.get_item_text(i)],true)
 	_sync()
 	_preview()
 

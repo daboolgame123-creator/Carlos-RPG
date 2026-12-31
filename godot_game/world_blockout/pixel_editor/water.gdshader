@@ -12,6 +12,7 @@ uniform float half_width;
 uniform float bank;
 uniform vec3 inlet;
 uniform vec3 outlet;
+#include "reflection.gdshaderinc"
 float junction(vec2 p,vec3 end) {
 	if (end.z<1.) {return 1.;}
 	return smoothstep(end.z*.33,end.z*1.14,distance(p,end.xy));
@@ -52,6 +53,7 @@ void fragment() {
 		float glint = advect((p+vec2(36.,12.))/vec2(235.,148.),dir*.23,t*.33);
 		ink += vec3(.49,.68,.62)*(motion*.56+glint*.27);
 		ink += vec3(.011,.022,.024)*wave;
+		ink = reflections(ink,p,motion,wave,glint);
 		float lip = 1.-smoothstep(0.,3.,abs(shore-2.1-wave-rough*6.));
 		ink = mix(ink,vec3(.81,.92,.75),lip*(.28+.2*wave));
 		float alpha = opacity*(.88+.12*deep);

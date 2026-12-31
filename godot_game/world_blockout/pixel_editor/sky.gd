@@ -2,13 +2,18 @@ extends ColorRect
 ## Scene-local materials and clock. A draft hour never advances the play clock.
 const Clock = preload("res://world_clock.gd")
 const Exploration = preload("res://exploration_ledger.gd")
+const LIGHT_TRIAL := "res://world_blockout/pixel_editor/light_trial.json"
 const Trial := "res://world_blockout/pixel_editor/sky_trial.json"
 const DEFAULT := {"minute":720,"weather":0,"density":62,"speed":72,"direction":18,"wind":35,
 	"ambient":"d9e6ff","light":"fff3dc","energy":100,"contrast":100,"saturation":100,"warmth":0,
-	"follow":true,"angle":34,"length":100,"shade":65,"softness":35,"fade":2}
+	"follow":true,"angle":34,"length":100,"shade":65,"softness":35,"fade":2,
+	"rays":70,"spread":58,"blur":52,"beam":"ffdf91","quality":1,
+	"snow_cap":90,"pack":80,"build":12,"melt":12,"dry":10,"sheen":74,"spark":90}
 const LIMITS := {"minute":[0,1439],"weather":[0,5],"density":[0,100],"speed":[0,200],
 	"direction":[-180,180],"wind":[0,100],"energy":[0,180],"contrast":[40,170],"saturation":[0,180],
-	"warmth":[-100,100],"angle":[-180,180],"length":[0,200],"shade":[0,100],"softness":[0,100],"fade":[0,12]}
+	"warmth":[-100,100],"angle":[-180,180],"length":[0,200],"shade":[0,100],"softness":[0,100],"fade":[0,12],
+	"rays":[0,160],"spread":[0,100],"blur":[0,100],"quality":[0,2],"snow_cap":[0,100],
+	"pack":[0,100],"build":[1,120],"melt":[1,120],"dry":[1,120],"sheen":[0,100],"spark":[0,150]}
 const NAMES := ["فجر ضبابي","صباح صافٍ","ظهيرة غائمة","غروب ذهبي","مساء ممطر","ليل ثلجي"]
 const SAMPLES := [
 	{"minute":355,"weather":4,"density":63,"warmth":22,"wind":15},
@@ -18,6 +23,18 @@ const SAMPLES := [
 	{"minute":1165,"weather":2,"density":82,"wind":85,"direction":28,"speed":120,"warmth":-28},
 	{"minute":1320,"weather":3,"density":78,"wind":40,"direction":-14,"speed":72,"warmth":-19}]
 const MAX_LIGHTS := 16
+var field := preload("coverage.gd").new()
+var liquid: Array = []
+var snow := 0.
+var wet := 0.
+var visible_profile := {}
+var prior := {}
+var blend := 1.
+var opacity := 1.
+var old_axis := Vector2.RIGHT
+var old_sun := Vector4.ZERO
+var previous_hour := 0.
+var beam_data := Vector4.ZERO
 var clock := Clock.new()
 var fx := ShaderMaterial.new()
 var canopy := ShaderMaterial.new()
@@ -56,7 +73,10 @@ static func valid(data: Variant) -> bool:
 		for v in group.values():
 			if not v is Dictionary or not _color(v.get("ambient")) or not _color(v.get("light")) or not v.get("follow") is bool:
 				return false
+			if not _color(v.get("beam",DEFAULT.beam)): return false
 			for name in LIMITS:
+				if not v.has(name) and name in ["rays","spread","blur","quality","snow_cap","pack","build","melt","dry","sheen","spark"]:
+					continue
 				if not _number(v.get(name),LIMITS[name][0],LIMITS[name][1]) or v[name]!=roundf(v[name]):
 					return false
 	if not data.get("lamps",[]) is Array:
@@ -74,7 +94,7 @@ static func configured(data: Dictionary, region: String) -> bool:
 
 static func resolve(data: Dictionary, region: String) -> Dictionary:
 	var regions: Dictionary = data.get("regions",{})
-	return regions.get(region,regions.get("world",DEFAULT))
+	return DEFAULT.merged(regions.get(region,regions.get("world",{})),true)
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -86,6 +106,8 @@ func _init() -> void:
 	material = fx
 	clock.managed = true
 	add_child(clock)
+	add_child(field)
+	fx.set_shader_parameter("coverage",field.get_texture())
 	hide()
 
 func attach(view: Polygon2D) -> void:
@@ -94,20 +116,42 @@ func attach(view: Polygon2D) -> void:
 	terrain_materials.append(weakref(view.material))
 	view.material.set_shader_parameter("sun",sun)
 
-func set_profile(settings: Dictionary, lights: Array, instant := false) -> void:
+func set_profile(settings: Dictionary, lights: Array, instant := false, crossing := false) -> void:
 	lamps = lights
 	var first := not active
+	if first and crossing and not instant:
+		opacity = opacity if visible else 0.
+	else:
+		opacity = 1.
 	active = true
 	show()
-	profile = settings.duplicate()
-	if not playing:
+	profile = DEFAULT.merged(settings,true)
+	if crossing and not first and not instant and profile.fade>0:
+		prior = visible_profile.duplicate()
+		previous_hour = clock.hour
+		old_axis = shadows.get_shader_parameter("axis")
+		old_sun = sun
+		blend = 0.
+	else:
+		blend = 1.
+		visible_profile = profile
+	if not playing and blend==1.:
 		clock.hours = profile.minute/60.
+	if instant or profile.fade==0: opacity = 1.
+	fx.set_shader_parameter("opacity",opacity)
 	_update_weather(first or instant)
 	_upload_lamps()
 	_illuminate()
 
-func disable() -> void:
+func disable(fade_out := false) -> void:
 	active = false
+	if fade_out and visible and not profile.is_empty() and profile.fade>0:
+		return
+	opacity = 0.
+	snow = 0.
+	wet = 0.
+	beam_data = Vector4.ZERO
+	_water()
 	hide()
 	shadows.set_shader_parameter("enabled",false)
 	canopy.set_shader_parameter("wind",Vector2.ZERO)
@@ -168,6 +212,46 @@ func _set_sun(value: Vector4) -> void:
 		else:
 			mat.set_shader_parameter("sun",sun)
 
+func _transition(delta: float) -> void:
+	blend = minf(1.,blend+delta/maxf(.01,profile.fade))
+	var t := smoothstep(0.,1.,blend)
+	if not playing:
+		clock.hours = fposmod(previous_hour+wrapf(profile.minute/60.-previous_hour,-12.,12.)*t,24.)
+	if blend==1.:
+		visible_profile = profile
+		return
+	visible_profile = profile.duplicate()
+	for k in ["energy","contrast","saturation","warmth","length","shade","softness","rays","spread","blur","spark","wind","speed","sheen"]:
+		visible_profile[k] = lerpf(prior[k],profile[k],t)
+	visible_profile.direction = rad_to_deg(lerp_angle(deg_to_rad(prior.direction),deg_to_rad(profile.direction),t))
+	for k in ["ambient","light","beam"]:
+		visible_profile[k] = Color(prior[k]).lerp(Color(profile[k]),t).to_html(false)
+
+func bind_water(view: Node2D) -> void:
+	field.pools(view.snapshot)
+	liquid.clear()
+	for layer in [view.streams,view.pools]:
+		for surface in layer.get_children():
+			liquid.append(surface.material)
+
+func _water() -> void:
+	for mat in liquid:
+		mat.set_shader_parameter("sunlight",beam_data)
+		mat.set_shader_parameter("rainfall",climate.y if active and profile.quality>0 else 0.)
+		mat.set_shader_parameter("storm_time",breeze_time)
+
+func _surface(delta: float) -> void:
+	# These reservoirs belong to the preview/play instance, never to a texture or save.
+	if climate.z>.001:
+		snow = move_toward(snow,profile.snow_cap*.01,climate.z*delta/profile.build)
+	else:
+		snow = move_toward(snow,0.,delta/profile.melt)
+	wet = move_toward(wet,1. if climate.y>.001 else 0.,delta*(climate.y*.62 if climate.y>.001 else 1./profile.dry))
+	fx.set_shader_parameter("deposit",Vector3(snow,profile.pack*.01,wet*visible_profile.sheen*.01))
+	fx.set_shader_parameter("quality",int(profile.quality))
+	field.refresh(center,extent,profile.quality,fx)
+	_water()
+
 func _illuminate() -> void:
 	var hour: float = clock.hour
 	var daylight := clock.daylight()
@@ -177,45 +261,71 @@ func _illuminate() -> void:
 	var dawn := smoothstep(4.8,6.2,hour)*(1.-smoothstep(6.2,8.4,hour))
 	var tint := daylight.lerp(Color(.27,.36,.62),night).lerp(Color(1.,.69,.46),evening*.82)
 	tint = tint.lerp(Color(1.,.79,.71),dawn*.73)
-	var angle := deg_to_rad(profile.angle)
-	var length: float = profile.length*.006
-	if profile.follow:
+	var angle := deg_to_rad(visible_profile.angle)
+	var length: float = visible_profile.length*.006
+	if visible_profile.follow:
 		angle = lerpf(.29,PI-.29,clampf((hour-5.5)/14.,0.,1.))
-		length *= 1.88-1.22*elevation
+		length *= 2.15-1.61*elevation
 	var dir := Vector2.from_angle(angle)
 	var cast := dir*length
-	var strength: float = profile.shade*.015*(1.-climate.x*.67)*(1.-night*.75)
-	var soft: float = profile.softness*.01
+	var strength: float = visible_profile.shade*.015*(1.-climate.x*.67)*(1.-night*.75)
+	var soft: float = visible_profile.softness*.01
+	if visible_profile.follow:
+		soft = clampf(soft*(1.35-.72*elevation),0.,1.)
+		strength *= .83+.31*elevation
+	if blend<1.:
+		var weight := smoothstep(0.,1.,blend)
+		dir = Vector2.from_angle(lerp_angle(old_axis.angle(),angle,weight))
+		cast = dir*lerpf(Vector2(old_sun.x,old_sun.y).length(),length,weight)
+		strength = lerpf(old_sun.z,strength,weight)
+		soft = lerpf(old_sun.w,soft,weight)
+	var sunlight: float = (1.-night)*(1.-climate.x*.92)*(1.-climate.w*.47)*visible_profile.energy*.01
+	beam_data = Vector4(dir.x, maxf(evening,dawn),sunlight*visible_profile.spark*.01 if profile.quality>0 else 0.,elevation)
+	fx.set_shader_parameter("shaft",Vector4(dir.x,dir.y,visible_profile.rays*.01*sunlight*(1.-.67*elevation),elevation))
+	fx.set_shader_parameter("cone",Vector2(visible_profile.spread,visible_profile.blur)*.01)
+	fx.set_shader_parameter("beam_color",Color(visible_profile.beam))
 	_set_sun(Vector4(cast.x,cast.y,strength,soft))
 	shadows.set_shader_parameter("enabled",true)
 	shadows.set_shader_parameter("sun",sun)
 	shadows.set_shader_parameter("axis",dir)
 	fx.set_shader_parameter("phase",Vector3(night,evening,dawn))
-	fx.set_shader_parameter("direct",tint*Color.from_string(profile.light,Color.WHITE))
-	fx.set_shader_parameter("ambient",Color.from_string(profile.ambient,Color.WHITE))
-	fx.set_shader_parameter("grade",Vector4(profile.energy,profile.contrast,profile.saturation,profile.warmth)*.01)
+	fx.set_shader_parameter("direct",tint*Color.from_string(visible_profile.light,Color.WHITE))
+	fx.set_shader_parameter("ambient",Color.from_string(visible_profile.ambient,Color.WHITE))
+	fx.set_shader_parameter("grade",Vector4(visible_profile.energy,visible_profile.contrast,visible_profile.saturation,visible_profile.warmth)*.01)
 
 func _process(delta: float) -> void:
 	if playing:
 		clock.advance_step(delta)
 	if not active:
+		if visible:
+			opacity = move_toward(opacity,0.,delta/maxf(.01,profile.fade))
+			fx.set_shader_parameter("opacity",opacity)
+			beam_data.z *= opacity
+			_water()
+			if opacity<=0.: disable()
 		return
+	if opacity<1.:
+		opacity = move_toward(opacity,1.,delta/maxf(.01,profile.fade))
+		fx.set_shader_parameter("opacity",opacity)
 	if playing and profile.weather==5:
 		_update_weather(false)
 	if climate!=target:
 		elapsed += delta
 		climate = start.lerp(target,smoothstep(0.,maxf(.01,profile.fade),elapsed))
-	if playing or climate!=target or elapsed>0.:
+	var shifting := blend<1.
+	if shifting: _transition(delta)
+	if playing or shifting or climate!=target or elapsed>0.:
 		_illuminate()
 		if climate==target:
 			elapsed = 0.
-	var dir := Vector2.from_angle(deg_to_rad(90.-profile.direction))
-	var speed: float = profile.speed*.01
+	var dir := Vector2.from_angle(deg_to_rad(90.-visible_profile.direction))
+	var speed: float = visible_profile.speed*.01
 	breeze_time += delta*speed
 	drift += dir*delta*speed
+	_surface(delta)
 	fx.set_shader_parameter("travel",drift)
 	fx.set_shader_parameter("weather",climate)
 	fx.set_shader_parameter("bearing",dir)
 	fx.set_shader_parameter("seconds",breeze_time)
-	canopy.set_shader_parameter("wind",Vector2(dir.x,dir.y*.32)*profile.wind*.01)
+	canopy.set_shader_parameter("wind",Vector2(dir.x,dir.y*.42)*visible_profile.wind*.01)
 	RenderingServer.global_shader_parameter_set(&"art02_breeze",Vector4(breeze_time,2.,center.x,center.y))

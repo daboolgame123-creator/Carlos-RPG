@@ -1,0 +1,43 @@
+preedit
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)
+
+editor 1.0 0 59.92 fps x=0.0
+editor 1.0 1 59.95 fps x=0.0
+editor 0.5 0 59.97 fps x=0.0
+editor 0.5 1 59.94 fps x=0.0
+editor 0.25 0 59.92 fps x=0.0
+editor 0.25 1 59.97 fps x=0.0
+
+pregame
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)
+
+play 1.0 0 60.02 fps x=108.0
+play 1.0 1 59.48 fps x=181.3
+play 0.5 0 54.39 fps x=118.7
+play 0.5 1 53.96 fps x=200.0
+play 0.25 0 42.97 fps x=150.7
+play 0.25 1 44.00 fps x=245.5
+
+postedit
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)
+
+editor 1.0 0 55.89 fps x=0.0
+editor 1.0 1 60.29 fps x=0.0
+editor 0.5 0 57.61 fps x=0.0
+editor 0.5 1 60.94 fps x=0.0
+editor 0.25 0 57.45 fps x=0.0
+editor 0.25 1 60.40 fps x=0.0
+
+postgame
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1 git hash: aaebda1c5a40) - Compatibility - Using Device: Google Inc. (Intel) - ANGLE (Intel, Intel(R) HD Graphics 4000 (0x00000166) Direct3D11 vs_5_0 ps_5_0, D3D11-10.18.10.5161)
+
+play 1.0 0 59.34 fps x=109.0
+play 1.0 1 60.03 fps x=180.0
+play 0.5 0 51.90 fps x=125.3
+play 0.5 1 52.80 fps x=204.7
+play 0.25 0 40.23 fps x=160.8
+play 0.25 1 40.68 fps x=265.6

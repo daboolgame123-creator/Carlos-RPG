@@ -13,6 +13,7 @@ if "%CARLOS_TERRAIN_TRIAL%"=="1" set "SURFACE_ARGS=-- --terrain-trial"
 
 if "%CARLOS_WATER_TRIAL%"=="1" set "SURFACE_ARGS=-- --water-trial"
 if "%CARLOS_SKY_TRIAL%"=="1" set "SURFACE_ARGS=-- --sky-trial"
+if "%CARLOS_LIGHT_TRIAL%"=="1" set "SURFACE_ARGS=-- --light-trial"
 
 if not exist "%PROJECT%\world_blockout\surface.tscn" (
     >&2 echo The Carlos world scene was not found beside this launcher.

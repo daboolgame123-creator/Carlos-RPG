@@ -31,6 +31,9 @@ func _ready() -> void:
 	if "--sky-trial" in OS.get_cmdline_user_args():
 		source = Atmos.Trial
 		preview_spawn = Water.SPAWN
+	if "--light-trial" in OS.get_cmdline_user_args():
+		source = Atmos.LIGHT_TRIAL
+		preview_spawn = Terrain.CENTER+Vector2(-592,326)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--preview="):
 			var values := arg.trim_prefix("--preview=").split(",")
@@ -57,6 +60,7 @@ func _ready() -> void:
 			var view := WaterView.new()
 			add_child(view)
 			view.configure(water)
+			if sky: sky.bind_water(view)
 			water.mount_colliders(self)
 		tiles = Design.tile_index(design.data,relief)
 		stream.activated.connect(_mount_environment)
@@ -73,9 +77,10 @@ func _process(_delta: float) -> void:
 	if region!=sky_region:
 		sky_region = region
 		if Atmos.configured(design.data.sky,region):
-			sky.set_profile(Atmos.resolve(design.data.sky,region),design.data.sky.get("lamps",[]))
+			sky.set_profile(Atmos.resolve(design.data.sky,region),design.data.sky.get("lamps",[]),false,true)
 		else:
-			sky.disable()
+			sky.disable(true)
+	sky.fx.set_shader_parameter("actor",player.position)
 	sky.frame(camera.get_screen_center_position(),get_viewport_rect().size/camera.zoom)
 
 func step(direction: Vector2, sprint: bool, delta: float) -> void:
@@ -106,6 +111,7 @@ func _mount_environment(key: StringName) -> void:
 		layer.add_child(view)
 		if sky: sky.attach(view)
 		view.configure(relief,stream.plan.tile_bounds(tile),tiles[tile].blocks)
+		if sky: sky.field.cliffs(view)
 		relief.mount_walls(layer,stream.plan.tile_bounds(tile))
 	var nature := Nature.new()
 	nature.sky = sky

@@ -3,7 +3,8 @@ extends Control
 const Atmos = preload("sky.gd")
 var sky := Atmos.new()
 var sky_tools := preload("sky_tools.gd").new()
-var sky_trial := "--sky-trial" in OS.get_cmdline_user_args()
+var light_trial := "--light-trial" in OS.get_cmdline_user_args()
+var sky_trial := light_trial or "--sky-trial" in OS.get_cmdline_user_args()
 const Water = preload("water.gd")
 const WaterView = preload("water_view.gd")
 const WaterTools = preload("water_tools.gd")
@@ -250,7 +251,7 @@ func _ready() -> void:
 		zoom = .68
 		_set_tool("sky" if sky_trial else "water" if water_trial else "terrain")
 	var source := Terrain.TRIAL if trial else Design.FILE
-	if not design.read(Atmos.Trial if sky_trial else Water.TRIAL if water_trial else source):
+	if not design.read(Atmos.LIGHT_TRIAL if light_trial else Atmos.Trial if sky_trial else Water.TRIAL if water_trial else source):
 		_message(design.error, true)
 		return
 	_refresh()
@@ -773,6 +774,7 @@ func _update_coords() -> void:
 	overlay.queue_redraw()
 
 func _toggle_layers() -> void:
+	sky.field.show_layers(show_ground,show_nature)
 	water_view.visible = show_ground
 	for layer in layers.values():
 		layer.ground.visible = show_ground
@@ -811,6 +813,7 @@ func _update_visible() -> void:
 			layer.mask = mask
 			layer.strokes = entry.strokes
 		layer.terrain.configure(relief,rect,entry.get("blocks",[]),contours)
+		sky.field.cliffs(layer.terrain)
 		if layer.items != entry.items:
 			layer.nature.configure(entry.items,false)
 			layer.items = entry.items
@@ -822,6 +825,7 @@ func _refresh() -> void:
 	water.build(design.data.get("waters",[]),relief,plan)
 	plan.water = water if not water.bodies.is_empty() else null
 	water_view.configure(water)
+	sky.bind_water(water_view)
 	tile_data = Design.tile_index(design.data,relief)
 	zone_picker.clear()
 	for zone in design.data.zones:
